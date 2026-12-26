@@ -3080,6 +3080,15 @@
       "pushes": [
         "Dec 25: Peabody green"
       ]
+    },
+    {
+      "name": "Drive-through canopy, 107 23rd Avenue North",
+      "buildings": [
+        "way/770804610"
+      ],
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
     }
   ]
 }
