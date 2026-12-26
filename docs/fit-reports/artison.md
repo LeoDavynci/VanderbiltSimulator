@@ -1,6 +1,6 @@
 # Artison on 18th (way/592153809) fit report
 
-Independent check, 2026-12-26. Rubric-only score. Two looks: the second is the final one so far, 89.5 of 100.
+Independent check, 2026-12-26. Rubric-only score. Three looks: the third is the final one so far, 93 of 100.
 
 Judged from the sheets sheet-artison-1 to 4, the full size references and renders (including the top view), `plan.png`, `heights.png`, and the neighbor captures of this building (morris-apartments ge-se, eighteenth-chet ge-sw and ge-nw). The neighbor model renders predate the finished courts and beds and were used only as context.
 
@@ -36,7 +36,7 @@ The alley side ground is not visible well enough in any picture and is not one o
 | No visible defects | 5 | 4 | CLOSE. White slab at the north east corner, a thin vertical line down the north wall, a plain red box in the south court. |
 | **Total** | **100** | **78.5** | Pass bar 90. Not passed. |
 
-## Second look (final so far)
+## Second look
 
 Judged on the second set of sheets (chk/artison/B) and the top view. In the north east and south east pairs Google Earth moved its camera back to clear the towers, so those were compared by proportion. The table above is kept as the earlier record.
 
@@ -53,15 +53,30 @@ Judged on the second set of sheets (chk/artison/B) and the top view. In the nort
 
 The margin is within the judgment error of a single checker.
 
+## Third look (final so far)
+
+Judged on the third set of sheets (chk/artison/C) and the full size renders. The camera in some pairs (south, west, top) sits differently from earlier rounds, so those were compared by proportion. The tables above are kept as the earlier record.
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18.5 | 19.5 | 20 | MATCH. Inner court corner chamfers are in. |
+| Heights within 10 percent | 15 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 8.5 | 9.5 | 9.5 | CLOSE. Corner cap now near white. The new chamfer pieces show as small pure white slivers. |
+| Facade | 15 | 9 | 12 | 13.5 | CLOSE. Red floor bars are back in all three frames, the windows under the south west frame are in, and the corner portal has dark full width balconies. The south face has one window column east of its balcony stacks where the photo has two, and the ground floor is mostly unjudged. |
+| Site parts | 25 | 16 | 20.5 | 21.5 | CLOSE. The apron now crosses the verge and the south side is paved. Courts 5.5, Chet Atkins frontage 5.5 (no painted arrows), south east corner 5.5, 18th frontage 5.0, each of 6.25. |
+| Colors and materials | 10 | 7.5 | 9 | 9.5 | CLOSE. The balconies in the middle stacks are still lighter than the dark iron in the photos. |
+| No visible defects | 5 | 4 | 4 | 4 | CLOSE. The full height line on the south face near w 681 is still there. Faint dotted roof joints remain and the white chamfer slivers are new. Gray patches on the roof in the straight down view do not show in the corner views and were not deducted. |
+| **Total** | **100** | **78.5** | **89.5** | **93** | Pass bar 90. Passed. |
+
 ## Still open
 
-1. Put red floor bars back between the four openings of the south west frame (u 162, w 665.4 to 673.4, bars near 10.5, 14 and 17.5 m) and of both east frames (w 699, u 223 to 231.5 and 236.3 to 242, bars near 7.5, 11 and 15 m). Keep the corner portal without them. (+1.5)
-2. South face: the Chet Atkins apron should cross the verge to the street (w 666 to 673, u 154 to 158) with arrows, and paving or bed should replace the lawn strips at w 675 to 691, u 154 to 162. (+1)
-3. Close the line on the south face near w 681, full height, and the dashed roof joints on the same line and across the wing roots. (+0.5)
-4. Corner bay: dark iron balconies across the full width of the portal, in place of white slabs beside a column of small windows, u 159, w 691.6 to 700. (+0.5)
-5. Second floor windows or balconies under the south west frame, w 665.4 to 673.4, 3.5 to 7 m. (+0.5)
-6. Chamfer pieces at the inner court corners, w 681, court ends at u 181, 198, 216 and 234. (+0.5)
-7. Corner bay cap (u 159 to 167, w 692 to 700, 23.2 m) in the same near white as the roof. (+0.25)
+None of these is needed to reach the pass bar.
+
+1. Remove the full height line on the south face, u 162, near w 681.
+2. Give the court corner chamfer caps the roof color, w 681 at u 181, 198, 216 and 234, height 21.8 m.
+3. Darken the balcony slabs in the south and east middle stacks toward the iron of the photos.
+4. Second window column east of the south balcony stacks, near w 688.
+5. Painted arrows on the drive apron, w 666 to 673, u 154 to 162.
 
 ## Not scored
 
