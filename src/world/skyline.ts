@@ -37,11 +37,12 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
   const baked = new Set(chunks.map((c) => `${c.cx},${c.cz}`));
   const chunkKeyAt = (x: number, z: number): string => { const c = chunkOf({ x, z }); return `${c.cx},${c.cz}`; };
   const isBaked = (x: number, z: number): boolean => baked.has(chunkKeyAt(x, z));
-  /** One flat shaded triangle. out: which way its lit side faces, roughly. */
-  const tri = (to: Part, key: string, a: V3, b: V3, c: V3, rgb: Rgb | ((p: V3) => Rgb), out: V3 = [0, 1, 0]): void => {
+  /** One flat shaded triangle. out: which way its lit side faces, roughly. rim: the edge of the ground, lit like the grass beside it. */
+  const tri = (to: Part, key: string, a: V3, b: V3, c: V3, rgb: Rgb | ((p: V3) => Rgb), out: V3 = [0, 1, 0], rim = false): void => {
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as V3, v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as V3;
     let n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    const len = Math.hypot(...n) * (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? -1 : 1) || 1;
+    if (rim) n = [0, 1, 0];
+    const len = rim ? 1 : Math.hypot(...n) * (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? -1 : 1) || 1;
     n = [n[0] / len, n[1] / len, n[2] / len];
     let list = to.indices.get(key);
     if (!list) to.indices.set(key, (list = []));
@@ -85,7 +86,7 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
       for (let i = 0; i < n; i++) {
         const t = i / n, u = (i + 1) / n, a = at(ax + (bx - ax) * t, az + (bz - az) * t), b = at(ax + (bx - ax) * u, az + (bz - az) * u);
         const low = (p: V3): V3 => [p[0], p[1] - K.skirtM, p[2]];
-        for (const [p, q] of [[a, b], [b, a]] as const) { tri(grass, key, p, q, low(q), lawn); tri(grass, key, p, low(q), low(p), lawn); } // seen from both sides, or the sky shows where the real ground lies lower
+        for (const [p, q] of [[a, b], [b, a]] as const) { tri(grass, key, p, q, low(q), lawn, undefined, true); tri(grass, key, p, low(q), low(p), lawn, undefined, true); } // seen from both sides, or the sky shows where the real ground lies lower
       }
     }
   }
