@@ -75,6 +75,7 @@ npx tsx tests/e2e/interiorShots.ts <slug>        # in game: cutaway and eye leve
 - Read the affected `tests/e2e/out/plan-<slug>-<floor>.png` files. The script shows the plan alone if no private floor PNG is available.
 - For the best photos, add entries to `photos.json` (format.md) so the sheets show each one beside the same view in game, and compare them.
 - Read the `sheet-int-<slug>-*.png` files. Use `--shots=1-top,1-room1-` to limit an iteration to the cutaway and views of the first room on floor 1. Capture all relevant new areas in the final review.
+- The tests also hold every interior to the detail limit in `CONFIG.planInterior.limits` (triangles, meshes, lamps) and print its numbers when it is over. Simplify the most repeated furniture first.
 
 **Score it.** For a new interior, or a refinement that changes the layout, a stair or several rooms: run the full sheets with `--empty` and give the plan previews, sheets and private references to a checker who did not build it, with the [rubric](rubric.md) but without your notes. Check its findings against the evidence, fix them in ranked order, render again and have the same checker re-score, as in [validation](../../building-common/validation.md). Skip this for a small change: look at the changed and neighboring views yourself and keep the old score.
 

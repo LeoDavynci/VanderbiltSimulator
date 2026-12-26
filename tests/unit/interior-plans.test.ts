@@ -11,12 +11,23 @@ import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { fittedInteriorDoors } from "../../shared/interiorExterior";
 import { CONFIG } from "../../src/core/config";
 import type { MeshData } from "../../src/world/buildingGeometry";
-import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
+import { buildPlanInterior, PLAN_DIMS, type PlanInteriorBuild } from "../../src/world/planInterior";
 import { TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior";
 
 const C = CONFIG.planInterior.check;
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
-const OPTIONS: CheckOptions = { radius: S.radius, height: S.height, step: C.stepHeight, cell: C.cell, maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap, slabThickness: CONFIG.planInterior.slab };
+const OPTIONS: CheckOptions = { radius: S.radius, height: S.height, step: C.stepHeight, cell: C.cell, maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap, slabThickness: CONFIG.planInterior.slab, roomLight: C.roomLight };
+
+/** What an interior costs with every floor and door in view. Meshes nobody sees (collision only) are left out. */
+function interiorLoad(built: PlanInteriorBuild): { triangles: number; meshes: number; lamps: number } {
+  const layers = [built, ...(built.storeys ?? [])];
+  const drawn = [
+    ...layers.flatMap((l) => [l.solid, l.detail, l.glow, l.glass]), built.clear, built.tintedWindows, built.exteriorWindows, built.backdrop, built.decals?.mesh, built.signs?.mesh,
+    ...(built.screens ?? []).map((s) => s.mesh), ...(built.roomDoors ?? []).flatMap((d) => d.leaves.map((l) => l.data)), ...(built.elevators ?? []).flatMap((e) => e.cabin.leaves.map((l) => l.mesh)),
+  ].filter((m) => m !== undefined && m.indices.length > 0);
+  const swung = layers.map((l) => l.swingDoors?.length ?? 0).filter((doors) => doors > 0), leaf = (built.swingLeaf?.indices.length ?? 0) / 3; // one mesh a floor
+  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, doors) => sum + doors * leaf, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
+}
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
   const engine = new NullEngine(), scene = new Scene(engine);
@@ -79,6 +90,12 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
     it("has no plan mistakes, and every room and floor can be reached", () => {
       const outside = plan === TEST_PLAN ? TEST_OUTSIDE : fittedInteriorDoors(plan);
       expect(checkInterior(layout, { ...OPTIONS, outside })).toEqual([]);
+    });
+
+    it("stays within the detail limits", () => {
+      const load = interiorLoad(buildPlanInterior(plan)), limits = CONFIG.planInterior.limits;
+      const numbers = Object.entries(limits).map(([what, limit]) => `${what} ${load[what as keyof typeof limits]} of ${limit}`).join(", ");
+      expect(Object.entries(limits).filter(([what, limit]) => load[what as keyof typeof limits] > limit), `${plan.slug}: ${numbers}`).toEqual([]);
     });
 
     for (const [i, s] of layout.stairs.entries()) {
@@ -383,6 +400,15 @@ describe("plan frames and checks", () => {
   });
 
   const problems = (change: (plan: InteriorPlan) => InteriorPlan): string[] => checkInterior(layoutInterior(change(TEST_PLAN), PLAN_DIMS), OPTIONS);
+
+  it("gives a room its own lamp where the placed ones leave it dark, and reports one left unlit", () => {
+    const far = { ...TEST_PLAN, lightRange: 5, floors: TEST_PLAN.floors.map((f) => (f.y ? f : { ...f, lights: [[40, 40, 2.5]] as const })) };
+    const layout = layoutInterior(far, PLAN_DIMS), ground = layout.floors.find((f) => f.y === 0)!;
+    expect(ground.lights).toMatchObject([{ at: ground.rooms[0]!.at, height: 2.5 }, ...ground.rooms.slice(1).map((r) => ({ at: r.at }))]);
+    expect(checkInterior(layout, OPTIONS)).toEqual([]);
+    ground.lights.length = 1;
+    expect(checkInterior(layout, OPTIONS)).toEqual(["lift lobby", "study", "hall"].map((name) => `room "${name}" on floor 1 is unlit, put a lamp within 5 m`));
+  });
 
   it("preserves an opening at a wall end without repairing an authored overhang", () => {
     const layout = (from: number, crossing: number) => layoutInterior({

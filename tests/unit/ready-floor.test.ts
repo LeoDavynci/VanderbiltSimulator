@@ -34,7 +34,7 @@ const check = (walls: PlanWall[], floor: ReturnType<typeof readyFloor>): string[
   };
   return checkInterior(layoutInterior(plan, PLAN_DIMS), {
     radius: CONFIG.student.radius, height: CONFIG.student.height, step: C.stepHeight, cell: C.cell,
-    maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap,
+    maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap, roomLight: C.roomLight,
   });
 };
 const withExit = (walls: PlanWall[]): PlanWall[] => walls.map((w) => (w.dir === "y" && w.at === 0 ? { ...w, openings: [{ kind: "exit", a: 310, b: 330 }] } : w));

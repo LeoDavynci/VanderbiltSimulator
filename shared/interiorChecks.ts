@@ -1,6 +1,6 @@
 // Checks every plan interior must pass, read from the same layout the renderer draws.
 // Reachability is a flood fill at walking radius, joined across floors by stairs and elevators.
-import { inRect, nearPolygon, SOFFIT_RISERS, type InteriorLayout, type LayoutStair, type Uw, type UwRect } from "./interiorPlan";
+import { inRect, lampLight, nearPolygon, SOFFIT_RISERS, type InteriorLayout, type LayoutStair, type Uw, type UwRect } from "./interiorPlan";
 
 export interface CheckOptions {
   /** Walker radius and height. */
@@ -12,6 +12,8 @@ export interface CheckOptions {
   maxSlopeDeg: number;
   minStorey: number;
   slabThickness?: number;
+  /** Least lamp light in a room. */
+  roomLight: number;
   /** An inside exit must be this close to the outside door it comes out of. */
   maxDoorGap: number;
   /** The building's outside doors on the grid. Without them the exit match is not checked. */
@@ -168,7 +170,10 @@ export function checkInterior(layout: InteriorLayout, opts: CheckOptions): strin
     }
   }
   floors.forEach((f, n) => {
-    for (const r of f.rooms) places.push({ floor: n, at: r.at, what: `room "${r.name}" on floor ${f.id}` });
+    for (const r of f.rooms) {
+      places.push({ floor: n, at: r.at, what: `room "${r.name}" on floor ${f.id}` });
+      if (lampLight(r.at, f.lights, layout.lightRange) < opts.roomLight) problems.push(`room "${r.name}" on floor ${f.id} is unlit, put a lamp within ${layout.lightRange} m`);
+    }
   });
   const inside = (e: (typeof exits)[number]): Uw => {
     const back = e.face + radius + cell;

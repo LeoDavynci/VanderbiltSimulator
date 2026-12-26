@@ -19,7 +19,7 @@ import { addBeam, addPrism, addPolygon, addSurface, uwBox, type GridPoint3, type
 const P = CONFIG.planInterior;
 const E = CONFIG.elevator;
 
-export const PLAN_DIMS: InteriorDims = { ...P, elevatorHeight: E.doorHeight, elevatorDepth: E.depth, elevatorMargin: E.carMargin };
+export const PLAN_DIMS: InteriorDims = { ...P, roomLight: P.check.roomLight, elevatorHeight: E.doorHeight, elevatorDepth: E.depth, elevatorMargin: E.carMargin };
 
 type Box = (m: MeshData, r: UwRect, y: number, h: number, c: readonly number[]) => void;
 
@@ -251,7 +251,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     const lights = floor.lights.map(({ at, height = floor.height - P.slab, unseen }) => {
       const half = P.lampSize / 2;
       if (!spec.hideLamps && !unseen) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
-      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: plan.lightRange ?? P.lightRange, intensity: P.lightIntensity };
+      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: layout.lightRange, intensity: P.lightIntensity };
     });
     const swingDoors = floor.swings.map(({ centre, along: way, into, hang, width, height }) => {
       const [tx, tz] = gridPoint(grid, ...way), [nx, nz] = gridPoint(grid, ...into);
@@ -329,6 +329,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       return { ...world(centre), y: floor.y + elevation, tx, tz, width, height, name, leaves };
     })),
     isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),
+    clusterLights: true,
     decals: arena?.decals,
     finishes,
     signs: roomSigns(layout.floors, grid),

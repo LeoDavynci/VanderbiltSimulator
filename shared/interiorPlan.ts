@@ -278,6 +278,10 @@ export interface InteriorDims {
   elevatorHeight: number;
   elevatorDepth: number;
   elevatorMargin: number;
+  /** Reach of a lamp, meters, unless the plan says otherwise. */
+  lightRange: number;
+  /** Least lampLight in a room. */
+  roomLight: number;
   casing: number;
   /** Room number plaques: size, height of the middle above the floor, and space between plaque and door frame, meters. */
   sign: { width: number; height: number; y: number; gap: number; clear: number };
@@ -365,6 +369,7 @@ export interface InteriorLayout {
   stairs: LayoutStair[];
   elevators: LayoutElevator[];
   exits: LayoutExit[];
+  lightRange: number;
   /** Mistakes in the data found while laying it out. */
   problems: string[];
 }
@@ -854,8 +859,13 @@ function stairPieces(s: LayoutStair, floors: LayoutFloor[], all: readonly Layout
   if (s.closed && !s.openSteel) put(low, span(entry, entry + sign * t), second.across, second.y1 - low.y - SOFFIT_RISERS * (second.y1 - second.y0) / second.steps, "wall");
 }
 
+/** Lamp light at a point: 1 right under a lamp, fading to 0 at its range, summed over the lamps. Heights and walls do not count. */
+export const lampLight = (at: Uw, lamps: readonly { at: Uw }[], range: number): number =>
+  lamps.reduce((sum, l) => sum + Math.max(0, 1 - Math.hypot(l.at[0] - at[0], l.at[1] - at[1]) / range), 0);
+
 export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): InteriorLayout {
   const problems: string[] = [];
+  const lightRange = plan.lightRange ?? dims.lightRange;
   const exits: LayoutExit[] = [];
   const sorted = [...plan.floors].sort((a, b) => a.y - b.y);
   const indexOf = (id: string): number => sorted.findIndex((f) => f.id === id);
@@ -873,6 +883,9 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       return { at: toUw(frame, [x, y]), height: h ?? ceiling?.height, unseen: ceiling?.lights !== undefined };
     };
     const rooms = (f.rooms ?? []).map((r) => ({ name: r.name, at: toUw(frame, r.at) }));
+    const lights = (f.lights ?? (f.rooms ?? []).map((r) => r.at)).map((p) => lamp(p[0], p[1], p[2]));
+    // Lamps placed by hand can miss a room. It gets its own.
+    for (const { at } of f.rooms ?? []) if (lampLight(toUw(frame, at), lights, lightRange) < dims.roomLight) lights.push(lamp(at[0], at[1]));
     return {
       id: f.id,
       y: f.y,
@@ -898,7 +911,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       })),
       rooms,
       doors: [], hinged: [], swings: [], signs: [],
-      lights: f.lights ? f.lights.map((p) => lamp(p[0], p[1], p[2])) : (f.rooms ?? []).map((r) => lamp(r.at[0], r.at[1])),
+      lights,
     };
   });
 
@@ -960,5 +973,5 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
   for (const s of stairs) s.closed = !s.runs && !stairs.some((o) => o.to === s.from && overlaps(o.well, s.well));
   for (const s of stairs) if (!s.runs) stairPieces(s, floors, stairs, dims);
 
-  return { floors, stairs, elevators, exits, problems };
+  return { floors, stairs, elevators, exits, lightRange, problems };
 }

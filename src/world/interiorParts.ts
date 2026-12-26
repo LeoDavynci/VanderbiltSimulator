@@ -52,6 +52,8 @@ export interface InteriorBuild extends InteriorLayer {
    * walker's current storey is lit.
    */
   isolateLights?: boolean;
+  /** A storey with more lamps than one surface takes (CONFIG.planInterior.surfaceLamps) lights every spot with all lamps in reach, not just the first few. */
+  clusterLights?: boolean;
   walk?: MeshData;
   exteriorWindows?: MeshData;
   tintedWindows?: MeshData;
