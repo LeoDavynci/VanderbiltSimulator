@@ -42,3 +42,5 @@ tools/python/.venv
 .orchestration/
 graphify-out/
 __pycache__/
+
+promo-out/

@@ -1,94 +1,126 @@
-# Promo video: "One Day on Campus"
+# Promo video: "One Day in Nashville"
 
-About 3:00, 1920x1080, 30 fps. One day from sunrise to night, ending in snow.
-Look: Storybook (the normal game look). Camera: a scripted free camera, not the in-game drone,
-so every move is smooth and can be re-shot exactly.
+About 3:00, 1920x1080, 30 fps. One day from sunrise on campus to downtown Lower Broadway nightlife,
+ending in night and snow back on campus. Look: Storybook (the normal game look). Camera: a scripted
+free camera (`tools/promo/director.js` driven by `tools/promo/record.mjs`), so every move is smooth
+and can be re-shot exactly.
 
 ## Art direction
 
-- **One idea:** the sun only moves forward. The light tells the viewer where they are in the video.
-- **Camera:** four moves only. *Rise* (reveal a building), *glide* (low and forward), *orbit* (slow, a
-  hero building), *chase* (behind a rider or ball).
-- **Rhythm:** cut on the beat. Landmarks hold 4 s, activities 2 to 3 s, rides 2 s.
-- **Text:** one small name, bottom left, per place. No narration, no HUD.
-- **Doors:** go inside by gliding at a door and cutting on the doorway to the same forward move indoors.
-- **Music:** one licensed track with a quiet open, a build at 0:45 and a drop at 1:40. Add it to CREDITS.md.
+- **One arc:** the sun moves forward from morning fog on campus to golden hour, downtown neon at
+  night, and snow back under campus lamps.
+- **Camera language:**
+  - *Rise / crane* (reveal a building or skyline, eased push-pull curve with subtle FOV breathe).
+  - *Glide / dolly* (low and forward through arches, walks, interiors, and down Broadway).
+  - *Orbit* (slow, sweeping low-to-high hero arc round a landmark or group).
+  - *Chase* (behind and slightly off-axis from a rider, kart, helicopter, snowball, or ball).
+  - *Match cut* (same direction and speed across relay cuts and doorway cuts).
+- **Transitions** (rendered in `tools/promo/record.mjs` between reusable clips):
+  - *Cross-dissolve* (`dissolve`) for mood and time shifts (sunrise, golden hour, night, snow).
+  - *Dip to black* (`black`) between major acts (Campus to Broadway, Broadway to Finale).
+  - *Exposure flash* (`flash`) on big drops and hits (Broadway reveal, bull, demolition, meteor).
+  - *Directional slide wipe* (`wipe`) inside the midday ride relay and quick interior jumps.
+  - *Hard cut* (`cut`) where momentum carries straight across.
+- **Typography (game fonts only, loaded from `public/fonts/`):**
+  - Main titles and campus captions: **Barlow** (900 uppercase display, 600 subtitle), matching the
+    game's menus (`--display` / `--font`), paired with a Vanderbilt gold (`#f0c45c`) hairline rule and
+    soft dark scrim so text stays readable over sky or snow.
+  - Lower Broadway, honky tonks, and Cook Out accents: the game's own sign fonts loaded via
+    `loadSignFonts()`: **Rye** (`Sign west`), **Lobster** (`Sign script`), **Alfa Slab One**
+    (`Sign slab`), and **Oswald** (`Sign tall`).
+  - Lower-thirds slide in smoothly and fade out; no narration, no HUD.
+- **Music:** one licensed track with a quiet open, a build around 0:45, and a drop heading into
+  play and Broadway. Add it to CREDITS.md before shipping audio.
 
 ## Shot list
 
-Hours are targets. Check one still per shot before recording the whole thing.
+Exact shot definitions, camera curves, fonts, and transitions live in `tools/promo/director.js` and
+`tools/promo/record.mjs`.
 
-### 1. Sunrise: the campus (0:00 to 0:22, 06:45, light fog)
-| # | Time | Shot | Move | Text |
-|---|------|------|------|------|
-| 1 | 0:00 | Black, birdsong, then fog over the trees | rise | |
-| 2 | 0:05 | Kirkland Hall comes out of the fog | orbit | Kirkland Hall |
-| 3 | 0:11 | Down the walk under the trees, a squirrel crosses | glide | |
-| 4 | 0:16 | High pull back over the whole campus | rise | Title card |
+### 1. Sunrise: the campus (06:45 to 08:15, fog to clear)
+| Shot | Move | Text / Font | Transition in |
+|------|------|-------------|---------------|
+| `fog` | rise, FOV pull | | fade in |
+| `kirkland` | orbit | Kirkland Hall (Barlow) | dissolve |
+| `walk-trees` | low glide | | dissolve |
+| `title` | wide crane pullback | One Day in Nashville / Vanderbilt Simulator (Barlow) | dissolve |
 
-### 2. Morning: the buildings, outside and in (0:22 to 1:05, 09:00 to 11:00, clear)
-| # | Time | Shot | Move | Text |
-|---|------|------|------|------|
-| 5 | 0:22 | Warren arch, fly through it into the court | glide | Warren College |
-| 6 | 0:27 | Warren lounge, then hallway | glide | |
-| 7 | 0:31 | Moore lounge and a student room | glide | Moore College |
-| 8 | 0:36 | Alumni Hall door, into level 1 | glide | Alumni Hall |
-| 9 | 0:42 | Rothschild exterior, then the great room | orbit, cut | Rothschild College |
-| 10 | 0:49 | Featheringill atrium, up past the curved galleries | rise | Featheringill Hall |
-| 11 | 0:54 | Quick cuts, 1.5 s each: E. Bronson Ingram dining hall, Kissam, Kirkland, Mayfield, Stevenson | glide | names |
-| 12 | 1:02 | Burst out of a window line to Rand and the lawn | glide | Rand Hall |
+### 2. Morning: buildings, outside and in (09:30 to 11:00, clear)
+| Shot | Move | Text / Font | Transition in |
+|------|------|-------------|---------------|
+| `warren-arch` | glide through arch | Warren College (Barlow) | black |
+| `warren-in` | interior dolly | | cut |
+| `moore-in` | interior dolly | Moore College (Barlow) | wipe |
+| `alumni-in` | interior dolly | Alumni Hall / Cafe Menu (Barlow) | wipe |
+| `rothschild` | orbit | Rothschild College (Barlow) | dissolve |
+| `rothschild-in` | interior dolly | Rothschild College (Barlow) | cut |
+| `fgh-in` | interior dolly | Featheringill Hall (Barlow) | wipe |
+| `live-class` | push-in dolly | ENGR 1340 Live Class (Barlow) | cut |
+| `ebi-in` | interior dolly | E. Bronson Ingram College (Barlow) | wipe |
+| `kissam-in` | interior dolly | Kissam Center (Barlow) | wipe |
+| `rand` | orbit | Rand Hall (Barlow) | dissolve |
 
-### 3. Midday: getting around (1:05 to 1:40, 12:30)
-One continuous relay: each cut keeps the same speed and screen direction, and only the ride changes.
+### 3. Midday: getting around (12:30 to 14:00)
+One continuous relay: each cut keeps the same forward speed and screen direction.
 
-| # | Time | Shot | Move |
-|---|------|------|------|
-| 13 | 1:05 | Walk, run, jump | chase |
-| 14 | 1:08 | City, road, mountain, cruiser, BMX (the BMX lands a spin) | chase |
-| 15 | 1:17 | Electric scooter, kick scooter, off-road scooter, onewheel carving on grass | chase |
-| 16 | 1:24 | Squirrel mode up a tree | low chase |
-| 17 | 1:27 | Car onto West End, then a shuttle and the FSAE car pass | side track |
-| 18 | 1:31 | Helicopter lifts off, camera rises with it | rise |
-| 19 | 1:35 | Jump from height into web swing, then glider | chase |
+| Shot | Move | Text / Font | Transition in |
+|------|------|-------------|---------------|
+| `walk` | chase + jump | Walk. Run. Jump. (Barlow) | black |
+| `bike` .. `bmx` | chase (5 bikes, BMX jumps) | Five bikes (Barlow) | wipe / cut |
+| `scooter` .. `onewheel` | chase (4 scooters + onewheel) | Four scooters (Barlow) | wipe / cut |
+| `squirrel` | low chase | Be a squirrel (Barlow) | cut |
+| `car` | chase | Drive (Barlow) | wipe |
+| `heli` | rising chase | Take the helicopter (Barlow) | dissolve |
+| `swing` | chase | Swing across campus (Barlow) | flash |
 
-### 4. Afternoon: play (1:40 to 2:20, 16:30, the music drops)
-| # | Time | Shot | Where |
-|---|------|------|-------|
-| 20 | 1:40 | Frisbee catch, follow the disc from hand to hand | Alumni Lawn |
-| 21 | 1:46 | Spikeball smash, students 2 on 2 | Centennial Park |
-| 22 | 1:50 | Volleyball rally | Centennial Park |
-| 23 | 1:54 | Frisbee golf, ride behind the disc into the target | Alumni Lawn |
-| 24 | 1:58 | Field goal, ball through the posts | FirstBank Stadium |
-| 25 | 2:02 | Basketball shot, then cut inside to the same shot in Memorial, full crowd | Rec Center, Memorial Gym |
-| 26 | 2:09 | Call a ride at EBI Circle, then the K1 Speed grid, green light, two karts side by side | K1 Speed |
+### 4. Afternoon: play (16:30 to 17:30)
+| Shot | Move | Text / Font | Transition in |
+|------|------|-------------|---------------|
+| `frisbee` | chase | Frisbee (Barlow) | flash |
+| `spikeball` | orbit | Spikeball (Barlow) | cut |
+| `volleyball` | chase | Volleyball (Barlow) | cut |
+| `discgolf` | chase | Disc golf (Barlow) | cut |
+| `fieldgoal` | game chase | Kick a field goal (Barlow) | cut |
+| `basketball` | chase | Shoot hoops (Barlow) | cut |
+| `memorial` | wide sweep | Memorial Gym (Barlow) | wipe |
+| `k1` / `k1-race` | interior dolly, chase | Race at K1 Speed (Barlow) | wipe / cut |
+| `beerpong` | sweep across table | Beer pong (Barlow) | flash |
+| `cookout` | interior dolly | Cook Out (Sign slab) | black |
 
-### 5. Golden hour: life on campus (2:20 to 2:40, 18:50)
-| # | Time | Shot |
-|---|------|------|
-| 27 | 2:20 | Talking to a student, a dog runs by |
-| 28 | 2:24 | Feeding a squirrel; a golden squirrel flashes past |
-| 29 | 2:28 | A laptop on a cafe table |
-| 30 | 2:32 | Friends together, each doing a different emote |
-| 31 | 2:36 | Meteor in the distance, everyone looks up (comedy beat, music stops for it) |
+### 5. Nightlife: Lower Broadway & chaos (19:00 to 21:30)
+| Shot | Move | Text / Font | Transition in |
+|------|------|-------------|---------------|
+| `broadway-dusk` | low glide down the strip | Lower Broadway (Sign west) | flash |
+| `party-bus` | low tracking side/chase | Party Express (Sign tall) | cut |
+| `casa-rosa` | interior dolly | Casa Rosa (Sign script) | wipe |
+| `lucky-club` | interior dolly (Sir Loin bull) | Lucky Bastard Saloon (Sign slab) | flash |
+| `honky-tonk` | interior dolly (Kevin bull) | Honky Tonk Central (Sign tall) | cut |
+| `food-hall` | interior dolly | Assembly Food Hall (Barlow) | wipe |
+| `demolition` | action dolly (fireball blast) | Demolition Lot (Sign slab) | flash |
+| `broadway-night` | low glide, 9 PM crowd & headlights | Broadway After Dark (Sign tall) | dissolve |
 
-### 6. Night and snow (2:40 to 3:00, 21:00)
-| # | Time | Shot | Move |
-|---|------|------|------|
-| 32 | 2:40 | Lamps and windows come on across campus | glide |
-| 33 | 2:45 | Snow starts, fairy lights and the Christmas tree | orbit |
-| 34 | 2:50 | Snowball fight | chase |
-| 35 | 2:55 | High pull away over the lit campus, title and "come play" | rise |
+### 6. Golden hour, aura & snow finale (17:30 to 21:00)
+| Shot | Move | Text / Font | Transition in |
+|------|------|-------------|---------------|
+| `students` | orbit | Meet people (Barlow) | black |
+| `aura-farm` | game aura orbit + moonrise | Aura farm (Barlow) | dissolve |
+| `meteor` | locked low angle (comedy beat) | Or call down a meteor (Barlow) | flash |
+| `lights` | night glide (lamps + headlights) | | dissolve |
+| `snow` | orbit Christmas tree | Then it snows (Barlow) | dissolve |
+| `snowfight` | chase | Snowball fight (Barlow) | cut |
+| `goodnight` | high crane pullback | Come play / Vanderbilt Simulator (Barlow) | dissolve |
 
 ## How to film it
 
-Extend `tools/title-video/record.mjs`, which already renders offline at full detail, freezes time,
-sets weather and downsamples from 4K. Frame rate does not matter because each frame can take as long
-as it needs. It needs:
+`tools/promo/record.mjs` launches Vite, intercepts `CONFIG` for film-level LOD/shadows/crowd,
+blocks the live lobby WebSocket so nobody real is ever filmed, drives `tools/promo/director.js`
+frame by frame on a frozen clock at 2x supersampling downsampled to 1920x1080 with motion blur,
+saves one clip per shot in `DIR/clips/`, and joins them with transitions into `DIR/promo.mp4`.
 
-1. A shot list with camera paths, an hour and a weather per shot (now it only orbits at one hour).
-2. Entering interiors (`window.buildingAccess` already does this for screenshots).
-3. Staging: a scripted player and students for each ride and sport. This is most of the work.
-4. Motion blur by averaging a few sub-frames, and name captions added in ffmpeg.
+```bash
+node tools/promo/record.mjs --stills promo-out --only kirkland,broadway-dusk,beerpong
+node tools/promo/record.mjs promo-out
+```
 
-Build order: camera shots (acts 1 and 6), then interiors (act 2), then rides and sports (3 to 5).
-Each act renders alone, so it can be watched and fixed before the next.
+Env vars: `FFMPEG` (default `ffmpeg`), `CHROME` (optional browser binary).
+Clips already rendered in `DIR/clips/` are reused unless named with `--only`.
