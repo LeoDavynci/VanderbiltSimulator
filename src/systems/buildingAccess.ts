@@ -18,30 +18,19 @@ import type { RoomLayout } from "./roomStrollers";
 import { DoorTransition } from "./doorTransition";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import type { MeshData } from "../world/buildingGeometry";
-import { buildAlumniInterior } from "../world/alumniInterior";
-import { buildEbiInterior } from "../world/ebiInterior";
-import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
-import { ALDEAN_STAIRS } from "../../shared/broadway/south";
-import { aldeanSeats, atAldeanLanding, buildAldean } from "../world/aldeanInterior";
-import { buildHonkyTonkInterior, HONKY_TONK_DOORS } from "../world/honkyTonkInterior";
-import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterior";
-import { buildLuckyClubInterior, LUCKY_DOOR, LUCKY_LOTS } from "../world/luckyClubInterior";
-import { buildFoodHallInterior } from "../world/foodHallInterior";
+import { ALDEAN_STAIRS, ALDEAN_STOOLS } from "../../shared/broadway/south";
+import { street, toStreet } from "../../shared/broadway/frame";
+import { LOTS, lotPoint } from "../../shared/broadway/lots";
+import { ANNEX_LOT, CENTRAL_LOT } from "../../shared/honkyTonkPlan";
+import { ANNEX as LUCKY_ANNEX, DOOR_NAME as LUCKY_DOOR, SALOON as LUCKY_SALOON } from "../../shared/luckyClubPlan";
 import { HALL_DOOR, HALL_LOT } from "../../shared/foodHallPlan";
-import { buildRobertsInterior, ROBERTS_DOORS } from "../world/robertsInterior";
 import { ROBERTS_LOT } from "../../shared/robertsPlan";
-import { buildTootsiesInterior, TOOTSIES_DOORS } from "../world/tootsiesInterior";
-import { TOOTSIES_LOT } from "../../shared/tootsiesPlan";
+import { TOOTSIES_DECK_DOOR, TOOTSIES_LOT } from "../../shared/tootsiesPlan";
 import { steady } from "../world/steadyFaces";
-import { buildGarageInterior } from "../world/garageInterior";
 import { GARAGE_DOORS, GARAGE_LOT } from "../../shared/garagePlan";
-import { buildRothschildInterior } from "../world/rothschildInterior";
-import { buildResidence } from "../world/warrenInterior";
-import { buildKissamInterior } from "../world/kissamInterior";
-import { buildMayfieldInterior } from "../world/mayfieldInterior";
 import { runLiveScreen } from "../world/liveScreen";
-import { buildK1Hall, type K1Boards } from "../world/k1Hall";
+import type { K1Boards } from "../world/k1Hall";
 import { K1_HALL } from "../../shared/k1Track";
 import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior";
 import { tagSurface } from "../world/hyperMaterial";
@@ -53,47 +42,168 @@ const I = CONFIG.ebiInterior;
 const Lift = CONFIG.elevator;
 const NO_SEATS: readonly FurnitureSeat[] = [];
 
-interface InteriorSource { networkRoom?: string; inProgress?: true; entranceNames?: readonly string[]; /** Other buildings with doors into the same rooms. */ shares?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance, boards: K1Boards) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
+// Lightweight door metadata extracted so the bespoke interior builders stay in lazy-loaded chunks.
+const CASA_LOT = "way/465276092";
+const CANDY_LOT = "way/465276098";
+const casaDoors = (id: string): string[] => {
+  const l = LOTS.find((q) => q.id === id)!;
+  return [...l.doors, ...(l.extra?.doors ?? [])].map((d) => d.name ?? l.name).filter((n) => n.includes("Casa Rosa"));
+};
+const CASA_ROSA_DOORS: Readonly<Record<string, readonly string[]>> = { [CASA_LOT]: casaDoors(CASA_LOT), [CANDY_LOT]: casaDoors(CANDY_LOT) };
+const LUCKY_LOTS = [LUCKY_SALOON, LUCKY_ANNEX] as const;
+const HONKY_TONK_DOORS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  [CENTRAL_LOT, ANNEX_LOT].map((id) => {
+    const l = LOTS.find((q) => q.id === id)!;
+    return [id, l.doors.map((d) => d.name ?? l.name)];
+  }),
+);
+const robertsLot = LOTS.find((l) => l.id === ROBERTS_LOT)!;
+const ROBERTS_DOORS: readonly string[] = [...new Set(robertsLot.doors.map((d) => d.name ?? robertsLot.name))];
+const tootsiesLot = LOTS.find((l) => l.id === TOOTSIES_LOT)!;
+const tootsiesHasDeckDoor = (tootsiesLot.extra?.doors ?? []).some((d) => d.name === TOOTSIES_DECK_DOOR);
+const TOOTSIES_DOORS: readonly string[] = [...new Set([...tootsiesLot.doors.map((d) => d.name ?? tootsiesLot.name), ...(tootsiesHasDeckDoor ? [TOOTSIES_DECK_DOOR] : [])])];
+
+type InteriorBuilder = (door: BuildingEntrance, boards: K1Boards) => PlanInteriorBuild;
+interface InteriorSource {
+  networkRoom?: string;
+  inProgress?: true;
+  entranceNames?: readonly string[];
+  /** Other buildings with doors into the same rooms. */
+  shares?: readonly string[];
+  name: string;
+  elevation: number;
+  build?: InteriorBuilder;
+  load?: () => Promise<InteriorBuilder>;
+  lightColor: readonly [number, number, number];
+  glass?: InteriorPlan["glass"];
+}
+
+function lazyBuilder(loader: () => Promise<InteriorBuilder>): () => Promise<InteriorBuilder> {
+  let pending: Promise<InteriorBuilder> | undefined;
+  return () => (pending ??= loader().catch((err: unknown) => { pending = undefined; throw err; }));
+}
+
+// Lightweight Aldean landing and rooftop seating helpers so aldeanInterior.ts stays lazy-loaded.
+const aldeanLot = LOTS.find((l) => l.id === CONFIG.aldean.buildingId)!;
+const [aldeanU, aldeanW] = lotPoint(aldeanLot, 0);
+const aldeanPoint = (x: number, b: number) => street(aldeanU - x, aldeanW + b);
+const aldeanLocal = (x: number, z: number): [number, number] => { const [a, c] = toStreet(x, z); return [aldeanU - a, c - aldeanW]; };
+const aldeanTop = { from: 9.3, to: aldeanLot.height, x: [13.65, 15.7] as const, head: 20 };
+const [aAx, aAz] = aldeanPoint((aldeanTop.x[0] + aldeanTop.x[1]) / 2, aldeanTop.head);
+const [aBx, aBz] = aldeanPoint((aldeanTop.x[0] + aldeanTop.x[1]) / 2, aldeanTop.head - 1);
+const aldeanDown = Math.atan2(aBx - aAx, aBz - aAz);
+const atAldeanLanding = (p: { x: number; y: number; z: number }): boolean => {
+  const [x, b] = aldeanLocal(p.x, p.z);
+  return p.y >= CONFIG.aldean.elevation + aldeanTop.to - 0.2 && x >= aldeanTop.x[0] && x <= aldeanTop.x[1] && b >= aldeanTop.head;
+};
+const aldeanSeats = (entry: BuildingEntrance): FurnitureSeat[] =>
+  ALDEAN_STOOLS.map((a) => {
+    const [x, z] = aldeanPoint(a, 19.25);
+    return { x, z, y: entry.y, yaw: aldeanDown + Math.PI, kind: "chair", height: 0.74 };
+  });
 
 /** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
-  [CONFIG.aldean.buildingId]: { name: "aldeanInterior", elevation: CONFIG.aldean.elevation, build: steady(buildAldean), lightColor: CONFIG.aldean.lightColor },
-  [I.buildingId]: { name: "ebiInterior", elevation: I.elevation, build: () => buildEbiInterior(), lightColor: [1.0, 0.92, 0.78] },
+  [CONFIG.aldean.buildingId]: {
+    name: "aldeanInterior",
+    elevation: CONFIG.aldean.elevation,
+    load: lazyBuilder(() => import("../world/aldeanInterior").then((m) => steady(m.buildAldean))),
+    lightColor: CONFIG.aldean.lightColor,
+  },
+  [I.buildingId]: {
+    name: "ebiInterior",
+    elevation: I.elevation,
+    load: lazyBuilder(() => import("../world/ebiInterior").then((m) => () => m.buildEbiInterior())),
+    lightColor: [1.0, 0.92, 0.78],
+  },
   [CONFIG.alumniInterior.buildingId]: {
-    name: "alumniInterior", elevation: CONFIG.alumniInterior.elevation, build: () => buildAlumniInterior(), lightColor: CONFIG.alumniInterior.pointLightColor,
+    name: "alumniInterior",
+    elevation: CONFIG.alumniInterior.elevation,
+    load: lazyBuilder(() => import("../world/alumniInterior").then((m) => () => m.buildAlumniInterior())),
+    lightColor: CONFIG.alumniInterior.pointLightColor,
   },
   [CONFIG.rothschildInterior.buildingId]: {
-    name: "rothschildInterior", elevation: CONFIG.rothschildInterior.elevation,
-    build: buildRothschildInterior, lightColor: CONFIG.rothschildInterior.lightColor,
+    name: "rothschildInterior",
+    elevation: CONFIG.rothschildInterior.elevation,
+    load: lazyBuilder(() => import("../world/rothschildInterior").then((m) => m.buildRothschildInterior)),
+    lightColor: CONFIG.rothschildInterior.lightColor,
   },
   [CONFIG.kissamInterior.buildingId]: {
-    name: "kissamInterior", elevation: CONFIG.kissamInterior.elevation, build: () => buildKissamInterior(), lightColor: CONFIG.kissamInterior.pointLightColor,
+    name: "kissamInterior",
+    elevation: CONFIG.kissamInterior.elevation,
+    load: lazyBuilder(() => import("../world/kissamInterior").then((m) => () => m.buildKissamInterior())),
+    lightColor: CONFIG.kissamInterior.pointLightColor,
   },
 };
+const loadResidence = lazyBuilder(() => import("../world/warrenInterior").then((m) => (door) => m.buildResidence(door.building)));
 for (const id of [CONFIG.residence.warren, CONFIG.residence.moore]) {
   INTERIORS[id] = {
     name: id === CONFIG.residence.warren ? "warrenInterior" : "mooreInterior",
-    elevation: CONFIG.residence.elevation, build: () => buildResidence(id), lightColor: CONFIG.residence.lightColor,
+    elevation: CONFIG.residence.elevation,
+    load: () => loadResidence().then((fn) => (door, boards) => fn({ ...door, building: id }, boards)),
+    lightColor: CONFIG.residence.lightColor,
   };
 }
-INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elevation: CONFIG.kirklandInterior.elevation, build: buildKirklandInterior, lightColor: [1.0, 0.93, 0.8] };
+const loadKirkland = lazyBuilder(() => import("../world/kirklandInterior").then((m) => m.buildKirklandInterior));
+INTERIORS[CONFIG.kirklandInterior.buildingId] = {
+  name: "kirklandInterior",
+  elevation: CONFIG.kirklandInterior.elevation,
+  load: loadKirkland,
+  lightColor: [1.0, 0.93, 0.8],
+};
+const loadMayfield = lazyBuilder(() => import("../world/mayfieldInterior").then((m) => m.buildMayfieldInterior));
 for (const id of CONFIG.mayfieldInterior.blocks) {
-  INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
+  INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, load: loadMayfield, lightColor: CONFIG.mayfieldInterior.lightColor };
 }
 // Casa Rosa is entered from two lots: its own front door, and the candy shop's side door and roof deck.
+const loadCasaRosa = lazyBuilder(() => import("../world/casaRosaInterior").then((m) => steady(m.buildCasaRosaInterior)));
 for (const [id, entranceNames] of Object.entries(CASA_ROSA_DOORS)) {
-  INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: steady(buildCasaRosaInterior), lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
+  INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, load: loadCasaRosa, lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
 }
-for (const id of LUCKY_LOTS) INTERIORS[id] = { name: "luckyClubInterior", elevation: CONFIG.luckyClub.elevation, build: steady(buildLuckyClubInterior), lightColor: CONFIG.luckyClub.lightColor, entranceNames: [LUCKY_DOOR], shares: LUCKY_LOTS };
+const loadLuckyClub = lazyBuilder(() => import("../world/luckyClubInterior").then((m) => steady(m.buildLuckyClubInterior)));
+for (const id of LUCKY_LOTS) {
+  INTERIORS[id] = { name: "luckyClubInterior", elevation: CONFIG.luckyClub.elevation, load: loadLuckyClub, lightColor: CONFIG.luckyClub.lightColor, entranceNames: [LUCKY_DOOR], shares: LUCKY_LOTS };
+}
 // Honky Tonk Central is two buildings side by side with a front door each.
-for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, build: steady(buildHonkyTonkInterior), lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };
-INTERIORS[HALL_LOT] = { name: "foodHallInterior", elevation: CONFIG.foodHall.elevation, build: steady(buildFoodHallInterior), lightColor: CONFIG.foodHall.lightColor, entranceNames: [HALL_DOOR] };
-INTERIORS[ROBERTS_LOT] = { name: "robertsInterior", elevation: CONFIG.barInteriors.roberts, build: steady(buildRobertsInterior), lightColor: CONFIG.barInteriors.lightColor, entranceNames: ROBERTS_DOORS };
-INTERIORS[TOOTSIES_LOT] = { name: "tootsiesInterior", elevation: CONFIG.barInteriors.tootsies, build: steady(buildTootsiesInterior), lightColor: CONFIG.barInteriors.lightColor, entranceNames: TOOTSIES_DOORS };
-INTERIORS[GARAGE_LOT] = { name: "garageInterior", elevation: CONFIG.garage.elevation, build: steady(buildGarageInterior), lightColor: CONFIG.garage.lightColor, entranceNames: Object.values(GARAGE_DOORS) };
+const loadHonkyTonk = lazyBuilder(() => import("../world/honkyTonkInterior").then((m) => steady(m.buildHonkyTonkInterior)));
+for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) {
+  INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, load: loadHonkyTonk, lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };
+}
+INTERIORS[HALL_LOT] = {
+  name: "foodHallInterior",
+  elevation: CONFIG.foodHall.elevation,
+  load: lazyBuilder(() => import("../world/foodHallInterior").then((m) => steady(m.buildFoodHallInterior))),
+  lightColor: CONFIG.foodHall.lightColor,
+  entranceNames: [HALL_DOOR],
+};
+INTERIORS[ROBERTS_LOT] = {
+  name: "robertsInterior",
+  elevation: CONFIG.barInteriors.roberts,
+  load: lazyBuilder(() => import("../world/robertsInterior").then((m) => steady(m.buildRobertsInterior))),
+  lightColor: CONFIG.barInteriors.lightColor,
+  entranceNames: ROBERTS_DOORS,
+};
+INTERIORS[TOOTSIES_LOT] = {
+  name: "tootsiesInterior",
+  elevation: CONFIG.barInteriors.tootsies,
+  load: lazyBuilder(() => import("../world/tootsiesInterior").then((m) => steady(m.buildTootsiesInterior))),
+  lightColor: CONFIG.barInteriors.lightColor,
+  entranceNames: TOOTSIES_DOORS,
+};
+INTERIORS[GARAGE_LOT] = {
+  name: "garageInterior",
+  elevation: CONFIG.garage.elevation,
+  load: lazyBuilder(() => import("../world/garageInterior").then((m) => steady(m.buildGarageInterior))),
+  lightColor: CONFIG.garage.lightColor,
+  entranceNames: Object.values(GARAGE_DOORS),
+};
 // No campus door leads here: a ride does (travelTo).
 INTERIORS[CONFIG.kartRace.buildingId] = {
-  networkRoom: "k1-speed", name: "k1Hall", elevation: K1_HALL.y, build: (_door, boards) => buildK1Hall(boards), lightColor: CONFIG.kartRace.lightColor,
+  networkRoom: "k1-speed",
+  name: "k1Hall",
+  elevation: K1_HALL.y,
+  load: lazyBuilder(() => import("../world/k1Hall").then((m) => (_door, boards) => m.buildK1Hall(boards))),
+  lightColor: CONFIG.kartRace.lightColor,
 };
 /** Interiors written as data (shared/interiors) need no code of their own. */
 const planSource = (plan: InteriorPlan): InteriorSource => ({
@@ -192,6 +302,8 @@ export class BuildingAccess implements System {
   private room: Lobby | undefined;
   private prompt = "";
   private readonly through: DoorTransition;
+  private loadingInterior = false;
+  private enterSeq = 0;
   private lift: LiftSession | undefined;
   private liftChoice: string | undefined;
   private readonly unsubscribeLift: () => void;
@@ -211,6 +323,7 @@ export class BuildingAccess implements System {
       dolly: (s) => { walker.dolly = s; },
       fade: (on) => events.emit("fade", { on }),
       ready: () => {
+        if (this.loadingInterior) return false;
         if (!destinationReady() || !scene.activeCamera?.isReady(true)) return false;
         if (this.room) return this.room.meshes.every((m) => !m.isVisible || m.isReady(true));
         const active = scene.getActiveMeshes();
@@ -535,8 +648,37 @@ export class BuildingAccess implements System {
     this.events.emit("doorPrompt", { text, info });
   }
 
-  private enter(door: BuildingEntrance, approach: Position): void {
-    this.enterFitted(INTERIORS[door.building]!, door, approach);
+  private enter(door: BuildingEntrance, approach: Position, afterEnter?: (room: Lobby) => void): void {
+    const source = INTERIORS[door.building]!;
+    if (source.build) {
+      this.enterFitted(source, door, approach);
+      if (this.room) afterEnter?.(this.room);
+      return;
+    }
+    const seq = ++this.enterSeq;
+    this.loadingInterior = true;
+    void source.load!().then((build) => {
+      source.build = build;
+      if (seq !== this.enterSeq || this.room) return;
+      try {
+        this.enterFitted(source, door, approach);
+        if (this.room) afterEnter?.(this.room);
+      } catch (err: unknown) {
+        console.error(`Could not build interior ${source.name}`, err);
+      }
+    }).catch((err: unknown) => {
+      console.error(`Could not load interior ${source.name}`, err);
+    }).finally(() => {
+      if (seq === this.enterSeq) this.loadingInterior = false;
+    });
+  }
+
+  /** Preload a lazy interior module so synchronous visit() calls succeed. */
+  async preload(buildingId: string): Promise<boolean> {
+    const source = INTERIORS[buildingId];
+    if (!source) return false;
+    if (!source.build && source.load) source.build = await source.load();
+    return !!source.build;
   }
 
   /** Told on the way in, while the campus still shows, with the doors that lead inside. */
@@ -550,6 +692,7 @@ export class BuildingAccess implements System {
   }
 
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
+    if (!source.build) return;
     this.onGoingIn(this.doorsTo(door.building));
     const built = source.build(door, this.kartBoards);
     const y = source.elevation;
@@ -714,12 +857,11 @@ export class BuildingAccess implements System {
       land();
       if (to && INTERIORS[to.building]) try {
         const step = this.doorHere(to.building);
-        this.enter({ ...step, nx: -step.nx, nz: -step.nz }, step); // we land facing the door, and come back out of it
-        const { inside } = to, room = this.room as Lobby | undefined;
-        if (room) {
+        this.enter({ ...step, nx: -step.nx, nz: -step.nz }, step, (room) => {
+          const { inside } = to;
           room.arrival = { ...inside, y: room.arrival.y };
           this.walker.placeAt(inside.x, room.arrival.y, inside.z, inside.yaw);
-        }
+        });
       } catch (e) { console.error("Could not go inside", e); } // stay on the doorstep: throwing here would leave the screen black
     });
     this.setPrompt("");
@@ -735,6 +877,13 @@ export class BuildingAccess implements System {
     if (plan) INTERIORS[buildingId] = planSource(plan);
     const source = INTERIORS[buildingId];
     if (!source) return null;
+    if (!source.build) {
+      void this.preload(buildingId).catch((err: unknown) => console.error(`Could not preload interior ${source.name}`, err));
+      console.warn(`Interior ${source.name} is still loading; await buildingAccess.preload("${buildingId}") before visit()`);
+      return null;
+    }
+    this.enterSeq++;
+    this.loadingInterior = false;
     if (this.room) this.leave();
     const { x, y, z } = this.walker.pose; // leaving brings you back here
     const door: BuildingEntrance = { building: buildingId, x, y, z, nx: 0, nz: 1, width: 1, height: 2 };
@@ -759,6 +908,8 @@ export class BuildingAccess implements System {
   }
 
   leave(via?: BuildingEntrance): void {
+    this.enterSeq++;
+    this.loadingInterior = false;
     if (!this.room) return;
     const room = this.room;
     const matched = via && room.outsideFor?.(via, room.outsideDoors?.length ? room.outsideDoors : this.doorsTo(room.outside.building)); // sent in from afar, the doors loaded after us

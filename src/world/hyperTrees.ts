@@ -26,11 +26,16 @@ export function leafKind(genus: string | undefined, variant: "green" | "yellow" 
 }
 
 /** Pure: instance colors for real leaves: a slight tint per tree, and the leaf kind with the crown's fullness in alpha. */
-export function leafColors(trees: readonly { x: number; z: number; genus?: string }[], variant: Parameters<typeof leafKind>[1], fullness: (t: { x: number; z: number; genus?: string }) => number): Float32Array {
+export function leafColors<T extends { x: number; z: number; genus?: string }>(
+  trees: readonly T[],
+  variant: Parameters<typeof leafKind>[1] | ((t: T) => Parameters<typeof leafKind>[1]),
+  fullness: (t: T) => number,
+): Float32Array {
   const c = new Float32Array(trees.length * 4);
   trees.forEach((t, i) => {
     const seed = Math.round(t.x * 13 + t.z * 7), light = 0.86 + 0.26 * rand01(seed, 1);
-    c.set([light * (0.88 + 0.26 * rand01(seed, 2)), light, light * (0.85 + 0.25 * rand01(seed, 3)), leafCode(leafKind(t.genus, variant, rand01(seed, 4)), T.leastFull + (1 - T.leastFull) * fullness(t))], i * 4);
+    const v = typeof variant === "function" ? variant(t) : variant;
+    c.set([light * (0.88 + 0.26 * rand01(seed, 2)), light, light * (0.85 + 0.25 * rand01(seed, 3)), leafCode(leafKind(t.genus, v, rand01(seed, 4)), T.leastFull + (1 - T.leastFull) * fullness(t))], i * 4);
   });
   return c;
 }

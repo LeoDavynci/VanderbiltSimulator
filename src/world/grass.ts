@@ -131,7 +131,8 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
   flowerMat.specularColor = Color3.Black();
   flowerMat.disableLighting = true;
   flowerMat.emissiveColor = Color3.White();
-  const tufts = G.variants.map((_, v) => ({ mesh: tuftMesh(scene, v), m: new Float32Array(G.max * 16), c: new Float32Array(G.max * 4), n: 0, mat }));
+  const tuftCap = Math.ceil((G.max / G.variants.length) * 1.6); // uniform variants share G.max total tufts; 1.6x leaves ample headroom
+  const tufts = G.variants.map((_, v) => ({ mesh: tuftMesh(scene, v), m: new Float32Array(tuftCap * 16), c: new Float32Array(tuftCap * 4), n: 0, mat }));
   const tuftRadii = tufts.map(({ mesh }) => {
     const { minimum, maximum } = mesh.getBoundingInfo().boundingBox;
     return Math.hypot(Math.max(-minimum.x, maximum.x), Math.max(-minimum.z, maximum.z));
@@ -144,13 +145,14 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     L.mesh.material = L.mat;
     L.mesh.isPickable = false;
     L.mesh.alwaysSelectAsActiveMesh = true;
+    L.mesh.freezeWorldMatrix();
     L.mesh.isVisible = false;
     L.mesh.thinInstanceSetBuffer("matrix", L.m, 16, false);
-    L.mesh.thinInstanceSetBuffer("color", L.c, 4, false);
+    L.mesh.thinInstanceSetBuffer("color", L.c, 4, L === spots); // spots color is constant white
     L.mesh.thinInstanceCount = 0;
   }
   const cache = new Map<string, GrassPoint[]>(), cfg = { cell: G.cell, spacing: G.spacing, keep: G.keep, seed: G.seed, minGap: G.minGap };
-  let lastKey = "", ready = false, lastRebuild = 0;
+  let lastKey = "", ready = false, cellsMissing = true, lastRebuild = 0, lastCx = Number.NaN, lastCz = Number.NaN;
 
   let total = 0;
   // Everything about a tuft except the camera taper is fixed, so it is computed once per point and only copied on rebuild.
@@ -202,6 +204,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     }
     if (!B) return null;
     const T = tufts[B.vi]!;
+    if (T.n >= tuftCap) return null;
     T.m.set(B.m, T.n * 16);
     T.c.set(B.c, T.n * 4);
     T.n++;
@@ -243,7 +246,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
       T.mesh.isVisible = T.n > 0; // a mesh with no instances must not render: Babylon compiles an instance-color shader without INSTANCES and fails
       if (!T.n) continue;
       T.mesh.thinInstancePartialBufferUpdate("matrix", T.m.subarray(0, T.n * 16), 0);
-      T.mesh.thinInstancePartialBufferUpdate("color", T.c.subarray(0, T.n * 4), 0);
+      if (T !== spots) T.mesh.thinInstancePartialBufferUpdate("color", T.c.subarray(0, T.n * 4), 0);
     }
   };
 
@@ -253,21 +256,31 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     update() {
       const cam = scene.activeCamera;
       if (!cam) return;
-      const cx = Math.floor(cam.globalPosition.x / G.cell), cz = Math.floor(cam.globalPosition.z / G.cell);
-      const need: [number, number, number][] = [];
-      for (let i = -G.radiusCells; i <= G.radiusCells; i++) for (let j = -G.radiusCells; j <= G.radiusCells; j++)
-        if (i * i + j * j <= G.radiusCells * G.radiusCells + 1 && !cache.has(`${cx + i},${cz + j}`)) need.push([cx + i, cz + j, i * i + j * j]);
-      need.sort((a, b) => a[2] - b[2]);
-      const t0 = performance.now(), hurry = loading();
-      for (const [x, z] of hurry ? need : need.slice(0, G.cellsPerFrame)) {
-        if (performance.now() - t0 > budgetMs()) break; // at least one cell per frame, more only while the budget lasts
-        const points = grassCell(x, z, cfg, cellFreeAt(x, z));
-        cache.set(`${x},${z}`, points.map((p) => ({ ...p, edgeDry: edgeDryAt(p.x, p.z) })));
+      const gx = cam.globalPosition.x, gz = cam.globalPosition.z;
+      const cx = Math.floor(gx / G.cell), cz = Math.floor(gz / G.cell);
+      const cellChanged = cx !== lastCx || cz !== lastCz;
+      let built = 0;
+      let needCount = 0;
+      if (cellsMissing || cellChanged) {
+        const need: [number, number, number][] = [];
+        lastCx = cx; lastCz = cz;
+        for (let i = -G.radiusCells; i <= G.radiusCells; i++) for (let j = -G.radiusCells; j <= G.radiusCells; j++)
+          if (i * i + j * j <= G.radiusCells * G.radiusCells + 1 && !cache.has(`${cx + i},${cz + j}`)) need.push([cx + i, cz + j, i * i + j * j]);
+        need.sort((a, b) => a[2] - b[2]);
+        needCount = need.length;
+        const t0 = performance.now(), hurry = loading();
+        for (const [x, z] of hurry ? need : need.slice(0, G.cellsPerFrame)) {
+          if (performance.now() - t0 > budgetMs()) break; // at least one cell per frame, more only while the budget lasts
+          const points = grassCell(x, z, cfg, cellFreeAt(x, z));
+          cache.set(`${x},${z}`, points.map((p) => ({ ...p, edgeDry: edgeDryAt(p.x, p.z) })));
+          built++;
+        }
+        cellsMissing = built < needCount;
       }
-      ready = need.length <= G.cellsPerFrame && !pending;
-      const gx = cam.globalPosition.x, gz = cam.globalPosition.z, key = `${Math.floor(gx / G.refreshStep)},${Math.floor(gz / G.refreshStep)},${ready ? "d" : "p"}`; // the taper follows the camera, so refresh every few meters
+      ready = !cellsMissing && !pending;
+      const key = `${Math.floor(gx / G.refreshStep)},${Math.floor(gz / G.refreshStep)},${ready ? "d" : "p"}`; // the taper follows the camera, so refresh every few meters
       const now = performance.now();
-      if (key !== lastKey || ((need.length > 0 || pending) && (hurry || now - lastRebuild >= G.fillRebuildMs))) { rebuild(cx, cz, gx, gz); lastKey = key; lastRebuild = now; } // while filling, rebuild a few times a second, not every frame
+      if (key !== lastKey || ((built > 0 || pending) && (loading() || now - lastRebuild >= G.fillRebuildMs))) { rebuild(cx, cz, gx, gz); lastKey = key; lastRebuild = now; ready = !cellsMissing && !pending; } // while filling, rebuild a few times a second, not every frame
       if (cache.size > 400) for (const k of cache.keys()) { const [x, z] = k.split(",").map(Number) as [number, number]; if (Math.abs(x - cx) > G.radiusCells + 3 || Math.abs(z - cz) > G.radiusCells + 3) { cache.delete(k); cellFrees.delete(k); } }
     },
     dispose() { layers.forEach((L) => L.mesh.dispose()); mat.dispose(); spotMat.dispose(); flowerMat.dispose(); },

@@ -132,32 +132,38 @@ export class AmbientLife implements System {
     if (this.nearTimer >= 1) { this.nearTimer = 0; this.near = nearbyTrees(this.trees, p.x, p.z, A.radius); }
     if (away) { this.updateLeaves(dt); return; }
     if (!this.started) { this.started = true; this.center = { ...p }; }
-    this.updateHunt(p);
+    const sunElevDeg = skyState(this.hour()).elevationDeg;
+    this.updateHunt(p, sunElevDeg);
     this.updateSquirrels(dt, p);
     this.updateRabbits(dt, p);
-    this.updateBirds(dt, p);
+    this.updateBirds(dt, p, sunElevDeg);
     this.updateLeaves(dt);
   }
 
   private updateRabbits(dt: number, p: { x: number; z: number }): void {
     const ctx = { px: p.x, pz: p.z, rng: this.rng, blocked: this.blocked, findTree: () => null };
     const params = { ...A, speed: A.rabbitSpeed, fleeSpeed: A.rabbitFlee, boltDist: A.rabbitBolt };
+    let dirty = false;
     this.rabbits.forEach((old, i) => {
       const r = this.rabbits[i] = stepSquirrel(old, dt, ctx, params);
-      if (r.state === "gone") { writeMatrix(this.rabbitBuffer, i, 0, FAR, 0, 0, 0, 0, 0); return; }
+      if (r.state === "gone") {
+        if (old.state !== "gone") { writeMatrix(this.rabbitBuffer, i, 0, FAR, 0, 0, 0, 0, 0); dirty = true; }
+        return;
+      }
       const moving = r.x !== old.x || r.z !== old.z;
       const bounce = moving ? Math.abs(Math.sin((this.t + i) * Math.PI * A.rabbitHopHz)) : 0;
       const hop = bounce * A.rabbitHopHeight * (r.state === "flee" ? 1.5 : 1);
       const nibble = !moving && r.state === "idle" ? -0.15 * (1 + Math.sin(this.t * 5 + i)) : 0;
       writeMatrix(this.rabbitBuffer, i, r.x, this.heightAt(r.x, r.z) + hop, r.z, r.heading, 1, 1, 1, nibble);
+      dirty = true;
     });
-    this.meshes.rabbit.thinInstanceBufferUpdated("matrix");
+    if (dirty) this.meshes.rabbit.thinInstanceBufferUpdated("matrix");
   }
 
-  private updateHunt(p: { x: number; z: number }): void {
+  private updateHunt(p: { x: number; z: number }, sunElevDeg: number): void {
     if (this.hunt && this.t - this.hunt.start >= A.huntDuration) this.hunt = null;
     if (!this.hunt && this.t >= this.nextHunt) {
-      const night = !birdsAbroad(skyState(this.hour()).elevationDeg, A);
+      const night = !birdsAbroad(sunElevDeg, A);
       this.hunt = planHunt(this.t, night, p, this.squirrels, this.pathClear.bind(this));
       this.nextHunt = this.t + (this.hunt ? A.huntInterval : A.huntDuration);
     }
@@ -202,8 +208,8 @@ export class AmbientLife implements System {
     for (const m of this.squirrelMeshes) m.thinInstanceBufferUpdated("matrix");
   }
 
-  private updateBirds(dt: number, p: { x: number; z: number }): void {
-    const on = birdsAbroad(skyState(this.hour()).elevationDeg, A);
+  private updateBirds(dt: number, p: { x: number; z: number }, sunElevDeg: number): void {
+    const on = birdsAbroad(sunElevDeg, A);
     const m = this.meshes.bird;
     if (m.isVisible !== on) m.isVisible = on;
     if (!on) return;

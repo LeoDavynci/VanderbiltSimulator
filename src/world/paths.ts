@@ -378,6 +378,8 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       mesh.material = mat;
       mesh.checkCollisions = false;
       mesh.freezeWorldMatrix();
+      mesh.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
+      mesh.doNotSyncBoundingInfo = true;
       mesh.isPickable = false;
       yield;
     }

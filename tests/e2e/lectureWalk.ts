@@ -14,7 +14,7 @@ import type { LectureHall } from "../../src/systems/lectureHall";
 import type { LiveClass } from "../../src/systems/liveClass";
 import { openGame } from "./openGame";
 
-type Hooks = { walker: Walker; lecture: LectureHall; liveClass: LiveClass; net: { join(room: string): void }; buildingAccess: { visit(id: string): void; leave(): void }; game: { scene: { getEngine(): { setHardwareScalingLevel(n: number): void } } } };
+type Hooks = { walker: Walker; lecture: LectureHall; liveClass: LiveClass; net: { join(room: string): void }; buildingAccess: { preload(id: string): Promise<boolean>; visit(id: string): void; leave(): void }; game: { scene: { getEngine(): { setHardwareScalingLevel(n: number): void } } } };
 const video = LECTURES.find((q): q is VideoLecture => q.format === "video")!, live = LECTURES.find((q): q is LiveLecture => q.format === "live")!;
 const [clip, shots] = process.argv.slice(2), port = Number(process.env.E2E_PORT ?? 5431);
 const { page, close, errors } = await openGame(undefined, { port, width: 1600, height: 1000, args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -29,7 +29,7 @@ try {
   page.setDefaultTimeout(30_000);
   await page.routeWebSocket("**/ws?room=featheringill-hall*", (socket) => socket.onMessage(() => {}));
   await page.route(`**/${video.video}`, (route) => { asked++; return serve ? route.fulfill({ status: 200, contentType: clip!.endsWith(".mp4") ? "video/mp4" : "video/webm", body: readFileSync(clip!) }) : route.fulfill({ status: 404, body: "" }); });
-  const enter = (): Promise<void> => page.evaluate((id) => { (window as unknown as Hooks).buildingAccess.visit(id); }, plan.buildingId);
+  const enter = (): Promise<void> => page.evaluate(async (id) => { const a = (window as unknown as Hooks).buildingAccess; await a.preload(id); a.visit(id); }, plan.buildingId);
   const state = (): Promise<{ seated: boolean; on: boolean; held: boolean; clip: string }> => page.evaluate(() => ({ ...(window as unknown as Hooks).lecture.state }));
   const until = (clip: string): Promise<unknown> => page.waitForFunction((want) => (window as unknown as Hooks).lecture.state.clip === want, clip);
   const place = async (px: number, py: number, height: number): Promise<void> => {

@@ -15,7 +15,7 @@ import { faceVariety, randomLook } from "../player/character";
 import { mulberry32 } from "../props/ambientMath";
 import type { Walker } from "../player/walker";
 import { KartHud, modeName, paintBoard, paintRecords, type KartRow, type KartTone, type KartView } from "../ui/kartHud";
-import { K1_LAMPS, K1_PIT_BAYS } from "../world/k1Hall";
+import { K1_LAMPS, K1_PIT_BAYS } from "../world/k1Layout";
 import { buildKart, type KartRig } from "../world/kartMesh";
 import type { Net } from "./net";
 

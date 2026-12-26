@@ -4,7 +4,7 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { writeSave, type SaveData } from "../core/save";
-import { toLine } from "../npc/dialogMath";
+import { toLine } from "../npc/toLine";
 import { play, type ScenePlay } from "../player/actorCue";
 import { smoothYaw, type AvatarPose } from "../player/avatarAnim";
 import { normalizeLook } from "../player/character";
