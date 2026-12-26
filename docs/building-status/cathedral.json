@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Cathedral of the Incarnation block",
+      "buildings": [
+        "way/543962489",
+        "way/544053312",
+        "way/544053311",
+        "way/544053313"
+      ],
+      "score": 72,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 72, now 72, fixes under way"
+      ]
+    }
+  ]
+}

@@ -2872,46 +2872,6 @@
       ]
     },
     {
-      "name": "Cathedral of the Incarnation",
-      "buildings": [
-        "way/543962489"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
-      "name": "St. Albert's Hall",
-      "buildings": [
-        "way/544053311"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
-      "name": "Rev. William J. Fleming Center",
-      "buildings": [
-        "way/544053312"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
-      "name": "Cathedral rectory",
-      "buildings": [
-        "way/544053313"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
       "name": "Hampton",
       "buildings": [
         "way/544658959"

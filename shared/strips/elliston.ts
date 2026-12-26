@@ -68,30 +68,39 @@ const elliston23: Lot = {
 // 2221: a new eight-storey hotel at the corner of Louise Avenue. Two storeys of black brick, then white walls with charcoal frames drawn on them.
 const hiUp = [8.9, 12.0, 15.1, 18.2, 21.3, 24.4], hiX = [8.9, 13.2, 17.4, 21.7, 25.9, 30.1, 34.3];
 const hiDoors: Door[] = [{ x: 38.6, w: 2.2, h: 2.7, name: "Holiday Inn Express" }];
+// the back of the hotel, seen over its pool: white with charcoal panels, a blank white shaft at the far end
+const hiK = shell("S", [129.4, 171.7], 13.7), hwK = shell("S", [11, 45], 11.1);
+{
+  const b = hiK.back(17), w = hwK.back(21), e = hwK.right(34), g = { ...dark, deep: 0.36, glass: "stripGlassTeal" } as const; b.op(4.6, 0, 6, 29, 1.2, "chalk"); b.op(15.4, 5.8, 6.6, 20.8, 0.24, "dark"); w.op(16.8, 5.8, 13.6, 20.8, 0.24, "dark");
+  for (const y of hiUp) { for (const p of [10, 13.8, 17, 20.6]) b.win(p, y, 1.9, 1.5, g); for (const p of [12.4, 16.8, 21.2, 25.8, 29, 32.2]) w.win(p, y, 1.9, 1.5, g); e.win(10.4, y, 0.9, 1.7, { ...dark, cols: 1, deep: 0.12 }); }
+  for (const p of [9, 11.8]) e.op(p, 8.2, 0.8, 18, 0.36, "indigo"); e.op(10.4, 25.6, 3.6, 0.8, 0.36, "indigo"); e.op(10.4, 7.8, 3.6, 0.8, 0.36, "indigo"); w.op(28, 0, 10, 4.2, 0.1, "ink");
+}
 const hotel: Lot = {
   id: "strip/2221-elliston", name: "Holiday Inn Express", side: "S", u: [129.4, 171.7], front: 13.7, depth: 17, height: 27.2, wall: "white", outline: [[129.4, 13.7], [171.7, 13.7], [168.0, 30.7], [124.6, 30.7]],
   windows: [...sash(hiX, hiUp, 1.9, 1.6, dark), ...sash([3.2], hiUp, 2.2, 1.6, dark), ...sash([39.8], hiUp, 2.3, 1.9, { ...dark, cols: 3 }), ...sash([4.4, 8.3, 12.2, 16.1, 20, 23.9, 27.8, 31.7, 35.6], [4.5], 1.9, 1.8, dark), ...sash([8.3, 12.2, 16.1, 20, 23.9, 27.8, 31.7], [0.9], 1.9, 2.1, dark), ...sash([1.1], hiUp, 0.6, 1.5, { ...dark, cols: 1 })], doors: hiDoors,
-  ops: [box(21.15, 0, 42.3, 7.6, 0.45, "black"), box(21.15, 7.5, 42.5, 0.3, 0.6, "steel"),
+  ops: [noRoofKit, ...hiK.ops, unit(21, 27.2, 8.5, 41.4, 0.12, 16.6, "trimWhite"), unit(5.6, 27, 14.6, 5, 3, 4.6, "chalk"), ...[[12, 5], [20, 12], [27, 5], [35, 11]].map(([x, b]) => unit(x!, 27.3, b!, 0.9, 0.5, 0.9, "steel")), box(3, 7.8, 5.9, 19.4, 0.24, "dark"), box(21.15, 0, 42.3, 7.6, 0.45, "black"), box(21.15, 7.5, 42.5, 0.3, 0.6, "steel"),
     // charcoal frames: the left stack, the wide portal in the middle, the corner with the sign
     box(0.35, 8.6, 0.7, 18.8, 0.3, "dark"), box(5.6, 8.6, 1.3, 18.8, 0.3, "dark"), box(3.0, 26.2, 6.4, 1.2, 0.3, "dark"), box(22.6, 23.35, 22.4, 0.8, 0.3, "dark"), ...[11.1, 15.3, 19.6, 23.8, 28.0, 32.2].map((x, i) => box(x, 7.8, i === 0 || i === 5 ? 1.0 : 0.8, 15.6, 0.3, "dark")), box(37.0, 8.6, 2.6, 18.8, 0.3, "dark"), box(41.8, 8.6, 1.0, 18.8, 0.3, "dark"), box(39.2, 26.4, 6.2, 1.0, 0.3, "dark"),
     cornice(27.0, "steel", 0.3, 0.2), awning(38.6, 3.2, 6.6, "steel", 2.0, 0.3), unit(6.4, 27.2, 9, 5, 3.0, 5, "white"), unit(6.4, 30.1, 9, 5.2, 0.25, 5.2, "steel"), unit(22, 27.2, 9, 2, 1, 2), unit(30, 27.2, 7, 1.6, 0.9, 1.6)],
-  signs: [letters(38.4, 25.3, 4.6, 0.9, "EXPRESS", "#ffffff", 0.4, 0.8), { x: 37.0, y: 25.4, w: 1.2, h: 1.0, lines: ["H"], bg: "#1c7a3e", ink: "#ffffff", out: 0.42, neon: 0.8 }, letters(31.7, 6.6, 1.9, 0.6, "2221", "#d9dde0", 0.5, 0.5), { x: 38.6, y: 3.6, w: 5.0, h: 0.7, lines: ["HOLIDAY INN EXPRESS"], bg: "#12351f", ink: "#ffffff", out: 0.55, neon: 0.7 }],
-  flank: { at: "right", windows: [...sash([3.5, 8.5, 13.5], hiUp, 2.0, 1.6, dark), ...sash([3.5, 8.5, 13.5], [0.9, 4.5], 2.0, 1.9, dark)], ops: [box(8.5, 0, 17, 7.6, 0.3, "black"), box(6, 7.8, 0.9, 18.4, 0.2, "dark"), box(11, 7.8, 0.9, 18.4, 0.2, "dark")] },
+  signs: [letters(31.7, 6.6, 1.9, 0.6, "2221", "#d9dde0", 0.5, 0.5), { x: 38.6, y: 3.6, w: 5.0, h: 0.7, lines: ["HOLIDAY INN EXPRESS"], bg: "#12351f", ink: "#ffffff", out: 0.55, neon: 0.7 }],
+  // the end away from the corner: white with one column of slots, its street edge charcoal under the sign
+  flank: { at: "left", windows: hiUp.map((y): Win => ({ x: 9, y, w: 0.9, h: 1.6, ...dark, cols: 1, deep: 0.1 })), ops: [...hiK.side, box(3, 7.8, 6, 19.4, 0.24, "dark"), box(3.4, 0, 6.8, 7.6, 0.4, "black"), box(12, 0, 1.6, 2.6, 0.1, "slate")], signs: [{ x: 1.5, y: 24, w: 1.5, h: 1.7, lines: ["H"], bg: "#1c7a3e", ink: "#ffffff", out: 0.3, neon: 0.8 }, letters(3.9, 24.9, 3.2, 0.8, "Holiday Inn", "#ffffff", 0.3, 0.8), letters(3.9, 23.9, 3, 0.8, "Express", "#ffffff", 0.3, 0.8)] },
+  extra: { windows: hiK.windows },
 };
 
 // The Rock Block. No outline of these is on the map: places and sizes were read off the edges of two photos.
 const endDoors: Door[] = [{ x: 7.4, w: 1.2, h: 2.3, name: "The End" }];
 const theEnd: Lot = {
-  id: "strip/the-end", name: "The End", side: "S", u: [177.2, 187], front: 14.5, depth: 25.5, height: 4.7, wall: "red",
+  id: "strip/the-end", name: "The End", side: "S", u: [177.2, 187], front: 14.5, depth: 25.5, height: 4.7, wall: "concrete",
   windows: [{ x: 3.2, y: 1.0, w: 2.6, h: 1.6, cols: 2, panes: "pane", frame: "iron", trim: 0.1 }], doors: endDoors,
-  ops: [box(4.9, 3.1, 9.8, 1.6, 0.14, "ink"), box(4.9, 4.6, 9.8, 0.2, 0.24, "steel"), awning(7.4, 2.5, 2.4, "ink", 1.1, 0.5), unit(3, 4.8, 14, 2, 1.1, 1.8), unit(7, 4.8, 20, 1.6, 0.9, 1.6)],
+  ops: [noRoofKit, unit(4.9, 4.7, 12.75, 9.5, 0.1, 25.2, "tar"), ...([[4.9, 0.1, 9.8, 0.3], [4.9, 25.4, 9.8, 0.3], [0.1, 12.75, 0.3, 25.5], [9.7, 12.75, 0.3, 25.5]] as const).map(([x, b, q, e]) => unit(x, 4.6, b, q, 0.6, e, "trimWhite")), box(4.9, 3.1, 9.8, 1.6, 0.14, "ink"), box(4.9, 4.6, 9.8, 0.2, 0.24, "steel"), awning(7.4, 2.5, 2.4, "ink", 1.1, 0.5), unit(3, 4.8, 14, 2, 1.1, 1.8), unit(7, 4.8, 20, 1.6, 0.9, 1.6)],
   signs: [{ x: 4.9, y: 3.3, w: 6.4, h: 1.15, lines: ["THE END"], bg: "#141416", ink: "#f4f1e8", tube: "#ff4b3e", out: 0.22, neon: 1 }, { x: 3.2, y: 0.35, w: 2.2, h: 0.5, lines: ["every show is the end"], bg: "#1c1c1f", ink: "#cfc8b6", out: 0.1, neon: 0 }],
   note: "Address 2219 confirmed. Front not in any photo, outline from its roof: a guess",
 };
 const saDoors: Door[] = [{ x: 4.6, w: 1.1, h: 2.3, name: "Samurai Sushi" }];
 const samurai: Lot = {
-  id: "strip/samurai-sushi", name: "Samurai Sushi", side: "S", u: [187.1, 196.4], front: 14.5, depth: 25.5, height: 4.7, wall: "red",
-  ...join(shopfront(9.3, 3.2, "brown", 3, saDoors, { base: 0.6, x0: 0.35, x1: 8.95 }), { ops: [box(4.65, 3.2, 9.3, 0.9, 0.16, "trimCream"), cornice(4.4, "steel", 0.25, 0.25), awning(4.65, 2.55, 8.6, "awningRed", 1.0, 0.6), unit(5, 4.8, 12, 2.2, 1.2, 1.8)] }), doors: saDoors,
+  id: "strip/samurai-sushi", name: "Samurai Sushi", side: "S", u: [187.1, 196.4], front: 14.5, depth: 25.5, height: 4.7, wall: "concrete",
+  ...join(shopfront(9.3, 3.2, "brown", 3, saDoors, { base: 0.6, x0: 0.35, x1: 8.95 }), { ops: [noRoofKit, unit(4.65, 4.7, 12.75, 9, 0.1, 25.2, "tar"), ...([[4.65, 0.1, 9.3, 0.3], [4.65, 25.4, 9.3, 0.3], [0.1, 12.75, 0.3, 25.5], [9.2, 12.75, 0.3, 25.5]] as const).map(([x, b, q, e]) => unit(x, 4.6, b, q, 0.6, e, "trimWhite")), box(4.65, 3.2, 9.3, 0.9, 0.16, "trimCream"), cornice(4.4, "steel", 0.25, 0.25), awning(4.65, 2.55, 8.6, "awningRed", 1.0, 0.6), unit(5, 4.8, 12, 2.2, 1.2, 1.8)] }), doors: saDoors,
   signs: [{ x: 4.65, y: 3.3, w: 6.4, h: 0.75, lines: ["SAMURAI SUSHI"], bg: "#f1ead9", ink: "#a3201d", out: 0.24, neon: 0.6 }],
   note: "Listings disagree on its number (2209 or 2215) and no photo shows the front",
 };
@@ -99,7 +108,7 @@ const exDoors: Door[] = [{ x: 4.2, w: 1.9, h: 2.5, name: "Exit/In" }];
 const exitIn: Lot = {
   id: "strip/exit-in", name: "Exit/In", side: "N", u: [146, 161.5], front: -12.8, depth: 25, height: 6.2, wall: "black",
   windows: [{ x: 9.2, y: 0.9, w: 2.4, h: 1.9, cols: 2, panes: "pane", frame: "iron", trim: 0.1 }, { x: 12.8, y: 0.9, w: 2.4, h: 1.9, cols: 2, panes: "pane", frame: "iron", trim: 0.1 }], doors: exDoors,
-  ops: [box(7.75, 5.9, 15.5, 0.3, 0.3, "steel"), box(7.75, 3.2, 15.5, 0.14, 0.12, "steel"), awning(4.2, 2.7, 4.0, "ink", 1.6, 0.4), unit(4.5, 6.2, 12, 5, 3.0, 5, "white"), unit(10, 6.2, 9, 2.6, 1.3, 2), unit(12, 6.2, 16, 2.2, 1.2, 2), unit(9, 6.2, 20, 2.6, 1.2, 2.2)],
+  ops: [noRoofKit, unit(7.75, 6.2, 12.5, 15.2, 0.1, 24.7, "tar"), ...([[7.75, 0.1, 15.5, 0.3], [7.75, 24.9, 15.5, 0.3], [0.1, 12.5, 0.3, 25], [15.4, 12.5, 0.3, 25]] as const).map(([x, b, q, e]) => unit(x, 6.1, b, q, 0.6, e, "trimWhite")), box(7.75, 5.9, 15.5, 0.3, 0.3, "steel"), box(7.75, 3.2, 15.5, 0.14, 0.12, "steel"), awning(4.2, 2.7, 4.0, "ink", 1.6, 0.4), unit(4.5, 6.2, 12, 5, 3.0, 5, "white"), unit(10, 6.2, 9, 2.6, 1.3, 2), unit(12, 6.2, 16, 2.2, 1.2, 2), unit(9, 6.2, 20, 2.6, 1.2, 2.2)],
   signs: [{ x: 8.6, y: 3.7, w: 8.4, h: 1.7, lines: ["EXIT/IN"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ff3b30", out: 0.2, neon: 1.2 }, { x: 6.9, y: 0.7, w: 1.3, h: 1.9, lines: ["TONIGHT", "a band", "you will say", "you saw first"], bg: "#e9e3d2", ink: "#1b1b1b", out: 0.1, neon: 0.2 }],
   note: "Address 2208 confirmed. Earth shows a low black building with a white box on its roof here, but not its front: size and front are a guess",
 };
@@ -346,11 +355,18 @@ const hotelWing: Lot = {
   id: "strip/2221-elliston-wing", name: "Holiday Inn Express, Louise Avenue side", side: "S", u: [11, 45], front: 11.1, depth: 25, frontDepth: 3.4, height: 7.6, wall: "black", outline: [[11, 11.1], [39, 11.1], [44.4, 29.6], [44.4, 36.1], [11, 36.1]],
   blocks: [{ x: [0, 34], back: [3.4, 21], top: 27.0, wall: "white" }, { x: [0, 34], back: [21, 25], top: 7.6, wall: "black" }],
   windows: [...sash(hwX, [4.5], 1.9, 1.8, dark), ...sash(hwX.filter((x) => Math.abs(x - 24) > 2.8), [0.9], 1.9, 2.1, dark), ...sash(hwX, hiUp, 1.9, 1.6, { ...dark, deep: -3.4 })], doors: hwDoors,
-  ops: [box(17, 7.3, 34, 0.35, 0.2, "steel"), { k: "deck", x0: 0.4, x1: 33.6, from: 0.4, to: 3.2, y: 7.65, tone: "turf", turf: true }, ...[0.6, 9.9, 19.1, 28.3].map((x) => box(x, 7.8, 0.9, 18.6, -3.15, "dark", 3.4)), box(14.5, 23.3, 10.1, 0.8, -3.15, "dark", 3.4), awning(24, 3.0, 3, "steel", 1.4, 0.3), unit(10, 27, 10, 2, 1, 2), unit(22, 27, 12, 2.4, 1.2, 2)],
+  ops: [noRoofKit, ...hwK.ops, unit(17, 27, 12.2, 33.4, 0.12, 17.2, "trimWhite"), ...[[6, 8], [14, 16], [22, 8], [29, 15]].map(([x, b]) => unit(x!, 27.1, b!, 0.9, 0.5, 0.9, "steel")),
+    // the pool on its deck one floor up, over the drive to the garage
+    { k: "ramp", pts: [[-5, -22], [13, -22], [13, -42.4], [2, -42.4]], tops: [5.8, 5.8, 5.8, 5.8], deep: 0.9, tone: "trimWhite" }, unit(7, 5.8, 31.4, 5, 0.06, 12.4, "sky"), unit(12.9, 5, 32.2, 0.3, 1.9, 20.6, "chalk"), unit(7.5, 5, 42.3, 11.2, 1.9, 0.3, "chalk"), ...[[12.6, 28], [12.6, 35], [12.6, 41.6], [7, 41.6], [3, 41.6]].map(([x, b]) => unit(x!, -0.6, b!, 0.6, 5.8, 0.6, "concrete")), ...[27, 30, 33, 36].map((b) => unit(11.2, 5.8, b, 1.9, 0.4, 0.7, "slate")), unit(5, -0.4, 41.8, 10, 5.2, 0.2, "slate"),
+    // beds and lawn at the Hayes Street end and along the walk, a white pen for the bins
+    unit(37, -1.1, 14, 4.4, 0.9, 30, "moss"), unit(17, -1.2, -4.4, 30, 0.9, 1.4, "turf"), ...[[25, 43, 5, 0.3], [25, 47, 5, 0.3], [22.6, 45, 0.3, 4.2]].map(([x, b, w, d]) => unit(x!, -0.4, b!, w!, 2.2, d!, "trimWhite")), ...tree(38, 30, -0.4, 4.6), ...tree(1, 47, 0.2, 5),
+    box(17, 7.3, 34, 0.35, 0.2, "steel"), { k: "deck", x0: 0.4, x1: 33.6, from: 0.4, to: 3.2, y: 7.65, tone: "turf", turf: true }, ...[0.6, 9.9, 19.1, 28.3].map((x) => box(x, 7.8, 0.9, 18.6, -3.15, "dark", 3.4)), box(14.5, 23.3, 10.1, 0.8, -3.15, "dark", 3.4), awning(24, 3.0, 3, "steel", 1.4, 0.3), unit(10, 27, 10, 2, 1, 2), unit(22, 27, 12, 2.4, 1.2, 2)],
   signs: [],
-  extra: { windows: [18, 23, 28].flatMap((at) => hiUp.map((y): Win & { u: number; at: number; face: "W" } => ({ u: 11, at, face: "W", x: 0, y, w: 1.8, h: 1.6, ...dark }))) },
+  flank: { at: "right", windows: [], ops: hwK.side }, extra: { windows: hwK.windows },
 };
-const LOUISE: Strip = { id: "Louise", name: "Louise Avenue", frame: { grid: 328.5, x: -126, z: 240, curb: () => 4.6 }, lots: [hotelWing], replaces: [] };
+const LOUISE: Strip = { id: "Louise", name: "Louise Avenue", frame: { grid: 328.5, x: -126, z: 240, curb: () => 4.6 }, lots: [hotelWing], replaces: [],
+  ground: [{ id: "hotel-court", kind: "plaza", ring: [[11, 35], [32, 35], [32, 58], [11, 58]] }, { id: "hotel-walk", kind: "plaza", ring: [[4, 5.6], [48, 5.6], [48, 11], [4, 11]] }, { id: "hotel-end-walk", kind: "plaza", ring: [[2, 5.6], [5, 5.6], [5, 56], [2, 56]] }],
+  cars: [{ from: [13, 47], to: [20, 47], every: 2.9, turn: 90, skip: [1] }] };
 
 // Brick townhouses on Hayes Street under one long dark roof, with three gabled dormers and balconies cut into the slope.
 const toBay = [5.2, 15.6, 26], toDoors: Door[] = toBay.map((x, i) => ({ x: x - 2.4, w: 1.1, h: 2.3, name: `Hayes Street townhouse ${i + 1}` }));
