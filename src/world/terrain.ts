@@ -11,6 +11,7 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
+import { CityGround, decodeCity } from "./cityGround";
 import { collisionTwin } from "./collisionTwin";
 import { gradeToPaths, type GradePath } from "./pathGrading";
 import { carveLake, type WaterArea } from "./lake";
@@ -22,7 +23,9 @@ interface Manifest { chunks: { cx: number; cz: number }[] }
 
 export interface Terrain {
   grids: Map<string, Float32Array>;
-  /** Meters above origin ground. 0 outside the baked area. Height grids are all in memory (about 4 MB), only meshes stream. */
+  /** The coarse ground round the baked area, or null if its file is missing. */
+  city: CityGround | null;
+  /** Meters above origin ground, off the baked area the city's. Height grids are all in memory (about 4 MB), only meshes stream. */
   heightAt(x: number, z: number): number;
   meshHeightAt(x: number, z: number): number;
   keepFullDetail(key: string): void;
@@ -34,11 +37,12 @@ export interface Terrain {
 
 // Loads every height grid up front (small) so heightAt works everywhere, meshes are built per chunk by the layer. Returns null if the bake is missing, so the caller keeps its placeholder.
 export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
-  let manifest: Manifest;
+  let manifest: Manifest, cityBytes: ArrayBuffer | null;
   const heights = new TerrainHeights();
   try {
-    const [m, pack] = await Promise.all([worldJson<Manifest>("terrain.json"), fetch("/world/terrain.bin")]); // the pack is made in vite.config.ts
+    const [m, pack, wide] = await Promise.all([worldJson<Manifest>("terrain.json"), fetch("/world/terrain.bin"), fetch("/world/city.terrain.bin").then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]); // the pack is made in vite.config.ts
     manifest = m;
+    cityBytes = wide;
     if (!pack.ok || !pack.body) throw new Error(`terrain.bin: ${pack.status}`);
     const grids = await new Response(pack.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
     const bytes = grids.byteLength / manifest.chunks.length;
@@ -82,7 +86,8 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     },
   };
   const available = new Set(manifest.chunks.map((c) => chunkKey(c.cx, c.cz)));
-  return { grids: heights.chunks, heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
+  const city = cityBytes && new CityGround(decodeCity(cityBytes), available, (x, z) => heights.heightAt(x, z));
+  return { grids: heights.chunks, city, heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? city?.heightAt(x, z) ?? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
     keepFullDetail: (key) => { fullDetail.add(key); }, available, layer };
 }
 

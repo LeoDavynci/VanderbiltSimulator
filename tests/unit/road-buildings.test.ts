@@ -4,8 +4,7 @@ import { ROAD_CANOPIES, ROAD_LOOKS, ROAD_NEW, roadMassing } from "../../shared/r
 import { fromRoad, ROAD_LINE, WEST_END_LINE } from "../../shared/broadwayRoad";
 import { gridPoint } from "../../shared/grid";
 import { facadeKey } from "../../src/world/facadeKeys";
-import { CONFIG } from "../../src/core/config";
-import { skylineGeometry } from "../../src/world/skyline";
+import { CityTiles, type CityInput } from "../../src/world/cityTiles";
 import { stopBars } from "../../src/props/signalLayout";
 import { toStreet } from "../../shared/broadway/frame";
 import { roadBuildings } from "../../tools/build/road";
@@ -53,9 +52,8 @@ describe("buildings on the road to Lower Broadway", () => {
     for (const b of bars) expect(Math.abs(toStreet(b.x, b.z)[1]) + b.half).toBeLessThan(half);
   });
   it("have no far-city block left standing once their chunk is loaded", () => {
-    const { chunks } = read<{ chunks: { cx: number; cz: number }[] }>("terrain.json");
-    const { solid } = skylineGeometry({ context: { buildings: [], roads: [], water: [] } as unknown as Parameters<typeof skylineGeometry>[0]["context"], skyline: { towers: [] }, buildings: mine, chunks, heightAt: () => 0, campus: CONFIG.skyline.campus });
-    const always = solid.indices.get("")!.filter((i) => Math.hypot(solid.positions[i * 3]!, solid.positions[i * 3 + 2]!) < CONFIG.skyline.reachM * 0.9); // further out are the hills
-    expect(always).toHaveLength(0);
+    const { chunks } = read<{ chunks: { cx: number; cz: number }[] }>("terrain.json"), baked = new Set(chunks.map((c) => `${c.cx},${c.cz}`));
+    const tiles = new CityTiles({ context: { buildings: [], roads: [], water: [] } as unknown as CityInput["context"], skyline: { towers: [] }, buildings: mine, baked, ground: { heightAt: () => 0, spacing: () => 16 } });
+    expect(chunks.filter((c) => { const steps = tiles.near(c.cx, c.cz); for (;;) { const r = steps.next(); if (r.done) return r.value.walls > 0; } })).toEqual([]);
   });
 });

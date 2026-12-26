@@ -126,8 +126,12 @@ export class TrafficSim {
         }
       }
     }
-    return best;
+    const far = best ? null : this.streetNear(x, z, range);
+    return far ? { ...far, y: this.heightAt(far.x, far.z, y ?? 0) } : best;
   }
+
+  /** A lane where no traffic runs, for a car to be called to: the open city's streets. */
+  streetNear: (x: number, z: number, range: number) => { x: number; z: number; yaw: number } | null = () => null;
 
   /** Put a car on the closest lane within range of (x, z), facing along it, for the player to drive: one that was out of the world, or else the traffic car farthest from here. Null when no road is that near. */
   summon(x: number, z: number, range: number, y?: number): SimCar | null {

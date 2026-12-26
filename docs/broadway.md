@@ -1,6 +1,6 @@
 # Lower Broadway
 
-Downtown Nashville's bar strip, from 1st Avenue up to 8th. It is a second area on its own island of ground, at its true place
+Downtown Nashville's bar strip, from 1st Avenue up to 8th. It is a second detailed area in the open city (open-city.md), at its true place
 2.3 km north-east of campus. Ride the shuttle from the stop by Broadway and Division, or back from the stop at Fifth + Broadway.
 
 Read in December 2026. What was open and closed is as of 24 December 2026.
