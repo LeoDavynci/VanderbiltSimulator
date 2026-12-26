@@ -2572,6 +2572,32 @@ export const CONFIG = {
     cam: { rate: 4, ballShare: 0.22, nearM: 0.7, farM: 1.7, aside: 0.2, pitch: -0.26, pitchPerM: 0.09, pitchMax: 0.12 },
     ringR: 0.4, strings: 13, net: [0.95, 0.74, 0.1] as const, string: [0.1, 0.1, 0.11] as const, leg: [0.12, 0.12, 0.13] as const, ball: [1, 0.86, 0.1] as const,
   },
+  // Beer pong at the fraternity houses' tables (shared/pongTables.ts, src/systems/beerPong.ts, rules in src/sim/beerPong.ts). Meters, seconds, radians, m/s.
+  // Table frame: x to the right and z ahead of whoever has side 0, y up from the floor.
+  beerPong: {
+    joinKey: "KeyE", leaveKey: "KeyL", cancelKey: "Mouse2", joinM: 2.9, showM: 45, looksSeed: 77, clearM: 0.5, // joinM: from the middle of the table. showM: cups and people are there this near
+    ring: { color: [0.18, 0.9, 0.77], height: 0.9, radius: 2.5, farWidth: 0, sink: 0.2 } as const,
+    table: { half: 0.42, end: 1.22, bounce: 0.74, grip: 0.92 }, // half: of its width. end: half its length. bounce, grip: speed kept up from it and along it
+    ball: { r: 0.02, gravity: 9.81, hz: 240, maxSec: 3.2, floorBounce: 0.55, floorSec: 0.4 }, // floorSec: watched this long once it is on the floor
+    // rimR, baseR: inside radius at the top and the foot. rim: how round the lip is. gap, row: between cups side by side and row to row. mid: from the middle of the table to the middle of a rack. fill: of the drink
+    cup: { h: 0.12, rimR: 0.047, baseR: 0.031, rim: 0.003, gap: 0.104, row: 0.097, mid: 0.92, bounce: 0.42, fill: 0.4, wobbleSec: 0.35, wobble: 0.16 },
+    perTurn: 2, rerackAt: [6, 3], // throws in a turn, both in gives them back. Racks close up once so few cups are left
+    // A throw leaves from here, at this angle. near, far: how far an empty and a full meter reach. chargeSec: to fill it, then it empties again. okM: how much too far or too short the green covers. pullM, pull: a ball coming down this near a cup is led this share of the way to it
+    throw: { from: [0.13, 1.62, -1.2] as const, angle: 0.88, near: 1.5, far: 2.9, chargeSec: 1.35, okM: 0.045, pullM: 0.075, pull: 0.6, releaseSec: 0.13, settleSec: 0.75 },
+    aim: { x: 0.36, z: [0.6, 1.2] as const, sway: 0.075, swayRate: [1.7, 2.3] as const, ringR: 0.045 }, // how far from the middle a throw can be aimed. sway: how far the mark drifts with everything drunk
+    // The one across the table. long, wide: usual miss along and across. wild: odds of an awful one, that many times worse. drunk: worse by this share a cup. learn: a miss makes the next one this much better. ahead: worse by this share for every cup they lead by past two
+    ai: { thinkSec: [0.7, 1.5] as const, windSec: 0.75, long: 0.058, wide: 0.034, wild: { odds: 0.08, by: 3 }, drunk: 0.05, learn: 0.2, ahead: 0.12 },
+    sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6, finish: 2.7 }, // over: cheering before the card comes up. finish: the winner downs what is left before Cook Out
+    standM: 1.62, stepSpeed: 1.6, // where the players stand, from the middle, and the walk there
+    fans: [[1.45, -0.55], [1.5, 0.5]] as const, // where those watching stand: out from the middle, along the table
+    cam: { at: [0.64, 2.15, -2.5] as const, easeSec: 0.35, zoom: 0.88, aimZoom: 0.72, rate: 3.2, watchRate: 2.2 }, // at: where the third person camera stands, in the table frame: over the right shoulder. zoom, aimZoom: share of the field of view, and while we throw
+    // Bodies (src/player/pongPose.ts), from the feet: x right, y up, z ahead. The ball at rest and drawn back, the cup in front of the chest.
+    pose: { hold: [0.2, 1.18, 0.4] as const, wound: [0.22, 1.5, 0.12] as const, over: [0.1, 1.5, 0.66] as const, inHand: [0.12, 1.22, 0.36] as const, windDrop: 0.05, windLean: 0.1, throwRise: 0.03, throwLean: 0.12, drinkLean: -0.14, headBack: 0.42, tip: 1.75, fist: 0.075, palm: 0.052, pinch: 0.105,
+      reach: [0, 0.16] as const, lift: [0.2, 0.36] as const, pour: [0.36, 0.52, 0.72, 0.8] as const, tossAt: 0.88, tossV: [-0.7, 2.6, -2.3] as const, sway: 0.11, swayRate: 1.5 },
+    tipsy: { easeSec: 1.6, leaveSec: 45, homeSec: 25, roll: 0.05, rate: 0.9, bob: 0.03, body: 0.09, shade: 0.75 }, // leaveSec, homeSec: to sober up after walking off, and after Cook Out. roll: of the camera. body: of our own walk. shade: how dark the edges get
+    blackSec: 3.4, // the dark before Cook Out, long enough to read the caption
+    colors: { cup: [0.82, 0.09, 0.08], inside: [0.95, 0.94, 0.92], drink: [0.93, 0.66, 0.2], ball: [1, 0.98, 0.94], mark: [1, 0.86, 0.2], good: [0.1, 1, 0.45] } as const,
+  },
   // Where volleyball, frisbee catch and spikeball are walked up to: a ring in the world and on the maps, on open ground checked by tests/unit/lawn-venues.test.ts.
   // apartM: how far any of their rings keeps from every other sport ring (src/ui/sportMarks.ts), one of the same sport too.
   sportSpots: {
@@ -3227,8 +3253,8 @@ export const CONFIG = {
     vary: { rate: 0.05, gain: 0.12 }, // each time a recording plays its pitch and loudness are off by up to this share
     sport: {
       minSpeed: 0.3, dribble: 0.6, // m/s, softer touches are silent; a dribble is this share of a full bounce
-      fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22, disc: 20, turf: 5 }, // m/s that plays at full level
-      gain: { bounce: 0.5, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, fanfare: 0.21, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12 },
+      fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22, disc: 20, turf: 5, pong: 3.5 }, // m/s that plays at full level
+      gain: { bounce: 0.5, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, fanfare: 0.21, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12, pong: 0.22, splash: 0.2, gulp: 0.3 },
     },
     // A tower bell, and what goes on at events. range: meters, gain: at its loudest.
     bell: { range: 650, gain: 0.3, hz: 196, sec: 5, gapSec: 1.9, strikes: 3, hours: [8, 22] as const, x: 0, z: 0 }, // three strikes as class lets out, and the hour
@@ -3253,7 +3279,7 @@ export const CONFIG = {
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c", beerPong: "#2ee6c5" }, // sport rings on the maps; speed runs use race.color
     shuttleColor: "#ffd36b", // the shuttle stops on the maps: the gold of their signs
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)

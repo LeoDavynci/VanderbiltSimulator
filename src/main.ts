@@ -40,6 +40,7 @@ import { addKickHud } from "./ui/kickHud";
 import { addDiscHud } from "./ui/discHud";
 import { addHoopHud } from "./ui/hoopHud";
 import { addVolleyHud } from "./ui/volleyHud";
+import { addPongHud } from "./ui/pongHud";
 import { DiscGolf, type DiscGolfHost } from "./systems/discGolf";
 import { FrisbeeCatch } from "./systems/frisbeeCatch";
 import { ringOf } from "./sim/frisbeeCatch";
@@ -52,6 +53,10 @@ import { SnowFight } from "./systems/snowFight";
 import { Tag } from "./systems/tag";
 import { LawnGames } from "./systems/lawnGames";
 import { Spikeball } from "./systems/spikeball";
+import { BeerPong } from "./systems/beerPong";
+import { Tipsy } from "./systems/tipsy";
+import { PONG_TABLES, pongPlace } from "../shared/pongTables";
+import { COOK_OUT } from "../shared/cookOutArrival";
 import { VOLLEY_RINGS } from "./props/lawnVenues";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
@@ -320,6 +325,7 @@ net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reache
 let drone: Drone | null = null; // built later during loading
 let lawnGames: LawnGames | null = null; // volleyball and the rest, built with the crowd
 let spikeball: Spikeball | null = null; // at its rings, built with the crowd
+let beerPong: BeerPong | null = null; // at the fraternity houses' tables, built with the crowd
 let myNpc: MyNpc | null = null; // the signed in player's own NPC, built with the crowd
 const specials: Array<{ name: string; npc: { position: { x: number; z: number } | null } }> = []; // spawned Chancellor and Mr. C, shown as map dots
 const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
@@ -330,7 +336,7 @@ helicopter.attach(net);
 let cafe: Cafe | undefined;
 const hintCtx = (): HintCtx => ({ inHand: cafe?.inHand,
   broadwaySeat: walker.sitting && downtown(walker.body.position.x) ? (walker.sitting.ride ? "bull" : walker.sitting.tour ? "tour" : "chair") : undefined,
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, spike: spikeball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, spike: spikeball?.playing, pong: beerPong?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
@@ -580,6 +586,7 @@ const sportAudio = new SportAudio(game.events, save.settings.volume, save.settin
 game.events.on("fieldGoal", (e) => sportAudio.fieldGoal(e));
 game.events.on("basketballHit", (e) => sportAudio.basketball(e));
 game.events.on("discGolf", (e) => sportAudio.discGolf(e));
+game.events.on("pong", (e) => sportAudio.pong(e));
 game.events.on("sport", (e) => net.tellSport(e));
 /** On foot outdoors with nothing else going on. */
 const onFoot = (): boolean => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none";
@@ -638,6 +645,23 @@ sportGames.push(frisbeeOn);
 // Spikeball
 for (const at of CONFIG.sportSpots.spikeball.spots) sportRing({ ...at, ring: CONFIG.sportSpots.spikeball.ring }, () => spikeball?.playing ?? false);
 sportGames.push(() => spikeball?.playing ?? false);
+// Beer pong
+for (const t of PONG_TABLES) sportRing({ ...pongPlace(t), ring: CONFIG.beerPong.ring }, () => beerPong?.playing ?? false);
+sportGames.push(() => beerPong?.playing ?? false);
+const tipsy = game.add(new Tipsy(walker));
+/** The campus tradition after a big win. Inside at the counter once Cook Out has its interior, at its front door until then (shared/cookOutArrival.ts). */
+const goToCookOut = (): void => {
+  const { outside: at } = COOK_OUT, B = CONFIG.beerPong;
+  game.events.emit("pongCaption", { lines: ["You do not remember the walk.", "Somebody said the words \"Cook Out\"."] });
+  buildingAccess.sendTo({ building: COOK_OUT.building, inside: COOK_OUT.counter }, () => unstick?.land(at.x, at.z, at.yaw), B.blackSec);
+  const off = game.events.on("fade", ({ on }) => {
+    if (on) return;
+    off();
+    game.events.emit("pongCaption", { lines: [] });
+    tipsy.soberIn(B.tipsy.homeSec);
+    game.events.emit("toast", { title: "Cook Out, obviously", body: "Tradition. Order something with a milkshake and act normal." });
+  });
+};
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {
     if (walker.kart !== null || dash.running || !input.pressed("KeyK") || race.running) return; // during a race K goes back to its start, in a kart it is the race's
@@ -1001,6 +1025,13 @@ async function prepareWorld(): Promise<void> {
   spikeball = game.add(new Spikeball(scene, game.events, input, walker, { heightAt: groundSurface, allowed: () => freeToPlay() && !sportPlaying() && walker.talkingTo === null && !walker.swimming })); // reads E before Talk too
   colliders.addDynamic(spikeball.netSource, true);
   if (import.meta.env.DEV) Object.assign(window, { spikeball });
+  beerPong = game.add(new BeerPong(scene, game.events, input, walker, { // reads E before Talk too
+    baseOf: (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; },
+    allowed: () => freeToPlay() && !sportPlaying() && walker.talkingTo === null && !walker.swimming,
+    tipsy, cookOut: goToCookOut,
+  }));
+  colliders.addDynamic(beerPong.peopleSource);
+  if (import.meta.env.DEV) Object.assign(window, { beerPong, tipsy, goToCookOut });
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
@@ -1193,6 +1224,7 @@ async function prepareWorld(): Promise<void> {
   addDiscHud(game.events, modeSwitch.dock);
   addHoopHud(game.events, modeSwitch.dock);
   addVolleyHud(game.events, modeSwitch.dock);
+  addPongHud(game.events, () => walker.reduceMotion);
   addRaceHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
