@@ -2,13 +2,13 @@
 // Plan: roof outline, drives, islands and roof units read off the 2026 Metro aerial (data/reference/cook-out/plan.png).
 // Walls: a 2026 photo of the front and an older one of the +u side. The -u side repeats what the +u side shows, and the back
 // and the kitchen half are guessed from the aerial's walls in shadow. Roof height is the 2022 lidar.
-import type { FeatureWindow, FittedBeam, FittedSign, Massing, Pavement, PavementTone, Slab, SlabTone, Tube } from "./buildingSpecs";
+import type { FeatureWindow, FittedBeam, FittedSign, GardenWall, Massing, Pavement, PavementTone, Slab, SlabTone, Tube } from "./buildingSpecs";
 
 type Span = [number, number];
 type Pt = [number, number];
 /** Floor inside, roof and parapet top above the building base, meters. The lot rises about a meter from the street to the back. */
 const FLOOR = 0.95, ROOF = 6.4, TOP = 7.1;
-const BRICK = "brick_cook_out", STONE = "stone_scarritt", RUBBLE = "stone_house_brown";
+const BRICK = "brick_cook_out", STONE = "stone_house_cream", RUBBLE = "stone_house_brown";
 const RED: SlabTone = "cupRed";
 
 export const COOK_OUT_OUTLINE: Pt[] = [[720.5, -113.05], [720.5, -95.3], [732, -95.3], [732, -105.8], [733.6, -105.8], [733.6, -115], [732, -115], [732, -120.2], [730.9, -120.2],
@@ -46,13 +46,20 @@ const walls: Slab[] = [
 /** One glass leaf in a pale metal frame. */
 const leaf = (at: number, u: number): Slab[] => [on("-w", at, [u - 0.5, u + 0.5], [FLOOR, FLOOR + 2.15], 0.05, { tone: "medSilver" }), on("-w", at, [u - 0.41, u + 0.41], [FLOOR + 0.95, FLOOR + 2.06], 0.08, { tone: "olinGlass" }),
   on("-w", at, [u - 0.41, u + 0.41], [FLOOR + 0.22, FLOOR + 0.87], 0.08, { tone: "olinGlass" })];
-const glass = { trimTone: "medSilver", glassTone: "olinGlass", trim: 0.07, transomFraction: 0.33, depth: 0.05 } as const;
+/** Sill just over the floor, like the photos. The interior uses the same two heights. */
+export const WINDOW = { sill: 0.05, height: 2.3 } as const;
+const glass = { trimTone: "medSilver", glassTone: "bcmGlass", trim: 0.07, transomFraction: 0.33, depth: 0.05 } as const; // the warm room behind the reflections below
+const big = { y: FLOOR + WINDOW.sill, height: WINDOW.height, ...glass } as const;
 const featureWindows: FeatureWindow[] = [
-  { u: 727.2, w: -121.5, axis: "w", flip: true, y: FLOOR + 0.45, width: 6.4, height: 2.25, columns: 4, ...glass },
-  { u: 732, w: -117.35, y: FLOOR + 0.45, width: 3.3, height: 2.25, columns: 3, ...glass },
-  { u: 722.5, w: -117.35, flip: true, y: FLOOR + 0.45, width: 3.3, height: 2.25, columns: 3, ...glass },
+  { u: 727.2, w: -121.5, axis: "w", flip: true, width: 6.4, columns: 4, ...big },
+  { u: 732, w: -117.35, width: 3.3, columns: 3, ...big },
+  { u: 722.5, w: -117.35, flip: true, width: 3.3, columns: 3, ...big },
   { u: 733.6, w: -107.7, y: FLOOR + 1, width: 1.6, height: 1.3, columns: 2, ...glass, transomFraction: undefined }, // drive through
 ];
+/** Blue grey reflection between the glass (0.1 m out) and its bars (0.125 m). */
+const pane = (face: Face, at: number, run: Span, y: Span): Slab => ({ ...on(face, at, run, y, 0.112, { tone: "recGlass" }), only: face, mirror: { clear: 0.55, calm: 0.75 } });
+const PANES: Span = [FLOOR + WINDOW.sill + 0.07, FLOOR + WINDOW.sill + WINDOW.height - 0.07];
+const panes = [pane("-w", -121.5, [724.07, 730.33], PANES), pane("+u", 732, [-118.93, -115.77], PANES), pane("-u", 722.5, [-118.93, -115.77], PANES), pane("+u", 733.6, [-108.43, -106.97], [FLOOR + 1.07, FLOOR + 2.23])];
 
 /** A red standing seam awning: a wedge on the wall with raised seams. `deep` is how far it stands out. */
 const awning = (face: Face, at: number, [a, b]: Span, y: number, deep: number, rise: number, thin?: number): { ramp: NonNullable<Massing["ramps"]>[number]; ribs: FittedBeam[] } => {
@@ -62,25 +69,28 @@ const awning = (face: Face, at: number, [a, b]: Span, y: number, deep: number, r
   return {
     // The ramp hangs 0.3 m below its low edge (CONFIG.massing.ramp.skirt): that is the fascia.
     ramp: { ...(along ? { u: across, w: [a, b], axis: "u" } : { u: [a, b], w: across, axis: "w" }), y: sign > 0 ? [y + rise, y] : [y, y + rise], tone: RED, ...(thin ? { canopyThickness: thin } : {}) },
-    ribs: Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n).map((s) => ({ from: point(s, edge, y + 0.02), to: point(s, at, y + rise + 0.02), width: 0.04, depth: 0.05, tone: "commonsRed" })),
+    ribs: Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n).map((s) => ({ from: point(s, edge, y + 0.02), to: point(s, at, y + rise + 0.02), width: 0.04, depth: 0.05, tone: RED })),
   };
 };
-const awnings = [awning("-w", -121.5, [723.9, 730.6], 3.85, 0.95, 0.75, 0.14), awning("-w", -113.05, [720.6, 722.4], 3.65, 0.9, 0.75), awning("-w", -115, [732.05, 733.5], 3.65, 0.9, 0.75), awning("+u", 733.6, [-108.8, -106.6], 3.65, 1.2, 0.8)];
+const awnings = [awning("-w", -121.5, [723.9, 730.6], 3.45, 0.95, 0.75, 0.14), awning("-w", -113.05, [720.6, 722.4], 3.65, 0.9, 0.75), awning("-w", -115, [732.05, 733.5], 3.65, 0.9, 0.75), awning("+u", 733.6, [-108.8, -106.6], 3.65, 1.2, 0.8)];
 
 const sign = (u: number, w: number, axis: "u" | "w", flip: boolean, y0: number, width: number, height: number, text: string, bg: string, fg: string): FittedSign => ({ u, w, axis, ...(flip ? { flip } : {}), y0, width, height, text, bg, fg });
-const BOARD = "#17171a", LOGO = "#ff3a40";
-const front = (u: number, y0: number, width: number, height: number, text: string, fg: string): FittedSign => sign(u, -121.84, "w", true, y0, width, height, text, BOARD, fg);
+const BOARD = "#17171a", LOGO = "#f0242c";
+const LIT = { lit: true } as const, NAME = { ...LIT, outline: "#ffffff" } as const;
+const front = (u: number, y0: number, width: number, height: number, text: string, fg: string, fontScale: number): FittedSign => ({ ...sign(u, -121.84, "w", true, y0, width, height, text, BOARD, fg), ...LIT, fontScale });
 // The pole sign stands edge on to the street: its faces look up and down West End.
 const POLE = { u: 729.45, w: -123.7 };
 const poleSigns = [1, -1].flatMap((s): FittedSign[] => [
-  sign(POLE.u + s * 0.64, POLE.w, "u", s < 0, 7.35, 2.1, 1.75, "COOK\nOUT", BOARD, LOGO),
-  sign(POLE.u + s * 0.64, POLE.w, "u", s < 0, 7.08, 2.1, 0.24, "FRESH BURGERS", BOARD, "#ffffff"),
+  { ...sign(POLE.u + s * 0.64, POLE.w, "u", s < 0, 7.35, 2.1, 1.75, "COOK\nOUT", BOARD, LOGO), ...NAME },
+  { ...sign(POLE.u + s * 0.64, POLE.w, "u", s < 0, 7.08, 2.1, 0.24, "FRESH BURGERS", BOARD, "#ffffff"), ...LIT },
   sign(POLE.u + s * 0.34, POLE.w, "u", s < 0, 3.4, 2.25, 1.35, "BURGER TRAY\nTHE BEST DEAL\nTWO SIDES AND\nA MILKSHAKE", "#f1f1ec", "#1b1b1e"),
 ]);
 const signs: FittedSign[] = [
-  front(726.95, 5.4, 4.3, 0.95, "COOK OUT", LOGO), front(727.95, 5.02, 3.2, 0.4, "FRESH BURGERS", "#ffffff"), front(725.45, 5.02, 1.3, 0.4, "BBQ", "#f5d327"),
-  front(728.2, 4.66, 2.3, 0.38, "HOT DOGS", LOGO), front(725.95, 4.66, 1.9, 0.38, "SHAKES", "#7391ff"),
-  sign(724.35, -121.7, "w", true, 3.4, 0.6, 0.22, "1809", "#2a2422", "#f3ecd9"),
+  { ...front(726.85, 5.44, 4.6, 0.99, "COOKOUT", LOGO, 1.75), ...NAME }, front(728.05, 5.03, 3.4, 0.4, "FRESH BURGERS", "#ffffff", 1.3), front(725.45, 5.03, 1.5, 0.4, "BBQ", "#f5d327", 1.3),
+  front(728.4, 4.62, 2.7, 0.4, "HOT DOGS", LOGO, 1.3), front(725.75, 4.62, 2.3, 0.4, "SHAKES", "#5b7dff", 1.3),
+  sign(724.4, -121.7, "w", true, 3.02, 0.6, 0.2, "1809", "#2a2422", "#f3ecd9"),
+  { ...sign(724.8, -121.66, "w", true, 2.3, 1.1, 0.6, "OPEN\nLATE", "#1c2126", "#ff4a40"), ...LIT }, // neon in the last pane
+  ...[723.7, 730.65].map((u) => ({ ...sign(u, -121.6, "w", true, 1.9, 0.45, 0.5, "DINING\nROOM\nOPEN", "#f4f2ec", "#b5121b"), border: "#b5121b", fontScale: 0.7 })), // code posters, too small to read in the photo
   ...poleSigns,
   sign(726.3, -92.16, "w", false, 1.75, 1.5, 0.9, "ORDER HERE", "#b5121b", "#ffffff"), // drive through board: the aerial shows a post here, its face is a guess
 ];
@@ -105,6 +115,9 @@ const line = ([u, w]: Pt, [v, z]: Pt, half = 0.06): Pt[] => { const l = Math.hyp
 /** A white lane arrow, `turn` degrees from +u toward +w. */
 const arrow = (u: number, w: number, turn: number): Pt[] => { const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180);
   return ([[1, 0], [0.1, 0.42], [0.1, 0.14], [-1, 0.14], [-1, -0.14], [0.1, -0.14], [0.1, -0.42]] as const).map(([a, b]): Pt => [u + a * c - b * s, w + a * s + b * c]); };
+/** STOP across the lane: it reads along +u with the tops of the letters toward the street. Strokes on a box 1 wide and 2 tall. */
+const STOP = ([[[1, 1.75], [0.7, 2], [0.2, 2], [0, 1.5], [1, 0.55], [0.8, 0], [0.3, 0], [0, 0.25]], [[0, 2], [1, 2]], [[0.5, 2], [0.5, 0]], [[0.3, 0], [0, 0.4], [0, 1.6], [0.3, 2], [0.7, 2], [1, 1.6], [1, 0.4], [0.7, 0], [0.3, 0]], [[0, 0], [0, 2], [0.8, 2], [1, 1.5], [0.8, 1], [0, 1]]] as const)
+  .flatMap((stroke, n) => { const u0 = 738.27 + [0, 1, 1, 2, 3][n]! * 0.56, at = ([a, b]: readonly [number, number]): Pt => [u0 + a * 0.38, -112.05 - b * 0.35]; return stroke.slice(1).map((p, i) => line(at(stroke[i]!), at(p), 0.05)); });
 const stalls = [-126.9, -122.3, -119.4, -116.3, -113.4, -110.4, -107.4, -104.3, -101.2, -98.3, -95.4, -92.5];
 // All of it is paving in the shared ground layer, where the smaller area wins: islands over asphalt, painted lines over both. That layer is drawn
 // over what is just above it from far off, so nothing may run under the building: the lot is two halves that follow the walls.
@@ -117,17 +130,16 @@ const pavements: Pavement[] = [
   ...pave("catYellow", [[733.6, -115], [734.9, -115], [734.7, -114], [733.9, -112.4], [733.6, -112.4]], line([737.3, -112.5], [737.3, -94]), line([737.3, -94], [736.3, -91.2]), ...stalls.map((w) => line([745.8, w], [741.8, w + 1.5])), line([745.8, -124.3], [741.5, -122.6]), line([741.5, -122.6], [741.5, -120.7]),
     ...[0, 1, 2, 3].map((i) => line([745.3 - i, -124 + i * 0.4], [744.6 - i, -121.9 + i * 0.4]))),
   ...pave("signBlue", rect(742.1, 743.6, -125.3, -123.9), rect(742.1, 743.6, -120, -118.6)),
-  ...pave("white", arrow(739.6, -125.6, 270), arrow(737.5, -116.3, 235), arrow(735.5, -101.9, 270), arrow(715.8, -121.7, 90)),
+  ...pave("white", ...STOP, arrow(739.6, -125.6, 270), arrow(737.5, -116.3, 235), arrow(735.5, -101.9, 270), arrow(715.8, -121.7, 90)),
 ];
 
-/** Raised curb: short blocks along the line, each at its own ground height. */
-const curb = (points: readonly Pt[], h = 0.17): Slab[] => points.slice(1).flatMap(([v, z], i): Slab[] => {
-  const [u, w] = points[i]!, l = Math.hypot(v - u, z - w), n = Math.max(1, Math.round(l / 1.2)), turn = (Math.atan2(z - w, v - u) * 180) / Math.PI;
-  return Array.from({ length: n }, (_, k) => { const t = (k + 0.5) / n, mu = u + (v - u) * t, mw = w + (z - w) * t, half = l / n / 2 + 0.05;
-    return { u: [mu - half, mu + half], w: [mw - 0.09, mw + 0.09], turn, h, onGround: true, tone: "rowConcrete" } satisfies Slab; });
-});
+/** Concrete curb with a sloping top: its height follows the ground from point to point, so long runs get one every 2 m. */
+const curb = (points: readonly Pt[], h = 0.14, kind: GardenWall["kind"] = "pebble"): GardenWall => ({ side: 1, width: 0.18, kind, points: points.flatMap(([u, w], i): [number, number, number][] => {
+  const [v, z] = points[i + 1] ?? [u, w], n = Math.max(1, Math.round(Math.hypot(v - u, z - w) / 2));
+  return Array.from({ length: n }, (_, k) => [u + ((v - u) * k) / n, w + ((z - w) * k) / n, h]);
+}) });
+const curbs = [curb(ISLAND_FRONT.slice(1)), curb(ISLAND_BACK), curb(STREET_BED.slice(1, 6)), curb(CORNER_BED.slice(1, 5)), curb(SIDE_BED.slice(0, 6)), curb([[712, -130], [712, -103]], 0.45, "sill")];
 const site: Slab[] = [
-  ...curb(ISLAND_FRONT.slice(1)), ...curb(ISLAND_BACK), ...curb(STREET_BED.slice(1, 6)), ...curb(CORNER_BED.slice(1, 5)), ...curb(SIDE_BED.slice(0, 6)), ...curb([[712, -130], [712, -103]], 0.45),
   ...stalls.slice(0, -1).map((w): Slab => ({ u: [745.5, 745.7], w: [w + 0.5, w + 2.3], h: 0.14, onGround: true, tone: "rowConcrete" })),
   box([732, 733.5], [-116.6, -115], 0.3, FLOOR - 0.3, "rowConcrete"), // landing at the head of the ramp
   // Pole sign: cabinet with a red cap, and the letter board below it.
@@ -146,7 +158,8 @@ export const COOK_OUT: Massing = {
   grid: 59.1,
   baseH: 0,
   volumes: [{ u: [720.5, 733.6], w: [-121.5, -95.3], outline: COOK_OUT_OUTLINE, eave: ROOF, roof: "flat", roofColor: "membrane", floors: 1, bands: [], facade: BRICK }],
-  slabs: [...parapet, ...walls, ...leaf(-113.05, 721.45), ...leaf(-115, 732.8), ...roof, ...site],
+  slabs: [...parapet, ...walls, ...leaf(-113.05, 721.45), ...leaf(-115, 732.8), ...panes, ...roof, ...site],
+  gardenWalls: curbs,
   featureWindows,
   doors: [
     { name: "Steps door", u: 721.45, w: -113.05, axis: "w", flip: true, y: FLOOR, width: 1, height: 2.15, glazed: true, visual: false },
@@ -160,6 +173,8 @@ export const COOK_OUT: Massing = {
     stub(POLE.u, POLE.w, -0.3, 7.4, 0.26, RED), ...posts,
     stub(732.5, -122.1, 0.3, 1.1, 0.33, "iron"), // bin by the ramp
     stub(733.75, -105.5, 0.8, 1.1, 0.09, "recYellow"),
+    // Dark grease ducts and pipes over the kitchen, read off the aerial as one untidy cluster.
+    ...([[[728.2, -102.4], [728.2, -97.2], 0.16], [[729.7, -101], [729.7, -96.9], 0.13], [[728.2, -99.8], [730.2, -99.8], 0.12], [[728.9, -98.3], [730.3, -98.3], 0.08], [[727.9, -97.4], [729.7, -97.4], 0.08], [[727.2, -104.5], [728.2, -102.4], 0.06]] as const).map(([a, b, radius]): Tube => ({ from: [...a, ROOF + 0.24], to: [...b, ROOF + 0.24], radius, tone: "iron" })),
     stub(723.4, -105.9, ROOF, 1.2, 0.3, "medSilver", "iron"), stub(724.7, -100, ROOF, 0.7, 0.35, "medSilver"),
     ...([[727.65, -111.35], [726.6, -105.5], [726.6, -104.85]] as const).map(([u, w], i) => stub(u, w, ROOF + (i ? 1.3 : 1.1), 0.05, 0.3, "iron")),
   ],

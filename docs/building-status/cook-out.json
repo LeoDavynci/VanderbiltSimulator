@@ -6,9 +6,9 @@
       "buildings": [
         "road/way/575898140"
       ],
-      "score": null,
+      "score": 85,
       "pushes": [
-        "Dec 25: t3/cookout, outside fit and walkable inside, not scored yet"
+        "Dec 25: t3/cookout, outside fit and walkable inside, scored 85, then the checker's fixes, not re-scored"
       ]
     }
   ]

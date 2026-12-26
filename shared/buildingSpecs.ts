@@ -269,6 +269,10 @@ export interface FittedSign {
   border?: string;
   twoSided?: boolean;
   fontScale?: number;
+  /** Lit from inside: full brightness by day and night, in its own mesh. */
+  lit?: true;
+  /** Edge drawn round the letters. */
+  outline?: string;
 }
 // walks[].tone "sidewalk" (opt-in, Calhoun Hall passage): the walk ribbon takes the campus sidewalk colour (CONFIG.paths.colors)
 // instead of the paving tone, so a fitted walk reads as part of the OSM sidewalk it joins.
