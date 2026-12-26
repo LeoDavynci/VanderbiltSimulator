@@ -28,7 +28,7 @@ Site parts (25 points split across nine, about 2.8 each):
 
 ## Scores
 
-The seventh look (last section below) is the final score so far. The east garage door is hidden behind the neighbor in every usable render, so its share of Site parts (2.8 points) is removed from the denominator in the second look. The first look scored it 0.6 and is left as written.
+The eighth look (last section below) is the final score so far, out of the full 100. The east garage door is hidden behind the neighbor in every usable render, so its share of Site parts (2.8 points) is removed from the denominator in the second look. The first look scored it 0.6 and is left as written.
 
 | Item | Points | First | Second (final) | Note on second |
 |---|---|---|---|---|
@@ -141,7 +141,7 @@ Site parts of 2.8: courtyard terrace 2.4, pool deck 2.5, upper terrace 2.4, sout
 
 Got worse: the south face, from the balcony fins (se, sw and u0 pairs).
 
-## Seventh look (final so far)
+## Seventh look
 
 | Item | Points | First | Sixth | Seventh (final) | Note on seventh |
 |---|---|---|---|---|---|
@@ -160,26 +160,45 @@ The margin is 0.2, well inside the judgment error of a single checker. It also d
 
 Nothing was seen to get worse.
 
+## Eighth look (final so far)
+
+A ground level render from the alley now shows the east garage door, so it is back in the denominator and the total is out of the full 100. The seventh look's pass is replaced by this score.
+
+| Item | Points | First | Seventh | Eighth (final) | Note on eighth |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18.5 | 19 | 19 | Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | Unchanged. |
+| Roof shapes and colors | 10 | 7 | 9 | 9 | Unchanged. Dotted lines counted under defects. |
+| Facade | 15 | 9.5 | 13.5 | 13.8 | CLOSE, near MATCH. South balcony rails are now blue grey under white slab edges, as in the photo. |
+| Site parts | 25 | 10.5 | 19.2 of 22.2 | 20.6 | CLOSE. Garage door now scored. East bed marked down from what the alley view shows. |
+| Colors and materials | 10 | 7 | 9 | 9 | CLOSE. Shaded walls are still greyer than the photo. |
+| No visible defects | 5 | 3.5 | 4 | 4 | CLOSE. Dotted lines on the south roof remain. |
+| **Total** | **100** | **70** | **90.2** (87.7 of 97.2) | **89.4** | Pass bar 90. Not passed, 0.6 short. |
+
+Site parts of 2.8: courtyard terrace 2.4, pool deck 2.5, upper terrace 2.4, east garage door 1.9, south podium roof 2.5, south frontage 2.5, west frontage 2.4, north yard 2.0, east planting bed 2.0.
+
+East garage door (CLOSE): the roll up door and stone lintel are there, in the right wall and at a believable size. The photo also shows a pale frame down both sides, a small single door and wall vents to its left, and a gravel bed with low shrubs. In the model, box hedges about half the door's height stand in front of the door and wall.
+
+The alley view is a render only, with no matching photo from the same camera. The door was compared with the ge-se photo. The see through panes and thin black frames in that view belong to the neighbor beside the camera and were not counted.
+
 ## Still open
 
-None of these is needed to reach the pass bar as scored above. Points are on the 100 scale and approximate.
+Points are on the 100 scale and approximate. The shortest way to pass is fix 1.
 
-1. South balcony rails (u 154 to 158, w 624 to 647, 24 to 63 m): blue grey glass under a thin white slab edge. About +0.4.
-2. South roof dotted lines (u 152 to 182, w 610 to 640, 66 m). About +0.5.
-3. North yard (w 610 to 649, u 237.5 to 242.4): neutral light grey paving, steps readable across the full 15 m at w 625 to 640. About +0.7.
-4. East garage door (w 649, u 167 to 171): confirm with a camera from the alley, since no current view shows it. Up to 2.8 judged points.
-5. Tower white panels (east faces u 154 to 182 and u 213 to 236): set them apart from the piers. About +0.5.
-6. North slot and west framed bay (24 to 66 m): balconies and frame depth closer to the nw photo. About +0.4.
-7. Courtyard bands (w 638 to 648, u 183 to 213): lighter grey, so they read as paving. About +0.2.
+1. East side hedges (w 648 to 651, u 155 to 178): replace the tall box hedges with gravel and shrubs 0.4 to 1 m high, unevenly spaced, none in front of the door (u 167 to 171). About +0.8 (bed +0.5, door +0.3).
+2. East garage door (w 649, u 167 to 171): pale jambs 0.3 m wide, a 1 by 2.2 m single door about 2 m to its south, two small wall vents. About +0.5.
+3. North yard (w 610 to 649, u 237.5 to 242.4): neutral light grey paving, steps readable across 15 m at w 625 to 640. About +0.7.
+4. South roof dotted lines (u 152 to 182, w 610 to 640, 66 m). About +0.5.
+5. Tower white panels (east faces u 154 to 182 and u 213 to 236): set them apart from the piers. About +0.4.
 
 ## Could not judge and unusable angles
 
-- East garage door: not visible in any usable render. A new east camera from the alley would unblock it.
+- East garage door: judged from the eighth look on, from an alley render.
 - ge-u0 pair was unusable until the sixth look (the render camera sat against a neighbor).
 - ge-u1 pair is also unusable: the render camera is inside or against a neighbor and shows only a dark wall. The north face was judged from the nw and ne views and the north yard from the top view only.
 - ge-w0 is mostly hidden by a neighbor; only a strip of the west face shows.
 - ge-nw and ge-w0 are in deep shade, so west and north colors and framing are uncertain.
 - Storefront, entry doors, lettering and street furniture at ground level are too small or dark in the aerial views.
-- Would unblock: street photos of the west face and main entry on 19th Avenue South, one of the north yard, one of the east garage door, and new u0 and u1 cameras set above or beyond the neighbors.
+- Would unblock: street photos of the west face and main entry on 19th Avenue South, one of the north yard, one of the east garage door from street level, and new u0 and u1 cameras set above or beyond the neighbors.
 
-The first look removed nothing from the denominator. The second look removed the east garage door (2.8 points). Counted at its first score of 0.6, the second total would be 81.8 of 100, the third 84.9, the fourth 87.2, the fifth 87.3, the sixth 87.1 and the seventh 88.3 (denominator 100). This score is rubric-only. No code was edited and no renders, tests or builds were run.
+The first look removed nothing from the denominator. The second look removed the east garage door (2.8 points). Counted at its first score of 0.6, the second total would be 81.8 of 100, the third 84.9, the fourth 87.2, the fifth 87.3, the sixth 87.1 and the seventh 88.3 (denominator 100). The eighth look put the door back into the denominator. This score is rubric-only. No code was edited and no renders, tests or builds were run.
