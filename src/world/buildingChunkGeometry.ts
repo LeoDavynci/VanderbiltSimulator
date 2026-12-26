@@ -10,7 +10,7 @@ import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, s
 import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
 import type { Massing, RoofTone } from "../../shared/buildingSpecs";
 import { addSculpture, addTube } from "./buildingSculpture";
-import { addHipRoof, massingSteps, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
+import { addHipRoof, massingSteps, type FeatureWindowRejection, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { noteDrawn } from "./doorLeaves";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
@@ -142,7 +142,7 @@ function* buildingSteps(...args: Parameters<typeof shellSteps>): Generator<void,
   return entrances;
 }
 
-function* shellSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt, neighborAt?: NeighborAt, wallsFor?: (key: FacadeKey) => MeshData): Generator<void, BuildingEntrance[]> {
+function* shellSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt, neighborAt?: NeighborAt, wallsFor?: (key: FacadeKey) => MeshData, rejected?: (reason: FeatureWindowRejection) => void, observeWindow?: (opening: FacadeOpening) => void): Generator<void, BuildingEntrance[]> {
   const baseY = buildingBase(b.footprint, heightAt).baseY;
   const mass = spec?.massing;
   const shellHeight = mass?.shellHeight;
@@ -179,7 +179,7 @@ function* shellSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: Sp
   if (mass && spec) {
     // Greek Row sidewalk approaches are unioned with the public paths at terrain height.
     const shell = spec.recipe?.startsWith("greek-") ? rowShell(mass) : mass;
-    yield* massingSteps(walls, roofs, shell, baseY, spec.floorHeight, earcut, heightAt, facade);
+    yield* massingSteps(walls, roofs, shell, baseY, spec.floorHeight, earcut, heightAt, facade, rejected, observeWindow);
     // An elevation fit replaces the shell. The configured columns still belong in front of it.
     const portico = spec.lidarMassing && spec.parts?.includes("P11");
     if (portico || (spec.lidarMassing && spec.parts?.includes("P10"))) {
@@ -194,9 +194,14 @@ function* shellSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: Sp
   const banded = !mass && (spec?.parts?.includes("P05") || spec?.parts?.includes("P06"));
   const upper = blankFor?.();
   const blank = upper && { upper, ground: spec?.groundWall && blankFor ? blankFor(spec.groundWall) : upper };
+  const groundWall = spec?.groundWall ? facade.wallsFor(spec.groundWall) : undefined;
   const surface = { ...facade, blank, start: baseY, bottom, top: eaveY, floors, bayWidth: spec?.bayWidth ?? F.bayWidth,
-    groundWindows: spec?.groundWall ? facade.wallsFor(spec.groundWall).data : undefined,
-    recordWindow: banded ? (opening: FacadeOpening) => openings.push(opening) : undefined };
+    groundWindows: groundWall?.data,
+    recordWindow: banded || observeWindow ? (opening: FacadeOpening, row: number) => {
+      if (banded) openings.push(opening);
+      const finish = row === 0 && groundWall ? groundWall : facade;
+      if (finish.window.w && !finish.textureMeters) observeWindow?.(opening);
+    } : undefined };
   if (!mass && spec?.parts?.includes("P05")) surface.groundAt = (x, z) => Math.max(groundAt(x, z), baseY + K.plinthH);
   addSitedWalls(walls, roofs, b.footprint, surface);
   b.holes?.forEach((h) => addSitedWalls(walls, roofs, h, { ...surface, hole: true }));
@@ -256,7 +261,8 @@ export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: Sp
 }
 
 export function* generateBuildingChunk(list: readonly BuildingJson[], specs: ReadonlyMap<string, SpecJson>,
-  heightAt: HeightAt, neighborAt: NeighborAt, lite = false): Generator<void, CachedBuildingChunk> {
+  heightAt: HeightAt, neighborAt: NeighborAt, lite = false, rejected?: (reason: FeatureWindowRejection) => void,
+  observeWindow?: (opening: FacadeOpening) => void): Generator<void, CachedBuildingChunk> {
   const walls = new Map<string, { key: FacadeKey; data: MeshData }>();
   const roofs: MeshData = { ...emptyMesh(), farOnly: lite };
   const shadowHull = emptyMesh(), fields = emptyMesh();
@@ -278,7 +284,7 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
       if (!a) walls.set(altId, (a = { key: ak, data: emptyMesh() }));
       return a.data;
     };
-    entrances.push(...(yield* buildingSteps(w.data, roofs, b, spec, heightAt, neighborAt, altWalls)));
+    entrances.push(...(yield* buildingSteps(w.data, roofs, b, spec, heightAt, neighborAt, altWalls, rejected, observeWindow)));
     appendBuildingShadow(shadowHull, b, spec, heightAt);
     if (spec?.massing) addFarFields(fields, spec.massing, heightAt);
     yield;

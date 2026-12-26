@@ -30,6 +30,24 @@ describe("building status", () => {
     expect(scoreText(rows[0]!)).toBe("92/100");
   });
 
+  it("carries optional findings into the generated row and clears them when the latest entry omits them", () => {
+    const place = { name: "Hall", buildings: ["way/1"], score: null };
+    const findings = { evidenceCoverage: "Exterior reviewed", playability: "Lobby accessible" };
+    const reviewed = parseStatusFile("a", { date: "2026-12-08", places: [{ ...place, ...findings }] });
+    const later = parseStatusFile("b", { date: "2026-12-09", places: [place] });
+
+    expect(mergeStatus([reviewed])[0]).toMatchObject(findings);
+    expect(mergeStatus([reviewed, later])[0]).not.toHaveProperty("evidenceCoverage");
+    expect(mergeStatus([reviewed, later])[0]).not.toHaveProperty("playability");
+  });
+
+  it.each(["evidenceCoverage", "playability"])("requires nonblank text for %s when present", (field) => {
+    for (const value of [null, 42, " "]) {
+      const place = { name: "Hall", buildings: ["way/1"], score: null, [field]: value };
+      expect(() => parseStatusFile("x", { date: "2026-12-09", places: [place] })).toThrow(`${field}: expected text`);
+    }
+  });
+
   it("rejects a bad file with the reason", () => {
     expect(() => parseStatusFile("x", { date: "Dec 9", places: [] })).toThrow("YYYY-MM-DD");
     expect(() => parseStatusFile("x", { date: "2026-12-09", places: [{ name: "Hall", buildings: ["Hall"], score: null }] }))

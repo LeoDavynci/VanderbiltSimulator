@@ -1,6 +1,7 @@
 // Furniture and finishes shared by the two Chaffin Place apartment types (chaffin.ts and chaffinTown.ts).
 // Drawn in meters on one plan sheet: x runs from the front door to the back of the unit, y across it.
 import { CHAFFIN_FITS } from "../chaffinFit";
+import * as kit from "../interiorFurniture";
 import type { InteriorPlan, PlanBeam, PlanFixture, PlanOpening, PlanPoint, PlanPrism, PlanRect, PlanWall, Side } from "../interiorPlan";
 
 export type Color = readonly [number, number, number, number];
@@ -98,43 +99,28 @@ export const blinds = (wall: number, into: 1 | -1, y: Span): PlanFixture[] => {
   ];
 };
 
+const TURN: Record<Side, number> = { top: 0, right: 90, bottom: 180, left: 270 };
+/** A piece of the shared furniture standing in the rectangle `x` by `y`, facing a side of the sheet. */
+const stand = (parts: readonly kit.FurniturePart[], x: Span, y: Span, faces: Side): PlanFixture[] =>
+  kit.placed(parts, (x[0] + x[1]) / 2, -(y[0] + y[1]) / 2, TURN[faces]).map((p): PlanFixture => {
+    const xs = p.points.map(([a]) => a), ys = p.points.map(([, b]) => -b);
+    const part = box([Math.min(...xs), Math.max(...xs)], [Math.min(...ys), Math.max(...ys)], p.y, p.h, p.color, p.solid ? "solid" : "detail");
+    return p.seat ? { ...part, seat: { faces, rise: 0 } } : part;
+  });
+const sizeAcross = (x: Span, y: Span, faces: Side): [number, number] => (faces === "top" || faces === "bottom" ? [x[1] - x[0], y[1] - y[0]] : [y[1] - y[0], x[1] - x[0]]);
+
 export const drawers = (x: Span, y: Span, h: number, n: number, face: Side, color: Color, columns = 1): PlanFixture[] => {
-  const across = face === "top" || face === "bottom", [a, b] = across ? x : y, wide = (b - a) / columns, tall = (h - 0.08) / n;
-  const front = (from: number, to: number, out: number, z: number, high: number, c: Color): PlanFixture => {
-    const at = face === "top" ? y[0] : face === "bottom" ? y[1] : face === "left" ? x[0] : x[1], s = face === "top" || face === "left" ? -1 : 1;
-    const deep: Span = s > 0 ? [at, at + out] : [at - out, at];
-    return across ? box([from, to], deep, z, high, c) : box(deep, [from, to], z, high, c);
-  };
-  return [
-    box(x, y, 0, h, color, "solid"),
-    ...repeat(columns * n, (k) => {
-      const c = a + (k % columns) * wide, z = 0.06 + Math.floor(k / columns) * tall;
-      return [front(c + 0.02, c + wide - 0.02, 0.012, z, tall - 0.02, color.map((v, i) => (i < 3 ? v * 0.92 : v)) as unknown as Color), front(c + wide / 2 - 0.06, c + wide / 2 + 0.06, 0.03, z + tall * 0.55, 0.03, IRON)];
-    }).flat(),
-  ];
+  const [w, d] = sizeAcross(x, y, face);
+  return stand(kit.drawers(w, d, h, n, columns, color), x, y, face);
 };
 
 /** Black loft bed: `deck` is the height of the frame the mattress lies on. */
-export const bed = ({ X }: Hand, x: Span, y: Span, deck: number, posts: number, rail: "low" | "high"): PlanFixture[] => {
-  const p = 0.07, ends = [[x[0], x[0] + p], [x[1] - p, x[1]]] as const, sides = [[y[0], y[0] + p], [y[1] - p, y[1]]] as const, open = rail === "low" ? sides[0] : sides[1];
-  return [
-    ...ends.flatMap((e) => [
-      ...sides.map((s) => box(X(...e), s, 0, posts, IRON)),
-      ...[0.3, 0.62, 0.94, 1.26].filter((z) => z < deck - 0.1).map((z) => box(X(e[0] + 0.02, e[1] - 0.02), y, z, 0.06, IRON)),
-      ...(posts > deck + 0.3 ? [box(X(e[0] + 0.02, e[1] - 0.02), y, posts - 0.12, 0.06, IRON)] : []),
-    ]),
-    ...sides.map((s) => box(X(...x), [s[0] + 0.015, s[1] - 0.015], deck - 0.09, 0.09, IRON)),
-    box(X(x[0] + 0.05, x[1] - 0.05), [y[0] + 0.03, y[1] - 0.03], deck, 0.19, NAVY, "solid"),
-    ...[0.12, 0.24, 0.36].map((z) => box(X(x[0] + 0.55, x[0] + 1.6), open, deck + z, 0.035, IRON)),
-    ...[0.55, 1.565].map((at) => box(X(x[0] + at, x[0] + at + 0.035), open, deck - 0.06, 0.455, IRON)),
-  ];
+export const bed = ({ X, side }: Hand, x: Span, y: Span, deck: number, posts: number, rail: "low" | "high"): PlanFixture[] => {
+  const foot = side("right"), hand = (rail === "low") === (foot === "right") ? "left" : "right";
+  return stand(kit.bed(y[1] - y[0], x[1] - x[0], deck, posts, hand, NAVY, IRON), X(...x), y, foot);
 };
 
-export const deskChair = ({ X, side }: Hand, x: number, y: number, color: Color = CHAIR): PlanFixture[] => [
-  seat(X(x - 0.22, x + 0.22), [y - 0.24, y + 0.24], 0.4, 0.07, color, side("right")),
-  box(X(x - 0.25, x - 0.2), [y - 0.24, y + 0.24], 0.58, 0.26, color),
-  ...[-0.24, 0.215].flatMap((s) => [box(X(x - 0.22, x + 0.22), [y + s, y + s + 0.025], 0, 0.025, BLACK), box(X(x - 0.22, x - 0.195), [y + s, y + s + 0.025], 0, 0.6, BLACK), box(X(x + 0.195, x + 0.22), [y + s, y + s + 0.025], 0, 0.42, BLACK)]),
-];
+export const deskChair = ({ X, side }: Hand, x: number, y: number, color: Color = CHAIR): PlanFixture[] => stand(kit.deskChair(color, BLACK), X(x, x), [y, y], side("right"));
 
 /** The leaning ladder at the foot of a high bed: `foot` is where it stands, `y` its two rails. */
 export const ladder = ({ X }: Hand, foot: number, y: Span): PlanBeam[] => {
@@ -147,38 +133,13 @@ export const ladder = ({ X }: Hand, foot: number, y: Span): PlanBeam[] => {
 
 /** Upholstered seat for one or more, its back on the side away from `faces`. */
 export const sofa = (x: Span, y: Span, faces: Side, places: number, color: Color, dark: Color): PlanFixture[] => {
-  const across = faces === "top" || faces === "bottom", along = across ? x : y, deep = across ? y : x, flip = faces === "bottom" || faces === "right";
-  const place = (a: Span, d: Span, z: number, h: number, c: Color, extra?: Side): PlanFixture => {
-    const real: Span = flip ? [deep[0] + d[0], deep[0] + d[1]] : [deep[1] - d[1], deep[1] - d[0]], [p, q] = across ? [a, real] : [real, a];
-    return extra ? seat(p, q, z, h, c, extra) : box(p, q, z, h, c, "solid");
-  };
-  const arm = 0.15, depth = deep[1] - deep[0], wide = (along[1] - along[0] - 2 * arm) / places;
-  return [
-    place(along, [0, 0.2], 0.08, 0.74, dark),
-    ...[along[0], along[1] - arm].map((a) => place([a, a + arm], [0.2, depth], 0.08, 0.5, dark)),
-    place([along[0] + arm, along[1] - arm], [0.2, depth - 0.02], 0.08, 0.2, dark),
-    ...repeat(places, (i) => [
-      place([along[0] + arm + i * wide + 0.01, along[0] + arm + (i + 1) * wide - 0.01], [0.32, depth], 0.28, 0.16, color, faces),
-      { ...place([along[0] + arm + i * wide + 0.01, along[0] + arm + (i + 1) * wide - 0.01], [0.18, 0.34], 0.42, 0.42, color), surface: "detail" as const },
-    ]).flat(),
-  ];
+  const [w, d] = sizeAcross(x, y, faces);
+  return stand(kit.sofa(w, d, places, color, dark), x, y, faces);
 };
-export const lowTable = (x: Span, y: Span, h: number, top: Color = TABLE, legs: Color = BLACK): PlanFixture[] => [
-  box(x, y, h - 0.04, 0.04, top, "solid"),
-  ...[x[0] + 0.03, x[1] - 0.07].flatMap((a) => [y[0] + 0.03, y[1] - 0.07].map((b) => box([a, a + 0.04], [b, b + 0.04], 0, h - 0.04, legs))),
-];
-export const diningChair = (x: number, y: number, faces: Side, cushion: Color = WEAVE, frame: Color = BLACK): PlanFixture[] => {
-  const s = faces === "left" || faces === "top" ? 1 : -1, back = (a: number, b: number): Span => (s > 0 ? [a, b] : [-b, -a]);
-  const at = (d: Span, w: Span, z: number, h: number, c: Color): PlanFixture => (faces === "left" || faces === "right" ? box([x + d[0], x + d[1]], [y + w[0], y + w[1]], z, h, c) : box([x + w[0], x + w[1]], [y + d[0], y + d[1]], z, h, c));
-  return [
-    seat([x - 0.2, x + 0.2], [y - 0.2, y + 0.2], 0.4, 0.07, cushion, faces),
-    ...[-0.2, 0.17].flatMap((w) => [at(back(0.17, 0.2), [w, w + 0.03], 0, 0.86, frame), at(back(-0.2, -0.17), [w, w + 0.03], 0, 0.4, frame)]),
-    at(back(0.165, 0.205), [-0.22, 0.22], 0.84, 0.04, frame),
-    ...repeat(5, (i) => at(back(0.18, 0.19), [-0.12 + i * 0.055, -0.11 + i * 0.055], 0.47, 0.38, frame)),
-  ];
-};
+export const lowTable = (x: Span, y: Span, h: number, top: Color = TABLE, legs: Color = BLACK): PlanFixture[] => stand(kit.table(x[1] - x[0], y[1] - y[0], h, top, legs), x, y, "top");
+export const diningChair = (x: number, y: number, faces: Side, cushion: Color = WEAVE, frame: Color = BLACK): PlanFixture[] => stand(kit.diningChair(cushion, frame), [x, x], [y, y], faces);
 
-export const bin = (x: Span, y: Span): PlanFixture[] => [box(x, y, 0, 0.38, BASE), box([x[0] + 0.02, x[1] - 0.02], [y[0] + 0.02, y[1] - 0.02], 0.375, 0.008, BLACK)];
+export const bin = (x: Span, y: Span): PlanFixture[] => stand(kit.bin(x[1] - x[0], y[1] - y[0], BASE), x, y, "top");
 /** Cabinet doors on a face looking up the plan (toward the bedrooms) or down it, with upright pulls. */
 export const cabinetX = (x: Span, y: number, into: 1 | -1, z: number, h: number, n: number, pull: number): PlanFixture[] => repeat(n, (i) => {
   const wide = (x[1] - x[0]) / n, a = x[0] + i * wide, near = (d: number, e: number): Span => (into > 0 ? [y + d, y + e] : [y - e, y - d]), knob = i % 2 ? a + 0.05 : a + wide - 0.08;
@@ -258,15 +219,8 @@ export const tub = (x: Span, y: Span): PlanFixture[] => [
 ];
 /** Refrigerator between `y`, its doors toward `faces`. */
 export const fridge = (x: Span, y: Span, faces: "bottom" | "right" | "left"): PlanFixture[] => {
-  const front = (out: Span, across: Span, z: number, h: number, c: Color): PlanFixture => {
-    if (faces === "bottom") return box([x[0] + across[0], x[0] + across[1]], [y[1] + out[0], y[1] + out[1]], z, h, c);
-    return box(faces === "right" ? [x[1] + out[0], x[1] + out[1]] : [x[0] - out[1], x[0] - out[0]], [y[0] + across[0], y[0] + across[1]], z, h, c);
-  };
-  const wide = faces === "bottom" ? x[1] - x[0] : y[1] - y[0];
-  return [
-    box(x, y, 0.03, 1.62, WHITE, "solid"), front([0, 0.05], [0.01, wide - 0.01], 0.08, 1.03, COUNTER), front([0, 0.05], [0.01, wide - 0.01], 1.13, 0.51, COUNTER),
-    front([0.05, 0.09], [0.05, 0.08], 0.6, 0.48, WHITE), front([0.05, 0.09], [0.05, 0.08], 1.16, 0.3, WHITE),
-  ];
+  const [w, d] = sizeAcross(x, y, faces);
+  return stand(kit.fridge(w, d, faces === "right" ? "left" : "right", WHITE, COUNTER), x, y, faces);
 };
 /** Smoke detectors. */
 export const detectors = (at: readonly Span[]): PlanFixture[] => at.map(([x, y]) => box([x - 0.07, x + 0.07], [y - 0.07, y + 0.07], CEILING - 0.06, 0.05, WHITE));

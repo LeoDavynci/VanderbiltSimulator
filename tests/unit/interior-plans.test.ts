@@ -5,11 +5,10 @@ import "@babylonjs/core/Collisions/collisionCoordinator";
 import { describe, expect, it } from "vitest";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { checkInterior, type CheckOptions } from "../../shared/interiorChecks";
-import { layoutInterior, toPlanPx, toUw, type InteriorPlan, type PlanFrame, type Uw } from "../../shared/interiorPlan";
+import { layoutInterior, toPlanPx, toUw, type InteriorPlan, type PlanFrame, type PlanStair, type Uw } from "../../shared/interiorPlan";
 import { INTERIOR_PLANS } from "../../shared/interiors";
-import { LANDMARKS } from "../../shared/buildingSpecs";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
-import { CHAFFIN_FITS } from "../../shared/chaffinFit";
+import { fittedInteriorDoors } from "../../shared/interiorExterior";
 import { CONFIG } from "../../src/core/config";
 import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
@@ -17,15 +16,7 @@ import { TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior
 
 const C = CONFIG.planInterior.check;
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
-const OPTIONS: CheckOptions = { radius: S.radius, height: S.height, step: C.stepHeight, cell: C.cell, maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap };
-
-/** The building's fitted outside doors that lead into this interior, on the plan's grid. */
-function outsideDoors(plan: InteriorPlan): Uw[] | undefined {
-  const massing = CAMPUS_FITS_ACADEMIC[plan.buildingId] ?? CHAFFIN_FITS[plan.buildingId] ?? (plan.landmark ? LANDMARKS[plan.landmark]?.massing : undefined);
-  if (!massing) return undefined;
-  const open = [...(massing.doors ?? []), ...(massing.archDoors ?? [])].filter((d) => !plan.entranceNames || ("name" in d && plan.entranceNames.includes(d.name ?? "")));
-  return open.map((d) => toGrid(plan.grid, ...gridPoint(massing.grid, d.u, d.w)));
-}
+const OPTIONS: CheckOptions = { radius: S.radius, height: S.height, step: C.stepHeight, cell: C.cell, maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap, slabThickness: CONFIG.planInterior.slab };
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
   const engine = new NullEngine(), scene = new Scene(engine);
@@ -86,7 +77,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
     const layout = layoutInterior(plan, PLAN_DIMS);
 
     it("has no plan mistakes, and every room and floor can be reached", () => {
-      const outside = plan === TEST_PLAN ? TEST_OUTSIDE : outsideDoors(plan);
+      const outside = plan === TEST_PLAN ? TEST_OUTSIDE : fittedInteriorDoors(plan);
       expect(checkInterior(layout, { ...OPTIONS, outside })).toEqual([]);
     });
 
@@ -109,7 +100,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       const at = (x: number, y: number) => toUw(plan.frame, [x, y]);
 
       it("lines up both west doors and the east door with the fitted entrances", () => {
-        const outside = outsideDoors(plan)!;
+        const outside = fittedInteriorDoors(plan)!;
         expect(outside).toHaveLength(3);
         expect(layout.exits).toHaveLength(3);
         expect(checkInterior(layout, { ...OPTIONS, outside, maxDoorGap: 0.1 })).toEqual([]);
@@ -167,7 +158,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
 
     if (plan.slug === "featheringill-hall") {
       it("pairs all nine entrances with distinct exterior doors within 1.25 m", () => {
-        const outside = outsideDoors(plan)!;
+        const outside = fittedInteriorDoors(plan)!;
         expect(outside).toHaveLength(9);
         expect(layout.exits).toHaveLength(outside.length);
         expect(checkInterior(layout, { ...OPTIONS, outside, maxDoorGap: 1.25 })).toEqual([]);
@@ -393,6 +384,87 @@ describe("plan frames and checks", () => {
 
   const problems = (change: (plan: InteriorPlan) => InteriorPlan): string[] => checkInterior(layoutInterior(change(TEST_PLAN), PLAN_DIMS), OPTIONS);
 
+  it("preserves an opening at a wall end without repairing an authored overhang", () => {
+    const layout = (from: number, crossing: number) => layoutInterior({
+      ...TEST_PLAN,
+      stairs: [], elevators: [],
+      floors: [{
+        ...TEST_PLAN.floors.find((floor) => floor.y === 0)!,
+        walls: [
+          { dir: "x", at: 30, from, to: 100, t: 2, openings: [{ kind: "door", a: 20, b: 35 }] },
+          { dir: "y", at: crossing, from: 25, to: 40, t: 2 },
+        ],
+      }],
+    }, PLAN_DIMS);
+    expect(layout(20, 25).problems).toEqual([]);
+    expect(layout(25, 20).problems).toContainEqual(expect.stringContaining("off the end of its wall"));
+  });
+
+  it("stops people at diagonal and curved walls and lets them through their doors", () => {
+    const layout = layoutInterior(TEST_PLAN, PLAN_DIMS), floor = layout.floors[2]!;
+    const office = floor.hinged.find((d) => d.name === "corner office")!;
+    expect(Math.hypot(...office.along)).toBeCloseTo(1);
+    expect(office.along[0] / office.along[1]).toBeCloseTo(56 / 80); // up 56 pixels over 80 across
+    const at = (x: number, y: number) => toUw(TEST_PLAN.frame, [x, y]);
+    const door = office.centre, side = (by: number): Uw => [door[0] + office.along[1] * by, door[1] - office.along[0] * by];
+    const scene = world(TEST_PLAN);
+    for (const route of [[side(1.5), side(-1.5)], [side(-1.5), side(1.5)], [at(45, 105), at(27, 128), at(14, 146)]]) {
+      const end = scene.walk(floor.y, route);
+      expect(end.stuck).toBeUndefined();
+      expect(end.y).toBeCloseTo(floor.y, 1);
+    }
+    for (const route of [[at(120, 140), at(150, 158)], [at(8, 98), at(8, 130)], [at(60, 150), at(30, 150)]]) expect(scene.walk(floor.y, route).stuck).toBeDefined();
+    scene.dispose();
+  });
+
+  it("joins a slanted wall to the walls its ends nearly touch, in both directions", () => {
+    const first = TEST_PLAN.floors.find((f) => f.y === 0)!;
+    const floor = (points: [number, number][], walls = first.walls) =>
+      layoutInterior({ ...TEST_PLAN, floors: TEST_PLAN.floors.map((f) => (f === first ? { ...f, walls, paths: [{ points, t: 2 }] } : f)) }, PLAN_DIMS).floors[1]!;
+    const joined = floor([[4, 120], [40, 156]]).slanted;
+    expect(joined).toHaveLength(3); // the wall and a post at each end
+    expect(joined[0]!.run.map((p) => toPlanPx(TEST_PLAN.frame, p).map(Math.round))).toEqual([[0, 120], [40, 160]]);
+    const stub = floor([[20, 100], [60, 140]], [...first.walls, { dir: "x", at: 120, from: 0, to: 37, t: 2 }]);
+    const piece = stub.pieces.find((p) => Math.abs(p.u[0] - 3.9) < 0.01 && p.w[0] < 0.2)!;
+    expect(piece.w[1]).toBeCloseTo(4);
+  });
+
+  it("puts exits and lifts in slanted walls", () => {
+    const turned = (turn: number): InteriorPlan => ({
+      ...TEST_PLAN, elevators: [{ car: "T1", at: [100, 125], faces: "bottom", turn, floors: ["1", "2"] }],
+      floors: TEST_PLAN.floors.map((f) => (f.id === "B" ? f : { ...f, paths: [{ points: [[90, 115], [110, 135]], t: 2 }] })),
+    });
+    const layout = layoutInterior(turned(45), PLAN_DIMS);
+    expect(layout.problems).toEqual([]);
+    expect(layout.elevators[0]!.out[0]).toBeCloseTo(-Math.SQRT1_2); // down and to the left on the plan
+    expect(layout.elevators[0]!.out[1]).toBeCloseTo(-Math.SQRT1_2);
+    expect(checkInterior(layout, OPTIONS).filter((p) => p.includes("T1"))).toEqual([]);
+    expect(buildPlanInterior(turned(45)).elevators![0]!.nx).toBeCloseTo(-Math.SQRT1_2);
+    expect(layoutInterior(turned(0), PLAN_DIMS).problems).toContain("floor 1: elevator T1 has no wall at its doors");
+    const cut = problems((plan) => ({ ...plan, floors: plan.floors.map((f) => (f.y ? f : { ...f, paths: [{ points: [[170, 160], [200, 140]], t: 3, openings: [{ kind: "exit", name: "Corner door", out: "bottom", a: 10, b: 24 }] }] })) }));
+    expect(cut).toEqual([]);
+  });
+
+  it("stands furniture at any angle, with seats that face the right way and solid pieces in the way", () => {
+    const at = (x: number, y: number) => toUw(TEST_PLAN.frame, [x, y]);
+    const [, ground] = layoutInterior(TEST_PLAN, PLAN_DIMS).floors;
+    expect(ground!.seats).toHaveLength(6);
+    for (const { at: [u, w], facing, table } of ground!.seats.slice(0, 3)) {
+      const [tu, tw] = at(30, 60), away = Math.hypot(tu - u, tw - w);
+      expect((tu - u) / away * facing[0] + (tw - w) / away * facing[1]).toBeCloseTo(1); // chairs look at their table
+      expect(table).toBeDefined();
+    }
+    for (const seat of ground!.seats.slice(3)) expect(seat.facing.map((v) => Math.round(v * 100))).toEqual([-71, 71]); // down and right
+    const [sofa] = buildPlanInterior(TEST_PLAN).seats!.filter((s) => !s.laptop).slice(-1);
+    const [x, z] = gridPoint(TEST_PLAN.grid, -Math.SQRT1_2, Math.SQRT1_2);
+    expect([Math.sin(sofa!.yaw), Math.cos(sofa!.yaw)]).toEqual([expect.closeTo(x), expect.closeTo(z)]);
+    const scene = world(TEST_PLAN);
+    expect(scene.walk(0, [at(112, 45), at(80, 8)]).stuck).toBeDefined();
+    scene.dispose();
+    const boxed = problems((plan) => ({ ...plan, floors: plan.floors.map((f) => (f.y ? f : { ...f, furniture: [{ kind: "bookcase", at: [36, 90], size: [2] }] })) }));
+    expect(boxed).toContainEqual(expect.stringContaining('room "parlor"'));
+  });
+
   it("builds tall headers and dividers that stop short of the ceiling", () => {
     const [basement] = layoutInterior(TEST_PLAN, PLAN_DIMS).floors;
     expect(basement!.pieces.some((p) => p.y === 3)).toBe(true);
@@ -436,6 +508,58 @@ describe("plan frames and checks", () => {
     }
   });
 
+  it("makes steps a real depth and leaves the rest of the well as floor", () => {
+    const layout = layoutInterior(TEST_PLAN, PLAN_DIMS), [cellar, main] = layout.stairs;
+    // 4.2 m in one flight of 24 steps does not fit in 6 m at full depth, so it takes all of it.
+    expect(cellar!.flights[0]).toMatchObject({ steps: 24 });
+    expect(cellar!.well.w[1] - cellar!.well.w[0]).toBeCloseTo(6);
+    const [first, second] = main!.flights;
+    expect(first!.steps).toBe(12);
+    expect(Math.abs(first!.a1 - first!.a0)).toBeCloseTo(12 * PLAN_DIMS.tread);
+    expect(main!.well.u[1] - main!.well.u[0]).toBeCloseTo(12 * PLAN_DIMS.tread + PLAN_DIMS.landing);
+    expect([first!.open, second!.open].flat().filter(Boolean)).toHaveLength(2); // nothing beside the flights but the wall between them
+    const railed = layoutInterior({ ...TEST_PLAN, stairs: [TEST_PLAN.stairs![0]!, { ...TEST_PLAN.stairs![1]!, core: "rail", tread: 0.25 } as PlanStair] }, PLAN_DIMS).stairs[1]!;
+    expect(railed.flights.flatMap((f) => f.open)).toEqual([true, true, true, true]);
+    expect(Math.abs(railed.flights[0]!.a1 - railed.flights[0]!.a0)).toBeCloseTo(3);
+  });
+
+  it("starts the upper of two stacked stairs no later than the opening under it", () => {
+    const floors = TEST_PLAN.floors.map((f) => (f.id === "1" ? { ...f, y: 0 } : f));
+    const tower: InteriorPlan = { ...TEST_PLAN, floors: [...floors, { ...floors[2]!, id: "3", y: 7.4 }], stairs: [...TEST_PLAN.stairs!, { from: "2", to: "3", rect: [150, 190, 10, 70], up: "top", shape: "switchback" }] };
+    const [, lower, upper] = layoutInterior(tower, PLAN_DIMS).stairs;
+    expect(upper!.flights[0]!.steps).toBeLessThan(lower!.flights[0]!.steps);
+    expect(upper!.flights[0]!.a0).toBeCloseTo(lower!.flights[0]!.a0);
+  });
+
+  it("gives a plain turning stair railings on open sides only, and keeps people from walking under it", () => {
+    const { openSteel: _steel, runner: _runner, ...plain } = TURNING_STAIR;
+    const plan: InteriorPlan = { ...TEST_PLAN, stairs: [TEST_PLAN.stairs![0]!, plain], floors: TEST_PLAN.floors.map((f) => (f.id !== "1" ? f : { ...f, walls: [...f.walls, { dir: "y", at: 151, from: 12, to: 72, t: 1 }] })) };
+    const layout = layoutInterior(plan, PLAN_DIMS), stair = layout.stairs[1]!, low = layout.floors[1]!;
+    expect(stair.runs!.map((r) => r.open)).toEqual([[false, true], [true, true]]);
+    const { edges } = stair.runs![0]!;
+    expect(edges.length).toBeGreaterThanOrEqual(3);
+    for (const e of edges) for (const [a, b] of stair.runs!.flatMap((r) => [r.start, r.end])) {
+      const middle = [(e.from[0] + e.to[0]) / 2, (e.from[1] + e.to[1]) / 2];
+      expect(Math.hypot(middle[0]! - (a[0] + b[0]) / 2, middle[1]! - (a[1] + b[1]) / 2)).toBeGreaterThan(0.3); // never across a flight
+    }
+    const scene = world(plan);
+    try {
+      expect(scene.walk(low.y, stair.path).stuck).toBeUndefined();
+      const [start, end] = [stair.runs![0]!.start, stair.runs![0]!.end], half = (t: number): Uw => [(start[1][0] * (1 - t) + end[1][0] * t), (start[1][1] * (1 - t) + end[1][1] * t)];
+      const beside = half(0.4), into: Uw = [(start[0][0] * 0.6 + end[0][0] * 0.4), (start[0][1] * 0.6 + end[0][1] * 0.4)];
+      expect(scene.walk(low.y, [[beside[0] * 2 - into[0], beside[1] * 2 - into[1]], into]).stuck).toBeDefined();
+    } finally {
+      scene.dispose();
+    }
+  });
+
+  it("reports steps that cannot be right and a flight too narrow to use", () => {
+    const [first, second] = TURNING_STAIR.runs;
+    const flat = problems((p) => ({ ...p, stairs: [p.stairs![0]!, { ...TURNING_STAIR, runs: [{ ...first!, steps: 4 }, { ...second!, steps: 4 }] }] }));
+    expect(flat).toContainEqual(expect.stringContaining("count them on the drawing again"));
+    expect(problems((p) => ({ ...p, stairs: [p.stairs![0]!, { ...p.stairs![1]!, rect: [150, 160, 10, 70] } as PlanStair] }))).toContainEqual(expect.stringContaining("m wide"));
+  });
+
   it("rejects turning flights with no steps, no length or no landing between them, and ones that are too steep", () => {
     const [first, second] = TURNING_STAIR.runs;
     const withRuns = (...runs: (typeof TURNING_STAIR)["runs"]) => problems((p) => ({ ...p, stairs: [p.stairs![0]!, { ...TURNING_STAIR, runs }] }));
@@ -462,6 +586,25 @@ describe("plan frames and checks", () => {
     expect(Math.max(...lit)).toBeCloseTo(0.8);
     expect(Math.min(...lit)).toBeCloseTo(0.4);
     expect(buildPlanInterior(TEST_PLAN).backdrop).toBeUndefined();
+  });
+
+  it("reports an upper polygon slab blocking a stair despite its rectangular well", () => {
+    const layout = layoutInterior(TEST_PLAN, PLAN_DIMS);
+    const stair = layout.stairs[0]!, upper = layout.floors[stair.to]!;
+    const { u: [u0, u1], w: [w0, w1] } = stair.well;
+    upper.slabPolygons.push([[u0, w0], [u1, w0], [u1, w1], [u0, w1]]);
+    expect(checkInterior(layout, OPTIONS)).toContainEqual(expect.stringContaining("insufficient headroom"));
+  });
+
+  it("reports two exits that select the same nearest exterior door", () => {
+    const layout = layoutInterior(TEST_PLAN, PLAN_DIMS);
+    const e = layout.exits[0]!;
+    layout.exits = [e, { ...e, name: "second", at: [e.at[0] + 0.25, e.at[1]] }];
+    const outside: Uw[] = [e.at, [e.at[0] - 0.5, e.at[1]]];
+    expect(checkInterior(layout, { ...OPTIONS, maxDoorGap: 0.5, outside })
+      .filter((p) => p.includes("outside door"))).toEqual([
+      `exits "${e.name}" and "second" come out of the same outside door`,
+    ]);
   });
 
   it("reports a room with no way in", () => {

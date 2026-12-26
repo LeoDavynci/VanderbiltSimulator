@@ -13,6 +13,8 @@ export interface StatusPlace {
   pushes: string[];
   /** False for initial/WIP passes that are not yet finished. Defaults to true. */
   done: boolean;
+  evidenceCoverage?: string;
+  playability?: string;
 }
 
 export interface StatusFile {
@@ -53,7 +55,10 @@ function parsePlace(value: unknown, where: string): StatusPlace {
   }
   const pushes = list(p.pushes ?? [], `${where}.pushes`).map((s) => text(s, `${where}.pushes`));
   if (p.done !== undefined && typeof p.done !== "boolean") throw new Error(`${where}.done: expected a boolean`);
-  return { name: text(p.name, `${where}.name`), buildings, score, outOf, pushes, done: p.done ?? true };
+  const place: StatusPlace = { name: text(p.name, `${where}.name`), buildings, score, outOf, pushes, done: p.done ?? true };
+  if (p.evidenceCoverage !== undefined) place.evidenceCoverage = text(p.evidenceCoverage, `${where}.evidenceCoverage`);
+  if (p.playability !== undefined) place.playability = text(p.playability, `${where}.playability`);
+  return place;
 }
 
 export function parseStatusFile(slug: string, data: unknown): StatusFile {

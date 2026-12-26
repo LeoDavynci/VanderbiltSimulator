@@ -96,6 +96,17 @@ export function addPolygon(m: MeshData, grid: number, pts: readonly GridPoint3[]
   }
 }
 
+/** A quad that collides from the side it faces only. With both sides in one place, someone can be pushed through. */
+export function addSurface(m: MeshData, grid: number, quad: readonly GridPoint3[], facing: readonly [number, number, number]): void {
+  const n: [number, number, number] = [...facing];
+  const ids = quad.map(([u, w, y]) => {
+    const [x, z] = gridPoint(grid, u, w);
+    return vert(m, [x, y, z], n, [0, 0], [1, 1, 1, 1]);
+  });
+  tri(m, ids[0]!, ids[1]!, ids[2]!, n);
+  tri(m, ids[0]!, ids[2]!, ids[3]!, n);
+}
+
 /** Upright prism over a convex grid polygon from y0 to y1 (tier steps, curved counters). */
 export function addPrism(m: MeshData, grid: number, poly: readonly (readonly [number, number])[], y0: number, y1: number, color: readonly number[]): void {
   if (poly.length < 3 || y1 - y0 < 1e-4) return;

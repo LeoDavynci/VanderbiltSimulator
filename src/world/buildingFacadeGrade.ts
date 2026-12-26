@@ -74,7 +74,7 @@ interface SitedFacade {
   blank?: { upper: MeshData; ground: MeshData }; // windowless tiles for blocked bays and below grade, instead of the flat foundation colour
   panels?: readonly FacadeOpening[];
   blocked?: (opening: FacadeOpening) => boolean;
-  recordWindow?: (opening: FacadeOpening) => void;
+  recordWindow?: (opening: FacadeOpening, row: number) => void;
   fittedWall?: (a: Pt, b: Pt, normal: V) => FittedWall;
   hole?: boolean;
   slope?: RoofSlope;
@@ -184,7 +184,7 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
             overlapsHeight(opening, window.y, window.y + window.height));
           const blocked = hidden || f.blocked?.(window) === true;
           if (!blocked) {
-            f.recordWindow?.(window);
+            f.recordWindow?.(window, row);
             if (fitted) fitted(window);
           }
           if (!fitted && (candidates.length || f.blocked)) cells.push({ bay, row, y0, y1, hidden: blocked });

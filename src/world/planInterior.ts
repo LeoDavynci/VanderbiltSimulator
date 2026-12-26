@@ -1,16 +1,17 @@
 // Draws any interior written as a plan (shared/interiorPlan.ts). A building needs data only, no code here.
 import { addBox } from "./buildingParts";
 import { gridPoint, toGrid } from "../../shared/grid";
-import { toUw, dirOf, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type LayoutStair, type PlanPoint3, type Uw, type UwRect } from "../../shared/interiorPlan";
+import { toUw, dirOf, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
-import { appendMesh, emptyMesh, tri, vert, type MeshData } from "./buildingGeometry";
+import { appendMesh, emptyMesh, type MeshData } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { addElevator } from "./elevatorPart";
 import { addBar } from "./buildingSculpture";
-import { addBeam, addPrism, addPolygon, uwBox, type GridPoint3, type InteriorBuild, type InteriorElevator, type InteriorStorey } from "./interiorParts";
+import { drawStair } from "./stairPart";
+import { addBeam, addPrism, addPolygon, addSurface, uwBox, type GridPoint3, type InteriorBuild, type InteriorElevator, type InteriorStorey } from "./interiorParts";
 
 const P = CONFIG.planInterior;
 const E = CONFIG.elevator;
@@ -18,36 +19,6 @@ const E = CONFIG.elevator;
 export const PLAN_DIMS: InteriorDims = { ...P, elevatorHeight: E.doorHeight, elevatorDepth: E.depth, elevatorMargin: E.carMargin };
 
 type Box = (m: MeshData, r: UwRect, y: number, h: number, c: readonly number[]) => void;
-
-/** A quad that collides from the side it faces only. With both sides in one place, someone can be pushed through. */
-function addSurface(m: MeshData, grid: number, quad: readonly GridPoint3[], facing: readonly [number, number, number]): void {
-  const n: [number, number, number] = [...facing];
-  const ids = quad.map(([u, w, y]) => {
-    const [x, z] = gridPoint(grid, u, w);
-    return vert(m, [x, y, z], n, [0, 0], [1, 1, 1, 1]);
-  });
-  tri(m, ids[0]!, ids[1]!, ids[2]!, n);
-  tri(m, ids[0]!, ids[2]!, ids[3]!, n);
-}
-
-/** Invisible walls under the lowest flights, so nobody walks into the underside of a stair. */
-function underStair(walk: MeshData, grid: number, s: LayoutStair, floorY: number): void {
-  const axis = s.flights[0]!.axis;
-  const point = (a: number, c: number, y: number): GridPoint3 => (axis === "u" ? [a, c, y] : [c, a, y]);
-  const across = s.well[axis === "u" ? "w" : "u"];
-  const wall = (c: number, a0: number, y0: number, a1: number, y1: number): void =>
-    addPolygon(walk, grid, [point(a0, c, floorY), point(a1, c, floorY), point(a1, c, y1), point(a0, c, y0)], [1, 1, 1, 1]);
-  const first = s.flights[0]!;
-  const end = s.landing ? (first.a1 > first.a0 ? s.well[axis][1] : s.well[axis][0]) : first.a1;
-  if (s.landing) {
-    for (const f of s.flights) {
-      const c = Math.abs(f.across[0] - across[0]) < 0.01 ? across[0] : across[1];
-      wall(c, f.a0, f.y0, f.a1, f.y1);
-      wall(c, first.a1, first.y1, end, first.y1);
-    }
-  } else for (const c of across) wall(c, first.a0, first.y0, first.a1, first.y1);
-  addPolygon(walk, grid, [point(end, across[0], floorY), point(end, across[1], floorY), point(end, across[1], first.y1), point(end, across[0], first.y1)], [1, 1, 1, 1]);
-}
 
 export interface PlanInteriorBuild extends InteriorBuild {
   /** Unlit scenery seen through clear glass. */
@@ -183,56 +154,78 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       }
       box(p.surface === "platform" ? m.solid : p.surface === "glow" ? m.glow : m.detail, p, floor.y + p.y, p.h, p.color);
     }
-    for (const d of floor.hinged) {
-      const along = d.axis, cross = along === "u" ? "w" : "u";
-      const centre = d.centre[along === "u" ? 0 : 1], at = d.centre[along === "u" ? 1 : 0];
-      const start = centre - d.width/2, end = centre + d.width/2;
-      const frame: UwRect = { u:[0,0], w:[0,0], [cross]:[at-P.casing*1.4,at+P.casing*1.4] };
-      const depth = P.casing;
-      for (const a of [start-depth,end]) box(m.detail,{...frame,[along]:[a,a+depth]},floor.y,d.height,colors.rail);
-      box(m.detail,{...frame,[along]:[start-depth,end+depth]},floor.y+d.height,depth,colors.rail);
+    /** Draws boxes measured along and across a wall piece from its near corner, whatever way the wall runs. */
+    const along = (p: Piece | SlantPiece) => {
+      if ("points" in p) {
+        const [[u, w], [v, z]] = p.run, length = Math.hypot(v - u, z - w), du = (v - u) / length, dw = (z - w) / length;
+        const at = (a: number, c: number): Uw => [u + du * a - dw * (c - p.depth / 2), w + dw * a + du * (c - p.depth / 2)];
+        return { length, depth: p.depth, part: (m: MeshData, [a, b]: Uw, [c, d]: Uw, y: number, h: number, color: readonly number[]): void =>
+          addPrism(m, grid, [at(a, c), at(b, c), at(b, d), at(a, d)], y, y + h, color) };
+      }
+      const axis = p.u[1] - p.u[0] > p.w[1] - p.w[0] ? "u" : "w", cross = axis === "u" ? "w" : "u";
+      const [start, end] = p[axis], [near, far] = p[cross];
+      return { length: end - start, depth: far - near, part: (m: MeshData, [a, b]: Uw, [c, d]: Uw, y: number, h: number, color: readonly number[]): void =>
+        box(m, { u: [0, 0], w: [0, 0], [axis]: [start + a, start + b], [cross]: [near + c, near + d] }, y, h, color) };
+    };
+    for (const p of floor.furniture) addPrism(p.solid ? m.solid : m.detail, grid, p.points, floor.y + p.y, floor.y + p.y + p.h, p.color);
+    for (const { at, facing, height, table } of floor.seats) {
+      const seat = gridSeat(grid, at[0], at[1], floor.y, facing[0], facing[1], height);
+      seats.push(table ? tableSeat(seat, table.ahead, table.top) : seat);
     }
-    for (const p of floor.pieces) {
+    for (const d of floor.hinged) {
+      const [u, w] = d.centre, [du, dw] = d.along, half = d.width / 2, depth = P.casing;
+      const { part } = along({ points: [], run: [[u - du * half, w - dw * half], [u + du * half, w + dw * half]], depth: 2 * P.casing * 1.4, y: 0, h: d.height, kind: "door" });
+      const across: Uw = [0, 2 * P.casing * 1.4];
+      for (const a of [-depth, d.width]) part(m.detail, [a, a + depth], across, floor.y, d.height, colors.rail);
+      part(m.detail, [-depth, d.width + depth], across, floor.y + d.height, depth, colors.rail);
+    }
+    for (const p of [...floor.pieces, ...floor.slanted]) {
+      const slant = "points" in p;
+      const whole = (target: MeshData, y: number, h: number, color: readonly number[]): void =>
+        slant ? addPrism(target, grid, p.points, y, y + h, color) : box(target, p, y, h, color);
       if (p.kind === "rail") {
+        if ("finish" in p && p.finish) {
+          const middle = (r: Uw): number => (r[0] + r[1]) / 2, y = floor.y;
+          if (p.u[1] - p.u[0] > p.w[1] - p.w[0]) guard(m.detail, [p.u[0], middle(p.w), y], [p.u[1], middle(p.w), y], p.finish);
+          else guard(m.detail, [middle(p.u), p.w[0], y], [middle(p.u), p.w[1], y], p.finish);
+          continue;
+        }
+        const { length, depth, part } = along(p);
         // The whole guard collides, even between the narrow visible uprights.
-        box(walk, p, floor.y, p.h, colors.rail);
-        box(m.detail, p, floor.y + p.h - P.handrailDepth, P.handrailDepth, colors.rail);
-        box(m.detail, p, floor.y, P.handrailDepth, colors.stair);
-        const axis = p.u[1] - p.u[0] > p.w[1] - p.w[0] ? "u" : "w";
-        const [start,end] = p[axis];
-        const count = Math.ceil((end-start) / P.balusterPitch);
-        for (let i=0; i<count; i++) {
-          const a = start + (i+0.5)*(end-start)/count;
-          box(m.detail, { ...p, [axis]: [a-P.balusterWidth/2,a+P.balusterWidth/2] }, floor.y, p.h, colors.stair);
+        whole(walk, floor.y, p.h, colors.rail);
+        whole(m.detail, floor.y + p.h - P.handrailDepth, P.handrailDepth, colors.rail);
+        whole(m.detail, floor.y, P.handrailDepth, colors.stair);
+        const count = Math.ceil(length / P.balusterPitch);
+        for (let i = 0; i < count; i++) {
+          const a = (i + 0.5) * length / count;
+          part(m.detail, [a - P.balusterWidth / 2, a + P.balusterWidth / 2], [0, depth], floor.y, p.h, colors.stair);
         }
         continue;
       }
       const pane = p.kind === "glass" || p.kind === "exteriorWindow";
       if (p.kind === "door" || pane) {
-        const along = p.u[1] - p.u[0] > p.w[1] - p.w[0] ? "u" : "w";
-        const cross = along === "u" ? "w" : "u";
-        const [start,end] = p[along];
-        const d = P.casing;
-        const frame: UwRect = { u: p.u, w: p.w, [cross]: [p[cross][0]-d, p[cross][1]+d] };
+        const { length, depth, part } = along(p);
+        const d = P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
         const storefront = p.fullHeightGlass;
-        const panels = storefront ? Math.max(1, Math.round((end - start) / P.glazedPanelWidth))
-          : pane || end - start > P.doubleDoor ? 2 : 1;
+        // A curved pane comes in short lengths, so its bars go by length too.
+        const panels = storefront || (slant && pane) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
+          : pane || length > P.doubleDoor ? 2 : 1;
         for (let i = 0; i <= panels; i++) {
-          const a = start + (end - start) * i / panels;
-          box(m.detail, { ...frame, [along]: [a-d/2,a+d/2] }, floor.y+p.y, p.h, colors.rail);
+          const a = length * i / panels;
+          part(m.detail, [a - d / 2, a + d / 2], across, floor.y + p.y, p.h, colors.rail);
         }
-        box(m.detail, frame, floor.y+p.y+p.h-d, d, colors.rail);
+        part(m.detail, all, across, floor.y + p.y + p.h - d, d, colors.rail);
         if (p.kind === "door") {
-          box(m.detail, { ...frame, [along]: [end-3*d,end-2*d] }, floor.y+P.handle, d, colors.stair);
+          part(m.detail, [length - 3 * d, length - 2 * d], across, floor.y + P.handle, d, colors.stair);
         } else if (storefront) {
-          box(m.detail, frame, floor.y, d, colors.rail);
+          part(m.detail, all, across, floor.y, d, colors.rail);
         } else {
-          box(m.detail, frame, floor.y+p.y+p.h*P.transom, d, colors.rail);
+          part(m.detail, all, across, floor.y + p.y + p.h * P.transom, d, colors.rail);
         }
       }
       const target = p.kind === "glass" ? tintedWindows : p.kind === "exteriorWindow" ? exteriorWindows : m.solid;
       const color = p.kind === "door" ? colors.door : pane ? colors.glass : colors.wall;
-      box(target, p, floor.y + p.y, p.h, p.color ?? color);
+      whole(target, floor.y + p.y, p.h, "color" in p && p.color ? p.color : color);
     }
     const lights = floor.lights.map(({ at, height = floor.height - P.slab }) => {
       const half = P.lampSize / 2;
@@ -243,75 +236,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   });
 
   for (const s of layout.stairs) {
-    const low = floors[s.from]!;
-    for (const run of s.runs ?? []) {
-      const { start, end, y0, y1, steps, landing } = run;
-      const rise = (y1 - y0) / steps;
-      const drop = s.cheek ?? 0;
-      const depth = rise * 1.53 + drop; // the soffit clears the back of every step
-      const point = (side: 0 | 1, t: number): Uw => [
-        start[side][0] + t * (end[side][0] - start[side][0]),
-        start[side][1] + t * (end[side][1] - start[side][1]),
-      ];
-      const face = (drop: number): GridPoint3[] => [
-        [...start[0], y0 - drop], [...start[1], y0 - drop], [...end[1], y1 - drop], [...end[0], y1 - drop],
-      ];
-      // The ramp starts a step early, inside the landing: feet can slip through a seam where two edges only touch.
-      const foot = (side: 0 | 1): GridPoint3 => [...point(side, -1 / steps), y0 - rise];
-      addSurface(walk, grid, [foot(0), foot(1), [...end[1], y1], [...end[0], y1]], [0, 1, 0]);
-      addSurface(walk, grid, face(depth), [0, -1, 0]);
-      addPolygon(low.detail, grid, face(depth), colors.ceiling);
-      for (const side of [0, 1] as const) {
-        if (s.openSteel) guard(low.detail, [...start[side], y0], [...end[side], y1], s.openSteel, drop);
-        if (drop) addPolygon(low.detail, grid, [[...start[side], y0], [...end[side], y1], [...end[side], y1 - drop - rise / 2], [...start[side], y0 - drop - rise / 2]], colors.stair);
-      }
-      for (let i = 0; i < steps; i++) {
-        const a = i / steps, b = (i + 1) / steps;
-        const top = y0 + (i + 0.5) * rise;
-        addPrism(low.detail, grid, [point(0,a), point(1,a), point(1,b), point(0,b)], top - rise, top, colors.stair);
-        if (!s.runner) continue;
-        // Tread and riser covering between the stone ends.
-        const lip = 0.02 / steps, { color, inset, thickness } = s.runner;
-        const across = (t: number): [Uw, Uw] => {
-          const [p, q] = [point(0, t), point(1, t)];
-          const at = (f: number): Uw => [p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])];
-          return [at(inset), at(1 - inset)];
-        };
-        const [c, d] = across(a - lip), [e, f] = across(b - lip);
-        addPrism(low.detail, grid, [c, d, f, e], top - rise + thickness, top, s.runner.riser);
-        addPrism(low.detail, grid, [c, d, f, e], top, top + thickness, color);
-      }
-      if (landing) {
-        if (s.runner) addPrism(low.detail, grid, landing.outline, y1, y1 + s.runner.thickness, s.runner.color);
-        addPrism(low.solid, grid, landing.outline, y1 - P.slab / 2, y1, colors.stair);
-        addPrism(low.solid, grid, landing.outline, y1 - Math.max(depth, P.slab), y1 - P.slab / 2, colors.ceiling);
-      }
-    }
-    for (const f of s.flights) {
-      ramp(walk, { axis: f.axis }, f.a0, f.y0, f.a1, f.y1, f.across, [...colors.stair], grid);
-      // Visible steps under the invisible ramp. The lowest flight is filled to the floor, the rest are open.
-      const count = Math.max(1, Math.ceil(Math.abs(f.y1 - f.y0) / P.riser));
-      if (s.openSteel) {
-        const style = s.openSteel;
-        for (const c of f.across) {
-          const point = (along: number, y: number): GridPoint3 => f.axis === "u" ? [along,c,y] : [c,along,y];
-          guard(low.detail, point(f.a0,f.y0), point(f.a1,f.y1), style);
-        }
-      }
-      const solid = !s.openSteel && s.closed && f === s.flights[0];
-      for (let t = 0; t < count; t++) {
-        const a = f.a0 + ((f.a1 - f.a0) * t) / count, b = f.a0 + ((f.a1 - f.a0) * (t + 1)) / count;
-        const along: [number, number] = [Math.min(a, b), Math.max(a, b)];
-        const rise = (f.y1 - f.y0) / count, top = f.y0 + rise * (t + 0.5);
-        const base = solid ? f.y0 : top - rise;
-        box(low.detail, f.axis === "u" ? { u: along, w: f.across } : { u: f.across, w: along }, base, top - base, colors.stair);
-      }
-    }
-    if (s.landing) {
-      const { rect, y } = s.landing;
-      box(low.solid, rect, y - P.slab, P.slab, colors.stair);
-    }
-    if (s.closed) underStair(walk, grid, s, layout.floors[s.from]!.y);
+    const { solid, detail } = floors[s.from]!;
+    drawStair({ solid, detail, walk, grid, colors, guard: (...args) => guard(detail, ...args) }, s, layout.floors[s.from]!.y);
   }
 
   const elevators: InteriorElevator[] = [];
@@ -366,8 +292,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   }
   return {
     ...ground,
-    roomDoors: layout.floors.flatMap((floor) => floor.hinged.map(({ name, centre, axis, width, height }) => {
-      const [tx, tz] = axis === "u" ? gridPoint(grid, 1, 0) : gridPoint(grid, 0, 1);
+    roomDoors: layout.floors.flatMap((floor) => floor.hinged.map(({ name, centre, along, width, height }) => {
+      const [tx, tz] = gridPoint(grid, along[0], along[1]);
       const sides = width >= P.doubleDoor ? [1, -1] : [1];
       const span = width / sides.length;
       const leaves = sides.map((side) => {

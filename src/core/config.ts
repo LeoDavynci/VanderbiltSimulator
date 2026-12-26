@@ -3806,7 +3806,9 @@ export const CONFIG = {
     glazedPanelWidth: 0.9, casing: 0.09, doubleDoor: 1.55, handle: 1, transom: 0.72,
     balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
-    landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
+    landing: 1.5, riser: 0.18, tread: 0.28, elevatorWidth: 1.1,
+    // Stair details, in meters: the strip that marks each step edge and how far it hangs over, the boards along the sides, and handrails on walls.
+    stair: { strip: 0.05, stripHeight: 0.035, overhang: 0.015, board: 0.045, boardAbove: 0.04, grip: 0.05, gripHeight: 0.92, gripGap: 0.08, bracketPitch: 1.2, markDark: 0.52, markLight: 0.3 },
     spawnStep: 1.2, // how far inside a door you appear
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something

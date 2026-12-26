@@ -54,8 +54,8 @@ const HOLE = { x0: -9.4, x1: 11.4, y0: 43.4, y1: LOBBY.y } as const;
 const lobbyHole = rect(HOLE.x0, HOLE.x1, HOLE.y0, HOLE.y1);
 const lobbyRing: PlanRect[] = [rect(-LOBBY.x, LOBBY.x, OUT, HOLE.y0), rect(-LOBBY.x, HOLE.x0, HOLE.y0, LOBBY.y), rect(HOLE.x1, LOBBY.x, HOLE.y0, LOBBY.y)];
 
-/** Tiles on the two upper floors, clear of the stair well. */
-const ringTiles = [[-LOBBY.x, LOBBY.x, OUT, HOLE.y0], [HOLE.x1, LOBBY.x, HOLE.y0, LOBBY.y], [-LOBBY.x, -10.6, HOLE.y0, 44.6], [-LOBBY.x, -10.6, 51.6, LOBBY.y], [-10.6, HOLE.x0, HOLE.y0, LOBBY.y]].flatMap(([x0, x1, y0, y1]) => tiles(x0!, x1!, y0!, y1!));
+/** Tiles on the two upper floors, clear of the stair well. The top step is at 47.7. */
+const ringTiles = [[-LOBBY.x, LOBBY.x, OUT, HOLE.y0], [HOLE.x1, LOBBY.x, HOLE.y0, LOBBY.y], [-LOBBY.x, -10.6, HOLE.y0, 47.6], [-LOBBY.x, -10.6, 51.6, LOBBY.y], [-10.6, HOLE.x0, HOLE.y0, LOBBY.y]].flatMap(([x0, x1, y0, y1]) => tiles(x0!, x1!, y0!, y1!));
 
 type Path = readonly (readonly [number, number])[];
 /** Points along a path every `step` meters, starting half a step in on each straight, with the way it runs there. */

@@ -1,5 +1,6 @@
 // Starts Vite, opens the game in headless Chrome, and saves a PNG per preset view into tests/e2e/out.
 // Runs on the GPU (see browser.ts), but headless frame rates still say nothing about the laptop: these check layout and appearance.
+import { beginBatch, checkNames, finishBatch } from "./renderBatch";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { openGame, PORT } from "./openGame";
@@ -13,12 +14,16 @@ const VIEWS: View[] = viewsArg ? (JSON.parse(readFileSync(resolve(viewsArg), "ut
 mkdirSync(OUT, { recursive: true });
 
 const args = process.argv.slice(2);
+const clean = args.includes("--clean");
+if (clean) beginBatch();
+const only = args.find(a => !a.startsWith("--"));
+const selected = VIEWS.filter(v => !only || v.name.startsWith(only));
+const names = selected.map(v => v.name);
+checkNames(names);
 // Clean shots are twice the size: the game's pixel look halves the detail, and at 1280 wide a window bar is under one pixel.
 const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { port: PORT, width: 2560, height: 1440, args: [] } : undefined);
 let failed = false;
 try {
-  const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland
-  const clean = args.includes("--clean"); // hide trees, props, people, weather and the HUD so only buildings, ground and sky show
   const suffix = clean ? "-clean" : "";
   const hideArg = args.find((a) => a.startsWith("--hide="))?.slice(7); // regex of mesh names to disable, to find which layer a flicker belongs to
   if (hideArg) await page.evaluate((re) => {
@@ -53,7 +58,7 @@ try {
     const ui = document.getElementById("ui");
     if (ui) ui.style.display = "none";
   });
-  for (const v of VIEWS.filter((x) => !only || x.name.startsWith(only))) {
+  for (const v of selected) {
     const frame = await page.evaluate(
       (view) => {
         const w = window as unknown as { game: { scene: { getFrameId(): number; activeCamera: unknown }; systems: { hour?: number }[] }; walker: { setFixedView(v: unknown): void; rescue(x: number, y: number, z: number): void }; heightAt?: (x: number, z: number) => number };
@@ -115,4 +120,5 @@ try {
 } finally {
   await close();
 }
+if (clean && !failed) finishBatch(names);
 process.exit(failed ? 1 : 0);
