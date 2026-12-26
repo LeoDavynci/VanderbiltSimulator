@@ -2,6 +2,7 @@ import { isHyper } from "./hyperMaterial";
 import { COMMONS_LAMPS } from "../../shared/commonsGrounds";
 import { COMMONS_WALK_KINDS, commonsWayGap, inCommons, onCommonsPaving } from "../props/commonsClear";
 import { worldJson } from "../core/worldJson";
+import { fetchSpecSummary } from "./specRegionStore";
 import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
@@ -19,7 +20,6 @@ import { rackHoops } from "./siteProps";
 import { NO_PROPS, type SiteProps } from "./sitePropsData";
 import { makeGroundTest } from "../props/streetProps";
 import { groundUse } from "../props/placement";
-import type { Massing } from "../../shared/buildingSpecs";
 import { fittedTerracePaths } from "./paths";
 import type { Pt } from "./pathsGeometry";
 import { besideWalks, NO_WALKS, outlines, type Walks } from "./walkShapes";
@@ -111,7 +111,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     return null; // paths.json is optional, no lamps without it
   }
   const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), buildings = await worldJson<{ id: string; footprint: Pt[] }[]>("buildings.json").catch(() => []);
-  const specs = await worldJson<{ id: string; massing?: Massing }[]>("building-specs.json").catch(() => []);
+  const specs = await fetchSpecSummary();
   const lampR = CONFIG.colliders.lampR;
   const use = groundUse({ buildings, fits: specs, ways: [...paths.flatMap(fittedTerracePaths), ...outlines(walks)] });
   const onGrass = (x: number, z: number, r: number = lampR): boolean => use(x, z) === null && use(x, z, r) === null;

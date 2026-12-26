@@ -119,7 +119,6 @@ import { buildRoadNet, type Road } from "./props/roadMath";
 import { greekWalkTest } from "./props/greekRow";
 import { benchPoints, groundUse } from "./props/placement";
 import { roadTest, pavedTop } from "./props/roadSurface";
-import type { Massing } from "../shared/buildingSpecs";
 import { NO_WALKS, outlines, walkTest, type Walks } from "./world/walkShapes";
 import { planJunctions, walkFor } from "./props/junctions";
 import type { RoadsJson } from "../shared/roads";
@@ -138,7 +137,8 @@ import { fsaeParkSpot } from "./props/fsaePark";
 import { rampedHeight } from "./vehicles/ramps";
 import { buildRamps } from "./world/rampMesh";
 import { DebugOverlay } from "./ui/debugOverlay";
-import { fetchSpecs, loadBuildingChunks } from "./world/buildings";
+import { fetchSpecSummaryMap, loadBuildingChunks } from "./world/buildings";
+import { fetchSpecSummary } from "./world/specRegionStore";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
 import { peabodyPedestrianFloor } from "./world/peabodyBridgeLayout";
 import { buildPeabodyBridge } from "./world/peabodyBridge";
@@ -913,12 +913,13 @@ async function prepareWorld(): Promise<void> {
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
   let buildingSeats: FurnitureSeat[] = [];
   const skipTask = (id: LoadTaskId): Promise<null> => { task(id, "done"); return Promise.resolve(null); };
-  const specs = fetchSpecs();
+  const specs = fetchSpecSummaryMap();
   const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined, specs));
   const [buildings, paths] = await Promise.all([
     startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings([...b, ...[...parkPlaces(), ...cornerPlaces()].map((p) => ({ ...p, height: 0 }))]); allBuildings = b; CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
-      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs, tierCfg.simpleGlass, terrain?.grids,
-      mobile ? 1 : Math.max(1, Math.min(CONFIG.streaming.loadingWorkers, navigator.hardwareConcurrency - 2)), tierCfg.buildingCache, tierCfg.chunksPerWorker)),
+      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, undefined, tierCfg.simpleGlass, terrain?.grids,
+      mobile ? 1 : Math.max(1, Math.min(CONFIG.streaming.loadingWorkers, navigator.hardwareConcurrency - 2)), tierCfg.buildingCache, tierCfg.chunksPerWorker,
+      { spawnAt: start, playerPos: () => walker.body.position })),
     pathTask,
   ]);
   backdrop.startVideo(); // the big downloads are in
@@ -1086,7 +1087,7 @@ async function prepareWorld(): Promise<void> {
   const footways = ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1).flatMap((r) => (isDeckWay(r.id) ? [r] : openAir(r.points).map((points) => ({ ...r, points }))));
   const peopleFloor = (x: number, z: number): number => footing.floor(x, z, Math.max(npcGround(x, z), builtFloor(x, z)));
   const stepAside = new StepAside(footing, peopleFloor), aside: StepAside["at"] = (who, x, z, dt) => stepAside.at(who, x, z, dt);
-  const benchSpecs = await worldJson<{ id: string; massing?: Massing }[]>("building-specs.json").catch(() => []);
+  const benchSpecs = await fetchSpecSummary();
   const benchGroundUse = groundUse({ buildings: allBuildings.map((b, i) => ({ id: b.id ?? `b${i}`, footprint: b.footprint })), fits: benchSpecs, ways: [...ways, ...outlines(walks)] });
   const crowd = game.add(new Crowd(scene, npcGround, () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
@@ -1349,7 +1350,7 @@ async function prepareWorld(): Promise<void> {
   addRaceHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
-  for (const system of [lamps?.system, floods?.system, buildings?.visibility, props, siteProps, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, floods?.system, buildings?.visibility, buildings?.prefetch, props, siteProps, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");
