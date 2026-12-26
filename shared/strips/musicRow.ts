@@ -77,7 +77,7 @@ function deck18(): Lot {
     for (let i = 0; i <= n; i++) w.op(from + i * s, 0, 0.5, H + 0.3, out, "tan");
   };
   open(f, 20, 74, 9, 0); open(b, 16, 78, 10, 3.2); open(r, 6, D - 1, 5, 0, 0.8); open(l, 8, 30, 4, 0);
-  for (const x of [4, 8, 12, 16]) f.op(x, 0.3, 0.3, T - 0.6, 0.3, "tan"); f.op(10, 9.4, 19, 0.3, 0.3, "tan"); f.op(12, 0.2, 4.4, 2.8, 0.16, "ink"); l.op(18, 9.4, 34, 0.3, 0.3, "tan"); f.door(24, 1.4, 2.3, "18th Avenue parking");
+  for (const x of [4, 8, 12, 16]) f.op(x, 0.3, 0.3, T - 0.6, 0.3, "tan"); f.op(10, 9.4, 19, 0.3, 0.3, "tan"); f.op(12, 0.2, 4.4, 2.8, 0.16, "ink"); l.op(18, 9.4, 34, 0.3, 0.3, "tan"); f.door(24, 1.4, 2.3, "18th Avenue parking"); for (const y of [2.4, 5.6, 8.8, 12.8]) { k.left(1).win(33.8, y, 1.4, 1.6, { ...dark, cols: 2, deep: 0.1 }); k.right(79.4).win(2.6, y - 1, 1.2, 1.4, { ...dark, cols: 2, deep: 0.1 }); }
   const wall = (x: number, back: number, w: number, d: number, y: number): Op => unit(x, y, back, w, 1.0, d, "tan");
   return { id: "way/592153801", name: "18th Avenue parking deck", side: "S", u, front, depth: D, height: H, wall: "concrete", cover: 0, windows: [], doors: [],
     blocks: [{ x: [0, 20.2], back: [0, D], top: T, wall: "concrete" }, { x: [1, 8], back: [30.6, 37], y0: T, top: 16.6, wall: "tan" }, { x: [75.4, 79.4], back: [0, 5.4], y0: H, top: 13, wall: "tan" }],

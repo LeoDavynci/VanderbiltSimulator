@@ -93,9 +93,10 @@ const fedex: Lot = {
   signs: [{ x: 3.6, y: 3.3, w: 2.8, h: 1.2, lines: ["FEDEX"], shape: "letters", bg: "transparent", ink: "#4d2a86", tube: "#b89aff", out: 0.38, neon: 0.8 }, { x: 6.6, y: 3.3, w: 2.8, h: 1.2, lines: ["OFFICE"], shape: "letters", bg: "transparent", ink: "#8a8f94", tube: "#ffffff", out: 0.38, neon: 0.7 }, { x: 14.8, y: 3.5, w: 4.4, h: 0.7, lines: ["PRINT & SHIP"], shape: "letters", bg: "transparent", ink: "#4d2a86", out: 0.38, neon: 0.5 }],
 };
 const vaDoors = [{ x: 9.7, w: 1.9, h: 2.45, name: "2304 West End Avenue (for lease)" }];
+const vaK = shell("N", [-396, -376.6], -31.7); for (const p of [3, 7, 12, 16]) vaK.back(26.5).win(p, -1.4, 1.6, 1.1, { cols: 2, panes: "pane", frame: "iron", deep: 0.1 });
 const vacant: Lot = {
   closed: true, id: "strip/2304-west-end", name: "2304 West End Avenue", side: "N", u: [-396, -376.6], front: -31.7, depth: 26.5, height: 5.1, wall: "white", follow: true,
-  ...mall(19.4, [0.45, 6.5, 12.9, 18.95], [{ x: 9.7, w: 1.9, h: 2.45 }]), doors: vaDoors,
+  ...withOps(mall(19.4, [0.45, 6.5, 12.9, 18.95], [{ x: 9.7, w: 1.9, h: 2.45 }]), vaK.ops), extra: { windows: vaK.windows }, doors: vaDoors,
   signs: [{ x: 9.7, y: 3.35, w: 7.4, h: 1.15, lines: ["SPACE AVAILABLE", "5,527 sq ft, ghosts not included"], bg: "#f2efe6", ink: "#24415f", out: 0.38, neon: 0.2 }],
 };
 
@@ -200,7 +201,7 @@ const shop2028: Lot = {
 };
 const shop2022: Lot = {
   id: "strip/2022-west-end", name: "2022 West End Avenue (for lease)", closed: true, side: "N", u: [42, 58.4], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
-  windows: [{ x: 8.1, y: 0.7, w: 12, h: 3.7, cols: 10, panes: "pane", frame: "iron", deep: 0.5, bar: 0.72 }], doors: [{ x: 8.1, w: 1.8, h: 2.5, name: "2022 West End Avenue (for lease)" }],
+  windows: [3.6, 6.6, 9.6, 12.6].map((x): Win => ({ x, y: 0.7, w: 2.96, h: 3.7, cols: 3, panes: "pane", frame: "iron", deep: 0.5, bar: 0.72 })), doors: [{ x: 8.1, w: 1.8, h: 2.5, name: "2022 West End Avenue (for lease)" }],
   ops: [noRoofKit, ...wrTop(34.7, 16.4), ...stalls(34.7, 6), box(8.1, 0, 14.8, 6.6, 0.3, "tan"), wrCurve(0.7, 15.5, 6.8, 1.9, 0.5, 0.5, "tan"), wrCurve(0.3, 15.9, 7.2, 1.9, 0.5, 0.8, "trimWhite"), box(8.1, 4.6, 12.6, 0.3, 0.42, "trimCream"), ...[1.5, 14.7].map((x) => box(x, 0, 1.2, 6.8, 0.42, "tan")), box(8.1, 0, 12, 0.7, 0.4, "trimCream"), ...[3, 13.2].map((x) => box(x, 5.2, 0.3, 0.8, 0.6, "ink")), box(8.1, 7.3, 0.9, 0.9, 0.5, "trimCream")],
   signs: [{ x: 8.1, y: 5.2, w: 5.4, h: 1.1, lines: ["FOR LEASE", "great view of finals week"], bg: "#ece8de", ink: "#20324a", out: 0.5, neon: 0.1 }], note: "Its large windows were covered by a mural in October 2025",
 };
@@ -281,7 +282,7 @@ export const WEST_END: Strip = {
     { id: "shops-walk", kind: "plaza", ring: [[4.6, -13.8], [83, -13.8], [83, -8.2], [4.6, -8.2]] }, { id: "shops-lot", kind: "road", ring: [[8, -50.9], [84, -50.9], [84, -75.4], [8, -75.4]] }, { id: "west-end-2010-alley", kind: "road", ring: [[84, -66.7], [146, -66.7], [146, -79], [84, -79]] },
     { id: "little-rey-lot", kind: "road", ring: [[8.6, 16.6], [60.6, 16.6], [60.6, 64.6], [8.6, 64.6]] },
     { id: "west-end-2010-walk", kind: "plaza", ring: [[83.2, -16.4], [145.9, -16.4], [145.9, -8.6], [83.2, -8.6]] },
-    { id: "umc-front-walk", kind: "plaza", ring: [[-318, -9.4], [-262, -9.4], [-262, -11], [-318, -11]] }, { id: "bank-lot", kind: "road", ring: [[-359, -60], [-393, -60], [-393, -92], [-359, -92]] }, { id: "chabad-lot", kind: "road", ring: [[-393, -70.6], [-436, -70.6], [-436, -104], [-393, -118]] }, { id: "chabad-lawn", kind: "lawn", ring: [[-397, -119], [-426, -105], [-428, -122], [-400, -130]] }, { id: "chabad-walk", kind: "plaza", ring: [[-362, -94], [-357, -94], [-357, -113], [-362, -113]] },
+    { id: "umc-front-walk", kind: "plaza", ring: [[-318, -9.4], [-262, -9.4], [-262, -11], [-318, -11]] }, { id: "bank-lot", kind: "road", ring: [[-359, -60], [-393, -60], [-393, -92], [-359, -92]] }, { id: "chabad-yard", kind: "road", ring: [[-393, -70.6], [-436, -70.6], [-436, -104], [-393, -118]] }, { id: "chabad-lawn", kind: "lawn", ring: [[-397, -119], [-426, -105], [-428, -122], [-400, -130]] }, { id: "chabad-walk", kind: "plaza", ring: [[-362, -94], [-357, -94], [-357, -113], [-362, -113]] },
     { id: "strip-mall-parking", kind: "road", ring: [[-471.6, -14.2], [-377, -14.2], [-377, -28.8], [-471.6, -28.8]] },
     { id: "strip-mall-walk", kind: "plaza", ring: [[-471.6, -28.8], [-377, -28.8], [-377, -31.6], [-471.6, -31.6]] },
     { id: "strip-mall-verge", kind: "lawn", ring: [[-470, -13.3], [-378, -13.3], [-378, -14.2], [-470, -14.2]] },
