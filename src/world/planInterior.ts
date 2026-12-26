@@ -2,7 +2,7 @@
 import { addBox } from "./buildingParts";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { columnPrisms } from "../../shared/interiorFinishes";
-import { toUw, dirOf, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
+import { toUw, dirOf, lampLight, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
@@ -248,10 +248,12 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       whole(target, floor.y + p.y, p.h, "color" in p && p.color ? p.color : color);
     }
     drawFinishes(m, spec, floor, grid, finishes, holes, layout.stairs.filter((s) => s.from === n).map((s) => s.well));
+    // Lamps shine through walls, so where many small rooms lie together each lamp gives less. A plan with its own range was lit by eye.
+    const crowded = floor.lights.length > P.surfaceLamps && plan.lightRange === undefined;
     const lights = floor.lights.map(({ at, height = floor.height - P.slab, unseen }) => {
       const half = P.lampSize / 2;
       if (!spec.hideLamps && !unseen) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
-      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: layout.lightRange, intensity: P.lightIntensity };
+      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: layout.lightRange, intensity: P.lightIntensity * (crowded ? Math.min(1, P.evenLight / lampLight(at, floor.lights, layout.lightRange)) : 1) };
     });
     const swingDoors = floor.swings.map(({ centre, along: way, into, hang, width, height }) => {
       const [tx, tz] = gridPoint(grid, ...way), [nx, nz] = gridPoint(grid, ...into);

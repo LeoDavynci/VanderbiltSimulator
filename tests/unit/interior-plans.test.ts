@@ -410,6 +410,18 @@ describe("plan frames and checks", () => {
     expect(checkInterior(layout, OPTIONS)).toEqual(["lift lobby", "study", "hall"].map((name) => `room "${name}" on floor 1 is unlit, put a lamp within 5 m`));
   });
 
+  it("dims lamps that crowd together on a floor with many, and no others", () => {
+    const lit = (count: number, gap: number): number[] => {
+      const lights = Array.from({ length: count }, (_, i) => [20 + i * gap, 80] as const);
+      return buildPlanInterior({ ...TEST_PLAN, arena: undefined, floors: TEST_PLAN.floors.map((f) => (f.y ? f : { ...f, lights, rooms: [] })) }).lights.map((l) => l.intensity / CONFIG.planInterior.lightIntensity);
+    };
+    const { surfaceLamps, evenLight } = CONFIG.planInterior;
+    expect(lit(surfaceLamps, 1).every((share) => share === 1)).toBe(true);
+    const crowded = lit(surfaceLamps + 1, 1);
+    expect(Math.max(...crowded)).toBeLessThan(evenLight / surfaceLamps * 1.2);
+    expect(lit(surfaceLamps + 1, 1000).every((share) => share === 1)).toBe(true);
+  });
+
   it("preserves an opening at a wall end without repairing an authored overhang", () => {
     const layout = (from: number, crossing: number) => layoutInterior({
       ...TEST_PLAN,
