@@ -165,6 +165,8 @@ import { LectureHall } from "./systems/lectureHall";
 import { LiveClass } from "./systems/liveClass";
 import { LECTURES } from "../shared/lectures";
 import { CampusAudio } from "./systems/campusAudio";
+import { barRush } from "./props/campusSchedule";
+import { BarLines } from "./systems/barLines";
 import { CampusEvents } from "./systems/campusEvents";
 import { Footing, StepAside } from "./world/footing";
 import { FootingFeed } from "./systems/footingFeed";
@@ -1061,7 +1063,7 @@ async function prepareWorld(): Promise<void> {
     return !j || walkFor(j, Math.atan2(to.x - from.x, to.z - from.z), lightClock()) === "walk";
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
   (x, z) => onPromenade(x, z, CONFIG.colliders.benchR) || inParkClearing(x, z) || inCornerClearing(x, z) || onStreet(x, z, CONFIG.colliders.benchR),
-  Math.round(CONFIG.crowd.count * tierCfg.crowdMul)));
+  Math.round(CONFIG.broadway.night.pool * tierCfg.crowdMul)));
   if (tier === "mobile") crowd.lodNear = CONFIG.crowd.lod.phoneNear;
   colliders.addDynamic(crowd.colliderSource);
   crowd.addSeats(buildingSeats); // students sit in the patio chairs too
@@ -1158,6 +1160,7 @@ async function prepareWorld(): Promise<void> {
   }));
   overheard.onLaugh = (i) => { const at = { x: 0, y: 0, z: 0 }; if (crowd.headAt(i, at)) game.events.emit("speech", { text: "ha ha ha ha", ...at, seed: i + 100 }); };
   const events = game.add(new CampusEvents(scene, crowd, sidewalks, peopleFloor, () => walker.body.position, () => ({ unix: Date.now() / 1000, hour: time.hour, weekday: time.date.weekday }), (x, z, r) => onAnyRoad(x, z, r), () => weather.rainAmount > 0.3));
+  game.add(new BarLines(crowd, () => walker.body.position, () => time.hour));
   events.onNear = (title, body) => { if (menus.playing) game.events.emit("toast", { title, body }); };
   colliders.addDynamic(events.colliderSource, true);
   const campusAudio = game.add(new CampusAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), { sounds: () => events.sounds, pos: () => walker.body.position, time: () => ({ hour: time.hour, weekday: time.date.weekday }) }));
@@ -1168,7 +1171,7 @@ async function prepareWorld(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { campusEvents: events, campusAudio, dogs, overheard });
   crowd.rain = () => weather.rainAmount;
   crowd.snow = () => weather.snowAmount;
-  setCrowdScale = (scale) => { crowd.scale = scale; };
+  setCrowdScale = (scale) => { crowd.scale = scale; crowd.nightScale = baseCrowdScale(); };
   setCrowdScale(crowdScale * baseCrowdScale());
   if (import.meta.env.DEV) Object.assign(window, { crowd, footing });
   game.events.on("meteorImpact", ({ x, y, z, radius }) => { crowd.meteorBlast(x, y, z, radius); professors?.meteorBlast(x, y, z, radius); });
@@ -1178,7 +1181,8 @@ async function prepareWorld(): Promise<void> {
   const traffic = game.add(new Traffic(scene, roads.map(tourTrafficRoad), roadLevel, () => walker.pose, (visit) => { crowd.colliderSource(visit); tours.colliders(visit); }, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
-  }, junctions, lightClock, Math.round(CONFIG.traffic.count * tierCfg.trafficMul), roadData.turns, true));
+  }, junctions, lightClock, Math.round(CONFIG.broadway.night.cars * tierCfg.trafficMul), roadData.turns, true));
+  traffic.fleet = () => Math.round((downtown(walker.pose.x) && barRush(time.hour) ? CONFIG.broadway.night.cars : CONFIG.traffic.count) * tierCfg.trafficMul);
   if (city) traffic.streetNear = city.streetNear;
   traffic.onShuttle = (x, z, leaving) => {
     shuttle.waitingBus = leaving || downtown(x) ? undefined : { x, z };

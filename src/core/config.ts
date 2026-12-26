@@ -1038,6 +1038,21 @@ export const CONFIG = {
       ],
     },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
+    // From nine until the bars close the strip is packed (src/props/barLines.ts), however many players are in the room. rise and fade: hours it fills up and empties. pool: people kept
+    // for it, walkers: how many of them stroll near the player (the rest stand in line), both times the graphics tier's crowdMul. spawnEvery: seconds between arrivals, which may be as near as spawnMin meters where the camera is not looking, and in sight for the first arriveSec after the player turns up. huddle: share of the usual
+    // chance of a circle of friends in the way. cars: how many cruise there, times trafficMul.
+    night: {
+      rise: [20.95, 21.15] as const, fade: [2, 3] as const, pool: 560, walkers: 300, spawnEvery: 0.01, spawnMin: 7, arriveSec: 6, huddle: 0.3, cars: 60,
+      // Lines outside the bars, busiest first, since the first to claim a stretch of wall keeps it: how many people each door draws. Meters: spacing along the wall, off the wall, jitter, clear of the door,
+      // of cross streets and of the next line, how near the player a line forms, and how far off a passer by joins one. admit: seconds between two people let in.
+      line: { spacing: 0.8, off: 0.75, jitter: 0.12, door: 0.6, corner: 2.5, apart: 1.6, range: 75, joinM: 12, admit: [5, 14] as const },
+      lines: {
+        "Tootsies Orchid Lounge": 18, "Honky Tonk Central": 18, "Miranda Lambert's Casa Rosa": 16, "Kid Rock's Big Honky Tonk & Steakhouse": 18, "Jason Aldean's Kitchen + Rooftop Bar": 18, "Luke's 32 Bridge": 16,
+        "Friends in Low Places": 16, "Ole Red": 16, "Jelly Roll's Goodnight Nashville": 16, "Posty's": 14, "Robert's Western World": 14, "Dierks Bentley's Whiskey Row": 14, "Lucky Bastard Saloon": 12, "The Stage on Broadway": 14,
+        "JBJ's Nashville": 12, "Kane Brown's on Broadway": 14, "AJ's Good Time Bar": 12, "Nudie's Honky Tonk": 10, "Whiskey Bent Saloon": 10, "Tin Roof": 10, "Legends Corner": 12, "Layla's Honky Tonk": 8, "Rippy's Honky Tonk": 12,
+        "Chief's on Broadway": 14, "Redneck Riviera": 10, "Broadway Brewhouse": 10, "Whiskey River Saloon": 14, "Margaritaville": 10, "Raising Cane's": 12, "Fifth + Broadway": 10, "Acme Feed & Seed": 12,
+      } as Readonly<Record<string, number>>,
+    },
     signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, spinLayers: 9, proud: 0.05, glow: 1.8, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
   // 21st and Grand (src/world/midtownBuildings.ts, src/world/parkedCars.ts). Heights are meters above the part's building base, positions are
@@ -2322,6 +2337,7 @@ export const CONFIG = {
     protest: { chance: 0.05, from: 10, to: 17.5, min: 5, max: 9, minSec: 120, maxSec: 300, maxGroups: 2, back: 4.5, spacing: 1.1, rowGap: 1.2, chantEvery: [6, 16] as const,
       at: ["Kirkland Hall", "Rand Hall", "Sarratt Student Center", "Buttrick Hall", "Wilson Hall"] as readonly string[] },
     avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
+    queue: { turn: 1.1, phone: 0.3 }, // people in a line: how much (rad) they face every which way, and the share on a phone (the rest chat)
     phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
     // Walls and raised floors as people see them (world/footing.ts): cells and tiles in meters, height steps, how far below a tile's ground they start, how near a surface must be to level,
     // what a leg steps over, headroom, the tallest thing people may stand on and how far it must go on around them, body radius, how far around the player it is kept, the share of a frame spent on it while there is something to fill in (at most maxMs milliseconds), and how long someone may take to step out of furniture. aside: how far those who follow a line on the map step around what it clips, and how fast (1/s).

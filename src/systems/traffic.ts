@@ -46,6 +46,8 @@ export class Traffic implements System {
   /** A stopped car leans on its horn. */
   /** Cruising speed multiplier, 1 on dry roads. */
   set speedMul(v: number) { this.sim.speedMul = v; }
+  /** How many cars cruise at once, of all that were built. */
+  fleet: () => number = () => Infinity;
   onHonk: (x: number, y: number, z: number) => void = () => {};
   private clock = 0;
   private nextHonk = new Map<Car, number>(); // clock time each car may honk again
@@ -61,7 +63,7 @@ export class Traffic implements System {
     for (const { bus } of STOPS) if (bus) this.sim.park(bus.x, bus.z, bus.yaw).fixed = true;
     this.cars = this.sim.cars;
     this.mat = vertexColorMaterial(scene, "car");
-    this.cars.forEach((car, i) => this.addBody(car, car.bus || car.fixed ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length));
+    this.cars.forEach((car, i) => this.addBody(car, car.bus || car.fixed ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor((i % T.count) / T.kinds.length)) % T.colors.length));
   }
 
   private mat: StandardMaterial;
@@ -195,6 +197,7 @@ export class Traffic implements System {
   update(dt: number): void {
     const obstacles: Pt[] = [];
     this.people((c) => obstacles.push({ x: c.x, z: c.z, y: c.y0 }));
+    this.sim.fleet = this.fleet();
     this.sim.update(dt, [this.player()], obstacles);
     for (const car of this.cars) {
       if (!car.driven && car.active) {

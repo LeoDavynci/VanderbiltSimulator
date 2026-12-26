@@ -35,11 +35,14 @@ export interface CarSpot { x: number; z: number; yaw: number }
 export class TrafficSim {
   /** Cruising speed multiplier: cars take it slowly in snow. */
   speedMul = 1;
+  /** How many of the cars are out: the rest wait out of the world, and one too many leaves once it is well away from everyone. */
+  fleet = Infinity;
   private rng = mulberry32(T.seed);
   private net: RoadNet;
   private spots: Spot[] = [];
   readonly cars: SimCar[] = [];
   private time = 0;
+  private last: Pt | null = null; // where the first player was
 
   constructor(
     roads: readonly Road[], private heightAt: HeightAt, private loaded: (x: number, z: number) => boolean = () => true,
@@ -193,11 +196,16 @@ export class TrafficSim {
     dt = Math.min(dt, 0.1);
     if (dt <= 0 || !players.length) return;
     this.time += dt;
+    const { x, z } = players[0]!;
+    if (this.last && Math.hypot(x - this.last.x, z - this.last.z) > T.range) this.time = 0; // a jump across the map starts a new opening fill
+    this.last = { x, z };
     const obstacles = [...players, ...people];
-    for (const car of this.cars) {
+    for (const [i, car] of this.cars.entries()) {
       if (car.pinned && !car.driven) car.y = this.heightAt(car.x, car.z, car.y); // the ground under it may stream in after it was parked
       if (car.driven || car.pinned) continue;
-      if (!car.active || this.distToNearest(car, players) > T.recycleRange) this.spawn(car, players);
+      const far = car.active ? this.distToNearest(car, players) : Infinity;
+      if (i >= this.fleet && far > (car.spot ? T.spawnMin : T.recycleRange)) car.active = false;
+      else if (far > T.recycleRange) this.spawn(car, players);
       else if (car.spot) this.cruise(car, players, obstacles, dt);
     }
   }
@@ -216,11 +224,20 @@ export class TrafficSim {
       const spot = { ...at, lane: Math.floor(this.rng() * lanesFor(l, at.dir)) };
       const q = lanePose(this.net, spot), d = this.distToNearest(q, players);
       const first = this.time < T.warmSec ? 0.4 : 1; // the opening fill may be closer than later respawns
-      if (d < T.spawnMin * first || d > T.range || !this.loaded(q.x, q.z) || this.nearest(q.x, q.z, T.gap)) continue;
+      if (d < T.spawnMin * first || d > T.range || !this.loaded(q.x, q.z) || this.crowds(q)) continue;
       Object.assign(car, { spot, next: this.choose(spot), x: q.x, z: q.z, yaw: q.yaw, y: this.roadY(spot.road, q.x, q.z), speed: this.limit(spot), stopped: 0, waited: 0, passed: null, offX: 0, offZ: 0 });
       car.active = true;
       return;
     }
+  }
+
+  /** Whether a car at q would be on top of another: the gap is kept along its own lane and to cars pointing across it, so lanes side by side both fill. */
+  private crowds(q: { x: number; z: number; yaw: number }): boolean {
+    const s = Math.sin(q.yaw), k = Math.cos(q.yaw);
+    return this.cars.some((c) => {
+      const dx = c.x - q.x, dz = c.z - q.z;
+      return c.active && Math.hypot(dx, dz) < T.gap && (Math.abs(dx * k - dz * s) < T.laneHalf || Math.abs(Math.sin(c.yaw - q.yaw)) > T.turnAngle / 2);
+    });
   }
 
   /** How fast cars drive here on a dry day. */
@@ -246,10 +263,11 @@ export class TrafficSim {
 
   private cruise(car: SimCar, players: readonly Pt[], obstacles: readonly Pt[], dt: number): void {
     const brake = (car.speed * car.speed) / (2 * T.brake), reach = T.brakeReach + brake;
+    const far = reach + T.laneHalf, close = (o: Pt): boolean => Math.abs(o.x - car.x) < far && Math.abs(o.z - car.z) < far; // a quick look first: on a packed street nearly everyone is out of reach
     // a player can flag a car down just by standing next to it
-    const person = players.some((you) => sameLevel(you, car) && Math.hypot(you.x - car.x, you.z - car.z) < T.enterRange + 0.5) || obstacles.some((o) => sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf));
+    const person = players.some((you) => sameLevel(you, car) && Math.hypot(you.x - car.x, you.z - car.z) < T.enterRange + 0.5) || obstacles.some((o) => close(o) && sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf));
     // Two cars can block each other at a junction, so after a while a car noses through.
-    const queued = car.stopped < T.patienceSec && this.cars.some((o) => o !== car && o.active && sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf));
+    const queued = car.stopped < T.patienceSec && this.cars.some((o) => o !== car && o.active && close(o) && sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf));
     const target = this.atStop(car, dt) || person || queued || this.mustStop(car, brake, dt) ? 0 : this.limit(car.spot!) * this.speedMul;
     car.speed += Math.max(-T.brake * dt, Math.min(T.accel * dt, target - car.speed));
     car.stopped = car.speed < 0.1 ? car.stopped + dt : car.stopped > T.patienceSec ? car.stopped - dt : 0;

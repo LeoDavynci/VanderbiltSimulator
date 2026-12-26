@@ -1,5 +1,5 @@
 import { broadwayLook } from "../player/broadwayLook";
-import { downtown } from "../../shared/broadway/frame";
+import { downtown, onAsphalt } from "../../shared/broadway/frame";
 import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
@@ -33,7 +33,7 @@ import type { Role, StageSpot } from "../props/campusEvents";
 import { findChatPairsGrid, keepRightPush, separationPushGrid } from "../npc/flowMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
-import { barPhase, dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
+import { barPhase, barRush, dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
 import { houseWomen, placeKinds, placeWeight, type PlaceKind } from "../props/campusPlaces";
 import { onGameLawn } from "../props/lawnVenues";
 import { onCommonsPaving } from "../props/commonsClear";
@@ -163,6 +163,8 @@ export class Crowd implements System {
   private doorTimer = 0;
   private spawnCool = 0;
   private phase: Phase = dayPhase(12);
+  private packed = 0; // 0..1: how far Lower Broadway is into its night, 0 anywhere else
+  private arrived = -Infinity; // when the player last turned up somewhere all at once
   private props: ReturnType<typeof buildCrowdProps>;
   private rides: RidePool;
   private seats: (Seat & { own?: boolean; y?: number })[]; // own: the building draws this seat (a patio chair) on a floor at y, so no bench is drawn for it
@@ -202,6 +204,8 @@ export class Crowd implements System {
   private seatFits(i: number, k: number): boolean { const q = this.seats[k]!; return this.fits(i, (this.seatWho[k] ??= this.houseAt(q.x, q.z))); }
   /** Share of the crowd to keep, 0..1: other players in a multiplayer room take some of it away. */
   scale = 1;
+  /** The same for the night crowd on Lower Broadway, which other players do not thin out: the graphics tier's share alone. */
+  nightScale = 1;
 
   constructor(
     scene: Scene, private heightAt: HeightAt, private player: () => { x: number; z: number },
@@ -217,7 +221,7 @@ export class Crowd implements System {
     blocksBench: (x: number, z: number) => boolean = () => false,
     poolCount: number = K.count,
   ) {
-    const cap = Math.max(1, Math.min(K.count, Math.round(poolCount)));
+    const cap = Math.max(1, Math.round(poolCount));
     this.xs = new Float32Array(cap);
     this.zs = new Float32Array(cap);
     this.yaws = new Float32Array(cap);
@@ -684,10 +688,10 @@ export class Crowd implements System {
     const door = this.doorList.length && this.rng() < 0.5 ? this.doorList[Math.floor(this.rng() * this.doorList.length)]! : null;
     if (door) { const a = this.rng() * 2 * Math.PI; c = { x: door.x + Math.sin(a) * (tour ? 4 : 2.2), z: door.z + Math.cos(a) * (tour ? 4 : 2.2) }; }
     else if (this.walks && this.starts.length) {
-      const q = lanePose(this.walks, { ...this.starts[Math.floor(this.rng() * this.starts.length)]!, dir: 1 }), d = Math.hypot(q.x - p.x, q.z - p.z);
+      const pool = this.nearStarts.length ? this.nearStarts : this.starts, q = lanePose(this.walks, { ...pool[Math.floor(this.rng() * pool.length)]!, dir: 1 }), d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d >= K.spawnMin && d <= K.range) c = { x: q.x + Math.cos(q.yaw) * 1.8, z: q.z - Math.sin(q.yaw) * 1.8 };
     }
-    if (!c || Math.hypot(c.x - p.x, c.z - p.z) < K.huddle.clearOfPlayer) return false;
+    if (!c || Math.hypot(c.x - p.x, c.z - p.z) < K.huddle.clearOfPlayer || (downtown(c.x) && onAsphalt(c.x, c.z))) return false;
     const who = tour ? null : this.houseAt(c.x, c.z);
     dead = dead.filter((k) => this.fits(k, who));
     if (!this.fits(i, who) || dead.length < n - 1) return false;
@@ -882,7 +886,7 @@ export class Crowd implements System {
       if (ph.lawn > 0.05 && this.rng() < 0.6 && this.spawnLawn(i, p)) return;
       const h = this.hour();
       if (h > K.tour.from && h < K.tour.to && this.rng() < K.tour.chance && !this.st.some((q) => q.live && q.act?.g?.tour) && this.spawnHuddle(i, p, true)) return;
-      if (this.rng() < K.huddle.chance && this.spawnHuddle(i, p)) return;
+      if (this.rng() < K.huddle.chance * (this.packed ? CONFIG.broadway.night.huddle : 1) && this.spawnHuddle(i, p)) return;
       if (h > K.protest.from && h < K.protest.to && this.rng() < K.protest.chance && this.spawnProtest(i, p)) return;
     }
     if (ph && this.doorList.length && this.rng() < CONFIG.schedule.doorShare.base + CONFIG.schedule.doorShare.rush * ph.rush + CONFIG.schedule.doorShare.meal * ph.meal) {
@@ -892,6 +896,12 @@ export class Crowd implements System {
     }
     const at = this.walkIn(i, p);
     if (at) this.place(i, at.x, at.z, at.spot, null, ph);
+  }
+
+  /** Whether someone may turn up at (x, z): far enough off, or on a packed night anywhere behind the player's back. */
+  private unseen(x: number, z: number, p: { x: number; z: number }): boolean {
+    const d = Math.hypot(x - p.x, z - p.z), N = CONFIG.broadway.night;
+    return d >= K.spawnMin || (this.packed > 0 && d >= N.spawnMin && (this.time - this.arrived < N.arriveSec || !this.view.sees(x, this.floorAt(x, z), z)));
   }
 
   /** An open spot on the walks out of sight of the player, or null when a few tries find none. */
@@ -905,7 +915,7 @@ export class Crowd implements System {
         if (!start) return null;
         spot = { ...start, dir: this.rng() < 0.5 ? 1 : -1 };
         const q = lanePose(this.walks, spot), d = Math.hypot(q.x - p.x, q.z - p.z);
-        if (d < K.spawnMin || d > K.range) continue;
+        if (d > K.range || !this.unseen(q.x, q.z, p)) continue;
         x = q.x; z = q.z;
       }
       if (!this.walkable(x, z, this.floorAt(x, z)) || this.crowded(x, z, K.spawnGap, i) || this.isBad(x, z)) continue;
@@ -1021,11 +1031,17 @@ export class Crowd implements System {
       if (holder?.live && (holder.post?.act.event ?? holder.act?.event) === id) { if (holder.act && holder.act.until > this.time) holder.act.until = this.time + 4; return; }
       if (added >= 2) return;
       const act: Act = { kind: "event", until: this.time + 4, yaw: q.yaw, slot, g: null, key: -1, seat: -1, stage: "on", at: { x: q.x, z: q.z }, role: q.role, event: id };
-      const far = Math.hypot(q.x - p.x, q.z - p.z) >= K.spawnMin, who = this.houseAt(q.x, q.z), at = far ? dead.findIndex((d) => this.fits(d, who)) : -1, k = far ? (at < 0 ? -1 : dead.splice(at, 1)[0]!) : this.freeNear(q.x, q.z, walkInM, 0, -1, who);
+      const far = this.unseen(q.x, q.z, p), who = this.houseAt(q.x, q.z), at = far ? dead.findIndex((d) => this.fits(d, who)) : -1, k = far ? (at < 0 ? -1 : dead.splice(at, 1)[0]!) : this.freeNear(q.x, q.z, walkInM, 0, -1, who);
       if (k < 0 || !this.walkable(q.x, q.z, this.floorAt(q.x, q.z))) return;
       if (far) { this.place(k, q.x, q.z, null, null, null); this.st[k]!.yaw = q.yaw; this.st[k]!.act = act; } else this.take(k, act);
       own[slot] = k; added++;
     });
+  }
+  /** The first in the line staged as id goes in at the door, and everyone behind steps up a spot. */
+  admit(id: string, spots: readonly StageSpot[], door: { x: number; z: number }): void {
+    const own = this.stages.get(id), first = own?.shift(), s = first === undefined ? undefined : this.st[first];
+    if (s?.live && s.act?.event === id) { this.breakAct(s); Object.assign(s, { path: [], pi: 0, spot: null, holdTill: -1, dest: { ...door, building: "", seat: -1, act: null } }); }
+    own?.forEach((k, slot) => { const a = this.st[k]!.act; if (a?.event === id) Object.assign(a, { slot, yaw: spots[slot]!.yaw, at: spots[slot]! }); });
   }
   /** Who is at an event now, by spot. */
   castOf(id: string): readonly number[] { return (this.stages.get(id) ?? []).filter((k) => this.st[k]!.live && this.st[k]!.act?.event === id); }
@@ -1182,6 +1198,7 @@ export class Crowd implements System {
     dt = Math.min(dt, 0.1);
     if (dt <= 0) return;
     const p = this.player();
+    if (!this.prev || Math.hypot(p.x - this.prev.x, p.z - this.prev.z) > K.spawnMin) this.arrived = this.time;
     if (this.prev) { // player (or ridden scooter) velocity from position change
       const k = Math.min(1, dt * 10);
       this.vel.x += ((p.x - this.prev.x) / dt - this.vel.x) * k;
@@ -1207,14 +1224,15 @@ export class Crowd implements System {
     this.propTimer -= dt;
     if (this.propTimer <= 0) { this.propTimer = 0.5; this.refreshScenes(p); }
     const nearDining = this.doorList.some((d) => d.kinds.some((k) => k.kind === "dine") && Math.hypot(d.x - p.x, d.z - p.z) < SC.mealBoostRange);
-    const target = Math.round((this.graph ? K.count * Math.min(1, ph.target + (nearDining ? 0.25 * ph.meal : 0)) : K.count) * this.scale);
+    const usual = (this.graph ? K.count * Math.min(1, ph.target + (nearDining ? 0.25 * ph.meal : 0)) : K.count) * this.scale, N = CONFIG.broadway.night, packed = (this.packed = onBroadway ? barRush(this.hour()) : 0);
+    const target = Math.round(usual + packed * Math.max(0, N.walkers * this.nightScale * (1 - K.rain.quiet * wet) - usual));
     const walking = (q: Student): boolean => q.live && q.act?.key !== RESIDENT && !q.act?.event;
     let alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0);
     this.st.forEach((s, i) => {
       if (s.live && Math.hypot(s.x - p.x, s.z - p.z) > K.recycleRange) { if (s.partner >= 0) this.endChat(i); if (walking(s)) alive--; s.live = false; }
       if (!s.live && (!this.graph || (alive < target && this.spawnCool <= 0))) {
         this.spawn(i, p, this.graph ? ph : null);
-        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = this.nearStarts.length && alive < target * 0.7 ? SC.rushEvery : SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
+        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = packed ? N.spawnEvery : this.nearStarts.length && alive < target * 0.7 ? SC.rushEvery : SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
       } else if (this.graph && walking(s) && alive > target + 2 && s.fadeDir === 0 && s.ko < 0 && s.chase <= 0 && Math.hypot(s.x - p.x, s.z - p.z) > K.spawnMin) { s.fadeDir = -1; alive--; } // too many: the farthest strollers drift off
       this.xs[i] = s.x + s.offX; this.zs[i] = s.z + s.offZ; this.liveFlags[i] = s.live; this.yaws[i] = s.yaw; this.speeds[i] = s.moving;
       this.company[i] = s.crew ? s.crew.id : s.partner >= 0 ? -1 - Math.min(i, s.partner) : 0;
@@ -1244,7 +1262,7 @@ export class Crowd implements System {
       const seen = held || this.view.sees(x, this.circles[i]!.y0, z);
       if (this.hyper && d < NEAR.near + (held ? NEAR.band : 0) && (held || (seen && !made && this.promoted.size < NEAR.bodies - NEAR.spare))) { made ||= !held; held = !!this.promote(i, NEAR.holdSec); } // a full body, one new one a frame
       const was = this.people.level(i), level = levelAt(d, was, this.lodNear);
-      const every = held || d < K.lod.fullRate || (seen && level === 1) ? 1 : seen && d < K.lod.near ? 2 : 3;
+      const every = held || d < K.lod.fullRate ? 1 : s.act?.role === "queue" && !s.moving ? 3 : seen && level === 1 ? 1 : seen && d < K.lod.near ? 2 : 3; // someone standing in line hardly moves
       this.owed[i]! += dt;
       if (!seen && !this.cleared[i]) { this.people.hide(i); if (s.rideIdx >= 0) this.rides.unseen(s.rideIdx); this.cleared[i] = 1; }
       if ((i + this.writeTick) % every !== 0 && !(seen && this.cleared[i])) return; // not their turn, unless they just came into view
@@ -1586,6 +1604,7 @@ export class Crowd implements System {
     const split = !!g && hasSplit(g.n, this.time - g.born), ring = a.kind === "talk" && g && !g.tour ? circleSpot(a.slot, g.n, split, g.cx, g.cz, g.a0) : null, to = a.at ?? ring;
     s.gestT = Math.max(0, s.gestT - dt); s.wave = Math.max(0, s.wave - dt);
     let face = g && (a.kind === "talk" || a.kind === "volley" || a.kind === "throw") ? Math.atan2(g.cx - s.x, g.cz - s.z) : a.yaw;
+    if (a.role === "queue") face += (rand01(K.seed + 6, i) - 0.5) * K.queue.turn;
     if (a.role === "work") face = a.yaw + Math.sin(this.time * 1.1) * CONFIG.campusEvents.blower.sweep; // side to side, moving no leaves in particular
     if (ring) face = Math.atan2(ring.fx - s.x, ring.fz - s.z);
     if (to) face = this.shuffle(s, to, dt, face);
@@ -1835,14 +1854,14 @@ export class Crowd implements System {
       const ev = g?.ev, hit = K.lawn.hitSec;
       const wet = Math.min(1, this.rain()), caught = wet > K.rain.from && s.moving > 0.5 && rand01(K.seed + 3, i) < K.rain.cover;
       const brolly = caught && hasUmbrella(i), covered = caught && !brolly; // some have an umbrella, the rest hold a hand over their head, the others just get wet
-      const phone = s.phone === 2 ? "call" : s.phone ? "look" : seat === "bench" && rand01(K.seed + 5, i) < K.phone.seated ? "look" : null; // some sitters are on a phone
+      const phone = s.phone === 2 ? "call" : s.phone ? "look" : rand01(K.seed + 5, i) < (seat === "bench" ? K.phone.seated : a?.role === "queue" && s.moving < 0.1 ? K.queue.phone : 0) ? "look" : null; // some sitters and people in line are on a phone
       hands = s.gestT > 0 && s.gest ? s.gest : s.wave > 0 ? "wave" : a?.role === "work" ? "blower" : brolly ? "umbrella" : covered ? "cover" : phone;
       const k = sport && ev ? (a!.slot === ev.from && a!.kind === "throw" && this.time < ev.t0 ? 0.25 : a!.slot === ev.from ? Math.sin(Math.PI * Math.min(1, Math.max(0, (this.time - ev.t0) / hit))) : a!.slot === ev.to ? Math.min(1, Math.max(0, 1 - (ev.t0 + ev.dur - this.time) / hit)) : 0) : 0;
       rig.apply(s.ko >= 0 ? ragdollPose(s.move, s.ko, s.rest) : this.nodded(avatarPose({ mode: "walk", speed: s.moving, grounded: s.jumpY <= 0.01, vy: s.jumpVy, slide: false, ride: s.ride, seat, hands, glance: s.glance, cup: this.looks[i]!.cup > 0 && !covered, sip: this.looks[i]!.cup && !covered && s.moving < 2.5 ? Math.max(0, Math.sin(Math.PI * (((this.time + i * 3.1) % (9 + (i % 5))) / 1.6))) * (((this.time + i * 3.1) % (9 + (i % 5))) < 1.6 ? 1 : 0) : 0, play: sport ? { kind: sport, k } : null, phase: s.phase, time: this.time + i, climbT: 0,
         stride: strideLen(s.moving, s.style.stride), scale: s.scale, style: s.style, accel: s.acc, yawRate: s.yawRate, idleT: s.idle, wait: s.wait, seed: i,
         punchP: s.swing > 0 ? 1 - s.swing / CONFIG.avatar.punch.sec : null, punchMove: s.move,
         chat: a?.kind === "protest" ? { talk: (a.slot + Math.floor(this.time * 0.9)) % 3 !== 0, t: s.chatT % CONFIG.avatar.chat.turnSec } : a?.kind === "talk" && g ? { talk: g.tour ? a.slot === 0 : speakerOf(a.slot, g.n, gTurn, hasSplit(g.n, this.time - g.born)) === a.slot, t: gT - gTurn * CONFIG.avatar.chat.turnSec }
-          : a?.role === "perform" ? { talk: true, t: gT % CONFIG.avatar.chat.turnSec } : a?.role === "mingle" ? { talk: (Math.floor(this.time / CONFIG.avatar.chat.turnSec) + a.slot) % 3 === 0, t: this.time % CONFIG.avatar.chat.turnSec }
+          : a?.role === "perform" ? { talk: true, t: gT % CONFIG.avatar.chat.turnSec } : a?.role === "mingle" || (a?.role === "queue" && !phone) ? { talk: (Math.floor(this.time / CONFIG.avatar.chat.turnSec) + a.slot) % 3 === 0, t: this.time % CONFIG.avatar.chat.turnSec }
           : s.crew ? { talk: s.crew.members[gTurn % s.crew.members.length] === i, t: gT - gTurn * CONFIG.avatar.chat.turnSec, walk: SO.crew.gesture } : s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }), s.gazeNod));
     } else {
       rig.root.scaling.setAll(0);
@@ -1850,8 +1869,9 @@ export class Crowd implements System {
     }
     if (s.live && s.ride && s.rideIdx >= 0) this.rides.place(s.rideIdx, x, this.floorAt(x, z), z, s.yaw, s.rolled, s.phase);
     if (!s.live) { this.people.hide(i); return; }
-    rig.root.computeWorldMatrix(true);
-    for (const node of full ? (full.root.getDescendants(false) as TransformNode[]) : this.rigNodes) node.computeWorldMatrix(true);
+    // Parents first and once each: a forced computeWorldMatrix works out every joint above it again.
+    rig.root.markAsDirty().computeWorldMatrix();
+    for (const node of full ? (full.root.getDescendants(false) as TransformNode[]) : this.rigNodes) node.markAsDirty().computeWorldMatrix();
     const holding = hands === "look" || hands === "call";
     this.people.write(i, level, rig, { phone: holding, umbrella: hands === "umbrella" }, !!full);
   }
