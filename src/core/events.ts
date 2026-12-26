@@ -30,6 +30,7 @@ export interface GameEvents {
   questThief: { on: boolean }; // the player is after the quest's thief, or it is still sitting there
   raceTimer: { time: string; text: string }; // empty time hides the clock
   kickView: { view: KickView | null }; // the field goal meter, null hides it
+  bullWin: { bull: string }; // somebody stayed on a mechanical bull for the full eight seconds
   fieldGoal: { what: "kick" | "post" | "bar" | "good" | "perfect" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball
   discView: { view: DiscView | null }; // the disc golf panel, null hides it
   hoopView: { view: { title: string; tone: "" | "good" | "bad"; hint: string; score: number; best: number; text: string } | null }; // the basketball bar, null hides it

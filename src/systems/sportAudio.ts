@@ -33,6 +33,7 @@ export class SportAudio {
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.sync(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.sync(); });
     events.on("indoorsChanged", ({ indoors }) => { this.indoors = indoors; });
+    events.on("bullWin", () => this.perfect()); // indoors, and only for the one who rode
     watchTabAudio((on) => { this.focused = on; this.sync(); });
   }
 

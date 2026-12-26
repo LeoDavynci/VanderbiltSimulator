@@ -4010,6 +4010,8 @@ export const CONFIG = {
       ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, ready: 2,
         tilt: 0.82, riderTilt: 0.32, armLift: 1.55, legSpread: 0.68,
         fall: { flight: 0.63, settle: 0.44, sideM: 1.03, matHip: 0.35, gravity: 9.81, rebound: 0.09, roll: 1.39 },
+        // eight seconds: fists up while the bull turns once (seat), a flip off him (flight), then a cheer on the mat with this many hops. stand: hips over the mat's foot
+        cheer: { seat: 1.7, flight: 0.82, party: 1.9, sideM: 1.3, stand: 1.08, hop: 0.22, hops: 3, squat: 0.2 },
         anticipate: 0.25, deadZone: 0.1, pivot: { Kevin: 1.18, "Sir Loin": 1.28 } }, // the bull: seconds to win, and pushes in leans a second squared
       confetti: { count: 260, fall: 0.85, size: 0.075, spread: 6.6 }, // paper that comes down at the drop
       fog: { jets: 8, puffs: 12, height: 5.2, size: 2.1, alpha: 0.42 }, spots: { count: 90, size: 0.16, turn: 0.1, alpha: 0.5 },
