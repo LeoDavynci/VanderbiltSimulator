@@ -22,7 +22,7 @@ export interface RaceHost {
   talking?(): boolean; // a conversation has E
   online(): boolean;
   me(): string | null; // your name on the board
-  tagging?(): boolean; // a round of tag is on
+  tagging?(): boolean; // a round of tag is on, or any other game while no race is
   guide(goal: RacePlace | null): void; // the ordinary way there, along the paths
   warp(to: Pt): void;
   ask(route: string): void;

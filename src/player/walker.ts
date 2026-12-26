@@ -207,6 +207,8 @@ export class Walker implements System {
   }
   /** True while a sport is being played: nobody can knock us down, startle us, or push us about with their body or car. */
   shielded: () => boolean = () => false;
+  /** True during any game, sport or race. Everything that offers E out in the world (feed, talk, sit, ride, board, enter, start another game) asks this first. */
+  inGame: () => boolean = () => false;
   mouseSwingBlocked = false; // set by the snowball fight and the lawn games, which own left click while they run
   /** Set while playing a lawn game: the hit being made (k is 0..1) and the way to face for it. */
   sport: { kind: PlayKind; k: number; yaw: number; volley?: VolleyAct } | null = null; // volley: posed by volleyPose instead

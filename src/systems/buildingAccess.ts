@@ -332,7 +332,8 @@ export class BuildingAccess implements System {
     }
     if (this.room?.doors.length && this.elevator(this.room, pose, dt)) return;
     if (this.room && this.roomDoors(this.room, pose, dt)) return;
-    const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel;
+    const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel
+      && (!!this.room || !this.walker.inGame()); // nobody goes in during a game, but a round of tag never shuts anyone inside
     if (walking && this.room && this.currentBuilding === CONFIG.aldean.buildingId && atAldeanLanding(pose)) {
       const exit = this.room.exits[1]!;
       this.setPrompt("");

@@ -124,7 +124,7 @@ export class PartyTours implements System {
       if (!riding && (!downtown(at.x) || w.indoors || d > T.draw)) { v?.model.root.setEnabled(false); continue; }
       if (!v) this.fleet.set(kind, v = new TourVehicle(this.scene, kind));
       v.move(p, this.floor, seconds, d);
-      if (!w.canSit || !w.canPlayBall || w.onFootOnly || w.talkingTo !== null || w.indoors) continue;
+      if (!w.canSit || !w.canPlayBall || w.inGame() || w.talkingTo !== null || w.indoors) continue;
       for (const { seat } of v.free) {
         const dist = Math.hypot(at.x - seat.x, at.z - seat.z);
         if (dist >= best || Math.abs(at.y - seat.y) > T.heightTolerance || this.occupied(seat.tour!.id)) continue;

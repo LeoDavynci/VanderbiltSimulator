@@ -367,7 +367,7 @@ export class KartRace implements System {
     const queued = state.next.some((e) => e.id === this.id);
     const p = k1Local(this.walker.pose), D = K1_LOBBY.desk;
     const racing = racingPhase(state.phase) && state.racers.some((r) => r.id === this.id && !r.done && !r.out);
-    const near = !this.drive && !racing && this.walker.enabled && !this.walker.sitting && Math.hypot(p.x - D.x, p.z - D.z) <= D.reach;
+    const near = !this.drive && !racing && this.walker.enabled && !this.walker.sitting && !this.walker.inGame() && Math.hypot(p.x - D.x, p.z - D.z) <= D.reach;
     this.say(near ? (queued ? "Take your name off the list" : "Check in for the next race") : "");
     if (near && this.input.pressed("KeyE")) {
       if (queued) this.leaveList();
