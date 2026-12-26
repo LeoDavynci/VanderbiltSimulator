@@ -3,7 +3,7 @@ import { awning, box, type Lot, type Op, type Tone, type Wall } from "../broadwa
 import { balcony, dark, g, grid, light, parts, ring, unit, walls } from "./belcourtEast";
 import { house, noRoofKit, shell, walk, type House, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
-import { beside, pitched } from "./kitParts";
+import { beside, pitched, tree } from "./kitParts";
 import { universitySquare } from "./universitySquare";
 
 // 18th Avenue South between Division Street and Chet Atkins Place: the corner market, the old houses turned into offices, the brick townhouses,
@@ -35,17 +35,10 @@ function market(): Lot {
   return { id: "way/573984102", name: "Virginia's Market", side: "N", u, front, depth: D, height: H, wall: "white", cover: 1, windows: [{ x: 6.6, y: 0.9, w: 2.4, h: 1.5, cols: 3, ...dark }, { x: 1.4, y: 1.0, w: 1.2, h: 1.4, cols: 1, ...dark }], doors: [{ x: 3.6, w: 1.4, h: 2.2, name: "Virginia's Market" }],
     ops: [...k.ops, box(W / 2, H - 0.3, W + 0.1, 0.4, 0.14, "trimWhite"), awning(3.6, 2.5, 2.4, "ink", 1.1, 0.5), unit(W / 2, roof, D / 2, W - 0.3, 0.05, D - 0.3, "ink"),
       ...[2.6, 6.4].flatMap((x) => [line(x, 7.4, 1.5, 0.18), line(x, 8.9, 1.5, 0.18), line(x - 0.7, 8.15, 0.18, 1.6), line(x + 0.7, 8.15, 0.18, 1.6), line(x, 8.15, 0.4, 0.5)]), line(4.5, 13.2, 5.6, 0.2), line(4.5, 11.8, 5.6, 0.2), ...[1.7, 2.8, 3.9, 5.1, 6.2, 7.3].map((x) => line(x, 12.5, 0.16, 1.4)),
-      unit(1.2, H, 17.6, 1.2, 0.9, 1.2), { k: "tank", x: 4.5, y: H, back: 18.4, r: 0.34, h: 3.4, tone: "steel" }, unit(4.5, H + 3.4, 18.4, 9.4, 3.4, 0.5, "steel"), unit(4.5, H + 3.1, 17.8, 9.4, 0.12, 0.9, "steel")],
-    signs: [{ x: 6.6, y: 2.75, w: 2.9, h: 0.6, lines: ["MARKET"], bg: "#1c1f22", ink: "#e9f3ee", tube: "#7fe0c8", out: 0.2, neon: 0.8 }, { x: 4.5, y: H + 3.55, w: 9, h: 3.1, lines: ["THIS BILLBOARD", "NEEDS A HOBBY"], font: "slab", bg: "#6a1f2b", ink: "#fff3df", out: -18.05, neon: 0.5 }], ...walls(k), note: "The billboard's text is made up." };
+      unit(1.2, H, 17.6, 1.2, 0.9, 1.2), // the billboard, two boards in a V on their own legs behind the salon
+      { k: "ramp", pts: [[-14, -24.4], [-13.7, -24.1], [-7.4, -28.6], [-7.7, -28.9]], tops: [8.4, 8.4, 8.4, 8.4], deep: 3.6, tone: "steel" }, { k: "ramp", pts: [[-14.4, -25], [-14, -25.2], [-9.6, -32], [-10, -31.8]], tops: [8.4, 8.4, 8.4, 8.4], deep: 3.6, tone: "steel" }, ...[[-13.4, 25], [-9, 28], [-10.4, 30.4]].map(([x, b]) => unit(x!, -0.6, b!, 0.35, 6, 0.35, "steel")), ...tree(-58, 6, 0, 6), ...tree(-56, 14, 0, 5.4), ...tree(-29.6, 5, 0, 8)],
+    signs: [{ x: 6.6, y: 2.75, w: 2.9, h: 0.6, lines: ["MARKET"], bg: "#1c1f22", ink: "#e9f3ee", tube: "#7fe0c8", out: 0.2, neon: 0.8 }], ...walls(k), note: "Its billboard stands behind the salon next door" };
 }
-// 819 behind the white house: stucco boxes with tin sheds against them.
-function backRooms(): Lot {
-  const u: P2 = [9.5, 26.6], front = -25.5, W = 17.1, D = 11, B = 18, k = shell("N", u, front), l = k.left(), r = k.right(W), b = k.back(B);
-  grid(l, [4.2, 8.4], [0.9, 3.9], 1.3, 1.4, light); grid(r, [5, 9], [3.9], 1.3, 1.4, light); grid(b, [3, 7, 13.4], [0.8], 1.4, 1.3, light); k.back(D).win(8.5, 4.2, 1.2, 1.3, light); l.door(1.6, 1.1, 2.1, "803 18th Avenue South, back rooms", -0.8); l.op(1.6, 1.65, 1.9, 0.14, 0.9, "steel");
-  return { id: "way/683936778", name: "803 18th Avenue South, back rooms", side: "N", u, front, depth: D, height: 6.3, wall: "white", cover: 0, blocks: [{ x: [0, W], back: [D, B], top: 3.4, wall: "white" }], windows: [], doors: [],
-    ops: [...k.ops, box(W / 2, 6.0, W + 0.1, 0.4, 0.12, "trimWhite"), unit(4.4, 3.5, 14.4, 8.2, 0.16, 7.2, "green"), unit(12.8, 3.5, 14.4, 8.2, 0.16, 7.2, "roofTin"), unit(5, 6.3, 4, 1.8, 1.0, 1.6), unit(12, 6.3, 6, 1.6, 0.9, 1.6)], signs: [], ...walls(k), note: "Seen from the back only." };
-}
-
 // Two rows of four storey townhouses: red brick bays with a patio each, the doors in the dark slots between them, a white corner bay at the outer end.
 const TF = [0.45, 4.2, 7.9, 11.6];
 function townhouses(id: string, name: string, u: P2, n: number, corner: "left" | "right", first: number): Lot {
@@ -174,8 +167,8 @@ function tallShed(): Lot {
 }
 
 export const CAMPUS_EAST: readonly Strip[] = [
-  { id: "EighteenthNorth", name: "18th Avenue South below Division", frame: EIGHTEENTH, lots: [market(), backRooms(), ...houses.map(house), townhouses("way/683962465", "Brick townhouses, north row", [-92.2, -68.2], 3, "right", 3), townhouses("way/683962466", "Brick townhouses, south row", [-112.2, -94], 2, "left", 1)], replaces: [],
-    ground: [...houses.map(walk), g("lot-market", "road", 47.6, 60, -34, -7), g("lot-wax", "road", 28, 47, -54, -32.4)], cars: [{ from: [55.5, -14], to: [55.5, -31], turn: 0, every: 2.9, skip: [1, 4] }, { from: [31, -44], to: [44, -44], turn: 90, every: 2.9, skip: [1, 2] }] },
+  { id: "EighteenthNorth", name: "18th Avenue South below Division", frame: EIGHTEENTH, lots: [market(), ...houses.map(house), townhouses("way/683962465", "Brick townhouses, north row", [-92.2, -68.2], 3, "right", 3), townhouses("way/683962466", "Brick townhouses, south row", [-112.2, -94], 2, "left", 1)], replaces: ["way/683936778"], // torn down before October 2025: a gravel lot
+    ground: [...houses.map(walk), g("lot-market", "road", 47, 63, -52, -8), g("lot-wax", "road", 27, 47, -54, -26), g("lot-803", "road", -20.6, 11.4, -47, -9), g("lot-gravel", "gravel", 11.4, 27, -46, -26.4), g("lot-walk", "plaza", -20.6, 47, -9.6, -5)], cars: [{ from: [-15.6, -13], to: [-15.6, -45], turn: 0, every: 2.7, skip: [2, 6, 7] }, { from: [6.6, -13], to: [6.6, -45], turn: 0, every: 2.7, skip: [1, 9] }, { from: [55.5, -14], to: [55.5, -31], turn: 0, every: 2.9, skip: [1, 4] }, { from: [31, -44], to: [44, -44], turn: 90, every: 2.9, skip: [1, 2] }] },
   { id: "AlleyFlats", name: "The alley west of 18th", frame: ALLEY, lots: [alleyFlats(), stairTower()], replaces: [] },
   { id: "Eighteenth18Chet", name: "18th Avenue South at Chet Atkins Place", frame: EIGHTEENTH, lots: [artison(), whiteOffices()], replaces: [], ground: [g("artison-walk", "plaza", -198.2, -114.9, -10.4, -5.6), g("artison-corner", "plaza", -204, -198.2, -10.4, -5.6), g("artison-apron", "plaza", -208, -198.3, -44, -36.2), g("artison-south", "plaza", -205.6, -198.3, -36.2, -10.4), g("artison-alley", "plaza", -198.2, -114.9, -50, -48), g("chet-lane", "plaza", -200.5, -158.4, 51.2, 57.4), g("chet-lane-north", "plaza", -158.4, -126, 51.2, 53), g("chet-apron", "plaza", -126, -113, 51.2, 57.4), g("chet-front", "plaza", -200.5, -112.4, 6.4, 12), g("chet-corner", "plaza", -204.4, -200.5, 6.4, 56.4)] },
   { id: "UniversitySquare", name: "University Square", frame: SQUARE, lots: [universitySquare()], replaces: [],

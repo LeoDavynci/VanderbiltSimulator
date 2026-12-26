@@ -75,7 +75,7 @@ const BLOCKS: Readonly<Record<string, readonly string[]>> = {
   "2325-elliston": ["way/766335462", "way/766335464", "way/347331057"],
   "division-bars": ["way/683962461", "way/683962457", "way/450607577", "way/683962451", "way/820346883", "way/820346887"],
   "broadway-lyle": ["way/683936788", "way/683936790", "strip/bar-roka", "strip/bar-roka-side", "strip/raising-canes"],
-  "eighteenth-row": ["way/683936779", "way/573984091", "way/683936778", "way/683936777", "way/573984102", "way/573984100"],
+  "eighteenth-row": ["way/683936779", "way/573984091", "way/683936777", "way/573984102", "way/573984100"],
   "university-catholic": ["way/543962488", "way/544658973"],
   "brandau-place": ["way/770791890", "way/770791896"],
   "division-east": ["way/683936771", "way/683936786", "way/683936791", "way/683962462"],
