@@ -12,33 +12,31 @@ Site parts (25 points, about 3.6 each): hospital bridge; entrance canopies; Patt
 
 ## Scores
 
-"Second look" judges version C, after the fixes. It is the final score so far.
+"Second look", "Third look" and "Fourth look" judge versions C, D and E, after each round of fixes. E is the final score so far. E was rendered at 1600 px wide instead of 2560, so small parts are softer.
 
-| Item | Points | First (A) | Now (B) | Second look (C) | Note on B | Note on C |
-|---|---|---|---|---|---|---|
-| Plan and silhouette from above | 20 | 9 | 17 | 18 | CLOSE. L shape and courtyard match; sawtooth cut corner, flat ramp strips. | CLOSE. Straight cut and ramp walls are right. The open south west ramp wing is still flat. |
-| Heights within 10 percent | 15 | 8 | 8 | 13 | CLOSE. Walls about 10 to 16 percent low, towers about 20 percent low. | CLOSE. Walls and street towers now match the u1 and w0 pairs. The north face tower is still parapet height. |
-| Roof shapes and colors | 10 | 4 | 7 | 8 | CLOSE. Boxes, caps and ramp walls thin or missing. | CLOSE. Boxes and walls added. Boxes read bright white and the cut corner has an unpainted white triangle. |
-| Facade | 15 | 4 | 9 | 10 | Glass, lettering and cut corner OFF. | Cut corner MATCH. Street bays, street glass towers, park and court faces CLOSE (faint white verticals, streaked glass, weak frames). North face OFF: no glass tower or sign, PARKING sits dark over the openings. |
-| Site parts | 25 | 3 | 8 | 21 | Only the court fence MATCH. | Driveway, beds and fence MATCH or near. Bridge, canopies and south yard CLOSE. |
-| Colors and materials | 10 | 5 | 6 | 7 | Walls darker than the photos, slots near black. | CLOSE. Lighter concrete and glass. Slots on street and north faces still read black, end towers still grey. |
-| No visible defects | 5 | 4 | 3 | 3 | Bridge piers in road, roof patches. | CLOSE. Both fixed. New white triangle and lettering floating over openings. |
-| **Total** | **100** | **37** | **58** | **80** | | Below the pass bar of 90. |
+| Item | Points | First (A) | Now (B) | Second look (C) | Third look (D) | Fourth look (E) | Note on B | Note on C | Note on D | Note on E |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Plan and silhouette from above | 20 | 9 | 17 | 18 | 18 | 19 | CLOSE. L shape and courtyard match; sawtooth cut corner, flat ramp strips. | CLOSE. Straight cut and ramp walls are right. The open south west ramp wing is still flat. | CLOSE. Unchanged. South west ramp wing still flat. | CLOSE. South wing ramp is now a real sloping opening. Its lower deck and inner wall still read simpler than sw and w1. |
+| Heights within 10 percent | 15 | 8 | 8 | 13 | 15 | 15 | CLOSE. Walls about 10 to 16 percent low, towers about 20 percent low. | CLOSE. Walls and street towers now match the u1 and w0 pairs. The north face tower is still parapet height. | MATCH. Walls, street towers and the north tower agree with the pairs within about 5 percent. | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 4 | 7 | 8 | 9 | 9 | CLOSE. Boxes, caps and ramp walls thin or missing. | CLOSE. Boxes and walls added. Boxes read bright white and the cut corner has an unpainted white triangle. | CLOSE. Cut corner is tan with a wall in the corner views. Boxes are still simplified. | CLOSE. Cut corner triangle gone. Boxes and deck barriers still simplified. |
+| Facade | 15 | 4 | 9 | 10 | 11 | 12 | Glass, lettering and cut corner OFF. | Cut corner MATCH. Street bays, street glass towers, park and court faces CLOSE (faint white verticals, streaked glass, weak frames). North face OFF: no glass tower or sign, PARKING sits dark over the openings. | CLOSE. Street towers, PARKING and cut corner MATCH or near. North tower glass stops about 8 m up, the second north glass strip at u -207 is missing, ground floor reads as dark openings, white verticals faint. | CLOSE. Second north glass strip added, verticals read better. North glass still stops well above the ground, north ground floor still weak, sign broken into dashes in u1 and w0. |
+| Site parts | 25 | 3 | 8 | 21 | 22 | 22 | Only the court fence MATCH. | Driveway, beds and fence MATCH or near. Bridge, canopies and south yard CLOSE. | CLOSE. Bridge and fence MATCH. Driveway, beds and south yard near. Canopies weakest, north ones read as holes. | CLOSE. Unchanged. North canopies still do not read. |
+| Colors and materials | 10 | 5 | 6 | 7 | 8 | 8 | Walls darker than the photos, slots near black. | CLOSE. Lighter concrete and glass. Slots on street and north faces still read black, end towers still grey. | CLOSE. Lighter walls, dark grey slots. Shaded faces still olive grey, stair towers a little salmon. | CLOSE. Stair towers now beige. Shaded faces still olive grey. |
+| No visible defects | 5 | 4 | 3 | 3 | 3 | 3 | Bridge piers in road, roof patches. | CLOSE. Both fixed. New white triangle and lettering floating over openings. | CLOSE. North tower glass cut off, pale blotches on glass panes, bright triangle at the cut corner in the top view only. | CLOSE. Mottled glass, broken sign, a lighter roof patch at the street north corner in the top view only. |
+| **Total** | **100** | **37** | **58** | **80** | **86** | **88** |  | Below the pass bar of 90. | Below the pass bar of 90. | Below the pass bar of 90. |
 
-Correction to the first look: it missed that the north face has its own glass stair tower with the TriStar Centennial lettering, at about u -161 to -175 (w0 and nw pairs). The model has a blank pier there. This was not a new regression.
+Correction from the third look: the first two looks missed the narrow glass strip next to the cut corner, and the first also missed the larger north tower. Neither was a regression. Both are now modeled.
 
 ## Still open
 
-1. North face tower (w -655, u -161 to -175): turn the blank pier into a glass tower, strip from 0.9 to 24 m, TriStar Centennial sign near y 24.5 m, top 27 m (facade +2, heights +1).
-2. PARKING: move from the open bays onto solid tower wall at u -119 to -123, light letters (about #e8e8e8), 1.8 m, y 5 to 20 m (facade +1, defects +1).
-3. Cut corner roof (w -655 to -638, u -210 to -226): cover the white triangle with the tan deck at the same level and give it the 1.1 m parapet (roof +1, defects +1).
-4. Street, north and park faces: white verticals from 0.15 to 0.3 m wide, proud of the spandrels; slots mid dark grey, not black (facade +1, colors +1).
-5. Glass strips: horizontal mullions every 1.8 m, 0.3 m white frame on both sides and top, remove the slanted streaks (facade +1).
-6. Canopies: the north ones hardly show; project them 2 m at y 3.5 m along u -125 to -185, lighter sloped glass there and on the street (site +1).
-7. Bridge (u -192.4): deepen from 3.6 to about 4.8 m and lengthen the banner to about 20 m (site +1).
-8. South and west stair towers warmer pink beige; south yard units light grey instead of white (colors +1, site +0.5).
+Positions are on the north face (w -655) unless said otherwise.
 
-Outside this building, not scored: the sw render now shows a large flat sky blue patch in the far background beyond the hospital, absent in B's sw render. Worth a check for a ground hole.
+1. Both glass strips (u -161 to -175 and u -205 to -209): in w0 and ne they still end roughly 6 to 8 m above the visible ground, with only thin bars below. Carry panes and frame down to about 1 m over the terrain here (facade +1).
+2. Canopies, u -125 to -205: they do not read; only dark openings and a thin light line at the foot of the wall show. Make them 2.2 m deep sloped light glass, clearly 3.5 m over the terrain, with the small windows above (site +1.5, facade +0.5).
+3. Glass panes on all strips: the jagged light mottling looks like two coplanar surfaces. Use one flat pane 0.1 m clear of its backing (defects +1).
+4. TriStar Centennial signs: they show as broken dashes in u1 and w0. Stand the letters 0.15 m off the wall, about 1.6 m tall, and check in a 2560 px render (facade +0.5, defects +0.5).
+5. Shaded walls from olive grey to neutral grey (colors +1).
+6. Roof: detail the stair boxes (windows on the one near the hospital) and add the short deck barriers seen in ne and se (roof +1).
 
 ## Could not judge and unusable angles
 
