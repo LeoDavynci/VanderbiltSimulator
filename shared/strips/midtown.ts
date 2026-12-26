@@ -420,7 +420,7 @@ const americana: Lot = {
 const ofK = shell("N", [-93.1, -50], -9.7), OFF = { mid: 21.6, flat: 11.6, low: 12, ridge: 15.6, high: 13.8 } as const;
 {
   const f = ofK.front(-2.3), g = ofK.front(-4.1), b = ofK.back(10.9), r = ofK.right(43.1), l = ofK.left(0), glass = { cols: 5, panes: "pane", frame: "white", bar: 0.3, deep: 0.16 } as const, slot = { cols: 1, panes: "pane", frame: "iron", deep: 0.14 } as const;
-  for (const x of [27.6, 32.4, 37.2]) f.win(x, 0.7, 4.4, 3, glass); f.door(41.4, 1.5, 2.4, "19th Avenue offices"); for (const x of [24, 26.6, 28, 31.6, 33, 36.4, 38, 41]) f.win(x, x % 3 < 1.5 ? 7.6 : 8.2, 0.7, 2.2, slot); for (const x of [25, 29.6, 35, 39.8]) f.win(x, 5, 2.2, 1.6, { ...slot, cols: 3 });
+  for (const x of [27.6, 32.4, 37.2]) f.win(x, 0.7, 4.4, 3, glass); f.door(41.4, 1.5, 2.4, "19th Avenue offices", -0.8); for (const x of [24, 26.6, 28, 31.6, 33, 36.4, 38, 41]) f.win(x, x % 3 < 1.5 ? 7.6 : 8.2, 0.7, 2.2, slot); for (const x of [25, 29.6, 35, 39.8]) f.win(x, 5, 2.2, 1.6, { ...slot, cols: 3 });
   for (const x of [3, 8, 13, 18]) { g.win(x, 1, 2.4, 2.2, { ...slot, cols: 2 }); g.win(x, 5, 1.6, 1.8, { ...slot, cols: 2 }); g.win(x, 8.6, 1.6, 1.8, { ...slot, cols: 2 }); }
   for (const y of [1.2, 4.9, 8.4]) { for (const x of [3, 7.6, 12.2, 16.8, 25, 29.6, 34.2, 38.8]) b.win(x, y, 1.6, 1.8, { ...slot, cols: 2 }); for (const p of [1, 5, 9]) r.win(p, y, 1.6, 1.8, { ...slot, cols: 2 }); for (const p of [0, 5, 9.4]) l.win(p, y, 1.6, 1.8, { ...slot, cols: 2 }); }
   b.op(20, 0, 2.6, 3, 0.1, "ink"); r.op(4, 11.2, 13.2, 0.9, 0.12, "trimWhite"); f.op(33, 4.1, 19.6, 0.5, 0.3, "trimWhite");
