@@ -254,7 +254,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 ## Streets
 
 Lanes are each way. Limits marked * are the usual one for that kind of street, not a posted one, and get no sign. Cars a day is the state's count.
-The map also has 1206 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
+The map also has 1197 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
 
 | Street | Pieces | Lanes | Limit (mph) | Cars a day |
 |---|---|---|---|---|
