@@ -85,6 +85,9 @@ const PATTERNS = {
     const { mortar, id } = bond(x, y, 2, 4, BLOCK);
     return grey((0.93 + 0.02 * id - (hash(Math.floor(x * 150), Math.floor(y * 150), 23) > 0.86 ? 0.06 : 0)) * (1 - 0.18 * mortar));
   } },
+  // Flat color. Bare paint, and trim, which may be wood.
+  paint: { repeat: [1, 1], mean: [1, 1, 1], scan: "plaster", paint: () => [1, 1, 1] },
+  trim: { repeat: [1, 1], mean: [1, 1, 1], scan: "plaster", paint: () => [1, 1, 1] },
 } satisfies Record<string, Pattern>;
 
 export type PatternName = keyof typeof PATTERNS;

@@ -20,20 +20,20 @@ const wallPattern = (w: WallFinish): PatternName | undefined => (w.kind === "pai
 export function planFinishSheet(plan: InteriorPlan): FinishSheet | undefined {
   const used = plan.floors.flatMap((f) => [f.finish, ...(f.areas ?? [])].flatMap((r) => [r?.floor && floorPattern(r.floor), r?.ceiling && ceilingPattern(r.ceiling), r?.wall && wallPattern(r.wall)]))
     .filter((p): p is PatternName => typeof p === "string");
-  return used.length ? finishSheet(used) : undefined;
+  return plan.floors.some((f) => f.finish || f.areas) ? finishSheet(["paint", "trim", ...used]) : undefined;
 }
 
 /** A pattern on a surface: what it covers per repeat, and the spot one repeat starts. */
 interface Print { pattern: PatternName; repeat: readonly [number, number]; from: readonly [number, number]; turned?: boolean }
 
 /** A flat convex shape drawn from one side. It is cut where its pattern starts over, since a sheet of patterns cannot wrap. */
-function surface(m: MeshData, sheet: FinishSheet | undefined, shape: Flat, at: (a: number, b: number) => V, normal: V, color: Color, print?: Print): void {
+function surface(m: MeshData, sheet: FinishSheet, shape: Flat, at: (a: number, b: number) => V, normal: V, color: Color, print: Print | "paint" | "trim" = "paint"): void {
   const put = (points: Flat, uv: (p: readonly [number, number]) => [number, number], c: Color): void => {
     if (points.length < 3) return;
     const ids = points.map((p) => vert(m, at(p[0], p[1]), normal, uv(p), c));
     for (let i = 1; i < ids.length - 1; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, normal);
   };
-  if (!print || !sheet) return put(shape, () => [0, 0], color);
+  if (typeof print === "string") return put(shape, () => finishUv(sheet, print, 0.5, 0.5), color);
   const { pattern, repeat: [w, h], from: [a0, b0], turned } = print, { mean } = FINISH_PATTERNS[pattern];
   const tint = [color[0]! / mean[0], color[1]! / mean[1], color[2]! / mean[2], 1], as = shape.map((p) => p[0]), bs = shape.map((p) => p[1]);
   const first = (low: number, start: number, size: number): number => Math.floor((low - start) / size + 1e-6), last = (high: number, start: number, size: number): number => Math.ceil((high - start) / size - 1e-6);
@@ -59,7 +59,7 @@ const evenly = (r: UwRect, tile: readonly [number, number]): Uw => {
 
 /** Draws what a floor's `finish` and `areas` ask for. `wells` are the stair openings in this floor, `above` those in its ceiling. */
 export function drawFinishes(m: { detail: MeshData; glow: MeshData }, spec: PlanFloor, floor: LayoutFloor, grid: number, sheet: FinishSheet | undefined, wells: readonly UwRect[], above: readonly UwRect[]): void {
-  if (!spec.finish && !spec.areas) return;
+  if (!sheet || (!spec.finish && !spec.areas)) return;
   const areas = (spec.areas ?? []).map((a) => ({ ...a, on: rectUw(floor.frame, a.rect) }));
   const shapes: Flat[] = [...floor.slabs.map(corners), ...floor.slabPolygons], everything = boundsOf(shapes.flat()), top = floor.height - P.slab;
   const flat = (y: number) => (u: number, w: number): V => { const [x, z] = gridPoint(grid, u, w); return [x, y, z]; };
@@ -155,22 +155,22 @@ export function drawFinishes(m: { detail: MeshData; glow: MeshData }, spec: Plan
         if (!finish) continue;
         const high = Math.min(y + h, finish.ceiling ? ceilingY(finish.ceiling) + F.layer : Infinity);
         /** A skin over the face and round the free ends of the wall, `thick` meters off it. */
-        const skin = (low: number, up: number, thick: number, color: Color, print?: Print): void => {
+        const skin = (low: number, up: number, thick: number, color: Color, print: Print | "paint" | "trim"): void => {
           const z0 = Math.max(low, y), z1 = Math.min(up, high), first = from < 0.01, last = to > length - 0.01;
           if (z1 - z0 < 0.01) return;
           const d0 = first ? from - thick : from, d1 = last ? to + thick : to, face = depth / 2 + thick;
           surface(m.detail, sheet, [[d0, z0], [d1, z0], [d1, z1], [d0, z1]], (d, z) => world(d, face, z), facing, color, print);
           for (const [there, d, n] of [[first, d0, back], [last, d1, ahead]] as const) if (there) surface(m.detail, sheet, [[0, z0], [face, z0], [face, z1], [0, z1]], (e, z) => world(d, e, z), n, color, print);
-          if (print) return;
+          if (typeof print !== "string") return;
           for (const [z, n] of [[z1, 1], [z0, -1]] as const) if (z > 0.01 && z < high - 0.01) surface(m.detail, sheet, [[d0, depth / 2], [d1, depth / 2], [d1, face], [d0, face]], (d, e) => world(d, e, z), [0, n, 0], color);
         };
         if (finish.wall) {
           const { kind, color = F.colors[`${finish.wall.kind}Wall`], size = F.tile } = finish.wall, pattern = wallPattern(finish.wall), k = kind === "tile" ? size : 1;
           const [rw, rh] = pattern ? FINISH_PATTERNS[pattern].repeat : [1, 1]; // measured along the grid, so courses run on over doors
-          skin(0, Infinity, F.skin, color, pattern && { pattern, repeat: [rw * k, rh * k], from: [-(a[0] * along[0] + a[1] * along[1]), 0] });
+          skin(0, Infinity, F.skin, color, !pattern ? "paint" : { pattern, repeat: [rw * k, rh * k], from: [-(a[0] * along[0] + a[1] * along[1]), 0] });
         }
-        if (finish.base) skin(0, finish.base.height ?? F.baseHeight, F.base, finish.base.color);
-        for (const { from: low = 0, to: up, color } of finish.bands ?? []) skin(low, up, up - low > F.railHeight ? F.paint : F.rail, color);
+        if (finish.base) skin(0, finish.base.height ?? F.baseHeight, F.base, finish.base.color, "trim");
+        for (const { from: low = 0, to: up, color } of finish.bands ?? []) skin(low, up, up - low > F.railHeight ? F.paint : F.rail, color, "trim");
       }
     }
   }

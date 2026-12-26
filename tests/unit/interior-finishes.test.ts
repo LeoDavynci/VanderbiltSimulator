@@ -66,10 +66,13 @@ describe("interior finishes", () => {
 
   it("puts baseboards and bands on the sides of the walls they belong to, and none across a door", () => {
     const base = [0.1, 0.2, 0.3, 1] as const, rail = [0.4, 0.1, 0.1, 1] as const;
-    const { detail } = buildPlanInterior(room({ areas: [{ rect: [0, 100, 0, 80], base: { color: base }, bands: [{ color: rail, from: 0.9, to: 1 }] }] }));
+    const { detail, finishes } = buildPlanInterior(room({ areas: [{ rect: [0, 100, 0, 80], base: { color: base }, bands: [{ color: rail, from: 0.9, to: 1 }] }] }));
     const spots = (c: readonly number[]): number[][] => Array.from({ length: detail.colors.length / 4 }, (_, i) => i).filter((i) => c.every((v, k) => detail.colors[i * 4 + k] === v)).map((i) => detail.positions.slice(i * 3, i * 3 + 3));
     const low = spots(base), high = spots(rail);
     expect(Math.max(...low.map((p) => p[1]!))).toBeCloseTo(F.baseHeight);
+    // The Hyper style reads from its cell that this is trim, instead of guessing from the color.
+    const cells = new Set(Array.from({ length: detail.uvs.length / 2 }, (_, i) => patternAt(finishes!, detail.uvs[i * 2]!, detail.uvs[i * 2 + 1]!)));
+    expect([...cells].filter(Boolean)).toEqual(["trim"]);
     expect(Math.max(...[...low, ...high].map((p) => p[0]!))).toBeLessThan(10.01); // the east room has none
     expect(Math.min(...high.map((p) => p[1]!))).toBeCloseTo(0.9);
     // The door is 3.8 to 5 m from the front wall. Only the skirting's own thickness reaches in.

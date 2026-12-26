@@ -505,10 +505,10 @@ export function tagSurface(mesh: Mesh, colors: ArrayLike<number> | undefined, pa
   mesh.setVerticesBuffer(new VertexBuffer(mesh.getEngine(), tagVertices(colors, lookups[palette] ??= PALETTES[palette]()), TAG, false, false, 1));
 }
 /** Hyper only: fix what some vertices are made of, whatever their color says. */
-export function setSurface(mesh: Mesh, at: (vertex: number) => SurfaceName | undefined): void {
+export function setSurface(mesh: Mesh, at: (vertex: number, was: SurfaceName) => SurfaceName): void {
   const layers = mesh.getVerticesData(TAG);
   if (!layers) return;
-  for (let i = 0; i < layers.length; i++) { const name = at(i); if (name) layers[i] = layerOf(name); }
+  for (let i = 0; i < layers.length; i++) layers[i] = layerOf(at(i, SURFACE_NAMES[layers[i]!]!));
   mesh.setVerticesBuffer(new VertexBuffer(mesh.getEngine(), new Float32Array(layers), TAG, false, false, 1));
 }
 export const isHyper = (scene: Scene): boolean => (scene.metadata as { hyper?: boolean } | null)?.hyper === true;

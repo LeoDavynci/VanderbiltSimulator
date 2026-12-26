@@ -235,7 +235,7 @@ export function fridge(width: number, depth: number, handles: "left" | "right", 
   ];
 }
 
-const PORCELAIN: Color = [0.93, 0.93, 0.92, 1], BASIN: Color = [0.72, 0.76, 0.78, 1], CHROME: Color = [0.74, 0.76, 0.78, 1], PARTITION: Color = [0.55, 0.57, 0.6, 1];
+const PORCELAIN: Color = [0.93, 0.93, 0.92, 1], BASIN: Color = [0.72, 0.76, 0.78, 1], CHROME: Color = [0.74, 0.76, 0.78, 1], PARTITION: Color = [0.7, 0.71, 0.7, 1];
 const oval = (x: number, y: number, rx: number, ry: number, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid"> = {}): FurniturePart =>
   ({ ...disc(0, 0, 1, z, h, color, extra), points: disc(0, 0, 1, 0, 0, color).points.map(([a, b]): PlanPoint => [x + a * rx, y + b * ry]) });
 
@@ -338,7 +338,7 @@ const KIT = {
   toilet: ({ size, color = PORCELAIN }) => toilet(size?.[0] ?? 0.38, size?.[1] ?? 0.72, size?.[2], color), // a height asks for a tank
   urinal: ({ size: [w = 0.36, d = 0.36, h = 0.72] = [], color = PORCELAIN }) => urinal(w, d, h, color),
   sink: ({ size: [w = 0.5, d = 0.45, h = 0.85] = [], color = PORCELAIN }) => sink(w, d, h, color),
-  sinkCounter: ({ count = 2, size: [w = count * 0.75, d = 0.56, h = 0.86] = [], color = [0.42, 0.4, 0.38, 1], trim = darker(color, 0.8) }) => sinkCounter(w, d, h, count, color, trim),
+  sinkCounter: ({ count = 2, size: [w = count * 0.75, d = 0.56, h = 0.86] = [], color = [0.6, 0.58, 0.55, 1], trim = darker(color, 0.8) }) => sinkCounter(w, d, h, count, color, trim),
   stalls: ({ count = 2, size: [w = count * 0.92, d = 1.5, h = 1.8] = [], color = PARTITION, trim = STEEL }) => stalls(w, d, h, count, color, trim),
   mirror: ({ size: [w = 0.6, d = 0.02, h = 0.9] = [], trim = STEEL }) => mirror(w, d, h, trim),
   handDryer: ({ size: [w = 0.28, d = 0.2, h = 0.32] = [], color = STEEL }) => handDryer(w, d, h, color),

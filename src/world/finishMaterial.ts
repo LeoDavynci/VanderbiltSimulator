@@ -27,7 +27,7 @@ export function applyFinishes(scene: Scene, base: StandardMaterial, name: string
   for (const mesh of meshes) {
     mesh.material = material;
     const uvs = mesh.getVerticesData(VertexBuffer.UVKind)!;
-    setSurface(mesh, (i) => { const pattern = patternAt(sheet, uvs[i * 2]!, uvs[i * 2 + 1]!); return pattern && FINISH_PATTERNS[pattern].scan; });
+    setSurface(mesh, (i, was) => { const pattern = patternAt(sheet, uvs[i * 2]!, uvs[i * 2 + 1]!); return pattern && !(pattern === "trim" && was === "planks") ? FINISH_PATTERNS[pattern].scan : was; });
   }
   meshes[0]!.onDisposeObservable.addOnce(() => { material.dispose(); texture.dispose(); });
 }
