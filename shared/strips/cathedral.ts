@@ -136,18 +136,18 @@ const shed = house({ id: "way/544658973", name: "Terrace Place shed", plate: "NO
 // ------------------------------------------------------------- the taco stop on the corner of 21st: white walls, a big white awning over the tables
 function corner(): Lot {
   const u: P2 = [-4.9, 9.8], front = 17.9, W = 14.7, D = 12.9, H = 4.4, k = shell("S", u, front), r = k.right(W), l = k.left(), menu = ["CHIPS", "SALSA", "MORE CHIPS", "NAPKINS"];
-  grid(l, [3, 6.5, 10], [1.0], 1.8, 1.9, { ...dark, cols: 2 }); grid(r, [2.4], [1.0], 2.2, 1.9, { ...dark, cols: 2 }); r.op(6.4, 0, D, 0.9, 0.08, "maroon"); r.op(6.4, 3.7, D, 0.25, 0.14, "awningRed"); r.door(8.4, 1.2, 2.2, "Corner of 21st, side door");
+  grid(l, [3, 6.5, 10], [1.0], 1.8, 1.9, { ...dark, cols: 2 }); grid(r, [2.4], [1.0], 2.2, 1.9, { ...dark, cols: 2 }); r.op(6.4, 0, D, 0.9, 0.08, "maroon"); r.op(6.4, 3.7, D, 0.25, 0.14, "awningRed"); r.door(8.4, 1.2, 2.2, "Little Rey, side door");
   return {
-    id: "way/544053310", name: "Qdoba", side: "S", u, front, depth: D, height: H, wall: "white",
+    id: "way/544053310", name: "Little Rey", side: "S", u, front, depth: D, height: H, wall: "white",
     outline: ring("S", u, front, [[W, 0], [W, 11.4], [19.1, 11.4], [19.1, 22.8], [15, 22.8], [15, 20.2], [10.6, 20.2], [10.6, 17.8], [8.7, 17.8], [8.7, D], [2.9, D], [2.9, 9], [0, 9], [0, 0]]), blocks: [{ x: [8.7, 15], back: [D, 17.8], top: 3.6, wall: "brown" }, { x: [10.6, 19.1], back: [11.4, 20.2], top: 3.4, wall: "brown" }, { x: [15, 19.1], back: [20.2, 22.8], top: 2.4, wall: "wood" }],
-    windows: [2.6, 12.1].map((x) => ({ x, y: 0.8, w: 3.2, h: 2.2, ...dark, cols: 3 })), doors: [{ x: 7.35, w: 1.9, h: 2.4, name: "Corner of 21st" }],
+    windows: [2.6, 12.1].map((x) => ({ x, y: 0.8, w: 3.2, h: 2.2, ...dark, cols: 3 })), doors: [{ x: 7.35, w: 1.9, h: 2.4, name: "Little Rey" }],
     ops: [noRoofKit, ...k.ops, { k: "poly", pts: [[0, H - 0.3], [W, H - 0.3], [W, H + 0.5], [W / 2, H + 1.9], [0, H + 0.5]], out: 0.25, thick: 0.35, tone: "trimWhite" }, { k: "poly", pts: [[0.5, H + 0.35], [W, H + 0.35], [W / 2, H + 1.6]], out: -0.15, thick: D - 0.3, tone: "slate" },
       // the awning over the tables: a white sheet on steel posts
       { k: "awning", x: 7.3, y: 2.75, w: 9.8, h: 1.35, out: 5.6, tone: "trimWhite" }, ...[2.7, 7.3, 11.9].map((x) => post(x, -5.3, -0.6, 3.5, 0.07, "steel")), unit(7.3, -0.9, -2.9, 12.4, 0.98, 5.8, "concrete"), ...[3.4, 11.2].flatMap((x) => [-1.6, -4.2].flatMap((b): Op[] => [unit(x, 0.8, b, 1.1, 0.07, 1.1, "plank"), post(x, b, 0.05, 0.76, 0.05, "ink"), ...[-0.95, 0.95].map((e) => unit(x + e, 0.05, b, 0.4, 0.47, 0.4, "awningRed"))])),
       unit(14.8, 3.4, 15.8, 1.2, 1.1, 7.4, "steel"), unit(17, 3.4, 13.4, 2.0, 1.0, 1.6), unit(6, H + 1.2, 9.6, 1.6, 1.2, 1.4)],
-    signs: [{ x: 7.35, y: H + 0.25, w: 7.6, h: 0.85, lines: ["LITTLE BITES"], shape: "letters", bg: "transparent", ink: "#a5261f", tube: "#ff5b45", out: 0.32, neon: 0.9 }, plate(7.35, 2.55, ["TACOS, PROBABLY"], 2.2, 0.36, "#a5261f")],
+    signs: [{ x: 7.35, y: H + 0.25, w: 7.6, h: 0.85, lines: ["LITTLE REY"], shape: "letters", bg: "transparent", ink: "#a5261f", tube: "#ff5b45", out: 0.32, neon: 0.9 }, plate(7.35, 2.55, ["TACOS, PROBABLY"], 2.2, 0.36, "#a5261f")],
     flank: { at: "right", windows: [], ops: [], signs: menu.map((m, i) => ({ x: 10.4 - i * 1.15, y: 1.5, w: 1.0, h: 1.3, lines: [m], bg: ["#e8b93f", "#c8452f", "#3f8f86", "#6d3f7e"][i]!, ink: "#fff6df", out: 0.1, neon: 0.2 })) },
-    extra: { windows: k.windows, doors: k.doors }, note: "The map says Qdoba, the scan shows another name in red, half hidden: LITTLE BITES is ours",
+    extra: { windows: k.windows, doors: k.doors }, note: "The map still says Qdoba: Little Rey opened here in April 2025",
   };
 }
 export const CATHEDRAL: Strip = { id: "CathedralBlock", name: "West End Avenue at the cathedral", frame: lane(59, 262, 336, 9.6), lots: [cathedral(), stAlberts(), fleming(), rectory(), hampton()], replaces: [] };

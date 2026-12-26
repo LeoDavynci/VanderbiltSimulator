@@ -1,6 +1,6 @@
 import { noRoofKit, shell, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
-import { awning, box, cornice, row, shopfront, sills, type Lot, type Op, type Win } from "../broadway/kit";
+import { awning, box, cornice, row, shopfront, sills, type Lot, type Op, type Tone, type Win } from "../broadway/kit";
 
 // West End Avenue across from campus, 20th to 24th Avenue North, all on the north side. x runs from the west end of each front to the east.
 // Outlines are from the map, heights from the lidar scan, looks from Google Earth of October 2025. Tenants were looked up in December 2026.
@@ -121,7 +121,9 @@ const sanctuary: Lot = {
     ...[[3.2, 1.5, 15.6], [14.9, 1.5, 15.6], [4.9, 0.9, 13.4], [13.2, 0.9, 13.4]].flatMap(([x, w, top]): Op[] => [far(x!, 6.0, w!, top! - 6.0, 1.3, 0.5, "tan"), far(x!, top!, w! + 0.16, 0.3, 1.3, 0.6, "trimCream"), far(x!, 10.2, w! + 0.1, 0.2, 1.3, 0.58, "trimCream")]), far(9.05, 6.9, 7.4, 0.3, 1.3, 0.3, "trimCream"),
     { k: "poly", pts: [[2.2, 14.9], [15.9, 14.9], [15.9, 15.9], [9.05, 18.5], [2.2, 15.9]], out: -1.1, thick: 0.7, tone: "tan" }, { k: "poly", pts: [[2.0, 15.85], [9.05, 18.45], [9.05, 18.75], [2.0, 16.15]], out: -1.0, thick: 0.9, tone: "trimCream" }, { k: "poly", pts: [[16.1, 15.85], [16.1, 16.15], [9.05, 18.75], [9.05, 18.45]], out: -1.0, thick: 0.9, tone: "trimCream" },
     roofBack(1.9, 16.3, 14.9, 2.9, 1.6, 38, "steel"), { k: "ridge", x0: -3.0, x1: 21.1, y: 13.6, from: 24.7, to: 38.3, h: 2.3, tone: "steel" }, roofBack(1.9, 16.3, 11.9, 2.8, 37.8, 47.2, "steel"),
-    ...[-3.3, 21.4].flatMap((x): Op[] => [unit(x, 13.4, 31.5, 0.5, 2.9, 5.2, "tan"), unit(x, 13.4, 31.5, 0.5, 1.5, 13.2, "tan"), unit(x, 0, 25.0, 1.1, 14.2, 1.1, "tan")])],
+    ...[-3.3, 21.4].flatMap((x): Op[] => [unit(x, 13.4, 31.5, 0.5, 2.9, 5.2, "tan"), unit(x, 13.4, 31.5, 0.5, 1.5, 13.2, "tan"), unit(x, 0, 25.0, 1.1, 14.2, 1.1, "tan")]), ...[4, 9.4, 14.8, 20.2].flatMap((b): Op[] => [unit(-0.4, 0, b, 1.1, 5.6, 0.9, "tan"), unit(-0.4, 5.6, b, 1.3, 0.24, 1.1, "trimCream")]),
+    // beds along the walls, the canopy at the parking side
+    unit(-1.6, -0.3, 13, 1.4, 1.3, 20, "moss"), unit(4, -0.3, -1.8, 5.4, 1, 1.1, "moss"), unit(14.4, -0.3, -1.8, 5.4, 1, 1.1, "moss"), unit(-6.4, 3.4, 52, 8, 0.6, 8, "slate"), ...[-9.8, -3].flatMap((x) => [48.6, 55.4].map((b) => unit(x, -0.5, b, 0.6, 3.9, 0.6, "tan")))],
   signs: [{ x: 4.3, y: 1.7, w: 1.25, h: 2.3, lines: ["WEST END", "UNITED", "METHODIST", "all welcome"], bg: "#17181b", ink: "#f0ead8", out: 0.76, neon: 0.4 }],
   flank: { at: "left", windows: [5, 11, 17, 22].map((x) => gothic({ x, y: 1.6, w: 1.5, h: 3.6, arch: 0.8, cols: 2 })), ops: [2, 8, 14, 20, 24.4].map((x) => box(x, 0, 0.9, 6.4, 0.6, "tan")) },
 };
@@ -132,7 +134,8 @@ const cloister: Lot = {
   windows: [...clArch.map((x) => gothic({ x, y: 0.5, w: 2.3, h: 3.0, arch: 1.15, cols: 1, panes: "pane", trim: 0.26 })), ...[5.2, 8.6].flatMap((y) => [...row(1.4, 7.2, 3, y, 1.0, 1.9, { cols: 2, panes: "slim", frame: "limestone", deep: -23 }), ...row(10.0, 17.2, 4, y, 1.1, 1.9, { cols: 2, panes: "slim", frame: "limestone", deep: -23 })])],
   doors: clDoors,
   ops: [...[0.3, 3.65, 7.25, 10.85, 14.45, 17.8].flatMap((x): Op[] => [box(x, 0, 0.6, 3.9, 0.4, "tan"), box(x, 3.9, 0.7, 0.24, 0.46, "trimCream")]), box(9.05, 0, 18.1, 0.4, 0.2, "trimCream"), { k: "arch", x: 9.05, y: 2.65, w: 2.5, band: 0.32, out: 0.18, tone: "trimCream", flat: 2.6 }, box(9.05, 4.1, 18.1, 0.3, 0.3, "trimCream"), { k: "ridge", x0: 0, x1: 18.1, y: 4.35, from: -0.3, to: 5.0, h: 0.9, tone: "brown" },
-    { k: "ridge", x0: -0.5, x1: 18.6, y: 12.3, from: 22.7, to: 35.5, h: 2.2, tone: "steel" }, { k: "poly", pts: [[10.6, 12.2], [16.6, 12.2], [16.6, 13.2], [13.6, 14.5], [10.6, 13.2]], out: -22.8, thick: 0.6, tone: "tan" }, unit(6, 12, 41.4, 2.6, 10.2, 2.6, "tan"), unit(6, 22.2, 41.4, 2.9, 0.4, 2.9, "trimCream"), unit(8.6, 12.4, 28, 1.6, 3.4, 1.4, "tan"),
+    { k: "ridge", x0: -0.5, x1: 18.6, y: 12.3, from: 22.7, to: 35.5, h: 2.2, tone: "steel" }, { k: "poly", pts: [[10.6, 12.2], [16.6, 12.2], [16.6, 13.2], [13.6, 14.5], [10.6, 13.2]], out: -22.8, thick: 0.6, tone: "tan" }, unit(6, 12, 41.4, 2.6, 10.2, 2.6, "tan"), unit(6, 22.2, 41.4, 2.9, 0.4, 2.9, "trimCream"), unit(8.6, 12.4, 28, 1.6, 3.4, 1.4, "tan"), hip(9.4, 14.4, 4.4, 1.6, 33, 4.4, "sky"), ...[24.6, 30.4].map((b) => unit(17.4, 12.3, b, 1, 2.4, 0.9, "tan")),
+    unit(9, -0.2, 14, 17, 0.35, 17, "stone"), ...([[4, 9.4], [14, 9.4], [4, 18.6], [14, 18.6]] as const).flatMap(([x, b]) => [unit(x, 0, b, 5.4, 0.5, 5, "stone"), unit(x, 0.5, b, 5, 0.7, 4.6, "moss")]), unit(9, 0.1, 14, 2, 0.9, 2, "stone"), ...[[0, 50], [8, 62], [20, 48], [28, 60]].map(([x, b]) => unit(x!, 12.6, b!, 1.8, 1.1, 1.6, "roofTin")),
     unit(14.2, 12.5, 56.1, 42.0, 0.12, 23.4, "deckWood"), ...[44.4, 67.8].map((b) => unit(14.2, 12.4, b, 42.6, 0.9, 0.5, "tan")), ...[-6.8, 35.2].map((x) => unit(x, 12.4, 56.1, 0.5, 0.9, 23.8, "tan"))],
   signs: [],
 };
@@ -145,29 +148,51 @@ const hall: Lot = {
   ops: [...buttress(0.65, 1.2, 12.6, 0.5), ...buttress(12.25, 1.2, 12.6, 0.5), ...buttress(2.1, 0.9, 11.2, 0.35), ...buttress(10.8, 0.9, 11.2, 0.35), box(6.45, 4.5, 8.4, 0.3, 0.75, "trimCream"), box(3.2, 0, 1.0, 5.0, 0.8, "tan"), box(9.7, 0, 1.0, 5.0, 0.8, "tan"), box(6.45, 0, 12.9, 0.7, 0.16, "tan"),
     { k: "arch", x: 6.45, y: 2.75, w: 2.7, band: 0.4, out: 0.3, tone: "trimCream", flat: 2.7 }, { k: "arch", x: 6.45, y: 2.75, w: 3.5, band: 0.36, out: 0.45, tone: "tan", flat: 2.7 }, ...[4.5, 8.4].map((x) => box(x, 1.2, 0.5, 2.0, 0.12, "trimCream")), box(6.45, 8.1, 8.0, 0.24, 0.14, "trimCream"), { k: "arch", x: 6.45, y: 11.3, w: 8.2, band: 0.34, out: 0.2, tone: "trimCream" },
     { k: "poly", pts: [[0, 13.2], [12.9, 13.2], [12.9, 14.0], [6.45, 16.4], [0, 14.0]], out: 0.08, thick: 0.7, tone: "tan" }, { k: "poly", pts: [[-0.2, 13.95], [6.45, 16.35], [6.45, 16.65], [-0.2, 14.25]], out: 0.18, thick: 0.9, tone: "trimCream" }, { k: "poly", pts: [[13.1, 13.95], [13.1, 14.25], [6.45, 16.65], [6.45, 16.35]], out: 0.18, thick: 0.9, tone: "trimCream" },
-    roofBack(-0.4, 13.3, 13.3, 2.0, 0.4, 44, "steel"), { k: "ridge", x0: -0.3, x1: 16.2, y: 13.3, from: 5.2, to: 19.0, h: 2.0, tone: "steel" }, unit(16.0, 13.0, 12.1, 0.5, 1.5, 13.4, "tan"), unit(16.0, 13.0, 12.1, 0.5, 2.9, 5, "tan"), { k: "ridge", x0: 6.4, x1: 15.9, y: 12.8, from: 23, to: 42, h: 2.2, tone: "steel" }],
+    roofBack(-0.4, 13.3, 13.3, 2.0, 0.4, 44, "steel"), { k: "ridge", x0: -0.3, x1: 16.2, y: 13.3, from: 5.2, to: 19.0, h: 2.0, tone: "steel" }, unit(16.0, 13.0, 12.1, 0.5, 1.5, 13.4, "tan"), unit(16.0, 13.0, 12.1, 0.5, 2.9, 5, "tan"), { k: "ridge", x0: 6.4, x1: 15.9, y: 12.8, from: 23, to: 42, h: 2.2, tone: "steel" }, unit(18.4, -0.3, 21, 2.6, 1.5, 38, "moss"), ...[1.8, 11].map((x) => unit(x, -0.3, -1.8, 3.4, 1.1, 1.3, "moss")), ...[27, 33, 39].map((b) => unit(16.3, 0, b, 0.9, 12.4, 0.8, "tan"))],
   signs: [],
   extra: { windows: [26.5, 31.0, 43.5, 49, 54.5].flatMap((w) => [1.6, 5.4, 9.2].map((y): Win & { u: number; at: number; face: "E" } => ({ u: w < 36 ? -263.75 : -264.05, at: -w, face: "E", x: 0, y, w: 1.7, h: 2.1, cols: 2, panes: "slim", frame: "limestone", trim: 0.2 }))) },
 };
 
-// 2014 to 2034: one-storey shops from 21st Avenue east. The corner is the DGX, once a TGI Friday's: red brick with sand colored panels.
-const dgDoors = [{ x: 3.4, w: 2.0, h: 2.5, name: "DGX" }], dgWin = row(8.2, 16.4, 3, 0.9, 2.0, 4.0, { cols: 2, panes: "pane", frame: "white", bar: 0.6 });
+// 2014 to 2034: one long block of shops from 21st Avenue east, one black roof behind five different fronts, seen in Google Earth of October 2025: the DGX
+// in orange brick on the cut corner, black shop glass, a white front with a rounded sign wall, a sand colored gable, red brick with two awnings, and
+// the T-Mobile corner in white. A two-sided billboard stands on the roof at the east end.
+const wrRoof = 6.7;
+/** The black roof of one shop with the machines standing on it, x from the west end of that shop. */
+const wrTop = (from: number, w: number): Op[] => [unit(w / 2, wrRoof, 18.6, w, 0.08, 36, "slate"), unit(w / 2, wrRoof, 36.5, w, 0.5, 0.4, "ink"),
+  ...([[14, 27.4, 3.4, 2.4], [11, 17, 2.6, 2], [13.5, 14.4, 2.2, 2], [31, 19, 1.9, 1.7], [28.4, 17, 1.7, 1.7], [26, 19, 1.9, 1.7], [28.5, 23.4, 1.8, 1.6], [24.6, 24, 1.8, 1.6], [23, 27, 2, 1.6], [23, 8, 1.4, 4], [30.4, 4, 1.8, 1.6], [36.4, 31, 2, 1.7], [41, 19, 2, 1.7], [42.8, 32, 2, 1.7], [56, 13, 2.2, 1.9], [58.6, 16, 2.8, 2], [54, 5.5, 1.8, 2], [52.4, 18, 2, 1.7], [47, 9, 1.4, 1.2], [20, 14, 1.2, 1.2], [6, 22, 1.2, 1.2]] as const).filter(([x]) => x > from + 1 && x < from + w - 1).flatMap(([x, b, a, d], n) => [unit(x - from, wrRoof, b, a, 1.25, d, n % 3 ? "trimWhite" : "roofTin"), unit(x - from, wrRoof + 1.25, b, a * 0.5, 0.14, d * 0.6, "steel")])];
+/** A front wall with a curved top: from x0 to x1, y at the sides, rise in the middle. */
+const wrCurve = (x0: number, x1: number, y: number, rise: number, out: number, thick: number, tone: Tone): Op => ({ k: "poly", pts: [[x0, y - 1.2], [x1, y - 1.2], [x1, y], ...Array.from({ length: 11 }, (_, n): [number, number] => { const s = 0.92 - n * 0.184; return [+((x0 + x1) / 2 + (s * (x1 - x0)) / 2).toFixed(2), +(y + rise * Math.sqrt(Math.max(0, 1 - s * s))).toFixed(2)]; }), [x0, y]], out, thick, tone });
+const dgDoors = [{ x: 2.2, w: 2.0, h: 2.5, name: "DGX" }];
 const dgx: Lot = {
-  id: "strip/dgx", name: "DGX", side: "N", u: [7.3, 24], front: -13.8, depth: 36.7, height: 6.6, wall: "red",
-  windows: [...dgWin, { x: 1.5, y: 0.6, w: 0.9, h: 2.0, cols: 1, panes: "pane", frame: "white" }, { x: 5.3, y: 0.6, w: 0.9, h: 2.0, cols: 1, panes: "pane", frame: "white" }], doors: dgDoors,
-  ops: [box(3.4, 0, 6.8, 6.9, 0.22, "tan"), box(3.4, 6.7, 7.0, 0.35, 0.36, "trimCream"), awning(3.4, 2.75, 4.0, "ink", 1.3, 1.0), ...[7.5, 10.9, 13.7, 16.4].map((x) => box(x, 0, 0.6, 6.3, 0.2, "red")), box(12, 0, 9.4, 0.8, 0.12, "red"), box(12, 5.2, 9.4, 0.18, 0.14, "trimCream"), box(12, 6.3, 9.4, 0.3, 0.26, "ink"), unit(5, 6.9, 10, 3, 1.4, 2.4, "trimWhite"), unit(9, 6.9, 12, 3, 1.4, 2.4, "trimWhite")],
-  signs: [{ x: 3.4, y: 4.3, w: 4.6, h: 1.8, lines: ["DGX"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ffe45c", out: 0.28, neon: 1 }],
-  flank: { at: "left", windows: [5.7, 9.5, 13.3].flatMap((x): Win[] => [{ x, y: 0.5, w: 2.9, h: 1.7, cols: 3, panes: "grid", frame: "white" }, { x, y: 2.6, w: 2.9, h: 3.2, cols: 1, panes: "pane", frame: "iron" }]),
-    ops: [box(1.8, 0, 3.6, 6.9, 0.2, "tan"), ...[3.9, 7.6, 11.4, 15.2].map((x) => box(x, 0, 0.7, 6.4, 0.22, "red")), box(9.5, 2.25, 11.2, 0.3, 0.12, "trimCream"), box(17.8, 0, 4.4, 7.0, 0.3, "tan"), box(17.8, 2.0, 3.4, 4.0, 0.36, "ink"), box(28.5, 0, 16.4, 0.5, 0.1, "concrete")], signs: [{ x: 17.8, y: 2.9, w: 3.2, h: 1.6, lines: ["DGX"], bg: "#1b1c1f", ink: "#ffffff", tube: "#ffe45c", out: 0.42, neon: 0.9 }] },
+  id: "strip/dgx", name: "DGX", side: "N", u: [7.3, 24], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
+  windows: [{ x: 7.4, y: 0.5, w: 5.4, h: 3, cols: 4, panes: "pane", frame: "iron", deep: 0.5 }, { x: 13.4, y: 0.5, w: 5.4, h: 3, cols: 4, panes: "pane", frame: "iron", deep: 0.5 }], doors: dgDoors,
+  ops: [noRoofKit, ...wrTop(0, 16.7), box(2.2, 0, 4.4, 7, 0.3, "orange"), box(2.2, 6.8, 4.7, 0.4, 0.45, "trimCream"), awning(2.2, 2.75, 3.4, "ink", 1.3, 0.9), box(10.5, 0, 12.4, 6.3, 0.3, "ink"), box(10.5, 6.3, 12.4, 0.4, 0.42, "slate"), ...[4.5, 10.4, 16.5].map((x) => box(x, 0, 0.5, 6.3, 0.42, "red")), ...[7.4, 13.4].map((x) => box(x, 5.95, 5.2, 0.1, 0.4, "steel"))],
+  signs: [{ x: 2.2, y: 4.4, w: 3.8, h: 1.7, lines: ["DGX"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ffe45c", out: 0.36, neon: 1 }, { x: 7.4, y: 4.1, w: 4.6, h: 1.5, lines: ["DGX"], bg: "#17181b", ink: "#ffffff", tube: "#ffe45c", out: 0.38, neon: 0.9 }, { x: 13.4, y: 4.1, w: 4.6, h: 1.5, lines: ["GRAB AND GO", "SNACKS, CHARGERS"], bg: "#17181b", ink: "#f2b632", out: 0.38, neon: 0.6 }],
+  flank: { at: "left", windows: [6.4, 10.6, 14.8].map((x): Win => ({ x, y: 0.5, w: 3.4, h: 4.6, cols: 2, panes: "pane", frame: "iron", deep: 0.4, bar: 0.4 })),
+    ops: [box(1.8, 0, 3.6, 7, 0.3, "orange"), box(1.8, 6.8, 3.8, 0.4, 0.45, "trimCream"), box(10.6, 0, 13.4, 6.4, 0.24, "ink"), ...[4.1, 8.5, 12.7, 17].map((x) => box(x, 0, 0.6, 6.4, 0.36, "red")), box(20, 0, 5.4, 7, 0.3, "orange"), box(20, 6.8, 5.6, 0.4, 0.45, "trimCream"), box(20, 1.4, 3.8, 4.4, 0.36, "ink"), box(30, 6.3, 13.6, 0.4, 0.3, "trimCream"), box(28.6, 0, 3, 2.6, 0.1, "steel")], signs: [{ x: 20, y: 2.6, w: 3.4, h: 1.8, lines: ["DGX"], bg: "#1b1c1f", ink: "#ffffff", tube: "#ffe45c", out: 0.42, neon: 0.9 }] },
 };
-const shop = (id: string, name: string, u: [number, number], wall: Lot["wall"], tone: "ink" | "trimWhite" | "navy", line: string, small: string, at: number, bays: number, closed: boolean): Lot => {
-  const W = u[1] - u[0], doors = [{ x: at, w: 1.8, h: 2.5, name }];
-  return { ...(closed ? { closed: true as const } : {}), id, name, side: "N", u, front: -13.8, depth: 36.7, height: 6.4, wall, ...join(shopfront(W, 3.7, tone, bays, doors, { base: 0.5 }), { ops: [box(W / 2, 3.7, W, 1.3, 0.24, tone), cornice(6.0, "trimCream", 0.45, 0.35), awning(at, 2.8, 3.0, tone === "trimWhite" ? "navy" : "steel", 1.3, 0.6)] }), doors,
-    signs: [{ x: W / 2, y: 3.85, w: Math.min(W - 2, 8), h: 1.0, lines: [line, small], bg: tone === "trimWhite" ? "#ece8de" : "#1c2026", ink: tone === "trimWhite" ? "#20324a" : "#f3eee0", out: 0.3, neon: closed ? 0.1 : 0.6 }], note: "Tenant not confirmed and no photo of this front: a plain shop with a generic sign" };
+const shop2028: Lot = {
+  id: "strip/2028-west-end", name: "2028 West End Avenue", side: "N", u: [24, 42], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
+  ...join({ windows: [...row(1.6, 14.4, 5, 0.6, 2.3, 2.7, { cols: 2, panes: "pane", frame: "iron", deep: 0.5 }), { x: 16.8, y: 0.3, w: 1.6, h: 2.4, cols: 1, panes: "pane", frame: "iron", deep: 0.4 }] }), doors: [{ x: 8, w: 1.8, h: 2.5, name: "2028 West End Avenue" }],
+  ops: [noRoofKit, ...wrTop(16.7, 18), box(7.9, 0, 15.6, 0.6, 0.36, "brown"), box(7.9, 3.4, 15.6, 3.3, 0.34, "trimWhite"), wrCurve(0.3, 15.6, 6.9, 0.8, 0.4, 0.5, "trimWhite"), ...[0.4, 15.4].map((x) => box(x, 0, 0.7, 7.1, 0.42, "trimWhite")), awning(7.9, 3.35, 14, "brown", 1.5, 1.2), box(16.8, 0, 2.4, 6.9, 0.3, "red"), { k: "arch", x: 16.8, y: 2.8, w: 1.8, band: 0.3, out: 0.4, tone: "trimCream", flat: 0.9 }],
+  signs: [{ x: 7.9, y: 5.3, w: 7.4, h: 1.5, lines: ["2028", "WEST END"], bg: "#e9e2d2", ink: "#7a4a2a", out: 0.5, neon: 0.4 }], note: "The name on its white sign wall cannot be read in the pictures",
 };
-const shop2028 = shop("strip/2028-west-end", "2028 West End Avenue", [24, 42], "red", "ink", "2028 WEST END", "snacks, chargers, more snacks", 9, 5, false);
-const shop2022 = shop("strip/2022-west-end", "2022 West End Avenue (for lease)", [42, 58.4], "tan", "trimWhite", "2022 FOR LEASE", "great view of finals week", 8.2, 5, true);
-const shop2014 = shop("strip/2014-west-end", "2014 West End Avenue", [58.4, 78.6], "red", "navy", "WEST END SHOPS", "2014 to 2020", 8.42, 6, false);
+const shop2022: Lot = {
+  id: "strip/2022-west-end", name: "2022 West End Avenue (for lease)", closed: true, side: "N", u: [42, 58.4], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
+  windows: row(2.6, 13.6, 4, 0.7, 2.5, 3.5, { cols: 3, panes: "pane", frame: "iron", deep: 0.5, bar: 0.7 }), doors: [{ x: 8.1, w: 1.8, h: 2.5, name: "2022 West End Avenue (for lease)" }],
+  ops: [noRoofKit, ...wrTop(34.7, 16.4), box(8.1, 0, 14.8, 6.6, 0.3, "orange"), wrCurve(0.7, 15.5, 6.8, 1.7, 0.4, 0.5, "orange"), wrCurve(0.5, 15.7, 7.1, 1.7, 0.3, 0.7, "trimCream"), box(8.1, 4.6, 12.6, 0.3, 0.42, "trimCream"), ...[1.5, 14.7].map((x) => box(x, 0, 1.2, 6.8, 0.42, "orange")), box(8.1, 0, 12, 0.7, 0.4, "trimCream"), ...[3, 13.2].map((x) => box(x, 5.2, 0.3, 0.8, 0.6, "ink")), box(8.1, 7.3, 0.9, 0.9, 0.5, "trimCream")],
+  signs: [{ x: 8.1, y: 5.2, w: 5.4, h: 1.1, lines: ["FOR LEASE", "great view of finals week"], bg: "#ece8de", ink: "#20324a", out: 0.5, neon: 0.1 }], note: "Its large windows were covered by a mural in October 2025",
+};
+const shop2014: Lot = {
+  id: "strip/2014-west-end", name: "2014 West End Avenue", side: "N", u: [58.4, 78.6], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
+  windows: [{ x: 4.1, y: 0.5, w: 2.8, h: 2.5, cols: 2, panes: "pane", frame: "iron", deep: 0.4 }, { x: 8.9, y: 0.5, w: 2.8, h: 2.5, cols: 2, panes: "pane", frame: "iron", deep: 0.4 }, { x: 16.2, y: 0.2, w: 4.6, h: 4, arch: 1.8, round: true, cols: 4, panes: "pane", frame: "white", deep: 0.5, bar: 0.6 }], doors: [{ x: 6.5, w: 1.6, h: 2.5, name: "2014 West End Avenue" }, { x: 16.2, w: 1.7, h: 2.4, name: "T-Mobile" }],
+  ops: [noRoofKit, ...wrTop(51.1, 20.2), box(1.1, 0, 1.4, 6.4, 0.5, "red"), box(6.7, 6.1, 10.4, 0.5, 0.3, "trimCream"), awning(4.1, 5.4, 3.6, "awningRed", 1.6, 2.3), awning(8.9, 4.8, 3.4, "sage", 1.6, 1.8), box(16.2, 0, 8, 7.6, 0.4, "trimWhite"), box(16.2, 7.6, 8.5, 0.5, 0.7, "trimWhite"), ...[12.5, 19.9].map((x) => box(x, 0, 0.9, 7.6, 0.55, "trimCream")), box(16.2, 0, 8, 0.8, 0.5, "stone"),
+    // the billboard: two panels in a V on a steel frame
+    { k: "ramp", pts: [[13.6, -8], [14.1, -8], [17.4, -21], [16.9, -21]], tops: [14.6, 14.6, 14.6, 14.6], deep: 5, tone: "sky" }, { k: "ramp", pts: [[14.6, -7.6], [15.1, -7.6], [18.8, -19.6], [18.3, -19.6]], tops: [14.6, 14.6, 14.6, 14.6], deep: 5, tone: "steel" }, ...[[14.4, 9], [15.4, 13], [16.6, 17], [17.8, 20]].map(([x, b]) => unit(x!, wrRoof, b!, 0.3, 7.6, 0.3, "steel")), unit(15.6, 9, 14, 3.4, 0.16, 12, "steel")],
+  signs: [{ x: 16.2, y: 5.7, w: 4.8, h: 1, lines: ["T-Mobile"], shape: "letters", bg: "transparent", ink: "#d6246e", tube: "#ff6aa8", out: 0.5, neon: 0.9 }, { x: 8.9, y: 5.4, w: 3.6, h: 0.6, lines: ["WEST END SHOPS"], bg: "#1f4a3a", ink: "#f3eee0", out: 0.4, neon: 0.4 }],
+  flank: { at: "right", windows: [{ x: 3.2, y: 0.6, w: 3.4, h: 3, cols: 3, panes: "pane", frame: "white", deep: 0.4 }], ops: [box(3.4, 0, 6.8, 7.6, 0.3, "trimWhite"), box(3.4, 7.6, 7, 0.5, 0.5, "trimWhite"), box(21.8, 6.2, 29.8, 0.5, 0.2, "trimCream"), box(26, 0, 2.4, 2.8, 0.1, "steel")], signs: [{ x: 3.4, y: 5.6, w: 4, h: 0.9, lines: ["T-Mobile"], shape: "letters", bg: "transparent", ink: "#d6246e", tube: "#ff6aa8", out: 0.4, neon: 0.8 }] },
+  note: "The shop between the two awnings is not known",
+};
 
 // 2010 West End, from the aerial of 2026 and Google Earth: a slim tower of dark glass in a white grid, four floors to a frame, over a base of brick frames
 // with big shop windows. The base's roof is planted on both sides of the tower, with a garage deck behind; a pool lies beside the machines on top.
@@ -237,6 +262,9 @@ export const WEST_END: Strip = {
     { id: "chabad-lot", kind: "road", ring: [[-412, -76], [-391, -76], [-391, -108], [-412, -108]] },
     { id: "church-lawn-west", kind: "lawn", ring: [[-297.6, -14], [-290.6, -14], [-290.6, -17.2], [-297.6, -17.2]] },
     { id: "church-lawn-east", kind: "lawn", ring: [[-287.4, -14], [-280.4, -14], [-280.4, -17.2], [-287.4, -17.2]] },
+    { id: "church-walk", kind: "plaza", ring: [[-341, -14], [-262, -14], [-262, -9], [-341, -9]] },
+    { id: "church-path", kind: "plaza", ring: [[-327, -14], [-324.4, -14], [-324.4, -52], [-327, -52]] },
+    { id: "church-side-lot", kind: "road", ring: [[-342, -60], [-320.4, -60], [-320.4, -106], [-342, -106]] },
     { id: "church-lot", kind: "road", ring: [[-318, -92], [-268, -92], [-268, -124], [-318, -124]] },
   ],
   cars: [
