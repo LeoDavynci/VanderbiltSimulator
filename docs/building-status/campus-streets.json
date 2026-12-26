@@ -1072,16 +1072,6 @@
       ]
     },
     {
-      "name": "19th and Division",
-      "buildings": [
-        "way/683936767"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 19th Avenue South"
-      ]
-    },
-    {
       "name": "West End Discount Liquors & Wines",
       "buildings": [
         "way/704700702"
@@ -2509,16 +2499,6 @@
       "score": null,
       "pushes": [
         "Dec 24: 25th Avenue North"
-      ]
-    },
-    {
-      "name": "TriStar Centennial garage",
-      "buildings": [
-        "way/770792262"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Patterson Street"
       ]
     },
     {

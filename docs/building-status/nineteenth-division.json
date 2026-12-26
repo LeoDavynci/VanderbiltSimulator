@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "19th and Division",
+      "buildings": [
+        "way/683936767"
+      ],
+      "score": null,
+      "done": false,
+      "pushes": [
+        "Dec 24: 19th Avenue South",
+        "Dec 25: rebuilt from the aerial, the scan and Google Earth, score to come"
+      ]
+    }
+  ]
+}

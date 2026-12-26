@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "TriStar Centennial garage",
+      "buildings": [
+        "way/770792262"
+      ],
+      "score": 80,
+      "done": false,
+      "pushes": [
+        "Dec 24: 25th Avenue North (first look, 37)",
+        "Dec 25: real outline and decks all round, 80, fixes under way"
+      ]
+    }
+  ]
+}

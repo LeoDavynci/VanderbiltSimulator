@@ -13,8 +13,9 @@ const VIEWS: View[] = viewsArg ? (JSON.parse(readFileSync(resolve(viewsArg), "ut
 mkdirSync(OUT, { recursive: true });
 
 const args = process.argv.slice(2);
+const WIDE = Number(process.env.FIT_WIDE ?? 2560); // a computer without a graphics card draws 1600 in under half the time, still more than a contact sheet shows
 // Clean shots are twice the size: the game's pixel look halves the detail, and at 1280 wide a window bar is under one pixel.
-const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { port: PORT, width: 2560, height: 1440, args: [] } : undefined);
+const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { port: PORT, width: WIDE, height: (WIDE * 9) / 16, args: [] } : undefined);
 let failed = false;
 try {
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland
