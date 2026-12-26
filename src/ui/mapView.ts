@@ -42,8 +42,8 @@ const WELL_KNOWN = new Map<string, string>([
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
 export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; interior: string; interiorEdge: string; text: string; halo: string }
-export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "#ffffff", interiorEdge: "#3b3a36", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
-export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "#ffffff", interiorEdge: "#c9ced6", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
+export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "#faf8f1", interiorEdge: "#6b675c", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
+export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "#cdd0d5", interiorEdge: "#eceef0", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
 
 // Playing fields OSM maps as pitches (paved plaza in paths.json) that are really grass or turf: drawn green.
 const GREEN_PITCHES = new Set([
@@ -138,8 +138,8 @@ export class MapData {
     return snapPlace(near, x, z, maxM, U.map.landmarkSnapMul)?.place ?? null;
   }
 
-  /** Draws the part of the map that shows in a w by h view onto `g`. s is pixels per meter; (ox, oy) is the view's top left in map pixels (west edge and north edge of the bounds are 0, 0). */
-  render(g: CanvasRenderingContext2D, s: number, ox: number, oy: number, w: number, h: number, t: MapTheme = WARM): void {
+  /** Draws the part of the map that shows in a w by h view onto `g`. s is pixels per meter; (ox, oy) is the view's top left in map pixels (west edge and north edge of the bounds are 0, 0). `interiorsOnly` leaves the rest to the map underneath. */
+  render(g: CanvasRenderingContext2D, s: number, ox: number, oy: number, w: number, h: number, t: MapTheme = WARM, interiorsOnly = false): void {
     const bounds = this.bounds, pad = 12 / s; // lines are drawn up to a few pixels wide, so keep shapes just outside the view
     const x0 = bounds.minX + ox / s - pad, x1 = bounds.minX + (ox + w) / s + pad, z1 = bounds.maxZ - oy / s + pad, z0 = bounds.maxZ - (oy + h) / s - pad;
     const seen = (b: Box) => b[1] >= x0 && b[0] <= x1 && b[3] >= z0 && b[2] <= z1;
@@ -149,20 +149,23 @@ export class MapData {
       if (close) g.closePath();
     };
     g.lineJoin = g.lineCap = "round";
-    this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" || GREEN_PITCHES.has(p.id) ? t.lawn : t.plaza; g.beginPath(); trace(p.points, true); g.fill(); } });
-    const stroke = (kind: string, color: string, grow: number, min: number) => {
-      g.strokeStyle = color;
-      this.paths.forEach((p, i) => { if (!p.area && p.kind === kind && seen(this.pathBoxes[i]!)) { g.lineWidth = Math.max(min, p.width * s * grow); g.beginPath(); trace(p.points, false); g.stroke(); } });
-    };
-    // The running track's pill: the lanes, then the infield inside them.
-    for (const [pts, color] of TRACK_SHAPE) { g.fillStyle = t[color]; g.beginPath(); trace(pts, true); g.fill(); }
-    stroke("sidewalk", t.sidewalk, 1, 0.8);
-    stroke("road", t.roadEdge, 1.5, 1.4);
-    stroke("road", t.road, 0.9, 0.8);
+    if (!interiorsOnly) {
+      this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" || GREEN_PITCHES.has(p.id) ? t.lawn : t.plaza; g.beginPath(); trace(p.points, true); g.fill(); } });
+      const stroke = (kind: string, color: string, grow: number, min: number) => {
+        g.strokeStyle = color;
+        this.paths.forEach((p, i) => { if (!p.area && p.kind === kind && seen(this.pathBoxes[i]!)) { g.lineWidth = Math.max(min, p.width * s * grow); g.beginPath(); trace(p.points, false); g.stroke(); } });
+      };
+      // The running track's pill: the lanes, then the infield inside them.
+      for (const [pts, color] of TRACK_SHAPE) { g.fillStyle = t[color]; g.beginPath(); trace(pts, true); g.fill(); }
+      stroke("sidewalk", t.sidewalk, 1, 0.8);
+      stroke("road", t.roadEdge, 1.5, 1.4);
+      stroke("road", t.road, 0.9, 0.8);
+    }
     let highlighted: boolean | undefined;
     this.buildings.forEach((b, i) => {
       if (!seen(this.buildingBoxes[i]!)) return;
       const inside = this.interiors.has(b.id);
+      if (interiorsOnly && !inside) return;
       if (inside !== highlighted) {
         g.fillStyle = inside ? t.interior : t.building;
         g.strokeStyle = inside ? t.interiorEdge : t.buildingEdge;

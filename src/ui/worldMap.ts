@@ -4,7 +4,7 @@ import type { Waypoint } from "../systems/waypoint";
 import { el } from "./dom";
 import { keyLabel } from "../core/input";
 import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
-import type { MapContext } from "./mapContext";
+import { CACHE_PX_PER_M, type MapContext } from "./mapContext";
 import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
@@ -460,7 +460,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       for (const r of d.runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
       g.clip();
       const [ox, oy] = worldToMap(d.data.bounds, s, view.cx - view.w / 2 / s, view.cz + view.h / 2 / s);
-      d.data.render(g, s, ox, oy, view.w, view.h, ends ? NIGHT : { ...NIGHT, land: "transparent" });
+      d.data.render(g, s, ox, oy, view.w, view.h, ends ? NIGHT : { ...NIGHT, land: "transparent" }, !ends && !!wide && s <= CACHE_PX_PER_M); // far out, the finer lines would show as a brighter patch
       g.restore();
     }
     if (edges.length) { // the play area's edge: a dotted line

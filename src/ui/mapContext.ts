@@ -13,7 +13,7 @@ const boxOf = (f: readonly number[]): Box => {
 
 /** Street widths in meters by road class (street, collector, main road, highway). */
 /** Zoomed out to this many pixels per meter or less, the whole area is drawn from one picture painted once, instead of thousands of shapes every frame. */
-const CACHE_PX_PER_M = 0.35; // the picture of the 7 km box stays about 2500 px square
+export const CACHE_PX_PER_M = 0.35; // the picture of the 7 km box stays about 2500 px square
 
 /** Footprints per fill call. */
 const FILL_BATCH = 64;
