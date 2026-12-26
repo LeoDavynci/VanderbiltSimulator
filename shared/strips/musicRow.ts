@@ -70,26 +70,37 @@ function trio(id: string, name: string, u: P2, front: number, D: number): Lot {
 // The parking deck on 18th: weathered concrete, open levels between ribs. Half its roof climbs three meters to the top level at the
 // Chet Atkins end, with a stair tower at two corners, a satellite dish and a glazed bridge over the alley to the offices behind.
 function deck18(): Lot {
-  const u: P2 = [-301.4, -221.5], front = 12.8, W = 79.9, D = 37.6, H = 9.4, T = 12.4, k = shell("S", u, front), f = k.front(), b = k.back(D), l = k.left(), r = k.right(W);
-  const open = (w: Wallside, from: number, to: number, n: number, low: number, out = 0.5): void => {
-    const s = (to - from) / n;
-    for (const y of [0.9, 4.1, 7.2].filter((y) => y > low)) { w.op((from + to) / 2, y, to - from, 1.9, 0.12, "ink"); w.op((from + to) / 2, y, to - from, 0.16, 0.3, "tan"); }
-    for (let i = 0; i <= n; i++) w.op(from + i * s, 0, 0.5, H + 0.3, out, "tan");
+  const u: P2 = [-301.4, -221.5], front = 12.8, W = 79.9, D = 37.6, H = 9.4, T = 12.4, k = shell("S", u, front), f = k.front(), b = k.back(D), l = k.left(), r = k.right(W), P = "latte" as const;
+  /** Open levels every 3.1 m between piers. */
+  const open = (w: Wallside, from: number, to: number, n: number, top = H, out = 0.5): void => {
+    const s = (to - from) / n, c = (from + to) / 2;
+    for (let y = 0.4; y + 2 < top; y += 3.1) { w.op(c, y, to - from, 1.9, 0.12, "dark"); w.op(c, y + 0.95, to - from, 0.1, 0.2, P); w.op(c, y - 0.35, to - from, 0.3, 0.3, "trimCream"); }
+    for (let i = 0; i <= n; i++) w.op(from + i * s, 0, 0.5, top + 0.3, out, P);
   };
-  open(f, 20, 74, 9, 0); open(b, 16, 78, 10, 3.2); open(r, 6, D - 1, 5, 0, 0.8); open(l, 8, 30, 4, 0);
-  for (const x of [4, 8, 12, 16]) f.op(x, 0.3, 0.3, T - 0.6, 0.3, "tan"); f.op(10, 9.4, 19, 0.3, 0.3, "tan"); f.op(12, 0.2, 4.4, 2.8, 0.16, "ink"); l.op(18, 9.4, 34, 0.3, 0.3, "tan"); f.door(24, 1.4, 2.3, "18th Avenue parking"); for (const y of [2.4, 5.6, 8.8, 12.8]) { k.left(1).win(33.8, y, 1.4, 1.6, { ...dark, cols: 2, deep: 0.1 }); k.right(79.4).win(2.6, y - 1, 1.2, 1.4, { ...dark, cols: 2, deep: 0.1 }); }
-  const wall = (x: number, back: number, w: number, d: number, y: number): Op => unit(x, y, back, w, 1.0, d, "tan");
-  return { id: "way/592153801", name: "18th Avenue parking deck", side: "S", u, front, depth: D, height: H, wall: "concrete", cover: 0, windows: [], doors: [],
-    blocks: [{ x: [0, 20.2], back: [0, D], top: T, wall: "concrete" }, { x: [1, 8], back: [30.6, 37], y0: T, top: 16.6, wall: "tan" }, { x: [75.4, 79.4], back: [0, 5.4], y0: H, top: 13, wall: "tan" }],
-    ops: [noRoofKit, ...k.ops, unit(50, H, 18.8, 59.6, 0.1, 37.4, "tan"), unit(10.1, T, 18.8, 20, 0.1, 37.4, "tan"), { k: "ramp", pts: [[20.2, -18], [66, -18], [66, -37.4], [20.2, -37.4]], tops: [T + 0.05, H + 0.12, H + 0.12, T + 0.05], deep: 3.4, tone: "tan" },
-      wall(48, 0.2, 55, 0.3, H), wall(79.7, 21, 0.3, 32, H), wall(72.6, D - 0.2, 14, 0.3, H), wall(10, 0.2, 20, 0.3, T), wall(0.2, 15, 0.3, 30, T), wall(14, D - 0.2, 12, 0.3, T), wall(20.2, 9, 0.3, 18, T), { k: "ramp", pts: [[20.2, -17.6], [66, -17.6], [66, -18], [20.2, -18]], tops: [T + 1, H + 1, H + 1, T + 1], deep: 3.6, tone: "concrete" }, { k: "ramp", pts: [[20.2, -(D - 0.35)], [66, -(D - 0.35)], [66, -D], [20.2, -D]], tops: [T + 1, H + 1, H + 1, T + 1], deep: 3.6, tone: "concrete" }, wall(68, 21, 0.3, 10, H),
-      unit(4.5, 16.6, 33.8, 6, 0.12, 5.4, "ink"), unit(77.4, 13, 2.7, 3, 0.12, 4.4, "ink"),
-      // the dish, stalls, and the bridge to the offices
-      { k: "tank", x: 3.4, y: T, back: 4, r: 0.2, h: 1.6, tone: "steel" }, { k: "tank", x: 3.4, y: T + 1.6, back: 4, r: 0.4, h: 0.8, tone: "trimWhite", top: 1.7 },
-      ...Array.from({ length: 17 }, (_, i) => 24 + i * 2.8).flatMap((x) => [unit(x, H + 0.1, 3, 0.1, 0.03, 4.8, "trimWhite"), unit(x, H + 0.1, 14.8, 0.1, 0.03, 4.8, "trimWhite")]), ...Array.from({ length: 4 }, (_, i) => 70 + i * 2.6).map((x) => unit(x, H + 0.1, 34, 0.1, 0.03, 4.8, "trimWhite")), ...[[26, 18], [44, 18], [60, 18], [10, 19]].map(([x, z]) => unit(x!, x === 10 ? T : H, z!, 0.14, 6, 0.14, "steel")),
-      unit(26.6, 11, 43.6, 3, 3.4, 12, "slate"), unit(26.6, 11.9, 43.6, 3.1, 1.5, 11.6, "glass"), ...[39.4, 41.8, 44.2, 46.6, 49].map((z) => unit(26.6, 11.8, z, 3.2, 1.7, 0.2, "ink")),
-      ...[[12, 7, 12.5], [41, 24, 0]].map(([x, w]) => unit(x!, -0.4, -1.4, w!, 1, 1.4, "moss")), unit(66, -0.4, -1.4, 18, 1, 1.4, "moss")],
-    signs: [{ x: 24, y: 2.7, w: 3.4, h: 0.6, lines: ["PARKING, IN TUNE"], bg: "#1f4a7a", ink: "#ffffff", out: 0.3, neon: 0.5 }], flank: { at: "left", windows: [], ops: k.side }, extra: { windows: k.windows, doors: k.doors } };
+  open(f, 21, 66.6, 8); open(f, 1, 20, 4, T); open(b, 17, 78, 11); open(b, 6.2, 7, 1, T); open(r, 6, D - 1, 5, H, 0.8); open(l, 1, 30, 6, T);
+  // the two ways in for cars: a plain bay each, with a barrier on 18th
+  f.op(70.3, 0, 7, 10.4, 0.6, P); f.op(70.3, 0, 6, 2.6, 0.66, "dark"); b.op(11.6, 0, 9, T + 1, 0.6, P); b.op(11.6, 2.9, 6, 2.8, 0.66, "dark"); b.op(11.6, 5.9, 3.4, 0.7, 0.75, "yellow");
+  f.op(22.4, 0, 0.2, H, 0.6, "trimWhite"); for (const [x, h, w] of [[34, 5.4, 3.4], [38.6, 7.4, 4], [44, 6.2, 3.8], [49.4, 8, 3.6]] as const) f.op(x, 0, w, h, 0.56, "moss");
+  /** A stair in an open tower bay: flights that go up to and fro, with a rail. a, b: the bay along the front, z: its depth. */
+  const stair = (a: number, e: number, z: number, y0: number, n: number): Op[] => Array.from({ length: n }, (_, i): Op[] => { const lo = y0 + i * 2.9, up = i % 2 === 0, y: [number, number] = up ? [lo, lo + 2.9] : [lo + 2.9, lo]; return [[z, 0.8, 0, 0.35], [z + (z < 9 ? -0.05 : 0.75), 0.08, 0.95, 0.1]].map(([q, d, h, deep]): Op => ({ k: "ramp", pts: [[a, -q!], [e, -q!], [e, -(q! + d!)], [a, -(q! + d!)]], tops: [y[0] + h!, y[1] + h!, y[1] + h!, y[0] + h!], deep: deep!, tone: h ? "trimWhite" : P })); }).flat();
+  b.op(3.8, 2.7, 4.5, 11.6, 0.1, "ink"); for (const x of [1.3, 6.3]) b.op(x, 0, 0.5, 16.6, 0.9, P); f.op(77.2, 2.6, 3.6, 9.4, 0.1, "ink"); f.door(75.2, 1, 2.2, "18th Avenue parking");
+  for (const y of [5.6, 8.8, 12.8]) k.left(1).win(33.8, y, 1.4, 1.6, { ...dark, cols: 2, deep: 0.1 }); for (const y of [1.4, 4.6, 7.8]) k.right(79.4).win(2, y, 1.2, 1.4, { ...dark, cols: 2, deep: 0.1 });
+  const wall = (x: number, back: number, w: number, d: number, y: number): Op => unit(x, y - 0.35, back, w, 1.35, d, P), slope = (x: number): number => T - ((x - 20.2) / 45.8) * (T - H), stub = (x: number, back: number, y: number): Op => unit(x, y, back, 0.55, 1.4, 0.55, "trimCream");
+  const rise = (z0: number, z1: number, up: number, deep: number, tone: "tan" | "latte"): Op => ({ k: "ramp", pts: [[20.2, -z0], [66, -z0], [66, -z1], [20.2, -z1]], tops: [T + up, H + up, H + up, T + up], deep, tone });
+  return { id: "way/592153801", name: "18th Avenue parking deck", side: "S", u, front, depth: D, height: H, wall: P, cover: 0, windows: [], doors: [],
+    blocks: [{ x: [0, 20.2], back: [0, D], top: T, wall: P }, { x: [1, 6.6], back: [31, D], y0: T, top: 16.6, wall: P }, { x: [74.2, 79.4], back: [0, 3.8], y0: H, top: 13, wall: P }],
+    ops: [noRoofKit, ...k.ops, unit(50, H, 18.8, 59.6, 0.1, 37.4, "tan"), unit(10.1, T, 18.8, 20, 0.1, 37.4, "tan"), rise(18, 37.4, 0.08, 3.4, "tan"),
+      wall(47.2, 0.1, 53.6, 0.45, H), wall(79.8, 20.8, 0.45, 33.6, H), wall(72.9, D - 0.1, 14, 0.45, H), wall(10.1, 0.1, 20.4, 0.45, T), wall(0.1, 15.5, 0.45, 31, T), wall(13.4, D - 0.1, 13.6, 0.45, T), wall(20.2, 9, 0.4, 18, T), rise(17.6, 18, 1, 3.6, P), rise(D - 0.35, D + 0.12, 1, 3.6, P), unit(20.45, H + 0.35, 9.4, 0.12, 1.9, 15.6, "dark"),
+      ...Array.from({ length: 9 }, (_, i) => 26 + i * 5.5).flatMap((x) => [stub(x, 0.1, H), ...(x < 66 ? [stub(x, 17.8, slope(x)), stub(x, D - 0.1, slope(x))] : [])]), ...[5.5, 11, 16.5].map((x) => stub(x, 0.1, T)), ...[5, 10.5, 16, 21.5, 27].flatMap((z) => [stub(0.1, z, T), stub(79.8, z + 1, H)]),
+      unit(3.8, 16.6, 34.3, 5, 0.12, 6, "ink"), unit(76.8, 13, 1.9, 4.6, 0.12, 3.2, "ink"), ...stair(1.6, 6, D + 0.1, 2.8, 4), ...stair(75.8, 78.9, -0.9, 2.7, 3),
+      // the dish and its racks, stalls, one lamp, and the bridge to the offices
+      { k: "tank", x: 4.6, y: T, back: 4, r: 0.25, h: 1.4, tone: "steel" }, { k: "tank", x: 4.6, y: T + 1.4, back: 4, r: 0.6, h: 1.1, tone: "trimWhite", top: 2.2 }, unit(9, T, 3, 2.2, 1.5, 0.9, "steel"), unit(12, T, 3, 1.4, 1.1, 0.9, "gray"),
+      ...Array.from({ length: 17 }, (_, i) => 24 + i * 2.8).flatMap((x): Op[] => [unit(x, H + 0.1, 3, 0.13, 0.03, 4.8, "trimWhite"), unit(x, H + 0.1, 14.8, 0.13, 0.03, 4.8, "trimWhite"), ...(x < 64 ? [20.8, 34.6].map((z): Op => ({ k: "ramp", pts: [[x, -(z - 2.4)], [x + 0.13, -(z - 2.4)], [x + 0.13, -(z + 2.4)], [x, -(z + 2.4)]], tops: [slope(x) + 0.12, slope(x) + 0.12, slope(x) + 0.12, slope(x) + 0.12], deep: 0.05, tone: "trimWhite" })) : [])]),
+      ...Array.from({ length: 4 }, (_, i) => 70 + i * 2.6).map((x) => unit(x, H + 0.1, 34, 0.13, 0.03, 4.8, "trimWhite")), ...Array.from({ length: 8 }, (_, i) => 8.6 + i * 2.7).flatMap((z) => [3, 17.2].map((x) => unit(x, T + 0.1, z, 4.8, 0.03, 0.13, "trimWhite"))), unit(51, H, 11.5, 0.14, 6, 0.14, "steel"), unit(51, H + 5.9, 11.5, 1.6, 0.14, 0.3, "steel"),
+      unit(26.6, 11, 43.6, 3, 3.4, 12, "slate"), unit(26.6, 11.9, 43.6, 3.1, 1.5, 11.6, "glass"), ...parts(38, 49.4, 9).map((z) => unit(26.6, 11.8, z, 3.2, 1.7, 0.12, "ink")), unit(26.6, 12.6, 43.6, 3.18, 0.1, 11.6, "ink"),
+      // the barrier on 18th, a planted corner at the foot of the stair on the alley
+      unit(73.6, 0, -1.6, 0.4, 1.1, 0.4, "yellow"), unit(70.7, 0.95, -1.6, 5.6, 0.12, 0.12, "trimWhite"), unit(3.6, 2.2, 41, 6.4, 0.75, 3, "stone"), unit(3.6, 2.95, 41, 6, 0.1, 2.6, "turf")],
+    signs: [{ x: 70.3, y: 2.9, w: 3.4, h: 0.6, lines: ["PARKING, IN TUNE"], bg: "#1f4a7a", ink: "#ffffff", out: 0.75, neon: 0.5 }], flank: { at: "left", windows: [], ops: k.side }, extra: { windows: k.windows, doors: k.doors } };
 }
 // 917: a white two storey block with a black roof on the alley and a plain wing out to 18th.
 function whiteBlock(): Lot {
@@ -127,7 +138,7 @@ const east: readonly Lot[] = [deck18(), whiteBlock(), trio("way/1073611400", "10
 export const MUSIC_ROW: readonly Strip[] = [
   { id: "MusicRow18", name: "18th Avenue South on Music Row", frame: EIGHTEENTH, lots: [...houses.map(house), ...east], replaces: ["way/1073611401"],
     ground: [...houses.map(walk), g("trio-drive", "road", -504.6, -486.8, 7, 49.4), g("lot-grand", "road", -356.8, -337, 9, 50), g("deck-alley", "road", -305, -218, 50.8, 62.6), g("deck-walk", "plaza", -301.4, -221.5, 8.6, 11.2), g("lot-909", "road", -312, -297, -48, -9), g("lot-913", "road", -358.6, -338, -50, -9), g("lot-church", "road", -494, -474, -52, -9)],
-    cars: [{ from: [-352, 14], to: [-352, 46], turn: 0, every: 2.9, skip: [4] }, { from: [-342, 14], to: [-342, 46], turn: 0, every: 2.9, skip: [1, 7] }, { from: [-353, -14], to: [-353, -44], turn: 0, every: 2.9, skip: [2, 5] }, { from: [-490, -16], to: [-490, -46], turn: 0, every: 2.9, skip: [1, 3, 6, 7] }] },
+    cars: [{ from: [-290, 53.6], to: [-252, 53.6], turn: 60, every: 3.1, skip: [1, 4, 5, 8, 10] }, { from: [-352, 14], to: [-352, 46], turn: 0, every: 2.9, skip: [4] }, { from: [-342, 14], to: [-342, 46], turn: 0, every: 2.9, skip: [1, 7] }, { from: [-353, -14], to: [-353, -44], turn: 0, every: 2.9, skip: [2, 5] }, { from: [-490, -16], to: [-490, -46], turn: 0, every: 2.9, skip: [1, 3, 6, 7] }] },
   { id: "Grand", name: "Grand Avenue on Music Row", frame: GRAND, lots: [slotOffice(), ...onGrand.map(house)], replaces: [], ground: onGrand.map(walk) },
   { id: "MusicRow19", name: "19th Avenue South at Grand", frame: NINETEENTH, lots: on19.map(house), replaces: [], ground: [...on19.map(walk), g("lot-918", "road", -124, -108, 14, 48)] },
   { id: "MusicRow17", name: "17th Avenue South at Grand", frame: SEVENTEENTH, lots: [grandOffice(), ...on17.map(house)], replaces: [], ground: [...on17.map(walk), g("grand-walk", "plaza", -104, -20, -18.6, -6.4)] },
