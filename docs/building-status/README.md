@@ -41,6 +41,9 @@ Add the file in the same branch as the work, only once the work is done.
   newer entry only if they still apply.
 - One file can list several places. Use an empty list for a report that is not
   about a building.
+- `interiorScore`: optional visual score out of 100 from
+  `docs/fit-reports/<slug>-interior.md`. It is tracked separately from `score`
+  and carried forward until a later review supplies a value.
 
 To rework a building, edit its file: update `date` and `score` and add a push.
 
