@@ -42,7 +42,7 @@ it("takes an order, makes it, and hands over something to drink", () => {
   const taps = new Set<string>(), pose = stand(S.orderAt[0], S.orderAt[1]), held: (number | null)[] = [], drunk: number[] = [], events = new EventBus();
   let cash = 20, prompt = "", building: string | null = COOK_OUT_INTERIOR.buildingId;
   events.on("cafePrompt", ({ text }) => { prompt = text; });
-  const walker = { pose, sitting: null as object | null, talkingTo: null, enabled: true, clickEats: true, sipping: false, sip: () => true, hold: (i: number | null) => { held.push(i); }, drive: null, gaze: null };
+  const walker = { pose, sitting: null as object | null, talkingTo: null, inGame: () => false, enabled: true, clickEats: true, sipping: false, sip: () => true, hold: (i: number | null) => { held.push(i); }, drive: null, gaze: null };
   const cafe = new Cafe(new Scene(new NullEngine()), events, { active: true, pressed: (k: string) => taps.delete(k), setEnabled() {} } as unknown as Input, walker as unknown as Walker,
     { get currentBuilding() { return building; }, hatchOpen: null, openHatch() {}, swingDoor() {} } as unknown as BuildingAccess, () => "Sam",
     { get balance() { return cash; }, spend: (n) => { cash -= n; return true; } }, { release() {}, capture() {} }, (i) => { drunk.push(i); });
