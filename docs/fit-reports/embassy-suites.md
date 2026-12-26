@@ -80,6 +80,10 @@ Positions from plan.png. Heights read off the matched pairs are approximate.
 
 Fixes 1 to 3 alone come to about 90.3. All six come to about 92.
 
+## Fourth round: not scored
+
+The fourth set of sheets has the reference photos only. All nine model panels read MISSING RENDER and the full size renders were not on disk, so none of the six fixes could be checked. The score stays at 86.7 from the third look. Re-render the nine views and rebuild the sheets, then judge.
+
 ## Could not judge and unusable angles
 
 - ge-w0 and ge-w1 are unusable: the camera sits on or behind neighbors, and the w1 render is inside a neighbor. The west end was judged from ge-ne and ge-nw.

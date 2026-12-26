@@ -28,7 +28,7 @@ Site parts (25 points split across nine, about 2.8 each):
 
 ## Scores
 
-The sixth look (last section below) is the final score so far. The east garage door is hidden behind the neighbor in every usable render, so its share of Site parts (2.8 points) is removed from the denominator in the second look. The first look scored it 0.6 and is left as written.
+The seventh look (last section below) is the final score so far. The east garage door is hidden behind the neighbor in every usable render, so its share of Site parts (2.8 points) is removed from the denominator in the second look. The first look scored it 0.6 and is left as written.
 
 | Item | Points | First | Second (final) | Note on second |
 |---|---|---|---|---|
@@ -122,7 +122,7 @@ The north yard again shows no change in the top render: same olive surface, no w
 
 Nothing was seen to get clearly worse.
 
-## Sixth look (final so far)
+## Sixth look
 
 The ge-u0 pair became usable this round (the camera is no longer against the neighbor) and was used for the south face.
 
@@ -141,17 +141,36 @@ Site parts of 2.8: courtyard terrace 2.4, pool deck 2.5, upper terrace 2.4, sout
 
 Got worse: the south face, from the balcony fins (se, sw and u0 pairs).
 
+## Seventh look (final so far)
+
+| Item | Points | First | Sixth | Seventh (final) | Note on seventh |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18.5 | 19 | 19 | Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | Unchanged. |
+| Roof shapes and colors | 10 | 7 | 9 | 9 | Unchanged. |
+| Facade | 15 | 9.5 | 13 | 13.5 | CLOSE, near MATCH. South face is white wall with projecting balconies on every floor, and the recessed dark glass crown matches the u0 photo. Balcony rails read as white blocks where the photo shows blue grey glass. |
+| Site parts | 25 (22.2 judged since second) | 10.5 of 25 | 19 of 22.2 | 19.2 of 22.2 | CLOSE. Two continuous zigzag bands in the courtyard, and some steps now show in the north yard. |
+| Colors and materials | 10 | 7 | 8.5 | 9 | CLOSE. The grey stripes are gone. Shaded walls are still greyer than the photo. |
+| No visible defects | 5 | 3.5 | 4 | 4 | CLOSE. Patchy shading on the west walk is mostly gone. Dotted lines on the south roof remain. |
+| **Total** | **100** | **70** | **89.0** (86.5 of 97.2) | **90.2** (87.7 of 97.2) | Pass bar 90. Passed, by a very narrow margin. |
+
+Site parts of 2.8: courtyard terrace 2.4, pool deck 2.5, upper terrace 2.4, south podium roof 2.5, south frontage 2.5, west frontage 2.4, north yard 2.0, east planting bed 2.5. East garage door still hidden in the renders, not judged.
+
+The margin is 0.2, well inside the judgment error of a single checker. It also depends on leaving the east garage door out of the denominator. The photo shows that door, but the neighbor hides it in every render. Counted at its first score of 0.6 (taken before the current door was added), the total would be 88.3 of 100.
+
+Nothing was seen to get worse.
+
 ## Still open
 
-Points are on the 100 scale and approximate. About 1 is needed to pass. Fixes 1 and 2 are enough if both land.
+None of these is needed to reach the pass bar as scored above. Points are on the 100 scale and approximate.
 
-1. South face fins (u about 154 to 158, w 624 to 647, 24 to 66 m): white instead of grey, and no more than 0.3 m proud. About +0.5.
-2. South balconies, same face: bring back the projection, 1.2 m deep, with a white slab edge at every floor, dark glass behind and a light glass rail, kept in straight stacks. About +0.5.
-3. South wing crown (63 to 66 m, u 154 to 182): recessed dark glass top floor under a thin white cornice, as in the u0 photo. About +0.3.
-4. North yard (w 610 to 649, u 237.5 to 242.4): neutral light grey paving and steps that read at w 625 to 640, u 238 to 240. About +0.8, only if it shows.
-5. South roof dotted lines (u 152 to 182, w 610 to 640, 66 m). About +0.5, only if it shows.
-6. West walk patchy shading (w 606 to 615, u 170 to 240). About +0.4.
-7. Courtyard paving (w 638 to 648, u 183 to 213): join the slanted grey bars into two or three continuous zigzag bands. About +0.3.
+1. South balcony rails (u 154 to 158, w 624 to 647, 24 to 63 m): blue grey glass under a thin white slab edge. About +0.4.
+2. South roof dotted lines (u 152 to 182, w 610 to 640, 66 m). About +0.5.
+3. North yard (w 610 to 649, u 237.5 to 242.4): neutral light grey paving, steps readable across the full 15 m at w 625 to 640. About +0.7.
+4. East garage door (w 649, u 167 to 171): confirm with a camera from the alley, since no current view shows it. Up to 2.8 judged points.
+5. Tower white panels (east faces u 154 to 182 and u 213 to 236): set them apart from the piers. About +0.5.
+6. North slot and west framed bay (24 to 66 m): balconies and frame depth closer to the nw photo. About +0.4.
+7. Courtyard bands (w 638 to 648, u 183 to 213): lighter grey, so they read as paving. About +0.2.
 
 ## Could not judge and unusable angles
 
@@ -163,4 +182,4 @@ Points are on the 100 scale and approximate. About 1 is needed to pass. Fixes 1 
 - Storefront, entry doors, lettering and street furniture at ground level are too small or dark in the aerial views.
 - Would unblock: street photos of the west face and main entry on 19th Avenue South, one of the north yard, one of the east garage door, and new u0 and u1 cameras set above or beyond the neighbors.
 
-The first look removed nothing from the denominator. The second look removed the east garage door (2.8 points). Counted at its first score of 0.6, the second total would be 81.8 of 100, the third 84.9, the fourth 87.2, the fifth 87.3 and the sixth 87.1 (denominator 100). This score is rubric-only. No code was edited and no renders, tests or builds were run.
+The first look removed nothing from the denominator. The second look removed the east garage door (2.8 points). Counted at its first score of 0.6, the second total would be 81.8 of 100, the third 84.9, the fourth 87.2, the fifth 87.3, the sixth 87.1 and the seventh 88.3 (denominator 100). This score is rubric-only. No code was edited and no renders, tests or builds were run.

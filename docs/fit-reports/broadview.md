@@ -1,6 +1,7 @@
 # The Broadview at Vanderbilt (strip/broadview-broadway, strip/broadview-lyle, strip/broadview-corner) fit report
 
-Independent check, 2026-12-26. First look at the rebuilt model. Rubric-only score.
+Independent check, 2026-12-26. Rubric-only score. The first sections record the first look at the rebuilt
+model (59). The second look is at the end.
 The three ids are scored as one place: two brick apartment buildings round an open court.
 
 ## Parts seen in the references
@@ -61,3 +62,39 @@ Fixes 1 to 8 alone would give about 86. The smaller ones are also needed to reac
 - The Google Earth mesh bends corners and small fixtures. Street level photos of the south entry, the court and the west drive would settle the portal, the furniture, the sign and the ramp.
 
 This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Second look
+
+Judged on the third set of sheets (folder C) and full size renders, after all eight ranked fixes were worked in.
+
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17.5 | CLOSE. Low wing and tower now read right. The stepped and angled corners are still mostly squared off. |
+| Heights within 10 percent | 15 | 8 | 12.5 | CLOSE. Broadway building matches. West building is still about 5 to 10 percent low in u0 and w0 and about 10 to 13 percent in u1, which shows 10 window rows above the podium against 8. |
+| Roof shapes and colors | 10 | 8 | 8.5 | CLOSE. Dark caps added on the Broadway corners. The west building's large dark chamfered corners and the brick roof boxes are missing. |
+| Facade | 15 | 8 | 11 | CLOSE. Grouped windows and dark slots read. Glass is still flat dark grey with no light frames. The charcoal tower shows one window column on the south face (two in the photo) and the framed two storey window at the upper left is missing. The red sign is near the middle of Broadway, not near the south end. |
+| Site parts | 25 | 9 | 19.5 | CLOSE. Of 4.2 each: court paving 3.0 (lawn is only a small triangle), planters and furniture 3.7, forecourt 3.4 (portal is a loose black frame, tower has no open undercroft), terrace 3.0, sidewalks 3.4 (grass strips remain at some curbs), west drive and ramp 3.0 (no readable stalls, ramp is a flat grey slab). |
+| Colors and materials | 10 | 7 | 7.5 | CLOSE. Brick is lighter but still darker and browner than the sunlit salmon red. Glass is too dark. |
+| No visible defects | 5 | 2.5 | 3.5 | CLOSE. Mound and brown wedges are gone. The gap between the buildings is filled by a tall black slab, and the portal looks detached. |
+| **Total** | **100** | **59** | **80** | Pass bar 90. Not passed. |
+
+## Remaining fixes
+
+Points are estimates. Positions are in plan.png meters.
+
+1. **West building height (+2).** Raise the parapet about 3.5 m more (to about 40 m over its floor) over w -38 to 5, u 462 to 540, for 10 window rows above the podium.
+2. **Glass (+3.5).** Lighter blue grey reflective glass with pale inner frames on all upper windows and black bays, and brick lighter and pinker, near the sunlit photos.
+3. **Gap between the buildings (+1).** Remove the full height black slab at w -2 to 3, u 525 to 530. Leave the gap open with one thin bridge about 1.5 m deep at about 24 to 27 m.
+4. **Court lawn (+1).** Lawn about 11 by 15 m at w 9 to 20, u 477 to 492 in place of the green triangle, with the light walk running diagonally past it.
+5. **South face and tower (+1).** Two window columns on the tower at w -2 to 4, u 468 to 474, charcoal grey in place of black. Add the black framed two storey window at the upper west end of the south face.
+6. **West drive (+1).** Stall lines at w -32 to -27. Ramp as a dark opening with white walls 1.2 m tall round it at w -30 to -26, u 495 to 505.
+7. **Entry (+1).** Open the tower's lowest 4.5 m on black columns with recessed glass, and attach the portal to it.
+8. **Terrace (+1).** Seating, a fire pit and a tree at w 27 to 37, u 461 to 475.
+9. **Roof corners (+1).** Dark chamfered caps on the west building's north west and south corners, and two brick roof boxes about 6 by 6 by 3 m.
+10. **Corners (+1.5).** Stepped and angled corners at the south ends and the north west corner, w -38 to -26, u 530 to 540.
+11. **Small (+1.5).** Glazed ground floor at the north end of the court (w -2 to 20, u 519) where it is blank brick. Move the red sign to about w 64, u 470. Pave the remaining curb grass strips.
+
+Fixes 1 to 4 bring about 87.5. Fixes 1 to 7 bring about 90.5, which leaves almost no margin.
+
+The limits listed under the first look still apply. The west building's height rests on photo pairs only and is uncertain by about 2 m.
+No code was edited and no renders, tests or builds were run.
