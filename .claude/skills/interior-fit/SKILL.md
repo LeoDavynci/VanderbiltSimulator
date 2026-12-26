@@ -74,10 +74,12 @@ npx tsx tests/e2e/interiorShots.ts <slug>        # in game: cutaway and eye leve
 - For the best photos, add entries to `photos.json` (format.md) so the sheets show each one beside the same view in game, and compare them.
 - Read the `sheet-int-<slug>-*.png` files. Use `--shots=1-top,1-room1-` to limit an iteration to the cutaway and views of the first room on floor 1. Capture all relevant new areas in the final review.
 
+**Score it.** For a new interior, or a refinement that changes the layout, a stair or several rooms: run the full sheets with `--empty` and give the plan previews, sheets and private references to a checker who did not build it, with the [rubric](rubric.md) but without your notes. Check its findings against the evidence, fix them in ranked order, render again and have the same checker re-score, as in [validation](../../building-common/validation.md). Skip this for a small change: look at the changed and neighboring views yourself and keep the old score.
+
 The elevator menu and ride are shared code and not covered by the screenshots, so record a pending manual check or ask the user to try them in attended work.
 
 ## 7. Finish
-- Record status and run the shared final validation. Credit sources and licenses for shipped assets in `CREDITS.md`.
+- Record status and run the shared final validation. If scored, save the report and `interiorScore` as in [reporting](../../building-common/reporting.md). Credit sources and licenses for shipped assets in `CREDITS.md`.
 - Report estimates, inferred finishes and furniture, unverified areas and remaining manual checks. In attended work, ask the user to walk the changed routes and send marked screenshots. Frame rate is their laptop check.
 
 ## Refine
