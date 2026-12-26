@@ -60,3 +60,36 @@ Fixes 1 to 4 bring about 86.5. All eight bring about 92, so most of them are nee
 - The straight down render carries a haze rectangle and ragged ground patches far off. Not scored.
 
 Nothing was removed from the denominator. This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Second look
+
+Judged on the second set of sheets after all eight fixes. The table above is kept as the earlier record.
+
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 18.5 | CLOSE. Penthouse, wing and fan well are now in the right places. The low u recess is a black stripe on the wall with no notch in the roof edge. |
+| Heights within 10 percent | 15 | 14 | 15 | MATCH. Parapet agrees on the u0 and w1 pairs. Penthouse is within about 1 m. |
+| Roof shapes and colors | 10 | 6 | 8 | CLOSE. The back 11 m of the penthouse is dark gray in the photos (u0, w0, ne) and white in the model, with the fan in a flat black square. |
+| Facade | 15 | 10 | 12 | CLOSE. Podium window counts and widths now match, and the frame on the low u and back faces matches. On the West End face the posts should reach the parapet and stop at the third floor below it. On the high u face the frame should run up the flush penthouse and ends 15 m short of that. |
+| Site parts | 25 | 14 | 21.5 | CLOSE. Walk 3.3, low u terrace 2.9, east terrace 2.9, garage deck and turf 3.2, pool deck 3.0, street roof terrace 3.0, alley and drive 3.2. |
+| Colors and materials | 10 | 8.5 | 9 | CLOSE. Gray garage slots are right. The recess is pure black and the penthouse back is white. |
+| No visible defects | 5 | 3.5 | 4.5 | CLOSE. Pool now shows. The black recess reads as a painted stripe. |
+| **Total** | **100** | **72** | **88.5** | Pass bar 90. Not passed. |
+
+The sawtooth patches on the turf strip and the walk show only in the straight down view from far above, so they were not deducted.
+
+### Remaining fixes
+
+1. High u face (u 374): carry the posts at w -160, -170, -181 and -191 up to 86.4 m and add a top beam at about 86 m across w -191 to -160, with the penthouse face flush with the tower face (+1.5).
+2. West End face (w -159.5): two posts only, at u 355.5 and 365.5, running up to 80.2 m. Remove the post at the u 373.5 corner. Beams at the same five heights run from u 355.5 to 374 (+1.3).
+3. Penthouse back: dark gray walls to 86.4 m for w -209 to -198, u 355 to 374, in place of the white wing and the black square, fan on top (+1.7).
+4. Low u recess: dark gray, not black, and cut the roof edge and terrace so the slot w -178 to -173, u 335.5 to 340.5 shows from above (+1.3).
+5. Triangle planter near w -177, u 344: about 7 m across and yellow green (+0.4).
+
+Fixes 1 and 2 alone would bring about 91. All five would bring about 94.5.
+
+### Correction to the first look
+
+Fix 1 of the first look asked for a low dark well around the fan. The closer views show dark walls at full penthouse height there.
+
+This score is rubric-only. No code was edited and no renders, tests or builds were run.

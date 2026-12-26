@@ -37,7 +37,7 @@ Site parts (25 points split across seven):
 
 ## Second look
 
-Judged on the second set of sheets after the fixes. The table above is kept as the earlier record. This is the final score so far.
+Judged on the second set of sheets after the fixes. The table above is kept as the earlier record.
 
 | Item | Points | First | Second look | Note on second look |
 |---|---|---|---|---|
@@ -50,20 +50,35 @@ Judged on the second set of sheets after the fixes. The table above is kept as t
 | No visible defects | 5 | 3 | 3.5 | CLOSE. New: striped flicker like patches at the foot of the u1 face. The shrub reads as a cube and the sign lettering is broken up. |
 | **Total** | **100** | **67** | **82.8** | Pass bar 90. Not passed. |
 
+## Third look
+
+Judged on the third set of sheets. This is the final score so far.
+
+| Item | Points | First | Second | Third | Note on third look |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18.5 | 18.5 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14.5 | MATCH. The skylight apex is now near the lidar value. |
+| Roof shapes and colors | 10 | 6 | 8 | 8 | CLOSE. Trim and gables match. The skylight reads as a flat tan rectangle with no faces or ribs, and the canopy pyramid as a flat grey square. |
+| Facade | 15 | 8.5 | 11.5 | 12.8 | CLOSE. Sign larger, west gable square and pilasters, two u1 windows and a centred wide column are in. New: the windows and doors below the base ledge draw as empty outlines with no glass. The sign square is on the wrong side of the lettering and cut off at the top. |
+| Site parts | 25 | 11 | 19.8 | 21.1 | CLOSE. Canopy 3.2, west drive and beds 2.6, u0 parking and planting 2.8, u0 shed and wall 3.2, connector 3.2, east yard 2.9, sidewalks 3.2. The drive is still a dark rectangle with straight curb sticks on it. |
+| Colors and materials | 10 | 7.5 | 7.5 | 8.8 | CLOSE. Trim and upper panels now match. The base wall is a bluish grey, a bit darker than the photo. |
+| No visible defects | 5 | 3 | 3.5 | 3 | CLOSE. Hollow ground floor windows, cut off sign square, a pale lip poking out under the connector roof, a blotchy patch at the foot of the u1 face. |
+| **Total** | **100** | **67** | **82.8** | **86.7** | Pass bar 90. Not passed. |
+
+A torn looking planting bed west of the canopy shows only in the straight down view, so it is not deducted.
+
 ## Still open
 
 Positions from plan.png. Heights read off the matched pairs are approximate.
 
-1. Sign: a blue grey E square about 2.5 m and lettering about 2 m tall, together about 16 m long over u 691 to 707, under the parapet on the w 88 face (+1.5).
-2. West drive and beds. The first look placed two beds where the drive runs; that was a reading error. Remove the beds beside the canopy. Pave one loop: north curb (w 11, u 722), (w 25, u 721.5), (w 29, u 714); south curb (w 30, u 695), (w 26, u 691.5), (w 22, u 689). Beds at w 14 to 22, u 699 to 714 (west of the canopy) and w 22 to 31, u 683 to 689 (+1.4).
-3. Colors: wall below 8 m only slightly greyer than the wall above (about 8 percent darker, no olive), upper panels light cool grey, trim blue green near #5f9a94 (+1.2).
-4. West end (w 31): lift the gable front wall above the parapet with a 1.5 m E square and add 0.6 m pilaster strips. Move the u0 gable centre from about w 61 to w 59.5, over the wide column (+1.1).
-5. Skylight: apex 38.3 m, base w 56.5 to 66.5, u 701.5 to 715, four faces in two tones with dark ribs (+0.8).
-6. u0 and u1 small items: round shrub about 4 m in place of the cube, brown shed roof, connector roof brown and about 21 m in place of 18 m (the first estimate looks low) (+0.8).
-7. u1 glass: two mullioned windows about 3 m wide in the framed panel, at about 11 to 16.5 m and 17.5 to 22 m (+0.7).
-8. u1 base: remove the overlapping faces that make striped patches at the foot of the wall around w 55 to 70 (+0.5).
+1. Below the 8 m ledge on all faces and at the west entry: put dark glass back in the windows and doors, as in the second look (+1.8).
+2. Skylight (w 56.5 to 66.5, u 701.5 to 715, apex 38.3 m): pale grey cream in place of tan, four faces in clearly different tones, dark ribs about 0.15 m wide every 1.5 m (+1.0).
+3. West drive (w 11 to 31, u 689 to 722): replace the rectangle and curb sticks with a curved asphalt loop and curbs flat on the ground. North curb (w 11, u 722), (w 25, u 721.5), (w 29, u 714); south curb (w 30, u 695), (w 26, u 691.5), (w 22, u 689) (+0.8).
+4. Sign on the w 88 face: move the E square to the low u end, before the lettering (square near u 691, letters to u 707), draw it closed, wholly below the trim, and make letters and square a lighter blue grey (+0.7).
+5. Base wall: warm light grey about 8 percent darker than the wall above (+0.6).
+6. u1 face: trim the pale lip under the brown connector roof (w 46 to 57, u 727, about 21 m) and remove the blotchy overlapping faces at the foot of the wall around w 55 to 70 (+0.6).
 
-All eight done fully come to about 90.8, so most are needed to pass.
+Fixes 1 to 3 alone come to about 90.3. All six come to about 92.
 
 ## Could not judge and unusable angles
 

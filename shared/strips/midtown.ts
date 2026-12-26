@@ -1,6 +1,6 @@
 import type { CarRow, Ground, Strip } from "./index";
 import { noRoofKit, shell, type Wallside } from "./commonsEdge";
-import { tree } from "./kitParts";
+import { arc as curve, tree } from "./kitParts";
 import { awning, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Win } from "../broadway/kit";
 
 // Midtown, just north-east of campus: Broadway from 20th to 19th, Division Street with its bars, the hotel between them and the towers on 19th.
@@ -209,17 +209,26 @@ const EM = { cols: 2, panes: "pane", frame: "iron", trim: 0.08 } as const, emY =
 // Embassy Suites: a plain white block of ten floors with a green rim, a glass pyramid over its atrium and two green gables. Guests drive in from the
 // north-west, under a canopy with a little pyramid of its own; the south-east end carries the name.
 const emK = shell("N", [2.4, 42.5], -20.1), EH = 34.6;
-const emCols = (w: Wallside, ps: readonly number[], wide = 1.5, ys: readonly number[] = emY): void => { for (const p of ps) for (const y of ys) { w.win(p, y, wide, 1.75, { ...EM, deep: 0.2 }); w.op(p, y - 0.25, wide + 0.4, 0.16, 0.14, "trimWhite"); } };
+const emCols = (w: Wallside, ps: readonly number[], wide = 1.5, ys: readonly number[] = emY): void => { for (const p of ps) for (const y of ys) { w.win(p, y, wide, 1.75, { ...EM, deep: y < 8 ? 0.36 : 0.2 }); w.op(p, y - 0.25, wide + 0.4, 0.16, y < 8 ? 0.28 : 0.14, "trimWhite"); } };
 emCols(emK.front(), [8.6, 12.4, 16.2, 20, 23.8, 27.6, 31.4, 35.2]);
 emCols(emK.left(3.2), [16.8, 20.3, 25.3]); emCols(emK.left(3.2), [29], 2.6); emCols(emK.left(0.2), [33.9, 37.8, 42.3]); emCols(emK.back(56.2), [3.6, 7.6, 11.6, 14.6, 17.6, 22.8, 25.8, 28.8, 32.8, 36.8]); // a grayer foot under a ledge, all the way round
-for (const [w, a, b] of [[emK.front(), 0, 40.1], [emK.left(0), 0, 13.8], [emK.left(3.2), 13.8, 32.7], [emK.left(0.2), 32.7, 56.2], [emK.back(56.2), 0.2, 40.2], [emK.right(40.2), 32.7, 56.2], [emK.right(36.7), 13.8, 32.7], [emK.right(40.1), 0, 13.8]] as const) { w.op((a + b) / 2, 0, b - a, 8, 0.16, "silver"); w.op((a + b) / 2, 7.9, b - a, 0.4, 0.3, "trimWhite"); }
+for (const [w, a, b] of [[emK.front(), 0, 40.1], [emK.left(0), 0, 13.8], [emK.left(3.2), 13.8, 32.7], [emK.left(0.2), 32.7, 56.2], [emK.back(56.2), 0.2, 40.2], [emK.right(40.2), 32.7, 56.2], [emK.right(36.7), 13.8, 32.7], [emK.right(40.1), 0, 13.8]] as const) { w.op((a + b) / 2, 0, b - a, 8, 0.16, "trimWhite"); w.op((a + b) / 2, 7.9, b - a, 0.4, 0.3, "chalk"); }
 { // the north-east side is blank but for a tall niche under a small green pediment; paler squares high on the walls
   const w = emK.right(36.7), a = emK.right(40.2); w.op(27, 9.4, 5.6, 14.4, 0.3, "trimWhite"); w.op(27, 10, 4.8, 13.2, 0.36, "stone"); w.win(27, 11, 3, 5.2, { ...EM, deep: 0.5, cols: 3, bar: 0.5 }); w.win(27, 17.4, 3, 4.6, { ...EM, deep: 0.5, cols: 3, bar: 0.5 }); w.op(25.6, 26.6, 13.8, 0.6, 0.8, "trimWhite"); for (let i = 0; i < 12; i++) { w.op(25.6, 27.2 + i * 0.29, 13 * (1 - i / 12), 0.3, 0.4, "trimWhite"); for (const s of [-1, 1]) w.op(25.6 + s * 6.7 * (1 - i / 12), 27.2 + i * 0.29, 0.9, 0.34, 0.8, "verdigris"); } w.op(25.6, 27.9, 1.5, 1.5, 0.5, "verdigris"); w.op(25.6, 28.1, 1, 1.1, 0.56, "trimWhite");
-  emK.left(3.2).op(28.8, EH + 0.9, 1.5, 1.5, 0.75, "verdigris"); emK.back(56.2).op(20.2, EH + 1.2, 1.6, 1.6, 0.7, "verdigris"); for (const p of [10.9, 29.6]) emK.back(56.2).op(p, 8, 0.7, EH - 7.6, 0.4, "trimWhite"); emK.front().op(25.6, EH - 2.8, 2.4, 2.4, 0.24, "verdigris"); emK.front().op(25.6, EH - 2.2, 1.4, 1.2, 0.3, "trimWhite");
-  for (const [f, p] of [[a, 6.9], [a, 44.4], [w, 17.4], [w, 29.4]] as const) f.op(p, EH - 7, 5, 6.2, 0.14, "silver"); emK.front().op(3.4, EH - 7, 4.4, 6.2, 0.14, "silver"); emK.left(0.2).op(6.9, EH - 7, 5, 6.2, 0.14, "silver"); a.op(44.4, 0.05, 4.4, 3.2, 0.1, "roofTin");
+  emK.left(3.2).op(28.8, EH + 0.9, 1.5, 1.5, 0.75, "verdigris"); emK.back(56.2).op(20.2, EH + 1.2, 1.6, 1.6, 0.7, "verdigris"); for (const p of [10.9, 29.6]) emK.back(56.2).op(p, 8, 0.7, EH - 7.6, 0.4, "trimWhite"); emK.front().op(6.6, EH - 4, 2.4, 2.4, 0.24, "sky"); emK.front().op(6.6, EH - 3.4, 1.4, 1.2, 0.3, "chalk");
+  for (const [f, p] of [[a, 6.9], [a, 44.4], [w, 17.4], [w, 29.4]] as const) f.op(p, EH - 7, 5, 6.2, 0.14, "silver");  emK.left(0.2).op(6.9, EH - 7, 5, 6.2, 0.14, "silver"); a.op(44.4, 0.05, 4.4, 3.2, 0.1, "roofTin");
   // the lobby's glass under the canopy, a side door below the gable
-  const b = emK.back(56.2); for (const p of [17.4, 32]) b.win(p, 0.4, 4, 3, { ...EM, cols: 4, deep: 0.2 }); b.door(24.7, 2.4, 2.8, "Embassy Suites"); b.op(24.7, 3.4, 11, 0.5, 0.5, "verdigris"); emK.left(3.2).op(23.3, 0, 2.2, 2.7, 0.12, "slate"); emK.left(3.2).op(23.3, 2.9, 3.4, 0.4, 1.4, "verdigris");
+  const b = emK.back(56.2); for (const p of [17.4, 32]) b.win(p, 0.4, 4, 3, { ...EM, cols: 4, deep: 0.4 }); b.door(24.7, 2.4, 2.8, "Embassy Suites"); b.op(24.7, 0, 2.6, 2.8, 0.3, "black"); b.win(24.7, 0.15, 2.3, 2.5, { ...EM, cols: 2, deep: 0.45 }); b.op(24.7, 3.4, 11, 0.5, 0.5, "verdigris"); emK.left(3.2).op(23.3, 0, 2.2, 2.7, 0.12, "slate"); emK.left(3.2).op(23.3, 2.9, 3.4, 0.4, 1.4, "verdigris");
 }
+/** A glass pyramid over a box of the plan: four faces of their own tone, dark ribs every meter and a half. Tones: front, back, left, right. */
+const pyramid = (x0: number, x1: number, b0: number, b1: number, y: number, h: number, tones: readonly [Tone, Tone, Tone, Tone]): Op[] => {
+  const cx = (x0 + x1) / 2, cb = (b0 + b1) / 2, face = (a: [number, number], b: [number, number], tone: Tone): Op => ({ k: "ramp", pts: [[a[0], -a[1]], [b[0], -b[1]], [cx, -cb]], tops: [y, y, y + h], deep: 0.3, tone });
+  const rib = (a: [number, number], b: [number, number], q: number, across: boolean): Op => { const [e, f] = across ? [0.07, 0] : [0, 0.07]; return { k: "ramp", pts: [[a[0] - e, -(a[1] - f)], [a[0] + e, -(a[1] + f)], [b[0] + e, -(b[1] + f)], [b[0] - e, -(b[1] - f)]], tops: [y + 0.06, y + 0.06, y + 0.06 + h * q, y + 0.06 + h * q], deep: 0.12, tone: "slate" }; };
+  const nx = Math.round((x1 - x0) / 1.5), nb = Math.round((b1 - b0) / 1.5), out: Op[] = [face([x0, b0], [x1, b0], tones[0]), face([x1, b1], [x0, b1], tones[1]), face([x0, b1], [x0, b0], tones[2]), face([x1, b0], [x1, b1], tones[3])];
+  for (let i = 1; i < nx; i++) { const x = x0 + (i * (x1 - x0)) / nx, q = 1 - Math.abs(x - cx) / (x1 - cx); if (q > 0.05) out.push(rib([x, b0], [x, b0 + (cb - b0) * q], q, true), rib([x, b1], [x, b1 - (b1 - cb) * q], q, true)); }
+  for (let i = 1; i < nb; i++) { const b = b0 + (i * (b1 - b0)) / nb, q = 1 - Math.abs(b - cb) / (b1 - cb); if (q > 0.05) out.push(rib([x0, b], [x0 + (cx - x0) * q, b], q, false), rib([x1, b], [x1 - (x1 - cx) * q, b], q, false)); }
+  return out;
+};
 const embassy: Lot = {
   id: "way/592153795", name: "Embassy Suites by Hilton Nashville at Vanderbilt", side: "N", u: [2.4, 42.5], front: -20.1, depth: 56.2, frontDepth: 13.8, height: EH, tall: 39.6, wall: "chalk",
   outline: [[2.4, -20.1], [42.5, -20.1], [42.5, -33.9], [39.1, -33.9], [39.1, -52.8], [42.6, -52.8], [42.6, -76.3], [2.6, -76.3], [2.6, -52.8], [5.6, -52.8], [5.6, -33.9], [2.4, -33.9]],
@@ -228,18 +237,18 @@ const embassy: Lot = {
   ops: [noRoofKit, ...emK.ops,
     // the green rim round the roof
     ...([[20.1, 0.1, 40.8, 0.6], [0.1, 6.9, 0.6, 14.2], [40, 6.9, 0.6, 14.2], [38.4, 13.9, 3.8, 0.6], [1.7, 13.9, 3.6, 0.6], [3.1, 23.2, 0.6, 19], [36.8, 23.2, 0.6, 19], [1.7, 32.6, 3.6, 0.6], [38.4, 32.6, 3.8, 0.6], [0.1, 44.4, 0.6, 24], [40.2, 44.4, 0.6, 24], [20.1, 56.2, 40.8, 0.6]] as const).flatMap(([x, b, w, d]) => [unit(x, EH - 0.9, b, w + 0.3, 0.6, d + 0.3, "trimWhite"), unit(x, EH - 0.3, b, w, 0.4, d, "trimWhite"), unit(x, EH + 0.1, b, w + 0.2, 0.4, d + 0.2, "verdigris")]),
-    unit(41.6, 21, 36.8, 2.9, 0.2, 11.6, "brown"),
+    unit(40, 20.9, 36.8, 6.9, 0.4, 12.2, "brown"),
     // the atrium's glass pyramid, the turned box and the machines beside it
-    unit(24.1, EH + 1.7, 26.8, 15.4, 0.4, 11, "trimWhite"), hip(24.2, EH + 2.1, 13.6, 2.1, 21.8, 10, "trimCream"), ...steps(17.8, 9, 1.6).map((x) => unit(x, EH + 2.05, 26.8, 0.1, 0.16, 10.6, "roofTin")), { k: "ramp", pts: [[18, -32.8], [23.4, -38.4], [18, -44], [12.6, -38.4]], tops: [EH + 4.6, EH + 4.6, EH + 4.6, EH + 4.6], deep: 4, tone: "trimWhite" }, unit(10.6, EH, 24, 1.1, 1, 16, "steel"), unit(12, EH, 31.6, 3, 1, 1, "steel"), ...[14, 20, 27, 32].flatMap((x) => [6.8, 47.4].map((b) => unit(x, EH, b, 2.8, 1.5, 2.2, "roofTin"))), ...[17, 24, 30].map((x) => unit(x, EH, 3.4, 1.6, 1.2, 1.6, "steel")), ...steps(8, 9, 3.6).map((b) => unit(9.6, EH, b, 0.7, 0.8, 0.7, "steel")),
+    unit(24.1, EH + 1.7, 26.8, 15.4, 0.4, 11, "trimWhite"), ...pyramid(17.4, 31, 21.8, 31.8, EH + 2.1, 2.2, ["concrete", "trimWhite", "stone", "chalk"]), { k: "ramp", pts: [[18, -32.8], [23.4, -38.4], [18, -44], [12.6, -38.4]], tops: [EH + 4.6, EH + 4.6, EH + 4.6, EH + 4.6], deep: 4, tone: "trimWhite" }, unit(10.6, EH, 24, 1.1, 1, 16, "steel"), unit(12, EH, 31.6, 3, 1, 1, "steel"), ...[14, 20, 27, 32].flatMap((x) => [6.8, 47.4].map((b) => unit(x, EH, b, 2.8, 1.5, 2.2, "roofTin"))), ...[17, 24, 30].map((x) => unit(x, EH, 3.4, 1.6, 1.2, 1.6, "steel")), ...steps(8, 9, 3.6).map((b) => unit(9.6, EH, b, 0.7, 0.8, 0.7, "steel")),
     // the two green gables: one over the south-west windows, one over the drive
     { k: "ridge", x0: 2.6, x1: 7.4, y: EH + 0.6, from: 21.6, to: 36, h: 4.4, tone: "verdigris" }, unit(2.75, EH, 28.8, 0.2, 1.4, 13, "trimWhite"), { k: "poly", pts: [[10.5, EH + 0.6], [30, EH + 0.6], [20.2, EH + 5]], out: -51.6, thick: 4.8, tone: "verdigris" }, { k: "poly", pts: [[12.4, EH + 0.8], [28, EH + 0.8], [20.2, EH + 4.3]], out: -51.4, thick: 5.2, tone: "trimWhite" },
     // the canopy at the drive on its posts, with a glass cap
     ...[20.6, 28.8].flatMap((x) => [59.6, 68.8].map((b) => unit(x, 0, b, 1.1, 5, 1.1, "trimWhite"))), unit(24.7, 5, 63.2, 10.4, 1.7, 13.8, "trimWhite"), unit(24.7, 6.7, 63.2, 10, 0.1, 13.4, "chalk"), hip(24.7, 6.8, 5, 2.4, 61, 5, "roofTin"),
     // beds round the turning circle, dumpsters and a delivery truck's bay on the parking side
-    unit(22.5, -0.3, 73, 15, 0.9, 3.4, "moss"), unit(22.5, -0.3, 73, 15.8, 0.55, 4.2, "stone"), unit(1.8, -0.3, 61.8, 6, 1, 9, "moss"), { k: "ramp", pts: [[30, -59.3], [30.5, -59.3], [38, -63.3], [37.5, -63.3]], tops: [0.35, 0.35, 0.35, 0.35], deep: 0.8, tone: "stone" }, unit(37.8, -0.4, 70.3, 0.5, 0.75, 14, "stone"), { k: "ramp", pts: [[5, -66.3], [7.5, -62.3], [11, -58.3], [10.4, -58], [6.9, -62], [4.5, -66]], tops: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35], deep: 0.8, tone: "stone" },
+    unit(22.5, -0.3, 73, 15, 0.9, 3.4, "moss"), unit(22.5, -0.3, 73, 15.8, 0.55, 4.2, "stone"), unit(1.8, -0.3, 61.8, 6, 1, 9, "moss"), ...curve(30, 66.7, 8, 0.4, -Math.PI / 2, 0, -0.5, 0.65, "stone", 10), unit(38.2, -0.5, 71.7, 0.4, 0.65, 10, "stone"), ...curve(11, 63.9, 6, 0.4, -Math.PI, -Math.PI / 2, -0.5, 0.65, "stone", 10),
     // on the south-west side a shed, a high white wall and a big shrub; behind the south-east end a walled pen with the hotel's machines
     unit(-1.4, 0, 41, 3, 5, 6, "trimWhite"), unit(-1.4, 5, 41, 3.4, 0.25, 6.4, "brown"), unit(-1.2, 0, 9, 0.4, 7, 18, "trimWhite"), { k: "tank", x: -1.8, y: -0.2, back: 21.4, r: 2, h: 2, tone: "moss" }, { k: "tank", x: -1.8, y: 1.8, back: 21.4, r: 1.95, h: 1.8, tone: "moss", top: 0.6 }, unit(23.2, 0, -5.8, 0.4, 2.6, 10, "concrete"), unit(36, 0, -5.8, 0.4, 2.6, 10, "concrete"), unit(29.6, 0, -10.8, 13, 2.6, 0.4, "concrete"), unit(27, 0, -6, 3, 2, 4, "steel"), unit(32, 0, -7, 4, 1.7, 2.6, "roofTin"), ...[36.4, 48].map((b) => unit(-1, -0.2, b, 1.2, 1.1, 7, "moss")), unit(43.2, 0, 7, 2.2, 1.6, 4.4, "green")],
-  signs: [{ x: 15.6, y: EH - 2.7, w: 16.4, h: 2.1, lines: ["EMBASSY SUITES"], shape: "letters", bg: "transparent", ink: "#4a6378", tube: "#8fc4ff", out: 0.3, neon: 0.8 }],
+  signs: [{ x: 16, y: EH - 3.9, w: 15, h: 2.1, lines: ["EMBASSY SUITES"], shape: "letters", bg: "transparent", ink: "#6d889c", tube: "#8fc4ff", out: 0.3, neon: 0.8 }],
   flank: { at: "left", windows: [], ops: emK.side }, extra: { windows: emK.windows, doors: emK.doors },
 };
 
