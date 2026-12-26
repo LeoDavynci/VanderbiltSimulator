@@ -205,7 +205,7 @@ const b22K = shell("N", [19.5, 36.5], -99.7), B22 = { roof: 9.5, band: 5.6, rim:
 const b22Edge = (x0: number, b0: number, x1: number, b1: number, band: boolean): Op[] => { const w = Math.abs(x1 - x0) + 0.4, d = Math.abs(b1 - b0) + 0.4, x = (x0 + x1) / 2, b = (b0 + b1) / 2; return [unit(x, B22.rim - 0.45, b, w + 0.12, 0.45, d + 0.12, "trimWhite"), ...(band ? [unit(x, B22.band, b, w, B22.rim - B22.band - 0.4, d, "trimWhite")] : [unit(x, B22.roof - 0.4, b, w, 1, d, "umber")])]; };
 const b2222: Lot = {
   id: "strip/2222-elliston", name: "2222 Elliston Place", side: "N", u: [19.5, 36.5], front: -99.7, depth: 37.1, height: B22.roof, tall: B22.rim, wall: "umber", cover: 0,
-  outline: [[14.5, -98.2], [25.9, -98.2], [25.9, -99.7], [42.2, -99.7], [42.2, -104.1], [60.8, -104.1], [60.8, -138.8], [20.7, -138.8], [20.7, -120.8], [15.7, -120.8], [15.7, -109.4], [14.5, -109.4]],
+  outline: [[14.5, -98.2], [23.3, -98.2], [23.3, -99.7], [42.2, -99.7], [42.2, -104.1], [60.8, -104.1], [60.8, -138.8], [20.7, -138.8], [20.7, -120.8], [15.7, -120.8], [15.7, -109.4], [14.5, -109.4]],
   blocks: [{ x: [-4.7, 3.8], back: [-1.2, 6.4], top: B22.roof, wall: "umber" }, { x: [-3.8, 0], back: [6.4, 21.1], top: B22.roof, wall: "umber" }, { x: [17, 22.7], back: [-0.02, 6.4], top: B22.roof, wall: "umber" }, { x: [22.7, 40.9], back: [4.7, 6.4], top: B22.roof, wall: "umber" }, { x: [17, 39.3], back: [6.4, 37.1], top: B22.roof, wall: "umber" }],
   windows: [], doors: [],
   ops: [noRoofKit, ...b22K.ops,
