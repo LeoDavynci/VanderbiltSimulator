@@ -1,6 +1,6 @@
 # Artison on 18th (way/592153809) fit report
 
-Independent check, 2026-12-26. First look. Rubric-only score.
+Independent check, 2026-12-26. Rubric-only score. Two looks: the second is the final one so far, 89.5 of 100.
 
 Judged from the sheets sheet-artison-1 to 4, the full size references and renders (including the top view), `plan.png`, `heights.png`, and the neighbor captures of this building (morris-apartments ge-se, eighteenth-chet ge-sw and ge-nw). The neighbor model renders predate the finished courts and beds and were used only as context.
 
@@ -23,7 +23,7 @@ Site parts (25 points split across four):
 
 The alley side ground is not visible well enough in any picture and is not one of the parts.
 
-## Scores
+## Scores, first look
 
 | Item | Points | Score | Note |
 |---|---|---|---|
@@ -36,18 +36,32 @@ The alley side ground is not visible well enough in any picture and is not one o
 | No visible defects | 5 | 4 | CLOSE. White slab at the north east corner, a thin vertical line down the north wall, a plain red box in the south court. |
 | **Total** | **100** | **78.5** | Pass bar 90. Not passed. |
 
-## Ranked fixes
+## Second look (final so far)
 
-Points overlap little, but they are estimates. Fixes 1 to 5 are needed to reach 90, with about 1 point of margin.
+Judged on the second set of sheets (chk/artison/B) and the top view. In the north east and south east pairs Google Earth moved its camera back to clear the towers, so those were compared by proportion. The table above is kept as the earlier record.
 
-1. East face north bay, u 216 to 247, w 699, height 0 to 21.8 m: make the whole wall a solid medium gray behind the red frames, not thin strips. (+2.5)
-2. Red frames get four openings, not five. West frame on the south face (w 665.4 to 673.4): about 7 to 20.8 m, with the second floor balconies in white wall below. East frames: about 4 to 19 m, each with a small white cap. Move the double east frame from u 220.3 to 229.7 to u 223 to 231.5. Keep the single one at u 236.3 to 242. (+2.5)
-3. South east corner bay: project it to u 159 (3.3 m proud of the south wall, now 0.9 m), w 691.6 to 700, cap top 23.2 m. Replace the red ladder with two outward leaning jambs and one top beam, with dark balconies across the full width inside and no red floor bars. (+2.5)
-4. Chet Atkins frontage: a paved drive apron from the garage mouth to the street, w 666 to 673, u 154 to 162, with arrow marks, in place of the grass. A planting bed with a low wall along the street side, w 675 to 691, u 154 to 160. (+2.5)
-5. South east corner: mulch bed at u 159 to 162, w 692 to 700, and a row of bike racks on the sidewalk near u 160 to 165, w 701. A small red blade sign on the east face near u 170, 3 to 6 m (seen small in one capture, check before adding). (+2.5)
-6. Red to a brighter tone (near #c8342f) and the roof to the same near white as the office roof across the street. (+2.5)
-7. Courts: remove the plain red box near u 195, w 671. Add the small blue rectangle in the north court at u 224 to 227, w 678 to 680, and the raised rectangular feature in the south court at u 187 to 192, w 663 to 671. (+1)
-8. Tone the north east roof slab (u 238.6 to 245, w 692 to 699) to the roof color, and remove the vertical line on the north wall. (+1)
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18.5 | 19.5 | CLOSE. The south east bay now projects as on the plan. Inner court corner chamfers are still missing. |
+| Heights within 10 percent | 15 | 15 | 15 | MATCH. Corner bay top now about 23.2 m. |
+| Roof shapes and colors | 10 | 8.5 | 9.5 | CLOSE. Near white roof, north east slab flush. The corner bay cap is grayer than the roof. |
+| Facade | 15 | 9 | 12 | CLOSE. The gray north bay, four openings, the new positions and heights and the open corner portal all match. Got worse: the south west and east frames lost their red floor bars, which the photos show as a red grid. The wall under the south west frame is blank. Corner bay balconies are white slabs where the photo has dark ones. |
+| Site parts | 25 | 16 | 20.5 | CLOSE. Courts 5.5, Chet Atkins frontage 4.5 (the apron stops at the sidewalk, no arrows, lawn where the photo has paving and beds), south east corner 5.5, 18th frontage 5.0, each of 6.25. |
+| Colors and materials | 10 | 7.5 | 9 | CLOSE. Bright red, gray bay and white walls match. The balcony edges are whiter than the photo. |
+| No visible defects | 5 | 4 | 4 | CLOSE. The white slab and red box are gone. A thin full height line shows on the south face near w 681 (the first look put it on the north wall only), and dashed roof joints stand out more on the whiter roof. |
+| **Total** | **100** | **78.5** | **89.5** | Pass bar 90. Not passed, half a point short. |
+
+The margin is within the judgment error of a single checker.
+
+## Still open
+
+1. Put red floor bars back between the four openings of the south west frame (u 162, w 665.4 to 673.4, bars near 10.5, 14 and 17.5 m) and of both east frames (w 699, u 223 to 231.5 and 236.3 to 242, bars near 7.5, 11 and 15 m). Keep the corner portal without them. (+1.5)
+2. South face: the Chet Atkins apron should cross the verge to the street (w 666 to 673, u 154 to 158) with arrows, and paving or bed should replace the lawn strips at w 675 to 691, u 154 to 162. (+1)
+3. Close the line on the south face near w 681, full height, and the dashed roof joints on the same line and across the wing roots. (+0.5)
+4. Corner bay: dark iron balconies across the full width of the portal, in place of white slabs beside a column of small windows, u 159, w 691.6 to 700. (+0.5)
+5. Second floor windows or balconies under the south west frame, w 665.4 to 673.4, 3.5 to 7 m. (+0.5)
+6. Chamfer pieces at the inner court corners, w 681, court ends at u 181, 198, 216 and 234. (+0.5)
+7. Corner bay cap (u 159 to 167, w 692 to 700, 23.2 m) in the same near white as the roof. (+0.25)
 
 ## Not scored
 

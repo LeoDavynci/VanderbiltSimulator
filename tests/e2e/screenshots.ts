@@ -115,6 +115,6 @@ try {
   }
   if (errors.length) { console.error("page errors:\n" + errors.join("\n")); failed = true; }
 } finally {
-  await close();
+  await Promise.race([close(), new Promise((done) => setTimeout(done, 8000))]); // software rendered browsers now and then never finish closing
 }
 process.exit(failed ? 1 : 0);
