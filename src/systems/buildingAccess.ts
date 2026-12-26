@@ -689,12 +689,12 @@ export class BuildingAccess implements System {
   /** On the way through a door or a fade, until the other side is drawn. */
   get moving(): boolean { return this.through.busy; }
 
-  /** Through the fade to a building somewhere else on the map: to a spot inside it when it has an interior, else to its doorstep. land sets us down there. */
-  sendTo(to: { building: string; inside: { x: number; z: number; yaw: number } }, land: () => void): void {
+  /** Through the fade to somewhere else on the map: to a spot inside a building when it has an interior, else to its doorstep, or just outdoors with null. land sets us down there. */
+  sendTo(to: { building: string; inside: { x: number; z: number; yaw: number } } | null, land: () => void): void {
     if (this.room || this.through.busy) return;
     this.through.start(() => {
       land();
-      if (INTERIORS[to.building]) try {
+      if (to && INTERIORS[to.building]) try {
         const step = this.doorHere(to.building);
         this.enter({ ...step, nx: -step.nx, nz: -step.nz }, step); // we land facing the door, and come back out of it
         const { inside } = to, room = this.room as Lobby | undefined;

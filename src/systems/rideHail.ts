@@ -53,25 +53,33 @@ export interface RideHailHost {
   allowed: () => boolean; // on foot outdoors with nothing else going on
   talking: () => boolean;
   floorAt: (x: number, z: number) => number;
-  travel: () => void; // the fade to the hall
+  travel: () => void; // the fade to where it goes
 }
 
-/** The ring at EBI Circle: calls a car that only we can see, which pulls up and takes us to K1 Speed. */
+/** One ring and the way its car comes: up to point stopAt of the path, and on along it without us. */
+export interface Trip { spot: Point; inM: number; radius: number; path: Path; stopAt: number; offer: string }
+const TO_K1: Trip = { spot: R.spot, inM: R.inM, radius: R.ring.radius, path: R.path, stopAt: R.stopAt, offer: "Go karts: call a ride to K1 Speed" };
+export const TO_CAMPUS: Trip = { ...R.home, offer: "Call a ride back to campus" };
+
+/** A ring that calls a car only we can see, which pulls up and takes us along: from EBI Circle to K1 Speed, or home from Cook Out. */
 export class RideHail implements System {
   private car: Mesh | null = null;
   private state: "idle" | "coming" | "waiting" | "leaving" = "idle";
   private s = 0;
   private driver = "";
   private prompt = "";
+  private aboard = false; // got in, so being gone is no reason for one star
   private readonly ring: WaypointBeacon;
-  private readonly stop = lengthOf(R.path, R.stopAt);
-  private readonly total = lengthOf(R.path);
+  private readonly stop: number;
+  private readonly total: number;
   private me: Point = { x: 0, z: 0 };
 
   constructor(private readonly scene: Scene, private readonly events: EventBus, private readonly input: Input,
-    private readonly pose: () => Point & { y: number }, private readonly host: RideHailHost) {
-    this.ring = new WaypointBeacon(scene, { get current(): { x: number; z: number; name: null } { return { ...R.spot, name: null }; } },
-      (x, z) => host.floorAt(x, z), () => host.allowed() && this.state !== "leaving" && this.far(R.spot) < R.showM, R.ring);
+    private readonly pose: () => Point & { y: number }, private readonly host: RideHailHost, private readonly trip: Trip = TO_K1) {
+    this.stop = lengthOf(trip.path, trip.stopAt);
+    this.total = lengthOf(trip.path);
+    this.ring = new WaypointBeacon(scene, { get current(): { x: number; z: number; name: null } { return { ...trip.spot, name: null }; } },
+      (x, z) => host.floorAt(x, z), () => host.allowed() && this.state !== "leaving" && this.far(trip.spot) < R.showM, { ...R.ring, radius: trip.radius });
   }
 
   private far(p: Point): number { return Math.hypot(this.me.x - p.x, this.me.z - p.z); }
@@ -79,16 +87,16 @@ export class RideHail implements System {
   update(dt: number): void {
     this.me = this.pose();
     this.ring.update();
-    const free = this.host.allowed() && !this.host.talking(), inRing = free && this.far(R.spot) <= R.inM;
+    const free = this.host.allowed() && !this.host.talking(), from = this.far(this.trip.spot), inRing = free && from <= this.trip.inM;
     if (this.state === "coming" || this.state === "waiting") {
-      if (this.far(R.spot) > R.cancelM) this.cancel();
+      if (from > R.cancelM) { if (this.aboard) this.park(); else this.cancel(); }
     }
     this.drive(dt);
     const board = this.state === "waiting" && free && (inRing || (!!this.car && this.far(this.car.position) <= R.boardM));
-    this.say(this.state === "idle" && inRing ? "Go karts: call a ride to K1 Speed" : board ? "Get in" : "");
+    this.say(this.state === "idle" && inRing ? this.trip.offer : board ? "Get in" : "");
     if (!this.prompt || !this.input.pressed("KeyE")) return;
     if (this.state === "idle") this.call();
-    else { this.say(""); this.host.travel(); }
+    else { this.say(""); this.aboard = true; this.host.travel(); }
   }
 
   private call(): void {
@@ -113,7 +121,7 @@ export class RideHail implements System {
     // Indoors (we got in, or were sent elsewhere) the street is out of sight: put the car away.
     if (this.pose().y > CONFIG.kartRace.indoorY) return this.park();
     const stop = this.state === "leaving" ? null : this.stop;
-    const ahead = pathAt(R.path, this.s + R.lookM);
+    const ahead = pathAt(this.trip.path, this.s + R.lookM);
     if (this.far(ahead) > R.clearM) this.s = Math.min(this.total, this.s + carSpeed(this.s, stop) * dt);
     if (stop !== null) {
       this.s = Math.min(this.s, stop);
@@ -124,7 +132,7 @@ export class RideHail implements System {
   }
 
   private place(car: Mesh): void {
-    const p = pathAt(R.path, this.s);
+    const p = pathAt(this.trip.path, this.s);
     car.position.set(p.x, this.host.floorAt(p.x, p.z), p.z);
     car.rotation.y = p.yaw;
   }
@@ -157,6 +165,7 @@ export class RideHail implements System {
     this.car?.dispose();
     this.car = null;
     this.state = "idle";
+    this.aboard = false;
   }
 
   private say(text: string): void {

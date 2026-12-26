@@ -194,6 +194,8 @@ export interface InteriorPlan {
   /** Short name: mesh names, preview files and data/reference/<slug>/. */
   slug: string;
   buildingId: string;
+  /** Meters inside a door you appear, where the usual step would put you through a wall. */
+  spawnStep?: number;
   /** Its LANDMARKS name, so the checks can match exits to its outside doors. */
   landmark?: string;
   grid: number;

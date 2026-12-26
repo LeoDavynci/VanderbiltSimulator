@@ -2617,7 +2617,7 @@ export const CONFIG = {
     aim: { x: 0.36, z: [0.6, 1.2] as const, sway: 0.075, swayRate: [1.7, 2.3] as const, ringR: 0.045 }, // how far from the middle a throw can be aimed. sway: how far the mark drifts with everything drunk
     // The one across the table. long, wide: usual miss along and across. wild: odds of an awful one, that many times worse. drunk: worse by this share a cup. learn: a miss makes the next one this much better. ahead: worse by this share for every cup they lead by past two
     ai: { thinkSec: [0.7, 1.5] as const, windSec: 0.75, long: 0.058, wide: 0.034, wild: { odds: 0.08, by: 3 }, drunk: 0.05, learn: 0.2, ahead: 0.12 },
-    sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6, finish: 2.7 }, // over: cheering before the card comes up. finish: the winner downs what is left before Cook Out
+    sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6 }, // over: from the end of the game until the loser passes out
     standM: 1.62, stepSpeed: 1.6, // where the players stand, from the middle, and the walk there
     fans: [[1.45, -0.55], [1.5, 0.5]] as const, // where those watching stand: out from the middle, along the table
     cam: { at: [0.64, 2.15, -2.5] as const, easeSec: 0.35, zoom: 0.88, aimZoom: 0.72, rate: 3.2, watchRate: 2.2 }, // at: where the third person camera stands, in the table frame: over the right shoulder. zoom, aimZoom: share of the field of view, and while we throw
@@ -2625,7 +2625,7 @@ export const CONFIG = {
     pose: { hold: [0.2, 1.18, 0.4] as const, wound: [0.22, 1.5, 0.12] as const, over: [0.1, 1.5, 0.66] as const, inHand: [0.12, 1.22, 0.36] as const, windDrop: 0.05, windLean: 0.1, throwRise: 0.03, throwLean: 0.12, drinkLean: -0.14, headBack: 0.42, tip: 1.75, fist: 0.075, palm: 0.052, pinch: 0.105,
       reach: [0, 0.16] as const, lift: [0.2, 0.36] as const, pour: [0.36, 0.52, 0.72, 0.8] as const, tossAt: 0.88, tossV: [-0.7, 2.6, -2.3] as const, sway: 0.11, swayRate: 1.5 },
     tipsy: { easeSec: 1.6, leaveSec: 45, homeSec: 25, roll: 0.05, rate: 0.9, bob: 0.03, body: 0.09, shade: 0.75 }, // leaveSec, homeSec: to sober up after walking off, and after Cook Out. roll: of the camera. body: of our own walk. shade: how dark the edges get
-    // The winner passes out (src/systems/passOut.ts). down, wake: moves of the eyelids, seconds and how far shut. fallAt: seconds in, when the body starts to go. calm: with motion reduced.
+    // The loser passes out (src/systems/passOut.ts). down, wake: moves of the eyelids, seconds and how far shut. fallAt: seconds in, when the body starts to go. calm: with motion reduced.
     passOut: {
       blink: { down: [[0.35, 0], [0.34, 1], [0.12, 1], [0.45, 0.1], [0.38, 1], [0.16, 1], [0.6, 0.1], [1.3, 0.2], [0.45, 1]], fallAt: 2.2, wake: [[0.6, 0.35], [0.15, 0.35], [0.34, 1], [0.2, 1], [0.8, 0]] },
       calm: { down: [[1.5, 0], [0.9, 1]], fallAt: 0.3, wake: [[1.2, 0]] },
@@ -2705,6 +2705,13 @@ export const CONFIG = {
     // In from West End on the drive (way/259811262), round the turnaround and back out. The car pulls up at point stopAt.
     path: [[-158.23, 69.07], [-151.65, 58.58], [-145.44, 47.49], [-130.53, 22.4], [-122.69, 9.45], [-122.69, 6.32], [-123.48, 3.98], [-124.95, 1.97], [-126.92, 0.49], [-129.23, -0.54], [-131.55, -0.77], [-133.93, -0.22], [-136.01, 0.82], [-137.6, 2.76], [-138.49, 4.91], [-138.76, 7.28], [-137.93, 10.44], [-135.58, 14.93], [-130.53, 22.4], [-145.44, 47.49], [-151.65, 58.58], [-158.23, 69.07]],
     stopAt: 13,
+    // The ride home from Cook Out, by the steps to its door. In from West End on the drive (way/707460507), round the back past the window and out again.
+    home: {
+      spot: { x: 555.89, z: 471.26 }, inM: 1.6, radius: 1.4, // between the bollards and the wall
+      path: [[486.36, 453.07], [512.2, 468.31], [533.76, 480.97], [539.16, 483.63], [542.94, 484.14], [546.07, 482.98], [547.96, 480.62], [549.67, 476.98], [550.87, 473.03], [552.68, 469.22], [559.51, 457.23], [564.04, 449.45], [566.78, 445.85], [569.72, 443.87], [572.94, 443.36], [576.73, 444.23], [581.88, 447.31], [584.8, 450.22], [586.24, 453.65], [586.18, 457.46], [584.98, 460.82], [569.57, 486.56], [566.75, 491.86], [565.73, 495.33], [565.97, 498.62], [567.82, 501.36], [572.22, 504.34], [606.49, 524.97]],
+      stopAt: 9,
+      to: { x: -146, z: 0.8, yaw: Math.PI / 2 }, // EBI Circle, beside the ring for the ride out
+    },
     speed: 17, brake: 6, creep: 0.6, // m/s, m/s^2, and the least it rolls while braking to the stop
     lookM: 3.5, clearM: 2.4, // it waits while the player is this near the spot that far ahead of it
     solidR: 1.1, color: [0.72, 0.7, 0.62],
@@ -2728,6 +2735,15 @@ export const CONFIG = {
         "No bumping. Yes, we know what you're thinking.",
       ] as const,
     },
+  },
+  // Ordering a milkshake at the counter of Cook Out (src/systems/cafe.ts), in the terms of alumniInterior.cafeOrder, which has the timing and speeds.
+  // counter: the steel top (shared/interiors/cookOut.ts). Registers on the left as you face it, shake station and pickup on the right.
+  cookOutOrder: {
+    counter: { u: [727.6, 733.38], w: [-112.07, -111.26] },
+    orderAt: [731.6, -112.7], pickup: [729.88, -111.97], serveAt: [729.88, -110.95], side: 1.5, sill: 0.96, // the pickup is a clear bit of the top, by the lids
+    till: { at: [731.6, -110.95], face: [0, -1] }, machine: { at: [728.4, -110.95], face: [0, -1] }, window: { at: [731, -110.1], face: [0, 1] },
+    line: [[729.6, -114.4], [729.6, -115.4]], // between the rails
+    staff: [], corner: [0, 0], outside: [0, 0], // the counter has no way in, so nobody is thrown out
   },
   // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
   quest: {
