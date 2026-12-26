@@ -43,6 +43,19 @@ Only the maintainers can merge.
 
 The code conventions are in [CLAUDE.md](CLAUDE.md), which your AI tool reads by itself.
 
+## Optional: lower token usage with graphify
+
+This repo is large (~1,700 TypeScript files). To let Claude Code, Codex, or other
+agents look up definitions, callers, and imports cheaply instead of grepping and
+reading whole files, you can build a local AST code graph (no LLM tokens needed,
+kept out of git):
+
+```bash
+uv tool install graphifyy
+graphify update .
+graphify hook install   # optional: refreshes on commit/checkout/merge
+```
+
 ## Multiplayer and accounts
 
 `npm run dev` joins the real lobby when you press Play. To test on your own, run the
