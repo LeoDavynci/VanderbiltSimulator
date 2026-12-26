@@ -1,8 +1,19 @@
 // Puts the shared interior finishes on the meshes of a building: one painted sheet, lit like the rest of the room.
-import { DynamicTexture, type Mesh, type Scene, type StandardMaterial, Texture, VertexBuffer } from "@babylonjs/core";
+import { DynamicTexture, type Mesh, type Scene, StandardMaterial, Texture, VertexBuffer } from "@babylonjs/core";
 import { uploadOnce } from "../core/gpuMemory";
 import { FINISH_PATTERNS, paintFinishes, patternAt, sheetSize, type FinishSheet } from "./finishSheet";
 import { setSurface } from "./hyperMaterial";
+
+/** A fresh material lit like `base`. Not a clone: that fails once the lamp plugin has joined the base, and new materials get the plugins by themselves. */
+function litLike(base: StandardMaterial, name: string): StandardMaterial {
+  const material = new StandardMaterial(name, base.getScene());
+  material.diffuseColor = base.diffuseColor.clone();
+  material.emissiveColor = base.emissiveColor.clone();
+  material.specularColor = base.specularColor.clone();
+  material.maxSimultaneousLights = base.maxSimultaneousLights;
+  material.fogEnabled = base.fogEnabled;
+  return material;
+}
 
 export function applyFinishes(scene: Scene, base: StandardMaterial, name: string, sheet: FinishSheet, meshes: readonly Mesh[]): void {
   if (!meshes.length) return;
@@ -11,7 +22,7 @@ export function applyFinishes(scene: Scene, base: StandardMaterial, name: string
   texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
   texture.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
   uploadOnce(texture);
-  const material = base.clone(`${name}Finish`);
+  const material = litLike(base, `${name}Finish`);
   material.diffuseTexture = texture;
   for (const mesh of meshes) {
     mesh.material = material;
