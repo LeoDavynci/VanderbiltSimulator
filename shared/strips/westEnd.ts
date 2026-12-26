@@ -230,7 +230,7 @@ const twSide = (w: Wallside, from: number, to: number, ps: readonly number[], up
   for (const p of ps) w.op(p, TW.glass, 0.95, up - TW.glass, 0.6, "trimWhite"); for (const y of [25, 36.6, 48.2, 59.9, 71.5]) w.op((a + b) / 2, y - 0.4, b - a, 0.95, 0.6, "trimWhite");
   w.op((from + to) / 2, TW.top - 0.8, to - from, 0.8, 0.3, "slate"); for (let i = 1; i < n * 2; i++) w.op(from + (i * l) / 2, TW.top - 0.7, 0.12, 0.6, 0.36, "steel");
 };
-twSide(twK.front(TW.b[0]), 12, 38.4, [20, 30], 80.2, 38.4); twSide(twK.back(TW.b[1]), 12, 38.4, [12.5, 21.4, 30.6]); twSide(twK.left(TW.x[0]), 1.5, 51.5, [9.6, 20, 30.4, 40.8, 51]); twSide(twK.right(TW.x[1]), 1.5, 51.5, [2, 12.2, 22.8, 33.2], 86.4); twK.right(TW.x[1]).op(17.6, 85.5, 31.2, 0.95, 0.6, "trimWhite");
+twSide(twK.front(TW.b[0]), 12, 38.4, [20, 30], 80.2, 38.4); twSide(twK.back(TW.b[1]), 12, 38.4, [12.5, 21.4, 30.6]); twSide(twK.left(TW.x[0]), 1.5, 51.5, [9.6, 20, 30.4, 40.8, 51]); twSide(twK.right(TW.x[1]), 1.5, 51.5, [11, 20.5, 30, 39.5], 86.4); twK.right(TW.x[1]).op(25.25, 85.5, 29.4, 0.95, 0.6, "trimWhite"); twK.right(TW.x[1]).op(25.25, 81.2, 28, 4.3, 0.12, "glass");
 { // the base: brick frames in three pieces on West End, dark glass between them, brick panels to the west, plain gray to the east and behind
   const f = twK.front(), l = twK.left(), r = twK.right(TW.w), b = twK.back(TW.d);
   const big = (p: number, w: number): void => { for (const y of [6.8, 13.8]) { f.op(p, y - 0.2, w + 0.3, 6.5, 0.46, "trimWhite"); f.win(p, y, w, 6.1, { ...TG, deep: 0.62, cols: Math.max(2, Math.round(w / 1.3)), bar: 0.5 }); } };

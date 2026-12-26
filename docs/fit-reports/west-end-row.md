@@ -142,3 +142,62 @@ All together about 93.
 All together about 91.5.
 
 This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Third look
+
+Judged on the third set of sheets (all nine renders present). The straight down view is now clean: the paving over roofs was a camera depth fault and is fixed, so it no longer counts against either building.
+
+### West End row
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | 19 | 19 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | MATCH to CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 6.5 | 8.5 | 8.5 | CLOSE. Billboard has a frame now but is grey with one white bar, where the photo is blue with two lines of lettering. |
+| Facade | 15 | 8.5 | 11.5 | 12.5 | CLOSE. White DGX on the corner and banner and the red arched entry are in. The gable shop is still a smooth arch, and its right half is red brick panels where the photo has one wide dark window. |
+| Site parts | 25 | 12 | 20 | 21.5 | CLOSE. Rear lot 4.5 (stall lines, no yellow hatching), West End sidewalk 5, south side 4.5 (walls and dumpsters in), north drive 3.5, alley 4. |
+| Colors and materials | 10 | 6 | 8.5 | 8.5 | CLOSE. Tan is still paler and greyer than the photo. |
+| No visible defects | 5 | 3.5 | 3.5 | 4 | CLOSE. Faint dotted roof seams remain. |
+| **Total** | **100** | **68.5** | **85** | **88** | Pass bar 90. Not passed. |
+
+### Little Rey
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | 17 | 17.5 | CLOSE. Now checked from above: angle and main block agree with the plan, the rear wing is simpler than the stepped outline. |
+| Heights within 10 percent | 15 | 13 | 13.5 | 13.5 | CLOSE. |
+| Roof shapes and colors | 10 | 6 | 8 | 8 | CLOSE. Fewer ducts than the photo. |
+| Facade | 15 | 8 | 8 | 10.5 | CLOSE. Red sign is the right size and reads as words, colored blocks gone, dark openings beside the canopy. Parapet is smoother than the photo. |
+| Site parts | 25 | 3 | 11.5 | 19.5 | CLOSE. Four shares of 6.25: lot 4.5 (few stall lines), patio 4.5 (white planter wall and tables, light paving only in two corners), sidewalks 5, dumpster enclosure 5.5 (brown walls and two bins beside the rear wing). |
+| Colors and materials | 10 | 6.5 | 8 | 8.5 | CLOSE. Patio should be mostly light. |
+| No visible defects | 5 | 2.5 | 2.5 | 3.5 | CLOSE. The map drive's curb lines still loop across the lot. |
+| **Total** | **100** | **52** | **68.5** | **81** | Pass bar 90. Not passed. |
+
+Rear tables are still not judged and stay out of the site split.
+
+### Remaining fixes, West End row
+
+1. Gable shop, u 296 to 310 (+1.5). One dark window band about 10 m wide across the middle in place of the red panels, and a wavy white cap (rise, dip, rise).
+2. North service drive, u 330 to 336 (+1). Yellow hatching and crossing marks.
+3. Billboard, u 320 to 328, w -180 to -163 (+0.7). Blue faces with two lines of white lettering.
+4. Roof seams near u 277, 294 and 311 (+0.7). Close the dotted lines.
+5. Other shop signs, u 278 to 322 (+0.5). White name strokes.
+6. Tan masonry at u 260 to 264 and 296 to 310 (+0.5). Warmer and more orange, about RGB 190, 145, 100.
+7. Rear lot (+0.4). Yellow hatched patches near u 270 and u 325.
+8. Alley edge, w -216, u 265 to 330 (+0.4). Low wall or curb line.
+
+All together about 94.
+
+### Remaining fixes, Little Rey
+
+1. Sign and parapet, front face (+2.5). Wavy white parapet with a raised center, cleaner letter shapes so LITTLE REY reads.
+2. Patio, u 271 to 291, w -119 to -105 (+2.2). Light paving over the whole apron inside the planter wall.
+3. Curb loop, u 260 to 312, w -130 to -82 (+2). Do not draw the map drive's curbs across this lot.
+4. Rear wing, u 280 to 297, w -98 to -79 (+1.5). Stepped north edge from the map footprint.
+5. Stalls (+1.2). White lines along w -128, along u 262 and along w -84.
+6. Rear roof (+1). More silver ducts, including the long crossing runs.
+7. Side walls (+1). Glazing and arched openings as in the north west view.
+
+All together about 92.
+
+This score is rubric-only. No code was edited and no renders, tests or builds were run.

@@ -93,3 +93,36 @@ Fixes 1 and 2 alone would bring about 91. All five would bring about 94.5.
 Fix 1 of the first look asked for a low dark well around the fan. The closer views show dark walls at full penthouse height there.
 
 This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Third look
+
+Judged on the third set of sheets. All nine renders were present. This total is the building's recorded score.
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 18.5 | 19 | CLOSE. The low u slot now shows from above as a dark patch. It is drawn, not cut. |
+| Heights within 10 percent | 15 | 14 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 6 | 8 | 9 | CLOSE. The dark back of the penthouse and the fan match. The penthouse face toward u 374 is light where the photos show dark glass, and its street end is a blank wall without the glazed panel. |
+| Facade | 15 | 10 | 12 | 12.5 | CLOSE. The West End face now matches, two posts to the crown. The high u face reaches the right height but its posts stand about 8 m too near the street. |
+| Site parts | 25 | 14 | 21.5 | 21.5 | CLOSE. Walk 3.3, low u terrace 3.0, east terrace 2.9, garage deck and turf 3.2, pool deck 3.0, street roof terrace 2.9, alley and drive 3.2. The triangle planter is larger but still dull and small. |
+| Colors and materials | 10 | 8.5 | 9 | 9.5 | CLOSE. Recess and penthouse back are now gray and dark. |
+| No visible defects | 5 | 3.5 | 4.5 | 4 | CLOSE. A white post and beam at the high u street corner stand above the street roof terrace with nothing behind them. |
+| **Total** | **100** | **72** | **88.5** | **90.5** | Pass bar 90. Passed, by a narrow margin. |
+
+The margin is half a point, which is within the judgment error of a single checker.
+
+### Correction to the second look
+
+Fix 1 of the second look gave the high u face posts at w -160, -170, -181 and -191. Those were the model's positions and were wrong. The se, ne and u1 pairs show the posts at about w -169, -178.5, -188 and -197.5, with about 8 m of plain dark glass at the street corner, the same as on the low u face.
+
+### Still open
+
+None of these is needed to reach the pass bar, but item 1 is a clear error.
+
+1. High u face (u 374): posts at w -169, -178.5, -188 and -197.5 up to 86.4 m, the top beam and the lower beams running only from w -197.5 to -169. This also removes the post standing in the air (about +2).
+2. Penthouse face toward u 374, w -198 to -168, 81 to 86.4 m: dark glass like the tower, not a light wall (about +0.7).
+3. Penthouse street end (w -168): a gray glazed panel about 6 m wide and 4.5 m tall at u 367 to 373 (about +0.3).
+4. Low u recess: cut it into the roof edge, not a dark strip on the terrace (about +0.5).
+5. Triangle planter near w -177, u 344: brighter yellow green, about 7 m across and clear of the other beds (about +0.3).
+
+This score is rubric-only. No code was edited and no renders, tests or builds were run.
