@@ -371,7 +371,7 @@ const UNDER_FLOOR = 0.005;
 /** How far before and after a stair the walking route starts and ends. */
 const STAIR_STEP_OFF = 0.4;
 
-const rightOf = ([du, dw]: Uw): Uw => [0 - dw, du];
+export const rightOf = ([du, dw]: Uw): Uw => [0 - dw, du];
 const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)];
 
 /** The grid direction a side of the screenshot faces. */
