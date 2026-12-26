@@ -42,7 +42,7 @@ Sheets C, rendered 1600 wide (the earlier sets were 2560), so small parts are a 
 
 Site parts at the second look (2.5 each): pool and deck 2, amenity terrace 1.75, module strip 1.5, dog run 2, planted strips 2, east terraces 1.25, south canopy 1.5, north-west steps 1, east service entries 1.75, west sidewalk 2.5. Sum 17.25, entered as 17.
 
-## Third look (final score so far: 82/100)
+## Third look (82/100)
 
 Sheets D, rendered 2000 wide. Rubric-only. Only the changed items were judged again.
 
@@ -59,18 +59,34 @@ Sheets D, rendered 2000 wide. Rubric-only. Only the changed items were judged ag
 
 Site parts at the third look (2.5 each): pool and deck 2, amenity terrace 1.75, module strip 2, dog run 2, planted strips 2, east terraces 1.5, south canopy 1.5, north-west steps 1.75, east service entries 1.25 (lower than before, the doors no longer show), west sidewalk 2.5. Sum 18.25, entered as 18.
 
+## Fourth look (final score so far: 86/100)
+
+Sheets E, rendered 2000 wide. Rubric-only. Only the changed items were judged again.
+
+| Item | Points | First | Now | Second | Third | Fourth | Note on the fourth look |
+|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | 16 | 17 | 17 | 18 | CLOSE. The alley side of the podium is now one straight line, as heights.png and the photos show, with the north tower ledge. |
+| Heights within 10 percent | 15 | 14 | 15 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 3 | 7 | 7.5 | 7.5 | 8.5 | CLOSE. Dark planting, dark yard and a flush cooling tower. The slats still read as a near solid deck from above. |
+| Facade | 15 | 5 | 8 | 11 | 12.5 | 12.5 | CLOSE. Garage doors, pale foot, pier openings and tower glass gained. West glazing lost: a pale surface breaks through it in an irregular pattern. |
+| Site parts | 25 | 6 | 10.5 | 17 | 18 | 21 | CLOSE. Per part below. |
+| Colors and materials | 10 | 4 | 6.5 | 7 | 8 | 8.5 | CLOSE. Tower glass samples #344551 to #324451 against #3a5669 to #3d596d. West front reads pale, not dark. |
+| No visible defects | 5 | 4 | 3.5 | 3.5 | 4 | 2.5 | CLOSE. Worse: two surfaces still fight across the whole west glazing, the largest face on 19th Avenue, and more visibly than before. |
+| Total | 100 | 49 | 66.5 | 78 | 82 | 86 | Below the 90 pass bar. Denominator 100. |
+
+Site parts at the fourth look (2.5 each): pool and deck 2, amenity terrace 2, module strip 2, dog run 2.25, planted strips 2.25, east terraces 2.25, south canopy 1.5, north-west steps 2, east service entries 2.25, west sidewalk 2.5. Sum 21.
+
 ## Still open
 
-1. East face, w 651, u 316 to 327: the two garage doors are not visible in any view, probably buried behind the new foot. Set them 0.2 m proud of it, 4.5 by 3.6 m, dark. Also end the blades at 5.2 m so about 5 m of foot shows (now about 2 to 3 m). About 2 points.
-2. South roof: turn the green under the slats, w 619 to 627, u 252 to 299, to a dark olive (about #3f4a35); make the grid at w 627 to 631 read as a dark yard with 0.3 m steel members; keep the cooling tower at u 256 to 261 no higher than the crown. About 1.5 points.
-3. East podium edge, w 648 to 650, u 298 to 340: the planted strip does not show. Raise it to the top of the parapet, 2 m wide, green, with 1 m furniture. About 1 point.
-4. Tower glass: shaded faces from #25393f toward #3a576c (bluer, less green), floor lines lighter. About 1 point.
-5. West glazing: still reads as streaks. Use one flat glass tone with mullions about 1.5 m apart and one horizontal line per floor. About 1 point.
-6. White pier, w 611 to 620, 0 to 24 m: many more openings, 0.2 to 0.6 m, covering about half of the face in an irregular vine shape. About 1 point.
-7. Amenity terrace and dog run: add the large dark roof blocks at w 613 to 621, u 303 to 321; mute the turf to olive with pale concrete end decks. About 1 point.
-8. North-west steps, w 610.5 to 620: carry them over the whole u 329 to 346 run. About 0.5 point.
+1. West glazing, the 19th Avenue face above the storefronts, u 252 to 327: a pale surface still breaks through the glass. Keep one surface only, or set the backing at least 0.3 m behind, with a flat dark glass near #2e4861. About 4 points.
+2. South canopy, w 612.5 to 619, u 250.5 to 254.5: a white slatted canopy in place of the pale gray square. About 0.5 point.
+3. South tower west deck, w 619 to 627, u 252 to 299: wider gaps (slat 0.2 m, gap 0.5 m) so the planting shows from above. About 0.5 point.
+4. Terrace roof blocks, w 613 to 621, u 303 to 321: dark gray instead of near black, with a parapet edge and a few units. About 0.5 point.
+5. White pier, w 611 to 620: group the openings into an irregular vine band with sizes from 0.2 to 0.8 m, not evenly scattered squares. About 0.5 point.
+6. North blade screen slot at about w 639: recess it 0.3 m with darker glass so it does not read as a bar on the face. About 0.5 point.
+7. Tower glass, shaded faces: a little bluer and lighter, about #3a5669. About 0.5 point.
 
-These add to about 9 points, so passing needs nearly all of them done well.
+Fix 1 alone would bring the score to about 90; it has to be confirmed on new sheets.
 
 ## Could not judge
 
