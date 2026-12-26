@@ -1,7 +1,7 @@
 // West End Avenue from 21st to 19th on the campus side: the Cathedral of the Incarnation with its hall, center and rectory, the hotel across 20th,
 // the taco stop on the corner, and the student house behind. Outlines are the map's, looks Google Earth's October 2025 scan, heights the lidar's.
 import { box, cornice, type Lot, type Op, type Tone } from "../broadway/kit";
-import { dark, grid, letters, light, parts, ring, unit, walls } from "./belcourtEast";
+import { dark, g, grid, letters, light, parts, ring, unit, walls } from "./belcourtEast";
 import { arched, hipped, lane, lean, plate, post, type P2 } from "./campusRoofs";
 import { house, noRoofKit, shell } from "./commonsEdge";
 import { pitched, steps } from "./kitParts";
@@ -34,7 +34,7 @@ function cathedral(): Lot {
     blocks: [{ x: [N0, N1], back: [0, 41.3], y0: A, top: H, wall: "tan" }, { x: [6, 21.6], back: [41.3, D], y0: A, top: 14.2, wall: "tan" }, { x: tower, back: tb, top: T, wall: "tan" }, { x: [-8, -1.4], back: [31.5, D], top: 8.6, wall: "tan" }, { x: [-9.6, 0], back: [2.9, 17.8], top: 5.1, wall: "tan" }],
     windows: [{ x: m, y: 11.3, w: 2.2, h: 3.7, ...arched, cols: 2 }, ...[7.6, 20.2].flatMap((x) => [{ x, y: 11.2, w: 1.2, h: 2.6, ...arched }, { x, y: 4.4, w: 1.2, h: 2.6, ...arched }]), { x: 2.4, y: 4.4, w: 1.1, h: 2.4, ...arched }, { x: 25.6, y: 4.4, w: 1.1, h: 2.4, ...arched }],
     doors: [{ x: m, w: 2.6, h: 3.4, name: "Cathedral of the Incarnation" }, { x: 7.6, w: 1.5, h: 2.6, name: "Cathedral, side aisle" }, { x: 20.2, w: 1.5, h: 2.6, name: "Cathedral, parish aisle" }],
-    ops: [noRoofKit, ...k.ops, box(m, 0, N1 - N0, H, 0.1, TRIM), ...[2.3, 25.6].map((x) => box(x, 0, 4.6, A, 0.1, TRIM)), ...f.map((x) => box(x, 1.2, 0.8, 15.4, 0.34, "stone")), ...f.map((x) => box(x, 0, 1.1, 1.2, 0.44, TRIM)), ...[0.5, W - 0.5].map((x) => box(x, 0, 0.8, A - 0.3, 0.34, "stone")), box(W / 2, 9.2, W + 0.3, 0.7, 0.46, "stone"), cornice(16.7, "stone", 0.7, 0.55, 26, N0 - 0.2, N1 + 0.2), ...shoulder(1), ...shoulder(-1), ...gate(m, 2.6, 3.4), ...gate(7.6, 1.5, 2.6).slice(0, 3), ...gate(20.2, 1.5, 2.6).slice(0, 3),
+    ops: [noRoofKit, ...k.ops, ...[3.2, 24.6].map((x) => unit(x, -0.3, -0.9, 5, 0.9, 1.1, "moss")), unit(W + 1.1, -0.4, 30, 1.3, 1.2, 28, "moss"), unit(-5.6, -0.3, 24.6, 5, 1.6, 6, "moss"), unit(-1.2, -0.3, 24.6, 1.4, 0.4, 11, "stone"), unit(-9.4, -0.3, 40, 1.1, 1.2, 13, "moss"), box(m, 0, N1 - N0, H, 0.1, TRIM), ...[2.3, 25.6].map((x) => box(x, 0, 4.6, A, 0.1, TRIM)), ...f.map((x) => box(x, 1.2, 0.8, 15.4, 0.34, "stone")), ...f.map((x) => box(x, 0, 1.1, 1.2, 0.44, TRIM)), ...[0.5, W - 0.5].map((x) => box(x, 0, 0.8, A - 0.3, 0.34, "stone")), box(W / 2, 9.2, W + 0.3, 0.7, 0.46, "stone"), cornice(16.7, "stone", 0.7, 0.55, 26, N0 - 0.2, N1 + 0.2), ...shoulder(1), ...shoulder(-1), ...gate(m, 2.6, 3.4), ...gate(7.6, 1.5, 2.6).slice(0, 3), ...gate(20.2, 1.5, 2.6).slice(0, 3),
       ...pitched(N0, N1, H, 3.7, 0, 41.3, TILE, TRIM, 0.45), disc(m, 18.3, 1.5, 0.62, "stone"), unit(m, 20.6, 0.3, 0.7, 0.6, 0.7, TRIM), unit(m, 21.2, 0.3, 0.16, 1.8, 0.16, "steel"), unit(m, 22.2, 0.3, 0.9, 0.16, 0.16, "steel"), ...pitched(6, 21.6, 14.2, 2.6, 41.2, D, TILE, "tan", 0.4),
       lean(-0.4, N0, A - 0.15, 3.1, 0.6, D, TILE), lean(W + 0.4, N1, A - 0.15, 3.1, 0.6, D, TILE), ...hipped(tower[0], tower[1], tb[0], tb[1], T, 3.4, TILE, TRIM, 0.7), unit(2.3, T + 3.4, 44.5, 0.14, 1.7, 0.14, "steel"), unit(2.3, T + 4.4, 44.5, 0.8, 0.14, 0.14, "steel"),
       ...hipped(-8, -1.4, 31.5, D, 8.6, 2.2, TILE, TRIM, 0.4), unit(-4.8, 5.1, 10.4, 9.6, 0.3, 14.9, "slate"), unit(-4.8, 4.6, 10.4, 10.1, 0.5, 15.3, TRIM), unit(-5, 5.4, 9, 2.4, 1.0, 1.8)],
@@ -54,7 +54,7 @@ function stAlberts(): Lot {
     id: "way/544053311", name: "St. Albert's Hall", side: "S", u, front, depth: D, height: H, wall: "tan",
     outline: ring("S", u, front, [[W, 0], [W, D], [19.9, D], [19.9, 38], [1.4, 38], [1.4, D], [0, D], [0, 6.5], [-7.6, 6.5], [-7.6, -8.4], [0, -8.4], [0, 0]]), blocks: [{ x: [1.4, 19.9], back: [D, 38], top: 13.4, wall: "tan" }, { x: [-7.6, 0], back: [-8.4, 6.5], top: 5.2, wall: "tan" }],
     windows: [], doors: [{ x: xs[2]!, w: 1.9, h: 2.8, name: "St. Albert's Hall" }],
-    ops: [noRoofKit, ...k.ops, ...hipped(0, W, 0, D, H, 4.4, TILE, TRIM, 0.9), unit(10.7, 13.4, 35.6, 18.9, 0.3, 5, "slate"), unit(16, H + 1, 27, 1.2, 4.6, 1.0, "tan"), ...[-1.4, 1.4].map((e) => box(xs[2]! + e, 0, 0.5, 3.3, 0.4, TRIM)), box(xs[2]!, 3.2, 3.8, 0.4, 0.55, TRIM), { k: "poly", pts: [[xs[2]! - 2, 3.6], [xs[2]! + 2, 3.6], [xs[2]!, 4.7]], out: 0.5, thick: 0.45, tone: TRIM }, unit(-3.8, 5.2, -0.95, 7.7, 0.25, 15, "slate"), unit(-3.8, 4.7, -0.95, 8.1, 0.5, 15.3, TRIM)],
+    ops: [noRoofKit, ...k.ops, ...[4, 17.4].map((x) => unit(x, -0.3, -1.1, 6.4, 1, 1.2, "moss")), unit(-1, -0.3, 22, 1.1, 1.1, 20, "moss"), unit(W + 1, -0.3, 17, 1.1, 1.1, 30, "moss"), ...hipped(0, W, 0, D, H, 4.4, TILE, TRIM, 0.9), unit(10.7, 13.4, 35.6, 18.9, 0.3, 5, "slate"), unit(16, H + 1, 27, 1.2, 4.6, 1.0, "tan"), ...[-1.4, 1.4].map((e) => box(xs[2]! + e, 0, 0.5, 3.3, 0.4, TRIM)), box(xs[2]!, 3.2, 3.8, 0.4, 0.55, TRIM), { k: "poly", pts: [[xs[2]! - 2, 3.6], [xs[2]! + 2, 3.6], [xs[2]!, 4.7]], out: 0.5, thick: 0.45, tone: TRIM }, unit(-3.8, 5.2, -0.95, 7.7, 0.25, 15, "slate"), unit(-3.8, 4.7, -0.95, 8.1, 0.5, 15.3, TRIM)],
     signs: [], ...walls(k), note: "Under scaffolding in the scan, built here without it: the windows are guesses from what shows between the poles",
   };
 }
@@ -71,7 +71,7 @@ function fleming(): Lot {
     outline: ring("S", u, front, [[24.6, 0], [24.6, -1.6], [30.4, -1.6], [30.4, 14.2], [W, 14.2], [W, D], [28.4, D], [28.4, B], [-0.5, B], [-0.5, D], [0, D], [0, 13.1], [-5.4, 13.1], [-5.4, 9.7], [-2.4, 9.7], [-2.4, -1.6], [3.4, -1.6], [3.4, 0]]),
     blocks: [{ x: [-2.4, 3.4], back: [-1.6, 13.1], top: P, wall: "tan" }, { x: [-5.4, -2.4], back: [9.7, 13.1], top: 4.0, wall: "tan" }, { x: [24.6, 30.4], back: [-1.6, 14.2], top: P, wall: "tan" }, { x: [hall[0], hall[1]], back: [D, B], top: E, wall: "tan" }],
     windows: parts(4.2, 23.8, 7).filter((_, i) => i !== 3).map((x) => ({ x, y: 0.8, w: 2.2, h: 2.6, ...dark, cols: 2 })), doors: [{ x: 14, w: 2.2, h: 2.5, name: "Rev. William J. Fleming Center" }],
-    ops: [noRoofKit, ...k.ops, unit(14, H, 9.5, W, 0.25, D, "slate"), box(14, H - 0.55, 21.2, 0.6, 0.35, TRIM), box(14, 2.75, 3.4, 0.2, 1.5, TRIM), unit(0.5, P, 5.75, 6.2, 0.25, 15.1, "slate"), unit(27.5, P, 6.3, 6.2, 0.25, 16.2, "slate"), unit(-3.9, 4.0, 11.4, 3.2, 0.2, 3.6, "slate"), ...hipped(hall[0], hall[1], D, B, E, 2.9, TILE, TRIM, 0.6, 7), unit(11, E + 3, 31, 3.4, 1.4, 2.2, "trimWhite"), unit(17, E + 3, 34, 3.4, 1.4, 2.2, "trimWhite"), unit(9, H + 0.25, 8, 1.6, 0.8, 1.4), unit(19, H + 0.25, 13, 1.6, 0.8, 1.4)],
+    ops: [noRoofKit, ...k.ops, ...[7.4, 20.6].map((x) => unit(x, -0.3, -0.9, 8.4, 0.9, 1.1, "moss")), unit(31.4, -0.3, 6, 1.1, 1, 14, "moss"), unit(14, H, 9.5, W, 0.25, D, "slate"), box(14, H - 0.55, 21.2, 0.6, 0.35, TRIM), box(14, 2.75, 3.4, 0.2, 1.5, TRIM), unit(0.5, P, 5.75, 6.2, 0.25, 15.1, "slate"), unit(27.5, P, 6.3, 6.2, 0.25, 16.2, "slate"), unit(-3.9, 4.0, 11.4, 3.2, 0.2, 3.6, "slate"), ...hipped(hall[0], hall[1], D, B, E, 2.9, TILE, TRIM, 0.6, 7), unit(11, E + 3, 31, 3.4, 1.4, 2.2, "trimWhite"), unit(17, E + 3, 34, 3.4, 1.4, 2.2, "trimWhite"), unit(9, H + 0.25, 8, 1.6, 0.8, 1.4), unit(19, H + 0.25, 13, 1.6, 0.8, 1.4)],
     signs: [letters(14, 3.0, 8.4, 0.6, "FLEMING CENTER", "#4a3524", { out: 0.42, neon: 0.5 })], ...walls(k),
   };
 }
@@ -89,7 +89,7 @@ function rectory(): Lot {
     id: "way/544053313", name: "Cathedral rectory", side: "S", u, front, depth: D, height: H, wall: "tan",
     outline: ring("S", u, front, [[W, 0], [W, D], [20.4, D], [20.4, 26.8], [5.4, 26.8], [5.4, 37.9], [-2.1, 37.9], [-2.1, 22.1], [0, 22.1], [0, 0]]), blocks: [{ x: wing, back: [22.1, 37.9], top: 3.6, wall: "tan" }, { x: [5.4, 20.4], back: [D, 26.8], top: 3.4, wall: "tan" }],
     windows: [], doors: [{ x: xs[2]!, w: 1.5, h: 2.5, name: "Cathedral rectory" }],
-    ops: [noRoofKit, ...k.ops, ...hipped(0, W, 0, D, H, 4.4, TILE, TRIM, 1.0), ...hipped(wing[0], wing[1], 22.1, 37.9, 3.6, 2.2, TILE, TRIM, 0.4), { k: "ridge", x0: 4.6, x1: 20.6, y: 3.5, from: D - 0.6, to: 27.2, h: 1.5, tone: TILE }, unit(4, H + 1.4, 16.5, 1.0, 3.6, 0.8, "orange"), unit(14.4, H + 1.4, 17.4, 1.0, 3.6, 0.8, "orange"), ...[-1.2, 1.2].map((e) => box(xs[2]! + e, 0, 0.4, 2.9, 0.4, TRIM)), box(xs[2]!, 2.85, 3.2, 0.35, 0.6, TRIM)],
+    ops: [noRoofKit, ...k.ops, ...[4, 14.2].map((x) => unit(x, -0.3, -1, 6.4, 1, 1.1, "moss")), unit(-3.2, -0.4, 17, 1.2, 1.6, 40, "moss"), unit(-4.4, -0.4, 14, 0.4, 1.1, 48, "stone"), unit(W + 1, -0.3, 11, 1.1, 1, 20, "moss"), ...hipped(0, W, 0, D, H, 4.4, TILE, TRIM, 1.0), ...hipped(wing[0], wing[1], 22.1, 37.9, 3.6, 2.2, TILE, TRIM, 0.4), { k: "ridge", x0: 4.6, x1: 20.6, y: 3.5, from: D - 0.6, to: 27.2, h: 1.5, tone: TILE }, unit(4, H + 1.4, 16.5, 1.0, 3.6, 0.8, "orange"), unit(14.4, H + 1.4, 17.4, 1.0, 3.6, 0.8, "orange"), ...[-1.2, 1.2].map((e) => box(xs[2]! + e, 0, 0.4, 2.9, 0.4, TRIM)), box(xs[2]!, 2.85, 3.2, 0.35, 0.6, TRIM)],
     signs: [], ...walls(k), note: "The map calls it a church; the scan shows a house of three floors with garages. Its use is a guess from where it stands",
   };
 }
@@ -110,7 +110,7 @@ function hampton(): Lot {
   return {
     id: "way/544658959", name: "Hampton", side: "S", u, front, depth: D, height: H, wall: "tan", outline: ring("S", u, front, [[W, 0], [W, D], [X1, D], [X1, B1], [X0, B1], [X0, B0], [0, B0], [0, 0]]), blocks: [{ x: [X0, X1], back: [B0, B1], top: H, wall: "tan" }],
     windows: [], doors: [{ x: W / 2, w: 2.4, h: 2.5, name: "Hampton" }],
-    ops: [noRoofKit, ...k.ops, unit(W / 2, H, D / 2, W, 0.2, D, "brown"), unit((X0 + X1) / 2, H, (B0 + B1) / 2, X1 - X0, 0.2, B1 - B0, "brown"), ...steps(4, 7, 5).map((b) => unit(W / 2 + (b % 3) - 1, H + 0.2, b, 1.2, 0.8, 1.2)), ...steps(-28, 7, 5).map((x) => unit(x, H + 0.2, 42 + (Math.abs(x) % 3), 1.2, 0.8, 1.2)), unit(6, H, 37, 3.4, 2.4, 3.4, "tan"),
+    ops: [noRoofKit, ...k.ops, unit(9, -0.3, -1.2, 14, 1, 1.4, "moss"), unit(-34.2, -0.4, 42, 1.4, 1.1, 18, "moss"), unit(W / 2, H, D / 2, W, 0.2, D, "brown"), unit((X0 + X1) / 2, H, (B0 + B1) / 2, X1 - X0, 0.2, B1 - B0, "brown"), ...steps(4, 7, 5).map((b) => unit(W / 2 + (b % 3) - 1, H + 0.2, b, 1.2, 0.8, 1.2)), ...steps(-28, 7, 5).map((x) => unit(x, H + 0.2, 42 + (Math.abs(x) % 3), 1.2, 0.8, 1.2)), unit(6, H, 37, 3.4, 2.4, 3.4, "tan"),
       // the porch out toward West End
       unit(9.6, 3.7, -6.9, 13, 1.0, 13.6, WHITE), unit(9.6, 4.7, -6.9, 12, 0.12, 12.6, "slate"), ...[3.8, 15.4].flatMap((x) => [-1.4, -12.6].map((b) => unit(x, -1, b, 0.8, 4.8, 0.8, "tan"))),
       // the pool in the elbow
@@ -150,6 +150,9 @@ function corner(): Lot {
     extra: { windows: k.windows, doors: k.doors }, note: "The map still says Qdoba: Little Rey opened here in April 2025",
   };
 }
-export const CATHEDRAL: Strip = { id: "CathedralBlock", name: "West End Avenue at the cathedral", frame: lane(59, 262, 336, 9.6), lots: [cathedral(), stAlberts(), fleming(), rectory(), hampton()], replaces: [] };
+export const CATHEDRAL: Strip = { id: "CathedralBlock", name: "West End Avenue at the cathedral", frame: lane(59, 262, 336, 9.6), lots: [cathedral(), stAlberts(), fleming(), rectory(), hampton()], replaces: [],
+  // the parish lot behind the rectory, the gravel court, the lane along the garage, walks from the avenue to the doors
+  ground: [g("parish-lot", "road", 14.7, 43.6, 77.6, 125.6), g("rectory-court", "plaza", 21.2, 35, 61.6, 74.6), g("cathedral-lane", "road", -78, 14.4, 73.4, 80.6), g("cathedral-walk", "plaza", -80, 45, 17.4, 23.4), g("rectory-path", "plaza", 30.4, 32.8, 23.4, 34.8), g("st-alberts-path", "plaza", -35.4, -32.8, 23.4, 35.2), g("cathedral-steps", "plaza", -6, 2.4, 23.4, 24.6), g("fleming-path", "plaza", -65.6, -62.6, 23.4, 28)],
+  cars: [{ from: [40.8, 82], to: [40.8, 118], turn: 0, every: 2.8, skip: [0, 3, 6, 9] }, { from: [17.6, 88], to: [17.6, 118], turn: 0, every: 2.8, skip: [1, 5, 8] }, { from: [29, 86], to: [29, 112], turn: 20, every: 3.1, skip: [0, 2, 3, 6] }] };
 export const TERRACE_NORTH: Strip = { id: "TerraceNorth", name: "Terrace Place, north side", frame: lane(58.5, 310, 220), lots: [studentHouse(), shed], replaces: [] };
 export const CORNER_21ST: Strip = { id: "CornerTwentyFirst", name: "21st Avenue at West End", frame: lane(11.3, 172.6, 236.9), lots: [corner()], replaces: [] };

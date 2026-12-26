@@ -1,6 +1,6 @@
 # 18th & Chet Offices (way/771221833) fit report
 
-Independent check, 2026-12-26. Rubric-only score. Four looks at the rebuilt model: the first, and three more after fixes. The fourth is the final one so far.
+Independent check, 2026-12-26. Rubric-only score. Five looks at the rebuilt model: the first, and four more after fixes. The fifth is the final one so far.
 
 Positions are u and w meters read from plan.png (about 1 to 2 m accuracy). Heights are meters above the building base.
 
@@ -89,7 +89,7 @@ Facade zones, second then third: east upper 1.8 to 1.8, south upper 1.7 to 1.7, 
 
 To check, not scored: in the north east view of this set the east alley, the walk along the east face and the neighboring lot surface are not drawn, grass shows through, and a neighbor to the north has dark patches. The south east and east views of the same set show the paving, so this may be a capture problem. Re-render that view. If it happens in the game it would cost points under site parts and visible defects.
 
-## Fourth look (final so far)
+## Fourth look
 
 Judged on the fourth set of sheets.
 
@@ -108,18 +108,35 @@ Facade zones, third then fourth: east upper 1.8 to 1.8, south upper 1.7 to 1.7, 
 
 To check, not scored: the north east render in this set is still incomplete. The east alley, grass, walks and lot surface are not drawn (one flat tan ground), and neighbors to the north have no windows. It looks like a capture taken before loading finished. The top and south east views show the paving. Capture that view again after loading ends.
 
+## Fifth look (final so far)
+
+Judged on the fifth set of sheets. The north east view is now complete and shows the alley, walks and lot, so the earlier gap there was a capture problem.
+
+| Item | Points | First | Second | Third | Fourth | Fifth (final so far) | Note on fifth look |
+|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | 19 | 19 | 19 | 19 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 15 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 8 | 9 | 9 | 9 | 9.5 | CLOSE. Medium silver penthouse now stands out from the roof as in the photo. |
+| Facade | 15 | 9 | 12.5 | 13.5 | 13.8 | 13.8 | CLOSE. Ramps and navy panels are a little better. The new white piers are worse. |
+| Site parts | 25 | 7 | 19.5 | 20 | 20.5 | 20.8 | CLOSE. East apron is filled out. |
+| Colors and materials | 10 | 6.5 | 7 | 7 | 8 | 8.4 | CLOSE. South west panels are navy. The shaded east face is unchanged at about (141, 148, 143) against (224, 220, 217). |
+| No visible defects | 5 | 3.5 | 4 | 4 | 4 | 4.2 | CLOSE. Ramp bands are continuous, but they lie over the posts and step at the north end. |
+| **Total** | **100** | **66** | **86** | **87.5** | **89.3** | **90.7** | Pass bar 90. Passed, by a narrow margin. |
+
+The margin is 0.7 points, which is within the judgment error of a single checker.
+
+Facade zones, fourth then fifth: east upper 1.8 to 1.8, south upper 1.7 to 1.7, north 1.8 to 1.8, west north grid 1.85 to 1.85, south west wing and podium 1.75 to 1.8, central bay 1.6 to 1.6, east garage 1.6 to 1.7 (two sloped bands read, though the photo shows light slabs behind the posts in more bays and levels), south podium 1.7 to 1.6 (the piers show as six bright white blocks in the beige band, which the photo does not have). Sum about 13.8.
+
 ## Still open
 
-1. Ramp slabs (+0.8): one continuous sloped band per level, about 0.75 m thick, in front of the openings so it is not broken up, running across several bays of u 171 to 247 between heights 4.5 and 13.4 m.
-2. Shaded east face (+0.75): needs a brightness lift on this material if the game allows one.
-3. Penthouse walls (+0.5): medium silver, clearly darker than the roof (photo about 170, 170, 175), w 731 to 749, u 181 to 210.
-4. South west dark panels (+0.4): dark navy instead of near black, south and west sides.
-5. East apron (+0.3): fill the full width w 756 to 762, u 164 to 205.
-6. South storefront (+0.2): stone piers about 0.8 m wide that read between the glazed bays, w 735 to 757, height 0 to 5 m.
+None of these is needed to reach the pass bar.
+
+1. Shaded east face (+0.75): needs a brightness lift on this material if the game allows one.
+2. Garage ramps (+0.6): move the sloped slabs behind the posts, light concrete with a shadow under them, smooth at the north end, u 194 to 245, heights 4.5 to 13.4 m.
+3. South storefront piers (+0.3): the same warm beige as the band instead of near white, reading down to the ground, w 735 to 757, height 0 to 5 m.
+4. Penthouse screen (+0.2): thin posts and an open screen look on the north part, u 196 to 210.
 
 Known limit: the game paves in one light sandy tone, so the apron color stays (about 0.6 points not recoverable here).
-
-Fixes 1 and 3 are worth about 1.3 points and would reach about 90.6. All six are about 3 points, to about 92.
 
 ## Could not judge and unusable angles
 
