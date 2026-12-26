@@ -100,7 +100,8 @@ import { loadAscensionStatue } from "./world/ascensionStatue";
 import { loadButtrickStatue } from "./world/buttrickStatue";
 import { loadCentennialPark } from "./world/centennialPark";
 import { loadWater } from "./world/lakeWater";
-import { loadParkedCars } from "./world/parkedCars";
+import { loadParking } from "./world/parkingData";
+import { loadLotCars, loadParkedCars } from "./world/parkedCars";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { loadIngramStatue } from "./world/ingramStatue";
 import { loadChristmasTree } from "./world/christmasTree";
@@ -932,6 +933,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadChristmasTree(scene, groundAt, colliders);
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;
   if (terrain) game.add(loadParkedCars(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), colliders));
+  if (terrain) void loadParking().then((lots) => game.add(loadLotCars(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), lots, colliders)));
   if (terrain) {
     if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(siteProps?.sets ?? []), ...(lamps?.sets ?? []), ...(floods?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
     if (meteor) { const lot = game.add(new TestLot(scene, game.events, walker, (x, z) => terrainSurfaceAt(groundAt, x, z), () => lighting.shadowsMoved())); meteor.local = lot; if (import.meta.env.DEV) Object.assign(window, { testLot: lot, meteor }); }

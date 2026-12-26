@@ -1,3 +1,4 @@
+import { widthOf, type Taper } from "../props/roadTaper";
 import { CONFIG } from "../core/config";
 import { bufferPolyline, dedupe, type MeshData, type Pt } from "./pathsGeometry";
 
@@ -8,7 +9,7 @@ type HeightAt = (x: number, z: number) => number;
 export interface Col { t: number; mul: number } // t: -1 left edge .. 1 right edge; mul: brightness factor
 export interface Strip { cols: readonly Col[]; step: number; joint: number; jointHalf: number; jointMul: number; tint: number }
 /** lanes: along the points and against them. major: a through street with painted lines. plain: a driveway or alley, no paint. All from roads.json; without them the width decides. */
-export interface RoadRef { points: Pt[]; width: number; lanes?: readonly [number, number]; center?: true; major?: boolean; plain?: true; freeway?: true }
+export interface RoadRef { points: Pt[]; width: number; tapers?: readonly Taper[]; lanes?: readonly [number, number]; center?: true; major?: boolean; plain?: true; freeway?: true }
 export interface Crossing { x: number; z: number; dx: number; dz: number; width: number } // (dx,dz): unit road direction
 export interface CrossOpts { minRoad: number; maxCos: number; tol: number; dedupe: number }
 export interface ZebraOpts { bar: number; pitch: number; depth: number; margin: number }
@@ -215,7 +216,7 @@ export function roadMarkings(road: RoadRef, roads: RoadRef[], cross: Crossing[],
     return out;
   }
   if (w >= o.edgeMinWidth) {
-    const e = bufferPolyline(road.points, w - 2 * o.edgeInset, 3);
+    const e = bufferPolyline(road.points, widthOf(road, 2 * o.edgeInset), 3);
     if (e) { lay(e.left, o.edgeLen, 0, false, out.white); lay(e.right, o.edgeLen, 0, false, out.white); }
   }
   if (w >= o.centerMinWidth) lay(road.points, o.dash, o.gap, true, out.yellow);
