@@ -2225,6 +2225,12 @@ export const CONFIG = {
     colors: { asphalt: [0.37, 0.37, 0.38], concrete: [0.78, 0.75, 0.69], pale: [0.9, 0.89, 0.85], green: [0.2, 0.42, 0.33], rust: [0.4, 0.23, 0.18], pier: [0.68, 0.65, 0.59], rock: [0.55, 0.53, 0.49], rail: [0.72, 0.74, 0.76],
       dark: [0.16, 0.16, 0.18], planter: [0.5, 0.52, 0.51], leaf: [0.42, 0.5, 0.26], bloom: [0.92, 0.75, 0.24], sign: [0.05, 0.4, 0.27], barrier: [0.74, 0.7, 0.62] } as Record<string, readonly [number, number, number]> },
   pathStyle: {
+    // where a wide piece of a street goes on into a narrow one (src/props/roadTaper.ts): widths that differ by least (m) or more, over perMeter meters of
+    // road for each meter, short at the least and at most this share of the piece; step: points this close along it. bend: how straight on, radians.
+    taper: { least: 0.3, perMeter: 6, short: 8, share: 0.45, step: 2, bend: 0.6 },
+    // sidewalks moved out to the curb (src/props/curbside.ts), m: gap from the road to the walk, the most one moves, how near a road is looked for, points this
+    // close. along: how much the two run the same way (cosine). middle: nearer the middle than this share of the width it is a crossing, not a sidewalk.
+    curbside: { gap: 0.15, most: 3.2, reach: 4, step: 4, along: 0.94, middle: 0.25 },
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
     marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
     stopBar: { depth: 0.5, clear: 2.4, arrowBack: 6, arrow: 2.6 }, // clear: from the middle of a crosswalk; arrowBack: turn arrow behind the bar; arrow: its length
@@ -2973,6 +2979,9 @@ export const CONFIG = {
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
     shuttle: { color: [0.93, 0.92, 0.88] as const, everyM: 170, dwellSec: 8, clearM: 26, doorSide: 1.9, doorZ: 2.2, boardM: 16, board: 3, off: 2, missM: 30, missSec: 2.6 }, // the campus shuttle: meters between stops, seconds at one, and who gets on, off or misses it
   },
+  // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
+  // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
+  parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.1, clearWall: 0.5, clearRoad: 0.4 },
   // Cars standing in the bookstore lot (src/world/shopLotCars.ts). share is how many of the marked bays are taken, jitter (m) and skewDeg
   // keep the row from looking stamped, axle is how far from its middle a car touches the ground and carries a collider.
   parkedCars: {
@@ -3194,16 +3203,18 @@ export const CONFIG = {
   testLot: {
     range: 90, throwSpeed: 46, throwFrom: [0.45, 1.5] as const, minSec: 0.25, cooldownSec: 1.1, ball: 0.24, strength: 0.55, scare: 5, // ball: share of the big meteor's size
     // blast: meters it reaches, push at its middle in newton seconds per square meter, how much of the throw it keeps, how far up it turns, fastest it throws anything
-    blast: { radius: 3.1, power: 3300, along: 0.55, lift: 0.35, maxSpeed: 14, core: 1.7 }, // core: pieces this close come apart as well
+    blast: { radius: 3.8, power: 4600, along: 0.55, lift: 0.4, maxSpeed: 17, core: 2.4, cracks: 1.7, hurt: 0.45 }, // core: pieces this close come apart, and rubble there burns up. cracks: what stands this many times
+    // further than the blast reaches is weaker after it, by hurt at the most
+    tip: 0.42, // radians a second a part that goes over starts with
     step: 1 / 90, maxSteps: 3, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, chunks: 800, // creak: seconds a piece hangs on before it lets go
     solver: { gravity: 9.8, bounce: 0.12, friction: 0.62, spinDrag: 0.5, sleepSpeed: 0.42, sleepSec: 0.35, wake: 1.1, calm: 1.2, settle: 5, tired: 5, air: 0.1, cell: 1.6, maxSpeed: 30, push: 0.35, slop: 0.012 },
-    // density in kg per cubic meter, cracks: a landing this fast (m/s) breaks it in four, and so does the middle of a blast; tough: how hard a knock breaks it loose (rubble.ts), slack: extra meters of strain it takes (supportGraph.ts), reach: its share of the blast's radius
+    // density in kg per cubic meter, cracks: a landing this fast (m/s) breaks it in four, and so does the middle of a blast; tough: how hard a knock breaks it loose (rubble.ts), slack: extra meters of strain it takes, strong: times its everyday load it can carry (supportGraph.ts), reach: its share of the blast's radius
     matter: {
-      brick: { density: 1900, cracks: 6.2, tough: 5.2, slack: 2, reach: 1, tint: [0.66, 0.31, 0.24] as const, vary: 0.07 }, concrete: { density: 2400, cracks: 7, tough: 7.5, slack: 1.2, reach: 0.72, tint: [0.68, 0.67, 0.64] as const, vary: 0.06 },
-      glass: { density: 2500, cracks: 0.6, tough: 1.4, slack: 0.7, reach: 1.7, tint: [0.42, 0.6, 0.66] as const, vary: 0.05 }, wood: { density: 640, cracks: 6.5, tough: 4.6, slack: 1.1, reach: 1.1, tint: [0.56, 0.37, 0.21] as const, vary: 0.1 },
-      steel: { density: 7800, cracks: 99, tough: 9, slack: 1.5, reach: 0.6, tint: [0.32, 0.34, 0.38] as const, vary: 0.03 }, roof: { density: 1300, cracks: 7, tough: 5.5, slack: 1.2, reach: 1, tint: [0.36, 0.35, 0.37] as const, vary: 0.05 },
-      sign: { density: 500, cracks: 99, tough: 3, slack: 1.4, reach: 1.2, tint: [1, 1, 1] as const, vary: 0 }, crate: { density: 300, cracks: 4, tough: 1.2, slack: 0.4, reach: 1.3, tint: [0.74, 0.56, 0.32] as const, vary: 0.14 },
-      tank: { density: 420, cracks: 7, tough: 6, slack: 0.9, reach: 0.9, tint: [0.5, 0.31, 0.19] as const, vary: 0.05 },
+      brick: { density: 1900, cracks: 6.2, tough: 4.2, slack: 1.5, strong: 2.7, reach: 1, tint: [0.66, 0.31, 0.24] as const, vary: 0.07 }, concrete: { density: 2400, cracks: 7, tough: 5.8, slack: 0.8, strong: 2.4, reach: 0.85, tint: [0.68, 0.67, 0.64] as const, vary: 0.06 },
+      glass: { density: 2500, cracks: 0.6, tough: 1.4, slack: 0.4, strong: 9, reach: 1.7, tint: [0.42, 0.6, 0.66] as const, vary: 0.05 }, wood: { density: 640, cracks: 6.5, tough: 3.8, slack: 0.8, strong: 2.4, reach: 1.1, tint: [0.56, 0.37, 0.21] as const, vary: 0.1 },
+      steel: { density: 7800, cracks: 99, tough: 8, slack: 1.1, strong: 2.6, reach: 0.7, tint: [0.32, 0.34, 0.38] as const, vary: 0.03 }, roof: { density: 1300, cracks: 7, tough: 4.4, slack: 0.8, strong: 4, reach: 1, tint: [0.36, 0.35, 0.37] as const, vary: 0.05 },
+      sign: { density: 500, cracks: 99, tough: 3, slack: 1, strong: 9, reach: 1.2, tint: [1, 1, 1] as const, vary: 0 }, crate: { density: 300, cracks: 4, tough: 1.2, slack: 0.4, strong: 6, reach: 1.3, tint: [0.74, 0.56, 0.32] as const, vary: 0.14 },
+      tank: { density: 420, cracks: 7, tough: 6, slack: 0.6, strong: 4, reach: 0.9, tint: [0.5, 0.31, 0.19] as const, vary: 0.05 },
     },
     slab: { rise: 0.14, margin: 0.9, skirt: 1.2, tone: [0.4, 0.4, 0.39] as const }, dust: { most: 90, thick: 0.62, sec: 2.6, size: 1.5, minSpeed: 3.2, dust: [0.74, 0.68, 0.6] as const, smoke: [0.13, 0.115, 0.105] as const, fire: [1, 0.42, 0.08] as const },
     burst: { size: 4.4, count: 7, flashSec: 0.28, fireSec: 0.55, smokeSec: 2.8, climb: 3.2, thick: 0.75 },
@@ -4048,6 +4059,8 @@ export const CONFIG = {
       ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, ready: 2,
         tilt: 0.82, riderTilt: 0.32, armLift: 1.55, legSpread: 0.68,
         fall: { flight: 0.63, settle: 0.44, sideM: 1.03, matHip: 0.35, gravity: 9.81, rebound: 0.09, roll: 1.39 },
+        // eight seconds: fists up while the bull turns once (seat), a flip off him (flight), then a cheer on the mat with this many hops. stand: hips over the mat's foot
+        cheer: { seat: 1.7, flight: 0.82, party: 1.9, sideM: 1.3, stand: 1.08, hop: 0.22, hops: 3, squat: 0.2 },
         anticipate: 0.25, deadZone: 0.1, pivot: { Kevin: 1.18, "Sir Loin": 1.28 } }, // the bull: seconds to win, and pushes in leans a second squared
       confetti: { count: 260, fall: 0.85, size: 0.075, spread: 6.6 }, // paper that comes down at the drop
       fog: { jets: 8, puffs: 12, height: 5.2, size: 2.1, alpha: 0.42 }, spots: { count: 90, size: 0.16, turn: 0.1, alpha: 0.5 },
