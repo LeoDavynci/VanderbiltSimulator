@@ -15,6 +15,10 @@ const C = E.siting;
 export interface BuildingEntrance {
   building: string;
   name?: string;
+  /** The building's facade family, which picks the look of a door that asks for none. */
+  family?: string;
+  /** All that is drawn on it, when that is more than the door (doorLeaves.ts). */
+  drawn?: { positions: number[]; normals: number[]; colors: number[]; indices: number[] };
   x: number;
   z: number;
   y: number;

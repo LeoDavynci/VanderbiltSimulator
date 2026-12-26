@@ -151,6 +151,6 @@ describe("the rules", () => {
   });
 });
 
-it("sends the winner to a building the game has, by the id it knows it by", () => {
+it("sends the loser to a building the game has, by the id it knows it by", () => {
   expect((buildings as { id: string; name: string }[]).find((b) => b.id === COOK_OUT.building)?.name).toBe("Cook Out");
 });

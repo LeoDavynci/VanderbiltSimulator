@@ -197,7 +197,7 @@ export class FrisbeeCatch implements System {
     if (!this.playing && (far > C.drawM * (this.count ? 1.2 : 1) || w.indoors)) { this.clear(); return; }
     if (!this.gather()) return;
     if (!this.playing) {
-      const here = free && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(w.pose, this.ring) <= RING_R;
+      const here = free && !w.inGame() && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(w.pose, this.ring) <= RING_R;
       const m = this.host.net?.matchOf("frisbee", this.spotIndex), count = m ? m.seats.filter((s) => s !== null).length : 0, full = count >= 6;
       this.prompt(here ? (full ? "Frisbee circle full (6/6)" : count > 0 ? `Join frisbee (${count}/6)` : "Play frisbee") : "");
       if (here && !full && this.input.pressed("KeyE")) this.start();

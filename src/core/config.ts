@@ -1046,6 +1046,22 @@ export const CONFIG = {
       ],
     },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
+    // From nine until the bars close the strip is packed (src/props/barLines.ts), however many players are in the room. rise and fade: hours it fills up and empties. pool: people kept
+    // for it, walkers: how many of them stroll near the player (the rest stand in line), both times the graphics tier's crowdMul. spawnEvery: seconds between arrivals (at most tries looks for a spot a frame), which may be as near as spawnMin meters where the camera is not looking, and in sight for the first arriveSec after the player turns up. aside: share of the places to arrive that are kept on the side streets, so most are on Broadway.
+    // goers: share of the walkers on their way into some bar or shop, mostly within about goM meters. So the sidewalks keep moving: chat, the share of
+    // the usual chance that two people stop to talk, and circles, the most people standing around in groups. gap: meters between arrivals. temper: how long a stuck driver waits to honk, as a share of the usual. crawl: how fast traffic moves, as a share of its usual speed. cars: how many cruise there, times trafficMul.
+    night: {
+      rise: [20.95, 21.15] as const, fade: [2, 3] as const, pool: 860, walkers: 540, spawnEvery: 0.006, spawnMin: 7, arriveSec: 6, chat: 0.15, circles: 50, gap: 1, tries: 6, cars: 160, crawl: 0.2, temper: 0.8, aside: 0.25, goers: 0.35, goM: 15,
+      // Lines outside the bars, busiest first, since the first to claim a stretch of wall keeps it: how many people each door draws. Meters: spacing along the wall, off the wall, jitter, clear of the door,
+      // of cross streets and of the next line, how near the player a line forms, and how far off a passer by joins one. admit: seconds between two people let in.
+      line: { spacing: 0.8, off: 0.75, jitter: 0.12, door: 0.6, corner: 2.5, apart: 1.6, range: 75, joinM: 12, admit: [5, 14] as const },
+      lines: {
+        "Tootsies Orchid Lounge": 18, "Honky Tonk Central": 18, "Miranda Lambert's Casa Rosa": 16, "Kid Rock's Big Honky Tonk & Steakhouse": 18, "Jason Aldean's Kitchen + Rooftop Bar": 18, "Luke's 32 Bridge": 16,
+        "Friends in Low Places": 16, "Ole Red": 16, "Jelly Roll's Goodnight Nashville": 16, "Posty's": 14, "Robert's Western World": 14, "Dierks Bentley's Whiskey Row": 14, "Lucky Bastard Saloon": 12, "The Stage on Broadway": 14,
+        "JBJ's Nashville": 12, "Kane Brown's on Broadway": 14, "AJ's Good Time Bar": 12, "Nudie's Honky Tonk": 10, "Whiskey Bent Saloon": 10, "Tin Roof": 10, "Legends Corner": 12, "Layla's Honky Tonk": 8, "Rippy's Honky Tonk": 12,
+        "Chief's on Broadway": 14, "Redneck Riviera": 10, "Broadway Brewhouse": 10, "Whiskey River Saloon": 14, "Margaritaville": 10, "Raising Cane's": 12, "Fifth + Broadway": 10, "Acme Feed & Seed": 12,
+      } as Readonly<Record<string, number>>,
+    },
     signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, spinLayers: 9, proud: 0.05, glow: 1.8, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
   // 21st and Grand (src/world/midtownBuildings.ts, src/world/parkedCars.ts). Heights are meters above the part's building base, positions are
@@ -2337,6 +2353,7 @@ export const CONFIG = {
     protest: { chance: 0.05, from: 10, to: 17.5, min: 5, max: 9, minSec: 120, maxSec: 300, maxGroups: 2, back: 4.5, spacing: 1.1, rowGap: 1.2, chantEvery: [6, 16] as const,
       at: ["Kirkland Hall", "Rand Hall", "Sarratt Student Center", "Buttrick Hall", "Wilson Hall"] as readonly string[] },
     avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
+    queue: { turn: 1.1, phone: 0.3 }, // people in a line: how much (rad) they face every which way, and the share on a phone (the rest chat)
     phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
     // Walls and raised floors as people see them (world/footing.ts): cells and tiles in meters, height steps, how far below a tile's ground they start, how near a surface must be to level,
     // what a leg steps over, headroom, the tallest thing people may stand on and how far it must go on around them, body radius, how far around the player it is kept, the share of a frame spent on it while there is something to fill in (at most maxMs milliseconds), and how long someone may take to step out of furniture. aside: how far those who follow a line on the map step around what it clips, and how fast (1/s).
@@ -2357,7 +2374,15 @@ export const CONFIG = {
       notice: { phone: 0.25, alone: 0.51, music: 0.61, group: 0.71 }, // share who noticed a clown on a unicycle
       // A player who stands still looking up (pitch, rad) for after seconds draws a crowd: share of passers by who look and who stop when 1 person is staring, and when full are.
       sky: { pitch: 0.35, after: 2, range: 14, full: 15, look: [0.42, 0.86] as const, stop: [0.04, 0.4] as const, sec: [5, 11] as const, maxSec: 60, bark: 0.3 },
-      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7 }, // holding a door: meters to a follower, chance at the far end, seconds
+      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7, // holding a door: meters to a follower, chance at the far end, seconds
+        // Going through one (src/systems/doorways.ts draws it open). Meters: step, the spot outside from the wall; square, where they line up with it; deep, how far behind the wall they come and go unseen;
+        // lane, right of the middle in a door at least wide across, where both ways go at once. pace: m/s at most. Seconds: swing, to open; open, kept open after someone starts through; every, between two people; queue, the longest wait for a turn.
+        step: 1.3, square: 0.6, deep: 0.6, lane: 0.32, wide: 1.7, pace: 1.5, swing: 0.35, open: 2.4, every: 0.8, queue: 2.5,
+        // The look (src/world/doorLeaves.ts cuts the leaves out of the building's own door): how far they turn (rad), and in meters the width from which a plain door is a pair, how thick a leaf is,
+        // probe, how far in from the hinge its edge gets its color, reach, how far in front of and behind the wall a door is drawn, behindM, the same behind the spot inside a room that lets the player out, and overM, how far past the opening a detail added to a door may stick out and still be part of it. sillM: anything lower is the doorstep. proud: how far things stand off a leaf before they are squashed. blue: how much bluer than red a color must be to be glass. film: how much of itself glass shows and how bright, by day and at night. near: glass doors this close (m), so many at most, looked for this often (s), are see-through while shut too. always: from this width a way out has two leaves whatever is drawn, narrow: and up to this one always one. samples: straight pieces in an arch. day, night, bar: the doorway behind, by day, on campus at night, and downtown at night.
+        look: { max: 24, turn: 1.45, pair: 1.3, thick: 0.045, probe: 0.03, samples: 10, reach: 0.4, behindM: 1.8, overM: 0.06, sillM: 0.16, proud: 0.04, blue: 0.2, film: { alpha: 0.28, day: 0.8, night: 0.2 }, near: { m: 28, max: 14, everySec: 0.5 }, always: 1.6, narrow: 1.05, day: [0.17, 0.14, 0.115] as const, night: [0.62, 0.5, 0.33] as const, bar: [0.85, 0.42, 0.2] as const },
+        // Pictures of what is through a door (src/systems/doorPictures.ts): taken from backM behind it, from clearM past it on, each px square, in a sheet cols by rows whose first place stays white.
+        pictures: { px: 256, backM: 3, clearM: 0.35, street: { cols: 4, rows: 3 }, rooms: { cols: 12 } } },
       gossip: { range: 4.5, odds: 0.8 }, // people who stopped for the same thing turn to each other after
       overheard: { range: 13, lineSec: 2.4, gap: [2, 6] as const, recent: 8, laugh: 0.3 }, // meters to hear friends talk, seconds a line, pause between exchanges, and how often one ends in a laugh
     },
@@ -2615,7 +2640,7 @@ export const CONFIG = {
     aim: { x: 0.36, z: [0.6, 1.2] as const, sway: 0.075, swayRate: [1.7, 2.3] as const, ringR: 0.045 }, // how far from the middle a throw can be aimed. sway: how far the mark drifts with everything drunk
     // The one across the table. long, wide: usual miss along and across. wild: odds of an awful one, that many times worse. drunk: worse by this share a cup. learn: a miss makes the next one this much better. ahead: worse by this share for every cup they lead by past two
     ai: { thinkSec: [0.7, 1.5] as const, windSec: 0.75, long: 0.058, wide: 0.034, wild: { odds: 0.08, by: 3 }, drunk: 0.05, learn: 0.2, ahead: 0.12 },
-    sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6, finish: 2.7 }, // over: cheering before the card comes up. finish: the winner downs what is left before Cook Out
+    sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6 }, // over: from the end of the game until the loser passes out
     standM: 1.62, stepSpeed: 1.6, // where the players stand, from the middle, and the walk there
     fans: [[1.45, -0.55], [1.5, 0.5]] as const, // where those watching stand: out from the middle, along the table
     cam: { at: [0.64, 2.15, -2.5] as const, easeSec: 0.35, zoom: 0.88, aimZoom: 0.72, rate: 3.2, watchRate: 2.2 }, // at: where the third person camera stands, in the table frame: over the right shoulder. zoom, aimZoom: share of the field of view, and while we throw
@@ -2623,7 +2648,7 @@ export const CONFIG = {
     pose: { hold: [0.2, 1.18, 0.4] as const, wound: [0.22, 1.5, 0.12] as const, over: [0.1, 1.5, 0.66] as const, inHand: [0.12, 1.22, 0.36] as const, windDrop: 0.05, windLean: 0.1, throwRise: 0.03, throwLean: 0.12, drinkLean: -0.14, headBack: 0.42, tip: 1.75, fist: 0.075, palm: 0.052, pinch: 0.105,
       reach: [0, 0.16] as const, lift: [0.2, 0.36] as const, pour: [0.36, 0.52, 0.72, 0.8] as const, tossAt: 0.88, tossV: [-0.7, 2.6, -2.3] as const, sway: 0.11, swayRate: 1.5 },
     tipsy: { easeSec: 1.6, leaveSec: 45, homeSec: 25, roll: 0.05, rate: 0.9, bob: 0.03, body: 0.09, shade: 0.75 }, // leaveSec, homeSec: to sober up after walking off, and after Cook Out. roll: of the camera. body: of our own walk. shade: how dark the edges get
-    // The winner passes out (src/systems/passOut.ts). down, wake: moves of the eyelids, seconds and how far shut. fallAt: seconds in, when the body starts to go. calm: with motion reduced.
+    // The loser passes out (src/systems/passOut.ts). down, wake: moves of the eyelids, seconds and how far shut. fallAt: seconds in, when the body starts to go. calm: with motion reduced.
     passOut: {
       blink: { down: [[0.35, 0], [0.34, 1], [0.12, 1], [0.45, 0.1], [0.38, 1], [0.16, 1], [0.6, 0.1], [1.3, 0.2], [0.45, 1]], fallAt: 2.2, wake: [[0.6, 0.35], [0.15, 0.35], [0.34, 1], [0.2, 1], [0.8, 0]] },
       calm: { down: [[1.5, 0], [0.9, 1]], fallAt: 0.3, wake: [[1.2, 0]] },
@@ -2703,6 +2728,13 @@ export const CONFIG = {
     // In from West End on the drive (way/259811262), round the turnaround and back out. The car pulls up at point stopAt.
     path: [[-158.23, 69.07], [-151.65, 58.58], [-145.44, 47.49], [-130.53, 22.4], [-122.69, 9.45], [-122.69, 6.32], [-123.48, 3.98], [-124.95, 1.97], [-126.92, 0.49], [-129.23, -0.54], [-131.55, -0.77], [-133.93, -0.22], [-136.01, 0.82], [-137.6, 2.76], [-138.49, 4.91], [-138.76, 7.28], [-137.93, 10.44], [-135.58, 14.93], [-130.53, 22.4], [-145.44, 47.49], [-151.65, 58.58], [-158.23, 69.07]],
     stopAt: 13,
+    // The ride home from Cook Out, by the steps to its door. In from West End on the drive (way/707460507), round the back past the window and out again.
+    home: {
+      spot: { x: 555.89, z: 471.26 }, inM: 1.6, radius: 1.4, // between the bollards and the wall
+      path: [[486.36, 453.07], [512.2, 468.31], [533.76, 480.97], [539.16, 483.63], [542.94, 484.14], [546.07, 482.98], [547.96, 480.62], [549.67, 476.98], [550.87, 473.03], [552.68, 469.22], [559.51, 457.23], [564.04, 449.45], [566.78, 445.85], [569.72, 443.87], [572.94, 443.36], [576.73, 444.23], [581.88, 447.31], [584.8, 450.22], [586.24, 453.65], [586.18, 457.46], [584.98, 460.82], [569.57, 486.56], [566.75, 491.86], [565.73, 495.33], [565.97, 498.62], [567.82, 501.36], [572.22, 504.34], [606.49, 524.97]],
+      stopAt: 9,
+      to: { x: -146, z: 0.8, yaw: Math.PI / 2 }, // EBI Circle, beside the ring for the ride out
+    },
     speed: 17, brake: 6, creep: 0.6, // m/s, m/s^2, and the least it rolls while braking to the stop
     lookM: 3.5, clearM: 2.4, // it waits while the player is this near the spot that far ahead of it
     solidR: 1.1, color: [0.72, 0.7, 0.62],
@@ -2726,6 +2758,15 @@ export const CONFIG = {
         "No bumping. Yes, we know what you're thinking.",
       ] as const,
     },
+  },
+  // Ordering a milkshake at the counter of Cook Out (src/systems/cafe.ts), in the terms of alumniInterior.cafeOrder, which has the timing and speeds.
+  // counter: the steel top (shared/interiors/cookOut.ts). Registers on the left as you face it, shake station and pickup on the right.
+  cookOutOrder: {
+    counter: { u: [727.6, 733.38], w: [-112.07, -111.26] },
+    orderAt: [731.6, -112.7], pickup: [729.88, -111.97], serveAt: [729.88, -110.95], side: 1.5, sill: 0.96, // the pickup is a clear bit of the top, by the lids
+    till: { at: [731.6, -110.95], face: [0, -1] }, machine: { at: [728.4, -110.95], face: [0, -1] }, window: { at: [731, -110.1], face: [0, 1] },
+    line: [[729.6, -114.4], [729.6, -115.4]], // between the rails
+    staff: [], corner: [0, 0], outside: [0, 0], // the counter has no way in, so nobody is thrown out
   },
   // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
   quest: {
@@ -2981,10 +3022,13 @@ export const CONFIG = {
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
-    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12, levelM: 5, // levelM: a road this far above or below you is on another level
+    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, hiddenMin: 14, looks: 12, warmSec: 2, spawnAttempts: 40, gap: 12, levelM: 5, // levelM: a road this far above or below you is on another level
     speed: 7, limitShare: 0.65, minSpeed: 4, busy: 20000, quiet: 0.2, // limitShare of the posted limit is what cars drive, never under minSpeed; busy: cars a day that draws the most traffic, quiet the least share
     accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6, steer: 0.7, // steer: most sideways meters per meter driven
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
+    // looks: the most cars that look for a place to turn up in one frame, once the opening fill of warmSec is over.
+    // hiddenMin: how near a car may turn up where the player cannot see it happen, on a packed night downtown
+    wheelsFar: 90, // m past which a car is drawn without its wheels
     honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1], [0.45, 0.47, 0.5], [0.16, 0.36, 0.22]] as const,
     // Body types and where their wheels sit: axleF and axleR m along the car from its middle, wheelX m out from the centerline, wheelR the tire radius.
@@ -2999,6 +3043,16 @@ export const CONFIG = {
     },
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
     shuttle: { color: [0.93, 0.92, 0.88] as const, everyM: 170, dwellSec: 8, clearM: 26, doorSide: 1.9, doorZ: 2.2, boardM: 16, board: 3, off: 2, missM: 30, missSec: 2.6 }, // the campus shuttle: meters between stops, seconds at one, and who gets on, off or misses it
+  },
+  // Lamps of every car that drives (src/systems/carLights.ts). day: their strength in daylight, 1 at night. head and tail: light color, past 1 so it blooms like the street lamps; brake: how much
+  // brighter the tail lights get. halo: m of glow around a lamp's face, less on a small lamp (haloShare of its longer side), ahead: m it floats off it; core and falloff: how wide the hot middle is and how fast the glow fades. texture: px of the two drawn shapes.
+  // pool: the light on the road from start m ahead of the lamps; apart, spread (near, far), rise and fade are shares of its width and length. step: m the ground may differ from the car's own slope before it is left out. over: m of bumps in the road mesh the light still lies over. resample, resampleYaw: m and radians a car moves before the ground under its pool is read again.
+  carLights: {
+    day: 0.4, head: [2.6, 2.35, 1.9] as const, tail: [1.1, 0.06, 0.035] as const, brake: 1.7, halo: 0.22, haloShare: 1.2, ahead: 0.06, core: 1.5, falloff: 2, texture: 64, brakeAcc: 2, stopped: 0.3, // brakeAcc: m/s^2 of slowing down that counts as braking, stopped: m/s under which a car stands on the brake
+    pool: { start: 0.3, length: 16, width: 7, lift: 0.04, over: 0.2, shrinkMost: 0.15, step: 1.2, resample: 0.75, resampleYaw: 0.06, apart: 0.11, spread: [0.08, 0.27] as const, rise: 0.12, fade: 1.5, color: [0.5, 0.46, 0.37] as const },
+    // The same light on walls and people (src/world/carBeams.ts), read from a map of span m and size px round the camera. reach, wide: how much longer and wider than the pool. height: m over the road where the
+    // light starts to fade and is gone. wrap: how far it bends round a body. hyper: takes the lamp tint of the Hyper style back out.
+    beams: { size: 320, span: 160, reach: 1.9, wide: 1.6, spread: [0.12, 0.3] as const, fade: 1.2, height: [1.1, 3.2] as const, wrap: 0.2, strength: 3, color: [1, 0.93, 0.78] as const, hyper: [1, 0.95, 0.76] as const },
   },
   // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
   // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
@@ -3128,7 +3182,16 @@ export const CONFIG = {
   },
   // Dogs out for a walk: how many, how far the leash lets them, the pull of a squirrel (m), and the odds a tick that a passer by within petM stops to say hello.
   dogs: { count: 4, leash: 2.3, heel: 0.8, speed: 5, ease: 4, squirrelM: 7, petM: 4, petOdds: 0.3, barkSec: [1.2, 5] as const, far: 95, stride: 0.55 },
-  roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, everySec: 0.5 },
+  roomPeople: {
+    fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, everySec: 0.5,
+    // Where people can walk on a floor (src/props/roomGrid.ts), meters: squares of cell out to reach from the player; floor within level of the feet; anything between over and head above it blocks, a body's half width around; snap: how far from open floor somebody may stand.
+    grid: { cell: 0.2, reach: 32, level: 0.12, over: 0.3, head: 1.7, body: 0.26, snap: 1.2 },
+    // Those on their feet (src/systems/roomStrollers.ts). Pairs that run from an ordinary room to a Broadway bar at night: max people, times the graphics tier's crowdMul, and floor each has (m2), none on less than leastM2.
+    // Meters: clearM and apartM, from the player and from each other when put about the room; roomM, somebody this near ahead is walked round (round: forward and sideways) for patience seconds; gapM, between two who talk, talkM, how near a neighbor to talk to; farM, how far they go.
+    // Shares: moving when the player comes in, leave by a door next, join somebody, look at a phone. wait, arrive: seconds standing, and between two who come in. The floor is looked over again recentreM away, or otherFloorM up or down after settleSec.
+    stroll: { seed: 9090, max: [22, 44] as const, m2: [16, 5] as const, leastM2: 14, clearM: 2, apartM: 1, roomM: 0.75, round: [0.5, 0.85] as const, patience: 2.5, gapM: 0.95, talkM: 1.5, farM: [3, 26] as const, pace: [0.75, 1.25] as const,
+      moving: 0.6, leave: 0.18, join: 0.35, phone: 0.4, wait: [3, 11] as const, arrive: [1.5, 6] as const, recentreM: 18, otherFloorM: 0.6, settleSec: 0.5, doorM: 1.1, doorSec: 1.5, nearM: 9, day: [0.82, 0.88, 0.95] as const, night: [0.06, 0.07, 0.12] as const },
+  },
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
   startSpots: { jitter: 4, anchors: [[-75.5, -43.6], [-90, -58], [-103, -73], [-85, -72]] as readonly (readonly [number, number])[] }, // fresh players appear near a random anchor on Alumni Lawn (meters), then jitter by +/- this many m. Anchors are estimates, check them in game.

@@ -70,6 +70,7 @@ export class Tag implements System {
       this.invite = null;
       this.outLeft = C.outSec;
       this.events.emit("modeStarted", { kind: "tag" });
+      this.walker.stand(); // nobody plays from a bench
       this.drawRing(next!);
     }
     if (!wasIn || was!.it !== next!.it) this.toast(next!.it === me ? "You are it! Punch someone." : `${this.net.nameOf(next!.it)} is it. Run!`);
@@ -178,7 +179,8 @@ export class Tag implements System {
 
   update(dt: number): void {
     if (this.invite && (this.invite.left -= dt) <= 0) this.invite = null;
-    const invite = this.invite, target = invite ? null : this.inviteTarget();
+    const other = !this.playing && this.walker.inGame(); // in another game: no invites either way until it is over
+    const invite = other ? null : this.invite, target = invite || other ? null : this.inviteTarget();
     if (invite) {
       this.prompt(`${this.net.nameOf(invite.from)} invites you to play tag`, [
         { key: C.yesKey, label: "Join", run: () => { if (this.walker.enabled) this.answer(invite.from, true); else this.toast("Get out first."); } },

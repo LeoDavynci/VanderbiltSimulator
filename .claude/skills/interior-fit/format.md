@@ -24,6 +24,8 @@ export const EXAMPLE_HALL: InteriorPlan = {
 
 `elevation`: interiors sit high above the city, 100 m apart. Taken: see the `elevation:` values in `src/core/config.ts` and in `shared/interiors/`.
 
+`spawnStep` (optional): meters inside a door people appear. Set it when the hallway behind a door is narrower than the usual step (`CONFIG.planInterior.spawnStep`), or they end up behind the next wall.
+
 ## Frame
 It ties screenshot pixels to the building grid so doors line up with the outside.
 - `px` and `uw`: one pixel and the grid point it is. Use an outside corner you can find in both, taking u and w from a volume in the building's `Massing`.

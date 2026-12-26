@@ -30,7 +30,7 @@ export class Furniture implements System {
       this.show(this.walker.sitting && !this.walker.sitting.ride ? "Stand up" : "");
       return;
     }
-    const seat = this.walker.canSit ? this.nearest(seats) : undefined;
+    const seat = this.walker.canSit && !this.walker.inGame() ? this.nearest(seats) : undefined;
     if (seat && this.input.pressed(CONFIG.entrances.interaction.key)) this.walker.sit(seat);
     this.show(this.walker.sitting ? (seat?.ride ? "" : "Stand up") : seat ? seat.ride?.prompt ?? `Sit on ${seat.kind}` : "");
   }

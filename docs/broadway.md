@@ -25,6 +25,8 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Jason Aldean’s, four levels including a rooftop deck | `src/world/aldeanInterior.ts` |
 | Rideable party buses and pedal tavern | `src/props/broadwayTours.ts`, `src/world/broadwayTours.ts`, `src/systems/partyTours.ts` |
 | Shuttle | `src/systems/shuttle.ts` |
+| The night crowd: lines at the bars, extra walkers and cars | `CONFIG.broadway.night`, `src/props/barLines.ts`, `src/systems/barLines.ts` |
+| Going in and out of doors, on campus too; people walking about indoors | `enterWay` and `crossDoor` in `src/systems/crowd.ts`, `src/systems/doorways.ts`, `src/world/doorLeaves.ts` (cuts the leaves out of each door as it is drawn, so a new type of door needs its opening added to `openingOf`); `src/systems/roomStrollers.ts`, `src/props/roomGrid.ts`, `CONFIG.roomPeople` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |
 
@@ -128,7 +130,11 @@ Code: `shared/broadway/fifthBack.ts` (layout, shops, signs) and `src/world/fifth
 
 Also there: two food trucks in the gap at 315, a food yard with a barrel canopy at 2nd, a pedal tavern, hot dog carts, buskers' pitches,
 the river wall and the east bank with the stadium as scenery. South of the strip you can walk out over the river on the John Seigenthaler
-Pedestrian Bridge as far as the barrier. The sidewalks are busiest from sundown until the bars close.
+Pedestrian Bridge as far as the barrier. The sidewalks fill up from sundown.
+
+From nine at night until the bars close (they thin out from two, empty at three) the strip is packed: a bigger crowd than anywhere else in the game,
+traffic that crawls bumper to bumper and leans on its horns, and a line with somebody at the door outside most bars. Every few seconds the first in line goes in and the rest step up. Being
+in a room with other players does not thin this crowd, unlike on campus. Who is that popular, and how many people wait there, is made up.
 
 ## Simplified on purpose
 

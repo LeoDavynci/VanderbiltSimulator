@@ -370,6 +370,10 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         const feet = scene.walk(door.y - plan.elevation, [at]);
         expect(Math.abs(feet.y - (door.y - plan.elevation)), `${door.name}, feet at ${feet.y.toFixed(2)}`).toBeLessThan(0.2);
       }
+      for (const door of built.exits) { // nobody appears behind the next wall
+        const at = built.spawn(door), inside = toGrid(plan.grid, door.x + door.nx * S.radius, door.z + door.nz * S.radius);
+        expect(scene.walk(door.y - plan.elevation, [inside, toGrid(plan.grid, at.x, at.z)]).stuck, door.name).toBeUndefined();
+      }
       scene.dispose();
     });
   });

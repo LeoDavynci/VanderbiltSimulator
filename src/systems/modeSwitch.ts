@@ -54,7 +54,8 @@ export class ModeSwitch implements System {
   private lock(id: ModeId | "meteor"): string {
     if (id === "walk") return "";
     if (this.walker.onFootOnly) return "Not during a game";
-    return this.racing() && id !== "bike" && id !== "scooter" && id !== "onewheel" ? "Not during a speed run" : "";
+    if (this.racing()) return id !== "bike" && id !== "scooter" && id !== "onewheel" ? "Not during a speed run" : "";
+    return this.walker.inGame() && !this.walker.indoors ? "Not during a game" : ""; // indoors every slot is off anyway, and web swing stays picked through a bull or kart ride
   }
 
   private current(): ModeId {

@@ -290,16 +290,22 @@ export class Rides implements System {
     w.body.moveWithCollisions(new Vector3(Math.cos(yaw) * T.exitSide * side, 0, -Math.sin(yaw) * T.exitSide * side));
   }
 
+  /** A speed run is on: bikes and scooters are still allowed, cars and other people's rides are not. */
+  speedRun: () => boolean = () => false;
+  /** No rides during a game. Getting off the back of someone else's always works. */
+  private get locked(): boolean { const w = this.walker; return !w.seated && w.inGame() && !this.speedRun(); }
+
   /** What E would do right now, shown like the door prompt. */
   private offer(): string {
     const w = this.walker, p = w.pose;
-    if (w.sitting?.tour) return "";
+    if (w.sitting?.tour || this.locked) return "";
     if (w.seated) return this.seats?.offer() ?? "";
     if (this.car || this.current || this.stagedRide || this.stagedCar || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
     if (ride) return `Ride ${NAMES[ride.model]}`;
     const rider = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (rider) return `Hijack ${NAMES[rider.model]}`;
+    if (w.inGame()) return "";
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
     return car ? (car.label ?? (car.spot ? "Hijack car" : "Drive car")) : this.seats?.offer() ?? "";
   }
@@ -343,7 +349,7 @@ export class Rides implements System {
       this.carSpeed = speed;
       const cs = w.carState;
       const ang = cs ? carBodyAngles(cs.ax, cs.ay) : { pitch: 0, roll: 0 };
-      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt, slope: w.pitchOfRide, squat: w.squat } : undefined); // the model's wheels on the physics axles
+      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt, slope: w.pitchOfRide, squat: w.squat, braking: Math.abs(cs.vLong) < CONFIG.carLights.stopped || cs.ax * Math.sign(cs.vLong) < -CONFIG.carLights.brakeAcc } : undefined); // the model's wheels on the physics axles
     } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;
@@ -355,8 +361,8 @@ export class Rides implements System {
       turnPedals(c.pedals, c.model, w.crank);
       if (c.model !== "onewheel") c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
-    if (this.input.pressed("KeyB") && !w.onFootOnly && !w.squirrel && !w.indoors && !this.current && !this.car && !this.stagedRide && !this.stagedCar && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.onFootOnly || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
+    if (this.input.pressed("KeyB") && !this.locked && !w.squirrel && !w.indoors && !this.current && !this.car && !this.stagedRide && !this.stagedCar && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || this.locked || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
     if (w.seated) { this.seats?.action(); return; }
     if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {
@@ -372,7 +378,7 @@ export class Rides implements System {
       w.mount(SPECS[best.model], best.model);
       return;
     }
-    if (this.hijackRider()) return;
+    if (this.hijackRider() || w.inGame()) return;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
     if (car) this.hijack(car);
     else this.seats?.action();
