@@ -13,6 +13,14 @@ export function resolveStyle(url: string | null, saved: unknown, tier: Tier): St
   return t.lite || !t.post ? "storybook" : style;
 }
 
+/** Only admins choose a style. One saved by anyone else, or before that rule, is forgotten. True when there was one. */
+export function forgetStyle(settings: { style?: Style; adminStyle?: boolean }, admin = settings.adminStyle === true): boolean {
+  if (admin || (settings.style === undefined && settings.adminStyle === undefined)) return false;
+  delete settings.style;
+  delete settings.adminStyle;
+  return true;
+}
+
 export const effectiveRenderScale = (tier: Tier, realistic: boolean): number => {
   const scale = CONFIG.quality.tiers[tier].scaling;
   return realistic ? scale : renderScale(scale, CONFIG.pixel);

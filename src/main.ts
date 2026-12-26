@@ -74,6 +74,7 @@ import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
 import { graphicsStyle, Quality, resolveTier, tierSettings } from "./systems/quality";
+import { forgetStyle } from "./systems/realismMath";
 import { defaultRenderDistance } from "./systems/qualityMath";
 import { AuraFarm } from "./systems/auraFarm";
 import { AmbientAudio } from "./systems/ambientAudio";
@@ -236,6 +237,7 @@ import { loadPersonTextures } from "./world/personLook";
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const mobile = isTouchDevice();
 const save = loadSave();
+forgetStyle(save.settings);
 const hyper = graphicsStyle(resolveTier(save.settings.quality), save.settings.style) === "hyper";
 const game = new Game(canvas, mobile, hyper);
 const { scene } = game;
@@ -383,6 +385,7 @@ if (import.meta.env.DEV) Object.assign(window, { setDisguise: setAdminDisguise }
 game.events.on("accountChanged", ({ name }) => {
   net.setName(name ?? guestName);
   walker.admin = account.admin;
+  if (forgetStyle(save.settings, account.admin)) writeSave(save); // seen from the next visit on
   if (!walker.canFly) walker.flying = false;
   if (!account.admin && adminDisguise) setAdminDisguise(null);
 });
