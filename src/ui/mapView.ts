@@ -42,8 +42,8 @@ const WELL_KNOWN = new Map<string, string>([
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
 export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; interior: string; interiorEdge: string; text: string; halo: string }
-export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "#faf8f1", interiorEdge: "#6b675c", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
-export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "#cdd0d5", interiorEdge: "#eceef0", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
+export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "rgba(255,255,255,0.85)", interiorEdge: "#ffffff", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
+export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "rgba(255,255,255,0.6)", interiorEdge: "#ffffff", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
 
 // Playing fields OSM maps as pitches (paved plaza in paths.json) that are really grass or turf: drawn green.
 const GREEN_PITCHES = new Set([
