@@ -5,7 +5,7 @@ import { FINISH_PATTERNS, paintFinishes, patternAt, sheetSize, type FinishSheet 
 import { setSurface } from "./hyperMaterial";
 
 /** A fresh material lit like `base`. Not a clone: that fails once the lamp plugin has joined the base, and new materials get the plugins by themselves. */
-function litLike(base: StandardMaterial, name: string): StandardMaterial {
+export function litLike(base: StandardMaterial, name: string): StandardMaterial {
   const material = new StandardMaterial(name, base.getScene());
   material.diffuseColor = base.diffuseColor.clone();
   material.emissiveColor = base.emissiveColor.clone();

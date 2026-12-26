@@ -45,7 +45,7 @@ import { runLiveScreen } from "../world/liveScreen";
 import { buildK1Hall, type K1Boards } from "../world/k1Hall";
 import { K1_HALL } from "../../shared/k1Track";
 import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior";
-import { applyFinishes } from "../world/finishMaterial";
+import { applyFinishes, litLike } from "../world/finishMaterial";
 import { tagSurface } from "../world/hyperMaterial";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
@@ -593,7 +593,7 @@ export class BuildingAccess implements System {
         // Reuse the residence sheet for lit plaster and maple. Unprinted
         // solid faces have UV (0,0), in the white margin of the sheet.
         texture.wrapU=texture.wrapV=0;
-        const finish=this.material.clone(source.name+"Finish");
+        const finish=litLike(this.material,source.name+"Finish");
         finish.diffuseTexture=texture;
         doorMaterial=finish;
         const lit=built.decals.surfaceFinish==="all"?/(Solid|Detail)$/:/Solid$/;
