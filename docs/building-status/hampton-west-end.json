@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Hampton, West End",
+      "buildings": [
+        "way/544658959"
+      ],
+      "score": 63,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 63, now 63, fixes under way"
+      ]
+    }
+  ]
+}

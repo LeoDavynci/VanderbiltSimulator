@@ -120,8 +120,6 @@ const ELLISTON_PLACE: Strip = {
     { id: "e23-front", kind: "plaza", ring: [[-114, -13.4], [-14.6, -13.4], [-6, -16], [-3, -22], [-3, -5.8], [-114, -5.8]] },
     { id: "f45-parking", kind: "road", ring: [[-136, 11], [-98, 11], [-101.5, 32.5], [-138, 27]] },
     { id: "f45-walk", kind: "plaza", ring: [[-138, 27], [-101.5, 32.5], [-101.9, 36.4], [-139.3, 30.8]] },
-    { id: "hampton-drive", kind: "road", ring: [[-143, -7], [-131, -7], [-126, -25], [-108, -86], [-117, -90], [-138, -26], [-163, -17], [-168, -24], [-178, -28], [-192, -33], [-176, -90], [-166, -86], [-164, -34], [-143, -24]] },
-    { id: "hampton-lawn", kind: "lawn", ring: [[-199, -10.5], [-146, -10.5], [-146, -14], [-166, -18], [-194.5, -26]] },
     { id: "gravel-lot", kind: "road", ring: [[-94, 20], [-50, 22], [-56, 40], [-62, 66], [-93, 58], [-97, 38]] },
     { id: "big-lot", kind: "road", ring: [[14, 15], [104, 15], [92, 56], [6, 56]] },
     { id: "martins-lot", kind: "road", ring: [[-286, -14], [-263.5, -14], [-263.5, -24], [-256, -26], [-257, -40], [-247, -45], [-212, -38], [-203, -39], [-198, -57], [-271, -57]] },
@@ -154,34 +152,45 @@ const martins: Lot = {
 
 // 2330: the Hampton Inn. White walls on a brick foot, a rim of white metal roof with gables down both sides round a flat brown roof, a blue panel over the
 // lobby and a blue corner at the pool behind. A brick lobby and a drive-under with a pale gable roof stand in front.
-const haDoors: Door[] = [{ x: 11.6, w: 2.2, h: 2.6, name: "Hampton Inn & Suites" }], haY = steps(5.0, 5, 3.3), HT = 22.4, haK = shell("N", [-164.3, -139.4], -56.4), haGable = [14, 26.4, 38.8, 51.2, 62.4] as const;
-for (const side of [0, 1] as const) {
-  const flat = side ? haK.right(20.4) : haK.left(0), out = side ? haK.right(21.2) : haK.left(-0.8);
-  for (const b of haGable) if (side || b < 60) { for (const y of [1.1, ...haY]) for (const d of [-1.3, 1.3]) out.win(b + d, y, 1.3, 1.6, { ...dark, cols: 2, deep: 0.2 }); out.win(b, HT - 0.6, 1.2, 1.5, { ...dark, cols: 2, deep: 0.2 }); }
-  for (const b of [8, 18.8, 21.8, 31.2, 34.2, 43.6, 46.6, 56, 59]) if (side || b < 60) for (const y of b < 10 && side ? haY : [1.1, ...haY]) flat.win(b, y, 1.3, 1.6, { ...dark, cols: 2, deep: 0.2 });
-  flat.op(36.6, 0, 69, 3.6, 0.1, "red"); flat.op(36.6, 3.6, 69, 0.25, 0.2, "trimWhite"); for (const b of haGable) if (side || b < 60) { out.op(b, 0, 6, 3.6, 0.08, "red"); out.op(b, 3.6, 6, 0.25, 0.18, "trimWhite"); }
+const haDoors: Door[] = [{ x: 11.6, w: 2.2, h: 2.6, name: "Hampton Inn & Suites" }], haY = steps(4.9, 6, 2.9), HT = 22.4, haK = shell("N", [-164.3, -139.4], -56.4);
+/** Gables down the two long sides, and the ones that stand on a bay of their own. */
+const haWest = [24.1, 40.1, 56.1], haEast = [20.6, 44.6], haBays = [[0, 40.1], [1, 20.6], [1, 44.6]] as const;
+{
+  const pane = { ...dark, cols: 2, deep: 0.2 };
+  for (const side of [0, 1] as const) {
+    const flat = side ? haK.right(20.4) : haK.left(0), cols = side ? [8, 11, 15.4, 26.2, 29.2, 35.4, 38.4, 50.6, 53.6, 58.6, 61.6, 68] : [7, 10, 16.4, 19.4, 22.7, 25.5, 31, 34.2, 46.2, 49.2, 54.7, 57.5];
+    flat.op(36.6, 0, 69, 3.8, 0.1, "red"); flat.op(36.6, 3.8, 69, 0.25, 0.2, "trimWhite"); for (const b of cols) for (const y of side && b < 14 ? haY : [1.1, ...haY]) flat.win(b, y, 1.25, 1.5, pane); for (const b of side ? haEast : haWest) (side ? haK.right(21.4) : haK.left(b === 40.1 ? -1 : 0)).win(b, HT - 0.7, 1.1, 1.4, pane);
+  }
+  for (const [side, b] of haBays) { const w = side ? haK.right(21.4) : haK.left(-1); w.op(b, 0, 5, 3.8, 0.08, "red"); w.op(b, 3.8, 5, 0.25, 0.18, "trimWhite"); for (const y of [1.1, ...haY]) for (const d of [-1.2, 1.2]) w.win(b + d, y, 1.25, 1.5, pane); }
+  // the pool end: brick foot, windows, blue corner panels on both sides of it
+  const b = haK.back(71.2); for (const x of [6.4, 9.8, 13.2, 16.6]) for (const y of haY) b.win(x, y, 1.3, 1.5, pane); for (const y of haY) haK.back(71.9).win(1.9, y, 1.2, 1.5, pane); b.op(12.6, 0, 15.6, 3.8, 0.1, "red"); haK.left(-0.4).op(67.6, 0, 7.4, 3.8, 0.1, "red"); haK.back(71.6).op(1.9, 0, 4.6, 3.8, 0.1, "red"); b.op(12.6, HT - 1.4, 15.6, 0.3, 0.2, "trimWhite");
+  haK.right(20.4).op(65.4, 4, 7, 14, 0.12, "azure"); haK.left(0).door(28.3, 1.6, 2.4, "Hampton Inn, parking side"); haK.left(0).op(28.3, 2.9, 3, 0.4, 1.6, "trimWhite");
 }
-for (const x of [6.4, 9.8, 13.2, 16.6]) for (const y of haY) haK.back(71.2).win(x, y, 1.4, 1.6, { ...dark, cols: 2, deep: 0.2 }); haK.back(71.2).op(12.6, 0, 15.6, 3.6, 0.1, "red"); haK.left(-0.4).op(67.6, 0, 7.4, 3.6, 0.1, "red"); haK.back(71.6).op(1.9, 0, 4.6, 3.6, 0.1, "red"); haK.back(71.2).op(12.6, HT - 4.4, 15.6, 0.3, 0.2, "trimWhite");
-haK.left(0).door(40, 1.6, 2.4, "Hampton Inn, parking side"); haK.left(0).op(40, 2.9, 4, 0.4, 1.6, "trimWhite");
 /** One stretch of the sloping rim: from its outer edge up to the flat roof. */
 const haRim = (pts: readonly (readonly [number, number])[], tops: readonly number[], tone: Tone): Op => ({ k: "ramp", pts: pts.map(([x, b]): [number, number] => [x, -b]), tops: [...tops], deep: 0.5, tone });
 const hampton: Lot = {
   id: "way/770804615", name: "Hampton Inn & Suites Nashville Vanderbilt Elliston Place", side: "N", u: [-164.3, -139.4], front: -56.4, depth: 71.5, frontDepth: 2.1, height: 5.2, tall: 25, wall: "red", cover: 0, outline: [[-164.3, -56.4], [-139.4, -56.4], [-139.4, -70.3], [-143.9, -70.3], [-143.9, -127.6], [-161.8, -127.6], [-164.3, -124]],
   blocks: [{ x: [0, 20.4], back: [2.1, 71.2], top: HT - 0.6, wall: "chalk" }, { x: [20.4, 24.9], back: [2.1, 13.9], top: 4.9, wall: "red" }, { x: [-0.4, 4.2], back: [64, 71.6], top: HT + 0.6, wall: "indigo" },
-    ...haGable.flatMap((b) => [...(b < 60 ? [{ x: [-0.8, 0] as [number, number], back: [b - 3, b + 3] as [number, number], top: HT, wall: "chalk" as const }] : []), { x: [20.4, 21.2] as [number, number], back: [b - 3, b + 3] as [number, number], top: HT, wall: "chalk" as const }])],
-  windows: [...sash([2.3, 17.8], haY, 1.0, 1.5, { cols: 1, deep: -2.1 }), ...sash([7.6, 12.6], haY, 2.0, 1.6, { deep: -2.1 }), ...row(13.6, 20.4, 3, 0.8, 1.8, 2.5, { cols: 2, panes: "grid", frame: "white", bar: 0.7 }), { x: 22.8, y: 1.0, w: 1.6, h: 1.9, cols: 2, panes: "sash", frame: "white" }], doors: haDoors,
+    ...haBays.map(([side, b]) => ({ x: (side ? [20.4, 21.4] : [-1, 0]) as [number, number], back: [b - 2.5, b + 2.5] as [number, number], top: 21.6, wall: "chalk" as const }))],
+  windows: [...sash([4.3, 6.7, 13.7, 16.3], haY.slice(0, 5), 1.1, 1.5, { cols: 2, deep: -1.9 }), ...sash([4.3, 6.9, 13.5, 16.1], [19], 1.7, 2, { cols: 2, deep: -1.9 }), ...row(13.6, 20.4, 3, 0.8, 1.8, 2.5, { cols: 2, panes: "grid", frame: "white", bar: 0.7 }), { x: 22.8, y: 1.0, w: 1.6, h: 1.9, cols: 2, panes: "sash", frame: "white" }], doors: haDoors,
   ops: [noRoofKit, ...haK.ops, box(10.1, 7.4, 9.6, 11.6, -1.95, "azure", 2.1), unit(-0.5, 0.4, 67.8, 0.12, 21.4, 7.8, "azure"), unit(1.9, 0.4, 71.7, 4.8, 21.4, 0.12, "azure"), ...steps(2, 9, 10).flatMap((b) => tree(-26, b, -0.8, 7.5)), ...steps(-24, 6, 10).flatMap((x) => tree(x, 99, -1.2, 8)), ...[[-4, 20, 5], [-4, 44, 5.4], [-4, 60, 5], [27.6, 30, 5.4], [27.4, 50, 5], [36, 3, 7], [44, 10, 6], [34, -9, 5], [-8, -9, 5]].flatMap(([x, b, s]) => tree(x!, b!, -0.5, s!)), ...[1.0, 4.3, 15.9, 19.4].map((x) => box(x, 5.2, 0.35, 16.4, -1.9, "trimWhite", 2.1)), box(10.2, HT - 1.2, 20.8, 0.6, -1.7, "trimWhite", 2.1), box(12.45, 0, 24.9, 0.7, 0.14, "stone"), box(12.45, 4.3, 24.9, 0.9, 0.18, "trimWhite"), awning(17, 5.1, 9.4, "trimWhite", 0.5, 1.3), roofBack(13.6, 17.0, 5.2, 1.5, -0.5, 2.1, "trimWhite"), roofBack(17.0, 20.4, 5.2, 1.5, -0.5, 2.1, "trimWhite"),
     // the drive-under
     roofBack(-0.8, 10.4, 4.3, 2.9, -15.0, -1.2, "trimWhite"), ...[-0.2, 9.8].flatMap((x): Op[] => [bar(x, 3.7, 0.5, 0.7, 14.6, "trimWhite", 13.2), ...[14.4, 8.2, 2.4].flatMap((o): Op[] => [bar(x, 0, 0.8, 1.3, o, "red", 0.8), bar(x, 1.3, 0.55, 2.5, o - 0.1, "trimWhite", 0.55)])]), bar(4.8, 3.7, 9.6, 0.7, 14.6, "trimWhite", 0.4),
     // the sloping rim with its gables, the flat brown roof sunk behind it, its machines in rows
-    haRim([[-0.7, 1.4], [21.1, 1.4], [17.2, 5.4], [3.2, 5.4]], [HT - 0.4, HT - 0.4, 25, 25], "trimWhite"), haRim([[-0.7, 1.4], [3.2, 5.4], [3.2, 66.6], [-0.7, 66.6]], [HT - 0.4, 25, 25, HT - 0.4], "trimWhite"), haRim([[21.1, 1.4], [17.2, 5.4], [17.2, 66.6], [21.1, 71.8]], [HT - 0.4, 25, 25, HT - 0.4], "trimWhite"), haRim([[4.2, 71.8], [21.1, 71.8], [17.2, 66.6], [4.2, 66.6]], [HT - 0.4, HT - 0.4, 25, 25], "steel"),
-    ...haGable.flatMap((b): Op[] => [...(b < 60 ? [{ k: "ridge", x0: -1.2, x1: 3.4, y: HT - 0.2, from: b - 3.3, to: b + 3.3, h: 2.9, tone: "roofTin" } as Op] : []), { k: "ridge", x0: 17, x1: 21.6, y: HT - 0.2, from: b - 3.3, to: b + 3.3, h: 2.9, tone: "roofTin" }]), 
+    haRim([[-0.7, 1.4], [21.1, 1.4], [17.2, 5.4], [3.2, 5.4]], [HT - 0.4, HT - 0.4, 25, 25], "trimWhite"), haRim([[-0.7, 1.4], [3.2, 5.4], [3.2, 66.6], [-0.7, 66.6]], [HT - 0.4, 25, 25, HT - 0.4], "trimWhite"), haRim([[21.1, 1.4], [17.2, 5.4], [17.2, 66.6], [21.1, 71.8]], [HT - 0.4, 25, 25, HT - 0.4], "trimWhite"), haRim([[4.2, 71.8], [21.1, 71.8], [17.2, 66.6], [4.2, 66.6]], [HT - 0.4, HT - 0.4, 25, 25], "trimWhite"),
+    ...haWest.map((b): Op => ({ k: "ridge", x0: -1.4, x1: 3.4, y: HT - 0.2, from: b - 3.3, to: b + 3.3, h: 2.9, tone: "trimWhite" })), ...haEast.map((b): Op => ({ k: "ridge", x0: 17, x1: 21.8, y: HT - 0.2, from: b - 3.3, to: b + 3.3, h: 2.9, tone: "trimWhite" })), ...[[10, 34], [7, 14], [13, 60]].map(([x, b]) => unit(x!, HT - 0.6, b!, 1.2, 3.4, 1, "trimWhite")),
+    { k: "ramp", pts: [[4.2, -71.2], [20.4, -71.2], [20.4, -72.6], [4.2, -72.6]], tops: [4.9, 4.9, 4, 4], deep: 0.3, tone: "trimWhite" },
+    // toward Elliston Place: a walled patio by the lobby, shrub beds on the lawn, a sign in brick
+    unit(15.3, -0.9, -0.4, 8, 1.05, 4, "stone"), ...([[15.3, -2.5, 8.3, 0.3], [11.2, -0.6, 0.3, 4], [19.4, -0.6, 0.3, 4]] as const).map(([x, b, w, d]) => unit(x, -0.9, b, w, 2.1, d, "red")), ...[13.4, 17].flatMap((x): Op[] => [{ k: "tank", x, y: 0.15, back: -0.6, r: 0.6, h: 0.75, tone: "slate" }]), ...[[-3, -12], [3, -14], [10, -14], [17, -15], [24, -16], [28, -12.6]].map(([x, b], q) => unit(x!, -1.4, b!, 4 + (q % 3), 2, 2.2, q % 2 ? "moss" : "sedum")), unit(-5.7, -0.6, -17.9, 4.4, 1.7, 0.7, "red"), unit(-5.7, 0.2, -18.3, 3.8, 0.7, 0.1, "trimWhite"),
+    // a brick gate and fence to the west, the pen for the bins, a pergola by the pool, stall lines
+    ...[[-20, 17], [-20, 25], [-27, 17], [-27, 25]].map(([x, b]) => unit(x!, -1.4, b!, 0.8, 2.9, 0.8, "red")), ...[16.6, 25.4].map((b) => unit(-23.5, -1.3, b, 6.4, 2, 0.12, "ink")), ...([[28.5, 83.8, 5.4, 0.3], [28.5, 89.2, 5.4, 0.3], [25.8, 86.5, 0.3, 5.4], [31.2, 86.5, 0.3, 5.4]] as const).map(([x, b, w, d]) => unit(x, -1.2, b, w, 2.5, d, "red")), ...[18.4, 21.8].flatMap((x) => [72.6, 76.8, 81].map((b) => unit(x, -0.5, b, 0.25, 3.2, 0.25, "plank"))), ...steps(72.4, 10, 1).map((b) => unit(20.1, 2.7, b, 4.4, 0.16, 0.2, "plank")),
+    ...([[43.8, -0.74], [29.8, -0.51], [-8.2, -0.3], [-21.2, -0.98]] as const).flatMap(([x, y]) => steps(14, 21, 2.7).map((b) => unit(x, y - 0.3, b, 5, 0.4, 0.14, "trimWhite"))),
     unit(10.2, HT - 0.6, 36, 14, 0.12, 61.2, "brown"), unit(2, HT + 0.6, 67.8, 4.4, 0.14, 7.4, "brown"), ...steps(10, 14, 4).flatMap((b, i) => [unit(7 + (i % 3) * 2.4, HT - 0.5, b, 1.5, 1, 1.3, i % 4 ? "roofTin" : "trimWhite"), unit(13.4 - (i % 2) * 1.6, HT - 0.5, b + 1.6, 1.1, 0.8, 1.1, "steel")]), ...steps(12, 6, 9).map((b) => unit(10.2, HT - 0.5, b, 9, 0.35, 0.5, "steel")),
     // the pool behind, in its brick wall; hedges and beds along both parking lots
     unit(10, -0.2, 82, 20, 0.4, 19.6, "trimWhite"), unit(11.6, 0.2, 83, 7.6, 0.06, 13.6, "sky"), unit(6.6, 0.2, 79, 4, 0.06, 5, "sky"), unit(10, -0.2, 91.8, 20.6, 1.7, 0.5, "red"), ...[-0.2, 20.2].map((x) => unit(x, -0.2, 82, 0.5, 1.7, 19.6, "red")), ...steps(75, 6, 2.6).map((b) => unit(17.6, 0.2, b, 1.9, 0.4, 0.7, "slate")), ...[3, 17].map((x) => unit(x, 0.2, 74, 1.6, 0.8, 1.6, "plank")),
     ...steps(16, 9, 6).flatMap((b, i) => [unit(-2.6, -0.3, b, 2, 1.2 + (i % 3) * 0.5, 4.2, "moss"), unit(23.4, -0.3, b + 1, 2, 1.1 + (i % 2) * 0.6, 4.2, "moss")]), unit(27.4, -0.3, 6, 1.6, 1, 12, "moss"), unit(16, -0.3, -2.6, 9, 0.9, 1.3, "red"), unit(16, 0.6, -2.6, 8.4, 0.6, 0.9, "moss")],
   signs: [{ x: 4.8, y: 4.75, w: 4.6, h: 0.95, lines: ["HAMPTON INN"], bg: "#1d3f74", ink: "#ffffff", out: 15.1, neon: 0.8 }, { x: 17, y: 4.4, w: 5.0, h: 0.65, lines: ["INN & SUITES"], shape: "letters", bg: "transparent", ink: "#20406f", out: 0.26, neon: 0.6 }],
-  flank: { at: "left", windows: [], ops: haK.side }, extra: { windows: haK.windows, doors: haK.doors },
+  flank: { at: "left", windows: [], ops: haK.side, signs: [{ x: 7, y: 19.4, w: 5, h: 1.8, lines: ["Hampton", "Inn & Suites"], bg: "#f3f1ea", ink: "#1d3f74", tube: "#8fc4ff", out: 0.24, neon: 0.7 }] }, extra: { windows: haK.windows, doors: haK.doors },
 };
 
 // 2222: a low blank brick building of the seventies with a white band round its roof and sloping cream canopies over deep brick bays.
@@ -243,7 +252,7 @@ const point: Lot = {
 };
 const BLOCKS: Strip = { id: "EllistonBlocks", name: "Elliston Place, 58.5 grid", frame: { grid: 58.5, x: -206.43, z: 147.32, curb: () => 6, paved: false }, lots: [point, martins, hampton, b2222, medical], replaces: ["way/770635720"],
   ground: [
-    { id: "hampton-lot-west", kind: "road", ring: [[-188, -58], [-169.4, -58], [-169.4, -166], [-188, -166]] }, { id: "hampton-walk-west", kind: "plaza", ring: [[-169.4, -62], [-167.6, -62], [-167.6, -128], [-169.4, -128]] },
+    { id: "hampton-drive", kind: "road", ring: [[-188, -58], [-122, -58], [-122, -34], [-131, -34], [-131, -46], [-188, -46]] }, { id: "hampton-lawn", kind: "lawn", ring: [[-184, -46], [-131.2, -46], [-131.2, -37], [-184, -37]] }, { id: "hampton-lot-west", kind: "road", ring: [[-188, -58], [-169.4, -58], [-169.4, -166], [-188, -166]] }, { id: "hampton-walk-west", kind: "plaza", ring: [[-169.4, -62], [-167.6, -62], [-167.6, -128], [-169.4, -128]] },
     { id: "hampton-lot-back", kind: "road", ring: [[-169.4, -148.6], [-120, -148.6], [-120, -166], [-169.4, -166]] }, { id: "hampton-walk-east", kind: "plaza", ring: [[-138.4, -72], [-136.4, -72], [-136.4, -132], [-138.4, -132]] }, { id: "hampton-lot-east", kind: "road", ring: [[-136.4, -58], [-122, -58], [-122, -148.6], [-136.4, -148.6]] },
     { id: "point-lot", kind: "road", ring: [[-341, -15.8], [-291, -15.8], [-291, 1], [-341, 11]] }, { id: "point-walk", kind: "plaza", ring: [[-341.3, -17.5], [-291, -17.5], [-291, -15.8], [-341.3, -15.8]] },
     { id: "2222-lawn", kind: "lawn", ring: [[8, -84], [58, -99.6], [58, -102], [43, -102], [43, -97.8], [8, -97.8]] }, { id: "2222-walk", kind: "plaza", ring: [[22, -88.3], [27, -89.8], [26, -97.9], [22, -97.9]] },
