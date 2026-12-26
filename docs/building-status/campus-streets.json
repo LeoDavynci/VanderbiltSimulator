@@ -812,16 +812,6 @@
       ]
     },
     {
-      "name": "Hampton Inn & Suites Nashville Vanderbilt Elliston Place",
-      "buildings": [
-        "way/770804615"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Elliston Place, 58.5 grid"
-      ]
-    },
-    {
       "name": "2214 Elliston Place",
       "buildings": [
         "way/662615015"
@@ -849,16 +839,6 @@
       "score": null,
       "pushes": [
         "Dec 24: 2317 Elliston Place"
-      ]
-    },
-    {
-      "name": "107 23rd Avenue North",
-      "buildings": [
-        "way/770804610"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 23rd Avenue North"
       ]
     },
     {
@@ -3005,16 +2985,6 @@
       "name": "23rd Avenue annex",
       "buildings": [
         "way/770804613"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 23rd Avenue North, behind Elliston"
-      ]
-    },
-    {
-      "name": "Hotel pool house",
-      "buildings": [
-        "way/770804616"
       ],
       "score": null,
       "pushes": [

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Hampton Inn & Suites, Elliston Place",
+      "buildings": [
+        "way/770804615",
+        "way/770804616"
+      ],
+      "score": 60,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 60, now 60, fixes under way"
+      ]
+    }
+  ]
+}

@@ -84,3 +84,38 @@ Fixes 1 to 8 are worth about 17, which would put the total near 89. The court gr
 - Heights of model volumes were read from `shared/strips/cathedral.ts` and compared with `heights.png`.
 
 Nothing was removed from the denominator. This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Second look
+
+Judged on the new sheets and renders after the fixes. The tables above are kept as the earlier record. This total is the current recorded score.
+
+The tiles were scored as terracotta RGB 191, 89, 56, a correction reported to the checker that is not yet in these renders, so it was not seen.
+
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 19 | CLOSE. Fleming is now a C round a flat yard open to the alley, and the flat roof beside the tower is there. |
+| Heights within 10 percent | 15 | 12 | 14.5 | MATCH. Rectory and court wings now read right against the nave and tower. This relies on the stated 1.5 m lower ground in the scan, which was not checked separately. |
+| Roof shapes and colors | 10 | 7 | 9 | CLOSE. Shapes and tile color are right. Hip and ridge lines barely read, and the roof by the tower is blue grey where the photo is white. |
+| Facade | 15 | 10 | 11.5 | CLOSE. Clerestory count and size now match well. The rectory's cross street face has square windows where the photo has an arched top floor. The church front is hidden in these renders, so its larger door is only partly seen. |
+| Site parts | 25 | 15 | 19.5 | CLOSE. Car park 3.0, rectory court 3.4, garden court 3.8, front yards 3.4, street edges 3.0, alley and gap 2.9 (each of 4.2). |
+| Colors and materials | 10 | 7 | 7.5 | CLOSE. Walls are lighter but read olive khaki, mostly in shade, where the photo's rectory and school are a warm buff. |
+| No visible defects | 5 | 3.5 | 3.5 | CLOSE. A wall crosses the car park driveway, the hatching stands up as white slabs, the court grid shows patchy pale triangles, the small loggia roof looks stair stepped, and a dotted line remains on the south aisle roof edge. |
+| **Total** | **100** | **72** | **84.5** | Pass bar 90. Not passed. |
+
+A correction to the first look: fix 2 asked for a fence along w -27 over u 414 to 442. That was wrong. `plan.png` shows the car park entrance open on that side.
+
+### Remaining fixes
+
+1. Car park entrance: open the wall at w -28 over u 413 to 426 (keep it over u 430 to 442), and keep the wall under 1 m above the lot. +1.5.
+2. Walls warmer: rectory, school and Fleming about RGB 205, 170, 125, church a pale warm stone about 210, 195, 165. +1.5.
+3. Rectory: arched top floor on the cross street face (u 438, w -119 to -100), and thicker buff chimneys. +1.
+4. Alley: condensers and wall units at w -80 to -79 over u 330 to 345 and u 360 to 372. +1.
+5. Rectory court (u 418 to 432, w -92 to -81): grid lines lifted clear of the slab so they read at 3 m spacing on an orange tan, and posts visible at u 419. +1.
+6. Hatching at u 437 to 441, w -75 to -69 as flat paint. +0.5.
+7. Car park paint: angled stalls in the rows at u 422.5 to 431.5 and u 437.5 to 441.5, accessible squares at u 423, w -74 to -70, arrows along u 434 and u 419. +0.5.
+8. Darker ridge and hip caps on the school, rectory, Fleming and tower roofs, and a whiter flat roof at u 405 to 414, w -93 to -84.5. +1.
+9. Smaller: two openings, not three, in the tower's lowest arched story, a smooth loggia roof, and close the dotted eave line. +0.8.
+
+Fixes 1 to 5 are worth about 6, which gives about 90.5, a narrow margin. Fixes 1 to 8 give about 92.5.
+
+Still not judgeable: the church front (a neighbor blocks it in the ne and w0 renders). A render from near u 396, w -150 facing +w would settle it.
