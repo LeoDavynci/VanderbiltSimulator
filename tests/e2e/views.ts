@@ -36,6 +36,7 @@ import { BRICK_GARAGE_823263997_VIEWS } from "./viewsBrickGarage823263997";
 import { BUTTRICK_VIEWS } from "./viewsButtrick";
 import { PARTHENON_VIEWS } from "./viewsParthenon";
 import { BAKER_BUILDING_VIEWS } from "./viewsBakerBuilding";
+import { COOK_OUT_VIEWS } from "./viewsCookOut";
 import { CATERPILLAR_VIEWS } from "./viewsCaterpillar";
 import { WEST_END_NORTH_VIEWS } from "./viewsWestEndNorth";
 import { WESLEY_PLACE_VIEWS } from "./viewsWesleyPlace";
@@ -865,6 +866,7 @@ export const VIEWS: View[] = [
   ...BUTTRICK_VIEWS,
   ...PARTHENON_VIEWS,
   ...BAKER_BUILDING_VIEWS,
+  ...COOK_OUT_VIEWS,
   ...CATERPILLAR_VIEWS,
   ...WEST_END_NORTH_VIEWS,
   ...WESLEY_PLACE_VIEWS,

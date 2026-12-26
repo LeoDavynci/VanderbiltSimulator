@@ -1,4 +1,6 @@
 import { downtown, onLawn } from "../../shared/broadway/frame";
+import { fromRoad } from "../../shared/broadwayRoad";
+import { isDeckWay, openUnder } from "../../shared/roadBridges";
 import { worldJson } from "../core/worldJson";
 import { isPeabodyBridgeWay, repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
 import { normalOf } from "./proceduralNormals";
@@ -45,10 +47,11 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;
   }
+  openUnder(heights); // before the grading, so the streets below do not climb the filled banks
   let ways: (GradePath & WaterArea)[] = [];
   try {
     ways = await worldJson<typeof ways>("paths.json");
-    gradeToPaths(heights, ways, { ...CONFIG.terrain.pathGrade, skip: isPeabodyBridgeWay });
+    gradeToPaths(heights, ways, { ...CONFIG.terrain.pathGrade, skip: (id) => isPeabodyBridgeWay(id) || isDeckWay(id) });
   } catch (e) {
     console.warn("paths.json missing, terrain keeps its raw slopes", e);
   }
@@ -83,6 +86,9 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     keepFullDetail: (key) => { fullDetail.add(key); }, available, layer };
 }
 
+const CITY_WIDE = 160; // meters to each side of the road
+const CITY_FROM = 640; // east of here the road runs through downtown lots, west of it through the neighborhood by campus
+
 function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Generator<void, Mesh> {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
@@ -101,7 +107,8 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
     const len = Math.hypot(nx, 2 * d, nz);
     const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
     const city = downtown(x) && ny > CONFIG.broadway.pavedSlope && !onLawn(x, z), bed = city && heights.heightAt(x, z) < CONFIG.broadway.waterLine; // no lawns downtown, only the river bank is green
-    const tint = city || cutPaved(x, z) ? (bed ? CONFIG.broadway.bedColor : CONFIG.terrain.pavedColor).map((c, i) => c / CONFIG.terrain.color[i]!) : lawnTint(x, z, ny, lawnDirtNoise(x, z));
+    const lots = !city && x > CITY_FROM ? Math.min(1, Math.max(0, (CITY_WIDE - fromRoad(x, z)) / 40)) * Math.min(1, Math.max(0, (ny - 0.82) / 0.1)) : 0; // no lawns between the lots along the road either
+    const tint = city || cutPaved(x, z) ? (bed ? CONFIG.broadway.bedColor : CONFIG.terrain.pavedColor).map((c, i) => c / CONFIG.terrain.color[i]!) : lawnTint(x, z, ny, lawnDirtNoise(x, z)).map((v, i) => v + ((CONFIG.terrain.pavedColor[i]! / CONFIG.terrain.color[i]!) - v) * lots);
     colors.set([...tint, 1], vi * 4);
     normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);
   }

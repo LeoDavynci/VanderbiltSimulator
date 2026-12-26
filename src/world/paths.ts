@@ -13,6 +13,7 @@ import { fittedPaving, isStreet } from "./fittedPaving";
 import { NO_WALKS, outlines, strips, type Walks } from "./walkShapes";
 import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
 import { roadTest } from "../props/roadSurface";
+import { isDeckWay } from "../../shared/roadBridges";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { aggregateTexture, brickWalkTexture, speckleTexture } from "./groundTextures";
 import { isRemovedGroundArea, parkGround, type GroundArea } from "./groundCover";
@@ -233,8 +234,8 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
   const put = (cx: number, cz: number, it: Item) => { const k = chunkKey(cx, cz); (map.get(k) ?? map.set(k, []).get(k)!).push(it); };
   for (const p of data) {
     if (!p.area && p.kind !== "lawn" && p.kind !== "plaza") for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) {
-      const { lanes, center, major, plain } = p;
-      put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, ...(lanes && { lanes }), ...(center && { center }), ...(major && { major }), ...(plain && { plain }), ...(isStreet(p) && { street: true as const }) });
+      const { lanes, center, major, plain, freeway } = p;
+      put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, ...(lanes && { lanes }), ...(center && { center }), ...(major && { major }), ...(plain && { plain }), ...(freeway && { freeway }), ...(isStreet(p) && { street: true as const }) });
     }
   }
   return map;
@@ -249,13 +250,13 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const stops = new Map<string, StopMark[]>(), unpainted = new Map<string, [number, number][]>();
   try {
     const [raw, info] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<RoadsJson>("roads.json").catch(() => null)]); // without it the width decides the lines
-    const paths = info ? raw.map((p) => p.kind === "road" && !p.area && p.id.startsWith("way/") ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw;
+    const paths = info ? raw.map((p) => p.kind === "road" && !p.area && /^(road\/)?way\//.test(p.id) ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw;
     const put = <T>(map: Map<string, T[]>, x: number, z: number, v: T): void => { const { cx, cz } = chunkOf({ x, z }), k = chunkKey(cx, cz); map.set(k, [...map.get(k) ?? [], v]); };
     for (const s of info ? stopBars(info.junctions) : []) put(stops, s.x, s.z, s);
     for (const u of info?.unpainted ?? []) put(unpainted, u[0], u[1], u);
-    // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
+    // The bridges supply their own elevated decks and do not create a street-level crosswalk.
     const wet = isHyper(scene); // water.ts draws real water there, over the bare banks
-    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id) && !(wet && path.kind === "water")) : paths;
+    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id) && !isDeckWay(path.id) && !(wet && path.kind === "water")) : paths;
     fitted = visible.flatMap(fittedTerracePaths);
     const lines = fitted.map((p) => terrain && !p.area ? { ...p, points: densify(p.points, C.maxSegment) } : p);
     roads = fitted.filter(q => q.kind === "road" && !q.area);

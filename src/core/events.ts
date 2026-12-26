@@ -6,6 +6,7 @@ import type { FunSettings } from "./save";
 import type { DiscView, TargetKind } from "../modes/discGolf";
 import type { KickView } from "../modes/kick";
 import type { VolleyView } from "../sim/volleyView";
+import type { PongCard } from "../ui/pongHud";
 import type { DialogueSpeech } from "../systems/voiceMath";
 
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
@@ -33,7 +34,10 @@ export interface GameEvents {
   fieldGoal: { what: "kick" | "post" | "bar" | "good" | "perfect" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball
   discView: { view: DiscView | null }; // the disc golf panel, null hides it
   hoopView: { view: { title: string; tone: "" | "good" | "bad"; hint: string; score: number; best: number; text: string } | null }; // the basketball bar, null hides it
-  volleyView: { view: VolleyView | null }; // the volleyball bar, null hides it
+  /** Beer pong, for sound: the throw, what the ball met at speed m/s, a gulp, and the end of a game. */
+  pong: { what: "throw" | "table" | "rim" | "floor" | "sunk" | "gulp" | "win" | "lose"; speed: number; x: number; y: number; z: number };
+  pongCard: { card: PongCard | null }; // the win or lose card, null hides it
+  volleyView: { view: VolleyView | null }; // the volleyball, spikeball and beer pong bar, null hides it
   /** Disc golf on the lawn, for sound: the throw, what the disc met at speed m/s, a target popping up, and the end of a round. */
   discGolf: { what: "throw" | "ground" | "wall" | "pop" | "round" | "best" | TargetKind; speed: number; x: number; y: number; z: number };
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it

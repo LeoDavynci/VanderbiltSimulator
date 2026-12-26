@@ -1,3 +1,4 @@
+import { downtown } from "../../shared/broadway/frame";
 // The demolition lot: buildings that stand until something is taken out of them, fall the way they should, and leave the rest alone.
 import { readFileSync } from "node:fs";
 import { VertexData } from "@babylonjs/core";
@@ -104,7 +105,7 @@ describe("what a player walks into", () => {
 
 describe("the lot", () => {
   it("is empty ground downtown, clear of buildings and streets", () => {
-    const paths = read<PathJson[]>("paths.json").filter((p) => p.points[0]![0] > 1700 && !p.id.startsWith("broadway/lots")), use = groundUse({ buildings: read("buildings.json"), fits: read("building-specs.json"), ways: paths.flatMap(fittedTerracePaths) });
+    const paths = read<PathJson[]>("paths.json").filter((p) => downtown(p.points[0]![0]) && !p.id.startsWith("broadway/lots")), use = groundUse({ buildings: read("buildings.json"), fits: read("building-specs.json"), ways: paths.flatMap(fittedTerracePaths) });
     for (const b of BUILDINGS) for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const [x, z] = fromLot(b.x + i * b.hx, b.z + j * b.hz); expect(use(x, z)).toBeNull(); expect(onGroundTest(x, z)).toBe(true); expect(inLot(x, z)).toBe(true); }
     expect(toLot(...fromLot(3, -7)).map((v) => +v.toFixed(3))).toEqual([3, -7]); expect(LOT.hz).toBeGreaterThan(30);
   });
