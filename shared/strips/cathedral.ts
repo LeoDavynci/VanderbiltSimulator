@@ -96,13 +96,13 @@ function rectory(): Lot {
 
 // ------------------------------------------------------------------------------- the hotel across 20th: two arms, a pool in the elbow, a deep porch
 function hampton(): Lot {
-  const u: P2 = [79.2, 98.9], front = 39.8, W = 19.7, D = 39.9, B0 = 31.7, B1 = 52.2, X0 = -32.7, X1 = 7.6, H = 16.7, k = shell("S", u, front), F = steps(1.0, 2.75, 5), WHITE: Tone = "trimWhite";
+  const u: P2 = [79.2, 98.9], front = 39.8, W = 19.7, D = 39.9, B0 = 31.7, B1 = 52.2, X0 = -32.7, X1 = 7.6, H = 15.4, P = 17.9, k = shell("S", u, front), F = steps(1.0, 2.75, 5), WHITE: Tone = "trimWhite";
   /** Columns of windows between tan piers, a deep white band over them that steps down at each pier. */
   const bays = (w: ReturnType<typeof k.front>, a: number, b: number): void => {
     const n = Math.max(1, Math.round((b - a) / 4.1)), every = (b - a) / n;
     for (const p of parts(a, b, n)) { for (const y of F) w.win(p, y, 1.9, 1.75, { ...dark, cols: 2 }); w.op(p, 0.6, 2.1, 12.8, 0.035, "brown"); }
     for (let i = 0; i <= n; i++) { const p = Math.min(b - 0.5, Math.max(a + 0.5, a + i * every)); w.op(p, 0, 1.0, 13.2, 0.18, "tan"); w.op(p, 12.0, 1.4, 1.6, 0.3, WHITE); }
-    w.op((a + b) / 2, 13.5, b - a, 1.7, 0.3, WHITE); w.op((a + b) / 2, 15.2, b - a + 0.6, 0.35, 0.55, WHITE); w.op((a + b) / 2, 15.55, b - a + 0.8, H - 15.4, 0.4, "tan");
+    w.op((a + b) / 2, 13.5, b - a, 1.7, 0.3, WHITE); w.op((a + b) / 2, 15.2, b - a + 0.6, 0.35, 0.55, WHITE); w.op((a + b) / 2, H, b - a + 0.6, P - H, 0.4, WHITE, -0.5); w.op((a + b) / 2, H, b - a - 0.8, P - H - 0.3, -0.5, "steel", -0.62); w.op((a + b) / 2, P - 0.2, b - a + 0.9, 0.3, 0.6, WHITE, -0.6);
   };
   bays(k.right(W), 0, D); bays(k.left(), 0, B0); bays(k.front(B0), X0, 0); bays(k.left(X0), B0, B1); bays(k.back(B1), X0, X1); bays(k.front(), 0, W); bays(k.back(D), X1 + 4, W);
   for (const [w, a, b] of [[k.back(B1), X0, -11], [k.left(X0), B0, B1], [k.front(B0), X0, 0]] as const) for (const p of parts(a, b, Math.round((b - a) / 4.1))) w.win(p, -1.9, 1.9, 1.75, { ...dark, cols: 2 });
@@ -110,11 +110,14 @@ function hampton(): Lot {
   return {
     id: "way/544658959", name: "Hampton", side: "S", u, front, depth: D, height: H, wall: "tan", outline: ring("S", u, front, [[W, 0], [W, D], [X1, D], [X1, B1], [X0, B1], [X0, B0], [0, B0], [0, 0]]), blocks: [{ x: [X0, X1], back: [B0, B1], top: H, wall: "tan" }],
     windows: [], doors: [{ x: W / 2, w: 2.4, h: 2.5, name: "Hampton" }],
-    ops: [noRoofKit, ...k.ops, unit(9, -0.3, -1.2, 14, 1, 1.4, "moss"), unit(-34.2, -0.4, 42, 1.4, 1.1, 18, "moss"), unit(W / 2, H, D / 2, W, 0.2, D, "brown"), unit((X0 + X1) / 2, H, (B0 + B1) / 2, X1 - X0, 0.2, B1 - B0, "brown"), ...steps(4, 7, 5).map((b) => unit(W / 2 + (b % 3) - 1, H + 0.2, b, 1.2, 0.8, 1.2)), ...steps(-28, 7, 5).map((x) => unit(x, H + 0.2, 42 + (Math.abs(x) % 3), 1.2, 0.8, 1.2)), unit(6, H, 37, 3.4, 2.4, 3.4, "tan"),
+    ops: [noRoofKit, ...k.ops, unit(9, -0.3, -1.2, 14, 1, 1.4, "moss"), unit(-34.2, -0.4, 42, 1.4, 1.1, 18, "moss"), unit(W / 2, H, D / 2, W, 0.2, D, "brown"), unit((X0 + X1) / 2, H, (B0 + B1) / 2, X1 - X0, 0.2, B1 - B0, "brown"), // pairs of round vents along a dark walkway, the machine room at the elbow
+      ...steps(5.4, 5, 7.5).flatMap((b) => [7.9, 10.6].map((x): Op => ({ k: "tank", x, y: H + 0.2, back: b, r: 0.55, h: 1.1, tone: "steel" }))), ...[-28.6, -21.9, -14.3, -6.7, 1.1].flatMap((x) => [39.7, 42.5].map((b): Op => ({ k: "tank", x, y: H + 0.2, back: b, r: 0.55, h: 1.1, tone: "steel" }))), unit(9.2, H + 0.2, 17, 0.8, 0.04, 31, "slate"), unit(-14, H + 0.2, 41.1, 34, 0.04, 0.8, "slate"), unit(4.6, H, 35, 3, 2.4, 3, "tan"), unit(-3.8, H + 0.2, 35.6, 1.4, 1.2, 2, "roofTin"), ...[0, 1, 2].flatMap((a) => [0, 1, 2].map((b): Op => ({ k: "tank", x: -1 + a, y: H + 0.2, back: 38.4 + b, r: 0.42, h: 0.8, tone: "roofTin" }))),
       // the porch out toward West End
       unit(9.6, 3.7, -6.9, 13, 1.0, 13.6, WHITE), unit(9.6, 4.7, -6.9, 12, 0.12, 12.6, "slate"), ...[3.8, 15.4].flatMap((x) => [-1.4, -12.6].map((b) => unit(x, -1, b, 0.8, 4.8, 0.8, "tan"))),
       // the pool in the elbow
-      unit(13.6, -1.2, 46.4, 11.6, 1.3, 12.6, "trimCream"), { k: "tank", x: 12.6, y: 0.02, back: 45, r: 2.9, h: 0.12, tone: "teal" }, { k: "tank", x: 14.8, y: 0.02, back: 48.6, r: 2.5, h: 0.12, tone: "teal" }, unit(19.4, 0.1, 46.4, 0.1, 1.2, 12.6, "ink"), unit(13.6, 0.1, 52.7, 11.6, 1.2, 0.1, "ink"), ...[9.2, 17.6].map((x): Op => ({ k: "umbrella", x, y: 0.1, back: x > 10 ? 44 : 50.4, r: 1.3, tone: "maroon" }))],
+      unit(17.1, -1.2, 45.6, 19, 1.3, 13.2, "trimCream"), { k: "tank", x: 13.6, y: 0.02, back: 46.4, r: 3.5, h: 0.12, tone: "sky" }, { k: "tank", x: 20.6, y: 0.02, back: 46.2, r: 3.6, h: 0.12, tone: "sky" }, unit(17.1, 0.02, 47, 6.4, 0.12, 5, "sky"), unit(26.6, 0.1, 45.6, 0.1, 1.2, 13.2, "ink"), unit(17.1, 0.1, 52.2, 19, 1.2, 0.1, "ink"), ...[9.4, 24.6].map((x): Op => ({ k: "umbrella", x, y: 0.1, back: x > 10 ? 42 : 50.6, r: 1.3, tone: "maroon" })), ...steps(11, 6, 2.4).map((x) => unit(x, 0.1, 51, 0.8, 0.4, 1.8, WHITE)),
+      // cut corners over the pool and at the elbow, the sign on its pole, beds between the parking rows
+      { k: "ramp", pts: [[X1 - 0.3, -(D - 2.4)], [X1 + 2.6, -D - 0.2], [X1 - 0.2, -D - 2.8], [X1 - 2.6, -D]], tops: [P, P, P, P], deep: P, tone: "tan" }, unit(-30.6, 0, -4, 0.7, 7.6, 0.7, WHITE), unit(-30.6, 7.6, -4, 4.2, 2.6, 0.7, "navy"), unit(-2, -0.6, 15, 2.6, 1.3, 27, "moss"), unit(-22, -1, 13, 1.8, 1, 24, "moss"), unit(21.2, -0.4, 18, 1.2, 1, 34, "moss"), unit(-20, -1.6, 54, 26, 1.2, 1.4, "moss")],
     signs: [letters(9.6, 3.95, 5.4, 0.62, "HAMPTON", "#23406e", { out: 13.75, neon: 0.8 }), { x: 9.6, y: 2.75, w: 4.6, h: 0.42, lines: ["WAFFLES UNTIL TEN, REGRETS UNTIL NOON"], bg: "#23406e", ink: "#f4f1e8", out: 0.16, neon: 0.3 }], ...walls(k),
   };
 }
@@ -152,7 +155,9 @@ function corner(): Lot {
 }
 export const CATHEDRAL: Strip = { id: "CathedralBlock", name: "West End Avenue at the cathedral", frame: lane(59, 262, 336, 9.6), lots: [cathedral(), stAlberts(), fleming(), rectory(), hampton()], replaces: [],
   // the parish lot behind the rectory, the gravel court, the lane along the garage, walks from the avenue to the doors
-  ground: [g("parish-lot", "road", 14.7, 43.6, 77.6, 125.6), g("rectory-court", "plaza", 21.2, 35, 61.6, 74.6), g("cathedral-lane", "road", -78, 14.4, 73.4, 80.6), g("cathedral-walk", "plaza", -80, 45, 17.4, 23.4), g("rectory-path", "plaza", 30.4, 32.8, 23.4, 34.8), g("st-alberts-path", "plaza", -35.4, -32.8, 23.4, 35.2), g("cathedral-steps", "plaza", -6, 2.4, 23.4, 24.6), g("fleming-path", "plaza", -65.6, -62.6, 23.4, 28)],
-  cars: [{ from: [40.8, 82], to: [40.8, 118], turn: 0, every: 2.8, skip: [0, 3, 6, 9] }, { from: [17.6, 88], to: [17.6, 118], turn: 0, every: 2.8, skip: [1, 5, 8] }, { from: [29, 86], to: [29, 112], turn: 20, every: 3.1, skip: [0, 2, 3, 6] }] };
+  ground: [g("parish-lot", "road", 14.7, 43.6, 77.6, 125.6), g("rectory-court", "plaza", 21.2, 35, 61.6, 74.6), g("cathedral-lane", "road", -78, 14.4, 73.4, 80.6), g("cathedral-walk", "plaza", -80, 45, 17.4, 23.4), g("rectory-path", "plaza", 30.4, 32.8, 23.4, 34.8), g("st-alberts-path", "plaza", -35.4, -32.8, 23.4, 35.2), g("cathedral-steps", "plaza", -6, 2.4, 23.4, 24.6), g("fleming-path", "plaza", -65.6, -62.6, 23.4, 28),
+    g("hampton-lot-north", "road", 101.6, 133, 34, 71), g("hampton-lot-south", "road", 70, 77.6, 39.6, 77), g("hampton-lot-back", "road", 72.4, 133, 93.4, 101)],
+  cars: [{ from: [40.8, 82], to: [40.8, 118], turn: 0, every: 2.8, skip: [0, 3, 6, 9] }, { from: [17.6, 88], to: [17.6, 118], turn: 0, every: 2.8, skip: [1, 5, 8] }, { from: [29, 86], to: [29, 112], turn: 20, every: 3.1, skip: [0, 2, 3, 6] },
+    { from: [130, 42], to: [130, 69], turn: 0, every: 2.8, skip: [1, 4, 7] }, { from: [122, 42], to: [122, 69], turn: 0, every: 2.8, skip: [2, 5] }, { from: [110, 42], to: [110, 69], turn: 0, every: 2.8, skip: [0, 3, 6] }, { from: [74, 42], to: [74, 74], turn: 0, every: 2.8, skip: [3, 6, 9] }] };
 export const TERRACE_NORTH: Strip = { id: "TerraceNorth", name: "Terrace Place, north side", frame: lane(58.5, 310, 220), lots: [studentHouse(), shed], replaces: [] };
 export const CORNER_21ST: Strip = { id: "CornerTwentyFirst", name: "21st Avenue at West End", frame: lane(11.3, 172.6, 236.9), lots: [corner()], replaces: [] };

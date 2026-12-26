@@ -35,22 +35,35 @@ Site parts (25 points split across seven):
 | No visible defects | 5 | 3 | CLOSE. Stepped cube pediment on u1, a row of cut off slit windows under the parapet, sign lettering broken up over the windows. |
 | **Total** | **100** | **67** | Pass bar 90. Not passed. |
 
-## Ranked fixes
+## Second look
 
-Positions come from plan.png. Heights and window positions read off the matched pairs are approximate (about 1 to 2 m).
+Judged on the second set of sheets after the fixes. The table above is kept as the earlier record. This is the final score so far.
 
-1. Add the connector on u1: w 46 to 57, u 720.5 to 727, flat roof at about 18 m, joining the garage (+4.5: silhouette 1.5, site 3).
-2. Redo the u0 window columns: 7 columns at w 46, 50.5, 55.5, 59.5, 63, 68 and 71.5, the one at w 59.5 about 2.6 m wide. Leave w 31 to 44 and w 74 to 88 blank (+2.5).
-3. u0 ground: shed at w 44 to 50, u 681 to 684, 5 m tall with a brown roof; low white wall about 7 m tall along the foot of the east end bay at w 70 to 88, u 682 to 684; one large shrub or tree at w 67, u 682 (+2.5).
-4. Canopy and west site: white flat roof with a thin green edge and a 5 by 5 m glass pyramid at w 22 to 27, u 706 to 711; curved drive edge in place of the rectangle; planting beds at w 18 to 30, u 693 to 703 and u 715 to 722 (+2.5).
-5. East yard: paving over w 88 to 99, u 684 to 724, and a 2.5 m walled equipment pen at w 89 to 99, u 707 to 720 (+2.5).
-6. u1 face: replace the stepped blocks with a clean triangle 14 m wide centred at w 59.5, base 27 m, apex 30.5 m, with a 1.5 m E square. Below it a 5 m wide framed window panel from 10 to 23 m with two mullioned windows (+2).
-7. Trim and roof: thinner blue green cap (about 0.4 m), turn the penthouse 45 degrees at w 44 to 56, u 697 to 707, add the long duct near u 695, add E squares on the west gable and left of the east sign (+2).
-8. Base ledge at 8 m on all faces, 0.3 m proud, with a slightly greyer wall below (+1.5).
+| Item | Points | First | Second look | Note on second look |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18.5 | CLOSE. The garage connector is now there. |
+| Heights within 10 percent | 15 | 14 | 14 | MATCH to CLOSE. Parapets unchanged. The new skylight pyramid overshoots, about 41 m against 38.3 m. |
+| Roof shapes and colors | 10 | 6 | 8 | CLOSE. Canopy roof is light, penthouse is turned, duct run added. The skylight is too steep and reads as a flat white shape with hardly any ribs. |
+| Facade | 15 | 8.5 | 11.5 | CLOSE. u0 has seven columns and ten rows, the cut off slit windows are gone, base ledge and u1 triangle are in. The wide column sits left of the gable apex, the u1 glass is still a thin slit, no E square shows on the west gable or beside the sign, and the sign is clear of the windows but too small to read. |
+| Site parts | 25 | 11 | 19.8 | CLOSE. Canopy 3.2, west drive and beds 2.1, u0 parking and planting 2.5, u0 shed and wall 2.9, connector 3.0, east yard 2.9, sidewalks 3.2. |
+| Colors and materials | 10 | 7.5 | 7.5 | CLOSE. Thinner trim helps, but it is still mint green. The new base wall is darker and more olive than the photo, and the upper grey panels read khaki. |
+| No visible defects | 5 | 3 | 3.5 | CLOSE. New: striped flicker like patches at the foot of the u1 face. The shrub reads as a cube and the sign lettering is broken up. |
+| **Total** | **100** | **67** | **82.8** | Pass bar 90. Not passed. |
 
-Also remove the cut off slit windows under the parapet (+0.5).
+## Still open
 
-Already being changed and not ranked: ten window rows, the steeper ribbed glass pyramid and the sign clear of the windows (together about +2.5). Keep the pyramid apex near 38.3 m and its base about w 56.5 to 66.5, u 701.5 to 715. The fixes above plus these come to about 90 at best, so there is no spare margin.
+Positions from plan.png. Heights read off the matched pairs are approximate.
+
+1. Sign: a blue grey E square about 2.5 m and lettering about 2 m tall, together about 16 m long over u 691 to 707, under the parapet on the w 88 face (+1.5).
+2. West drive and beds. The first look placed two beds where the drive runs; that was a reading error. Remove the beds beside the canopy. Pave one loop: north curb (w 11, u 722), (w 25, u 721.5), (w 29, u 714); south curb (w 30, u 695), (w 26, u 691.5), (w 22, u 689). Beds at w 14 to 22, u 699 to 714 (west of the canopy) and w 22 to 31, u 683 to 689 (+1.4).
+3. Colors: wall below 8 m only slightly greyer than the wall above (about 8 percent darker, no olive), upper panels light cool grey, trim blue green near #5f9a94 (+1.2).
+4. West end (w 31): lift the gable front wall above the parapet with a 1.5 m E square and add 0.6 m pilaster strips. Move the u0 gable centre from about w 61 to w 59.5, over the wide column (+1.1).
+5. Skylight: apex 38.3 m, base w 56.5 to 66.5, u 701.5 to 715, four faces in two tones with dark ribs (+0.8).
+6. u0 and u1 small items: round shrub about 4 m in place of the cube, brown shed roof, connector roof brown and about 21 m in place of 18 m (the first estimate looks low) (+0.8).
+7. u1 glass: two mullioned windows about 3 m wide in the framed panel, at about 11 to 16.5 m and 17.5 to 22 m (+0.7).
+8. u1 base: remove the overlapping faces that make striped patches at the foot of the wall around w 55 to 70 (+0.5).
+
+All eight done fully come to about 90.8, so most are needed to pass.
 
 ## Could not judge and unusable angles
 

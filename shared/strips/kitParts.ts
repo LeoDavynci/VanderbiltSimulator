@@ -32,3 +32,9 @@ export const decks = (x0: number, x1: number, ys: readonly number[], every: numb
 };
 /** Benches in rows, each a step up, for watching games. */
 export const stand = (x: number, back: number, w: number, d: number, rows: number, low: "left" | "right" | "front" | "back"): Op[] => Array.from({ length: rows }, (_, i): Op => { const q = (i + 0.5) / rows - 0.5, up = low === "left" || low === "front" ? i : rows - 1 - i; return low === "left" || low === "right" ? unit(x + q * w, 0, back, w / rows - 0.12, 0.45 + up * 0.42, d, "steel") : unit(x, 0, back + q * d, w, 0.45 + up * 0.42, d / rows - 0.12, "steel"); });
+/** A curved wall, rail or canopy: a ring of radius r round a point, from angle a to b in radians (0 along the front, growing toward the back), thick meters
+ * outward, its top at y and deep meters tall. */
+export const arc = (x: number, back: number, r: number, thick: number, a: number, b: number, y: number, deep: number, tone: Tone, n = 16): Op[] => Array.from({ length: n }, (_, i): Op => {
+  const at = (q: number, d: number): [number, number] => [+(x + (r + d) * Math.cos(q)).toFixed(3), +(-(back + (r + d) * Math.sin(q))).toFixed(3)], p = a + ((b - a) * i) / n, q = a + ((b - a) * (i + 1)) / n;
+  return { k: "ramp", pts: [at(p, 0), at(p, thick), at(q, thick), at(q, 0)], tops: [y, y, y, y], deep, tone };
+});
