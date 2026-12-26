@@ -4,7 +4,7 @@ import { box, type Lot, type Op, type Tone } from "../broadway/kit";
 import { dark, grid, light, parts, ring, skin, unit, walls } from "./belcourtEast";
 import { hipped, lane, plate, post, slots, type P2 } from "./campusRoofs";
 import { house, noRoofKit, shell } from "./commonsEdge";
-import { pitched } from "./kitParts";
+import { pitched, tree } from "./kitParts";
 import type { Strip } from "./index";
 
 // ------------------------------------------------------------------------------------------ 24th Avenue North: u runs north north west, w toward 24th
@@ -32,7 +32,7 @@ function stucco(): Lot {
   const dormer = (x: number, b: number): Op[] => [unit(x, E + 0.8, b + 1.3, 1.5, 1.9, 2.6, "concrete"), { k: "poly", pts: [[x - 0.95, E + 2.7], [x + 0.95, E + 2.7], [x, E + 3.7]], out: 0.25 - b, thick: 3.4, tone: "wood" }, box(x, E + 1.15, 1.0, 1.3, 0.05 - b, "trimWhite", b), box(x, E + 1.27, 0.8, 1.06, 0.1 - b, "ink", b)];
   return {
     id: "way/770791896", name: "23rd Avenue stucco house", side: "S", u, front, depth: D, height: E, wall: "concrete", outline: ring("S", u, front, [[W, 0], [W, D], [0, D], [0, 0]]), windows: [], doors: [{ x: m, w: 1.5, h: 2.3, name: "23rd Avenue stucco house" }],
-    ops: [noRoofKit, ...k.ops, ...hipped(0, W, 0, D, E, 4.0, "wood", "trimWhite", 0.8), ...dormer(5.4, 1.4), ...dormer(11.3, 1.4), unit(1.9, E + 1.4, 6.2, 2.4, 1.6, 1.6, "wood"), unit(W - 1.9, E + 1.4, 6.2, 2.4, 1.6, 1.6, "wood"),
+    ops: [noRoofKit, ...[[-4, -6, 9], [-8, 2, 10], [-5, 12, 6], [21, -5, 5]].flatMap(([x, b, s]) => tree(x!, b!, -0.1, s!)), ...k.ops, ...hipped(0, W, 0, D, E, 4.0, "wood", "trimWhite", 0.8), ...dormer(5.4, 1.4), ...dormer(11.3, 1.4), unit(1.9, E + 1.4, 6.2, 2.4, 1.6, 1.6, "wood"), unit(W - 1.9, E + 1.4, 6.2, 2.4, 1.6, 1.6, "wood"),
       // the hood over the door: a round arch on two white columns
       ...[-1.35, 1.35].map((d) => post(m + d, -1.0, -0.2, 2.75, 0.16)), { k: "arch", x: m, y: 2.6, w: 2.7, band: 0.45, out: 1.25, tone: "trimWhite" }, ...[-1.35, 1.35].map((d) => box(m + d, 2.5, 0.6, 0.25, 1.25, "trimWhite")),
       // terrace with low walls
@@ -61,7 +61,7 @@ function clapboard(): Lot {
   return {
     id: "way/770791890", name: "Brandau Place offices", side: "N", u, front, depth: D, height: E, wall: "white", outline: ring("N", u, -front, [[0, 0], [7.1, 0], [7.1, -4], [13, -4], [13, 0], [17.1, 0], [17.1, -2.3], [22.6, -2.3], [22.6, 0], [32.1, 0], [32.1, -4.4], [38.8, -4.4], [38.8, -1.5], [W, -1.5], [W, D], [0, D]]),
     blocks: [...bays.map(([a, b, out]) => ({ x: [a, b] as const, back: [out, 0] as const, top: E + 0.5, wall: "white" as const })), { x: [38.8, W], back: [-1.5, 0], top: E, wall: "white" }], windows: [], doors: [],
-    ops: [noRoofKit, ...k.ops, ...pitched(0, 7, E, 3.0, 0, D, ROOF, "white", 0.3), unit(12, E, D / 2, 10, 0.5, D + 0.2, "trimWhite"), unit(10, E + 0.45, -1.9, 6.1, 0.15, 4.4, "trimWhite"), ...hipped(17, 27, 0, D, E, 2.2, ROOF, "trimWhite", 0.3, 3), unit(19.8, E + 0.45, -1.1, 5.7, 0.15, 2.8, "trimWhite"), unit(30.4, E, D / 2, 7, 0.5, D + 0.2, "trimWhite"), ...hipped(34, W, -1.5, D, E, 2.4, ROOF, "trimWhite", 0.3, 3.2), ...pitched(32.1, 38.8, E + 0.5, 1.9, -4.4, 2, ROOF, "white", 0.3), ...[[10.4, 4], [13, 7.6], [29.6, 3.4], [31.4, 7.4]].map(([x, b]) => unit(x!, E + 0.5, b!, 1.6, 1.1, 1.5))],
+    ops: [noRoofKit, unit(22, E + 2.1, 5.8, 4.4, 0.2, 5, "trimWhite"), unit(40, E + 2.3, 5, 5.4, 0.2, 7, "trimWhite"), ...[2, 15, 24.8, 41].map((x) => unit(x, -0.5, -1, 3.6, 1.1, 1.2, "moss")), ...[[-3, -3, 5], [47.6, -2, 7], [49, 6, 6], [48, 13, 7.4], [20, 15, 6]].flatMap(([x, b, s]) => tree(x!, b!, -0.5, s!)), ...Array.from({ length: 13 }, (_, i) => -3 + i * 2.8).flatMap((x) => [unit(x, -0.75, -5.4, 0.12, 0.5, 4.6, "trimWhite"), unit(x, -0.75, -15.4, 0.12, 0.5, 4.6, "trimWhite")]), ...k.ops, ...pitched(0, 7, E, 3.0, 0, D, ROOF, "white", 0.3), unit(12, E, D / 2, 10, 0.5, D + 0.2, "trimWhite"), unit(10, E + 0.45, -1.9, 6.1, 0.15, 4.4, "trimWhite"), ...hipped(17, 27, 0, D, E, 2.2, ROOF, "trimWhite", 0.3, 3), unit(19.8, E + 0.45, -1.1, 5.7, 0.15, 2.8, "trimWhite"), unit(30.4, E, D / 2, 7, 0.5, D + 0.2, "trimWhite"), ...hipped(34, W, -1.5, D, E, 2.4, ROOF, "trimWhite", 0.3, 3.2), ...pitched(32.1, 38.8, E + 0.5, 1.9, -4.4, 2, ROOF, "white", 0.3), ...[[10.4, 4], [13, 7.6], [29.6, 3.4], [31.4, 7.4]].map(([x, b]) => unit(x!, E + 0.5, b!, 1.6, 1.1, 1.5))],
     signs: [], flank: { at: "left", windows: [], ops: k.side }, extra: { windows: k.windows, doors: k.doors }, note: "Its tenants could not be confirmed, so it has no sign",
   };
 }
@@ -83,6 +83,8 @@ function garage(): Lot {
 export const NORTH_WEST: readonly Strip[] = [
   { id: "TwentyFourthNorth", name: "24th Avenue North", frame: lane(328.5, -425.5, 122), lots: [{ ...tall, blocks: tall.blocks!.map((b) => ({ ...b, wall: "white" as const })) }, low, pavilion()], replaces: [] },
   { id: "TwentyThirdBrandau", name: "23rd Avenue North, behind Elliston", frame: lane(328.5, -262, 228), lots: [stucco(), annex, pump], replaces: [] },
-  { id: "Brandau", name: "Brandau Place", frame: lane(58.5, -330, 270), lots: [clapboard()], replaces: [] },
+  { id: "Brandau", name: "Brandau Place", frame: lane(58.5, -330, 270), lots: [clapboard()], replaces: [],
+    ground: [{ id: "brandau-lot", kind: "road", ring: [[-22, -11.4], [24, -11.4], [24, -26.6], [-22, -26.6]] }, { id: "brandau-walk", kind: "plaza", ring: [[-17, -26.8], [28.7, -26.8], [28.7, -29], [-17, -29]] }, { id: "brandau-back-lot", kind: "road", ring: [[-22, -42], [-3, -42], [-3, -62], [-22, -62]] }, { id: "brandau-side-lot", kind: "road", ring: [[-22, -29], [-17.4, -29], [-17.4, -42], [-22, -42]] }],
+    cars: [{ from: [-14, -24], to: [22, -24], every: 2.9, turn: 90, skip: [0, 3, 4, 6, 8, 10] }, { from: [-14, -14], to: [22, -14], every: 2.9, turn: 90, skip: [1, 2, 5, 7, 9, 11] }] },
   { id: "Kensington", name: "Kensington Place", frame: lane(58.6, -500, -330), lots: [garage()], replaces: [] },
 ];
