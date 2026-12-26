@@ -7,7 +7,7 @@ import { frontOf, lotPoint, LOTS, sideSign } from "./lots";
 import { levelOf } from "./slope";
 import { STRIPS } from "../strips";
 
-export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : ["slate", "wood", "stone", "concrete", "glass", "black", "mural", "purple", "white", "pink", "cream", "redPaint", "sky"].includes(w) ? `plain_bw_${w}` : `brick_bw_${w}`);
+export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : ["slate", "wood", "stone", "concrete", "glass", "indigo", "black", "mural", "purple", "white", "pink", "cream", "redPaint", "sky"].includes(w) ? `plain_bw_${w}` : `brick_bw_${w}`);
 const round = (v: number): number => +v.toFixed(3);
 type P = [number, number];
 
@@ -23,7 +23,7 @@ export function compileLot(lot: Lot): Override {
   const flankFace = (side: "left" | "right"): { axis: "u"; flip?: boolean } => ({ axis: "u", ...((side === "right") === (lot.side === "S") ? { flip: true } : {}) });
   const glass = (w: Win, u: number, z: number, y: number, face: Pick<FeatureWindow, "axis" | "flip">): FeatureWindow => ({
     u, w: z, y: round(floor + y), width: w.w, height: w.h, ...face, columns: w.cols ?? 1, depth: w.deep !== undefined && w.deep > 0 ? w.deep : 0.1, trim: w.trim ?? 0.12, trimTone: w.frame ?? "white",
-    ...(w.panes ? { glazing: w.panes } : {}), ...(w.arch ? { arch: w.arch } : {}), ...(w.round ? { roundHead: true as const } : {}), ...(w.bar ? { transomFraction: w.bar } : {}),
+    ...(w.panes ? { glazing: w.panes } : {}), ...(w.glass ? { paneTone: w.glass } : {}), ...(w.arch ? { arch: w.arch } : {}), ...(w.round ? { roundHead: true as const } : {}), ...(w.bar ? { transomFraction: w.bar } : {}),
   });
   const windows = lot.windows.map((w) => { const [u, z] = at(w.x, w.deep !== undefined && w.deep < 0 ? -w.deep : 0); return glass(w, u, z, w.y, onFront); });
   const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, (d.back ?? 0) - 0.12); return { name: d.name ?? lot.name, ...(d.walkIn ? { walkIn: true as const } : {}), u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true, storefront: "slim", ...(d.unseen ? { visual: false as const } : {}) }; });

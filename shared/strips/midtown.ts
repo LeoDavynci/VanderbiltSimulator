@@ -237,45 +237,63 @@ const redDoor: Lot = {
 };
 
 // ---------------------------------------------------------------- 19th Avenue South
-// The Moore Building. A dark parking base behind loose white blades, a slate wing whose windows step sideways on every floor, and a taller glass
-// block set back behind a planted edge, round a corner terrace. Plan and roofs from the city aerial of 2026, the base from the 2022 scan (which
-// caught the building at that height), floors and tops from Google Earth of October 2025. x runs north from the corner, back runs west.
-const MO = { w: 56.6, deep: 46.6, base: 23.5, wing: 66.5, glass: 71.5, south: 9.7, north: 53.5, step: 12.5, inner: 27, set: 2 } as const;
-const moRows = steps(6.1, 14, 4.25), moLook = { cols: 5, panes: "pane", frame: "iron", trim: 0.1 } as const;
+// The Moore Building. A dark blue parking base behind loose white blades, a wing whose windows step sideways on every floor, and a taller glass
+// block set back over a tan band, round a corner terrace. Plan and roofs from the city aerial of 2026, the base from the 2022 scan (which caught
+// the building at that height), floors, tops and the street side from Google Earth of October 2025. x runs north from the corner, back runs west.
+const MO = { w: 56.6, deep: 46.6, base: 23.5, wing: 63.5, glass: 68.5, south: 9.7, north: 53.5, step: 12.5, inner: 27, set: 2, band: 6.8, well: 2 } as const;
+const moRows = steps(7.4, 13, 4.2), moAt = (back: number): number => -9.1 - back, moU = (x: number): number => -28.7 + x;
+/** Panes in three wide lights. The blinds are down on three of the upper floors toward the street. */
+const moLook = (w: number, i: number): Partial<Win> => ({ cols: Math.max(1, Math.round(w / 1.9)), panes: "pane", frame: "iron", trim: 0.07, glass: i >= 8 && i <= 10 ? "stripGlassTeal" : "stripGlassBlue" });
 /** One wall of stepped windows from a to b: every other floor starts half a window later. put turns a place along the wall into a window. */
-const stepped = <T>(a: number, b: number, put: (at: number, y: number, w: number) => T, from = 0): T[] => moRows.flatMap((y, i) => {
+const stepped = <T>(a: number, b: number, put: (at: number, y: number, w: number, more: Partial<Win>) => T, from = 0): T[] => moRows.flatMap((y, i) => {
   if (y < from) return [];
-  const out: T[] = [], lo = a + 0.8, hi = b - 0.8; for (let p = lo - (i % 2 ? 4.3 : 0); p < hi; p += 8.6) { const l = Math.max(lo, p), r = Math.min(hi, p + 7.4); if (r - l > 1) out.push(put(+((l + r) / 2).toFixed(2), y, +(r - l).toFixed(2))); } return out;
+  const out: T[] = [], lo = a + 0.7, hi = b - 0.7; for (let p = lo - (i % 2 ? 0 : 4.6); p < hi; p += 9.6) { const l = Math.max(lo, p), r = Math.min(hi, p + 8.1); if (r - l > 1) out.push(put(+((l + r) / 2).toFixed(2), y, +(r - l).toFixed(2), moLook(r - l, i))); } return out;
 });
-/** The glass block: one long window on every floor, all round. */
-const moBands = steps(MO.base + 1.4, 11, 4.25), moGlass = (w: number): Partial<Win> & { w: number; h: number } => ({ w, h: 3.2, cols: Math.round(w / 1.5), panes: "slim", frame: "iron", trim: 0.06 });
-/** Loose rows of blades: where each starts and how long it is wanders from row to row. */
-const blades = (a: number, b: number, y0: number, y1: number, put: (at: number, y: number, len: number) => Op): Op[] => steps(y0, Math.floor((y1 - y0) / 1.5) + 1, 1.5).flatMap((y, i) => {
-  const out: Op[] = []; for (let p = a + ((i * 3.7) % 6), k = 0; p < b - 1; k++) { const len = 4.5 + ((i * 2.3 + k * 4.1) % 6.5), r = Math.min(b, p + len); if (r - p > 0.8) out.push(put(+((p + r) / 2).toFixed(2), y, +(r - p).toFixed(2))); p = r + 1.8 + ((i * 1.7 + k * 2.9) % 4.6); } return out;
+/** The glass block: one long window on every floor over the tan band. */
+const moBands = steps(MO.base + MO.band + 0.75, 9, 4.15), moGlass = (w: number): Partial<Win> & { w: number; h: number } => ({ w, h: 3.5, cols: Math.round(w / 3.2), panes: "pane", frame: "iron", trim: 0.03, glass: "stripGlassBlue" });
+/** The ground outside its walls over the street floor, m: the side street climbs west, the lot behind falls north. */
+const slope = (at: number, knots: readonly (readonly [number, number])[]): number => { const i = Math.max(1, knots.findIndex(([k]) => k >= at)), [a, p] = knots[i - 1]!, [b, q] = knots[i]!; return p + ((q - p) * Math.min(1, Math.max(0, (at - a) / (b - a)))); };
+const moSouth = (back: number): number => slope(back, [[0, 1.45], [13, 2.22], [18, 2.46], [23, 2.7], [28, 2.92], [33, 3.12], [38, 3.27], [50, 3.42]]), moWest = (x: number): number => slope(x, [[0, 2.75], [10, 2.35], [20, 1.85], [30, 0.95], [40, 0.65], [60, 0.4]]), moNorth = (back: number): number => slope(back, [[0, -0.95], [6, -0.65], [18, -0.35], [50, -0.3]]), moEast = (x: number): number => slope(x, [[0, 1.25], [14, 0.45], [28, 0.05], [44, -0.65], [57, -0.95]]);
+/** Paving that follows the slope, from one x to another and one depth to another, lift over the ground. */
+const sheet = (xs: readonly [number, number], b0: number, b1: number, ground: (back: number) => number, lift: number, tone: Tone): Op => ({ k: "ramp", pts: [[xs[0], -b0], [xs[1], -b0], [xs[1], -b1], [xs[0], -b1]], tops: [b0, b0, b1, b1].map((b) => ground(b) + lift), deep: 0.8, tone });
+/** A flat thing on that ground: a painted line, a bed. */
+const laid = (x: number, back: number, w: number, d: number, top: number, tone: Tone): Op => unit(x, top - 1.2, back, w, 1.2, d, tone);
+/** Level rows of white blades in long runs with short breaks, which wander from row to row. */
+const blades = (a: number, b: number, y0: number, y1: number, put: (at: number, y: number, len: number) => Op): Op[] => steps(y0, Math.floor((y1 - y0) / 1.6) + 1, 1.6).flatMap((y, i) => {
+  const out: Op[] = []; for (let p = a + (i % 3 ? 0 : 1.6 + (i % 2)), k = 0; p < b - 1; k++) { const r = Math.min(b, p + 6 + ((i * 2.3 + k * 4.1) % 6)); if (r - p > 0.8) out.push(put(+((p + r) / 2).toFixed(2), y, +(r - p).toFixed(2))); p = r + 1.4 + ((i * 1.7 + k * 2.9) % 3.4); } return out;
 });
 const moDoors = [{ x: 14, w: 2.4, h: 2.8, name: "The Moore Building" }, { x: 44, w: 2.0, h: 2.7, name: "The Moore Building shops" }];
-const moAt = (back: number): number => -9.1 - back, moU = (x: number): number => -28.7 + x;
 const moore: Lot = {
-  id: "way/1115328363", name: "The Moore Building", side: "N", u: [-28.7, 27.9], front: -9.1, depth: MO.deep, frontDepth: MO.step, height: MO.base, tall: MO.glass, wall: "black", cover: 0,
-  blocks: [{ x: [MO.south, MO.north], back: [MO.step, MO.inner], top: MO.base, wall: "black" }, { x: [MO.north, MO.w], back: [MO.step, 40.6], top: 21.5, wall: "black" }, { x: [MO.north - 0.4, MO.w + 0.1], back: [1.2, 14.5], top: 29, wall: "slate" },
-    { x: [0, MO.north], back: [MO.inner, MO.deep], top: MO.wing, wall: "slate" }, { x: [0, MO.south], back: [MO.step, MO.inner], top: MO.wing, wall: "slate" }, { x: [MO.south, MO.north], back: [MO.set, MO.inner], y0: MO.base, top: MO.glass, wall: "slate" }],
+  id: "way/1115328363", name: "The Moore Building", side: "N", u: [-28.7, 27.9], front: -9.1, depth: MO.deep, frontDepth: MO.step, height: MO.base, tall: MO.glass, wall: "indigo", cover: 0,
+  blocks: [{ x: [MO.south, MO.north], back: [MO.step, MO.inner], top: MO.base, wall: "indigo" }, { x: [MO.north, MO.w], back: [MO.step, 41.6], top: 24, wall: "indigo" }, { x: [MO.north - 0.4, MO.w + 0.1], back: [1.2, 14.5], top: 29, wall: "indigo" },
+    { x: [0, MO.south], back: [MO.step, MO.deep], top: MO.wing, wall: "indigo" }, { x: [MO.south, MO.north], back: [MO.inner, MO.deep], top: MO.wing, wall: "indigo" },
+    // the glass block in four, two of them the sunken yards on its roof
+    { x: [MO.south, MO.north], back: [MO.set, 13.6], y0: MO.base, top: MO.glass, wall: "glass" }, { x: [17.2, 41.2], back: [13.6, MO.inner], y0: MO.base, top: MO.glass, wall: "glass" },
+    { x: [MO.south, 17.2], back: [13.6, MO.inner], y0: MO.base, top: MO.glass - MO.well, wall: "glass" }, { x: [41.2, MO.north], back: [13.6, MO.inner], y0: MO.base, top: MO.glass - MO.well, wall: "glass" }],
   ...join(shopfront(MO.w, 4.6, "trimWhite", 9, moDoors, { x0: 1.5, x1: 52, base: 0.3, beam: 0.7, transom: 0.4 }), {
-    windows: stepped(0, MO.south, (x, y, w): Win => ({ x, y, w, h: 2.6, deep: -MO.step, ...moLook }), MO.base + 1).concat(moBands.map((y): Win => ({ x: 31.6, y, ...moGlass(43), deep: -MO.set }))),
-    ops: [...blades(0.6, 52.6, 5.6, 22.6, (x, y, w) => box(x, y, w, 0.14, 0.45, "trimWhite")), ...blades(0.4, MO.step - 0.2, 5.6, 22.6, (b, y, d) => unit(-0.2, y, b, 0.45, 0.14, d, "trimWhite")), ...blades(15, 40.2, 5.6, 20.6, (b, y, d) => unit(MO.w + 0.2, y, b, 0.45, 0.14, d, "trimWhite")),
-      // the terrace: pale paving, a round bed with a tree, seats along the edge, a low white wall
-      unit(4.9, MO.base, 6.2, 9.4, 0.12, 12, "trimWhite"), unit(4.6, MO.base + 0.12, 7.4, 4.4, 0.55, 3.4, "steel"), unit(4.6, MO.base + 0.67, 7.4, 4, 0.35, 3, "green"), { k: "umbrella", x: 4.4, y: MO.base + 0.6, back: 7.4, r: 1.7, tone: "green" },
-      ...steps(1.6, 5, 1.7).map((x) => unit(x, MO.base + 0.12, 1.2, 0.8, 0.5, 0.8, "steel")), box(4.9, MO.base, 9.8, 1.0, 0.1, "trimWhite"), unit(0.05, MO.base, 6.2, 0.2, 1.0, 12.5, "trimWhite"),
-      // the planted edge under the glass, floor lines on the glass, the yard for the fans and the lower strip on the roof
-      unit(31.6, MO.base, 1, 43.6, 0.7, 1.7, "green"), box(31.6, MO.base, 43.8, 0.9, 0.12, "trimWhite"), ...moBands.map((y) => unit(31.6, y - 0.55, 14.5, 44.2, 0.16, 25.4, "steel")),
-      unit(47, MO.glass, 20.6, 12.4, 0.12, 12.4, "slate"), unit(47, MO.glass + 0.1, 16.6, 6.5, 1.1, 3, "steel"), { k: "tank", x: 45.6, y: MO.glass + 1.2, back: 16.6, r: 1.2, h: 0.3, tone: "roofTin" }, { k: "tank", x: 48.4, y: MO.glass + 1.2, back: 16.6, r: 1.2, h: 0.3, tone: "roofTin" }, unit(12.8, MO.glass, 20.8, 5.8, 0.1, 12, "slate"),
-      // the pale ground floor on the side street and the lot, with the way into the garage
-      unit(-0.06, 0, 29.6, 0.3, 5, 34, "trimWhite"), ...([[18, 5], [27, 7], [38, 4]] as const).map(([b, d]) => unit(-0.16, 0.2, b, 0.3, 3.6, d, "ink")), unit(26.7, 0, MO.deep + 0.06, 53.4, 4.2, 0.3, "trimWhite"), ...steps(6, 5, 10).map((x) => unit(x, 0.3, MO.deep + 0.16, 5, 3, 0.3, "ink"))] }),
+    windows: stepped(0, MO.south, (x, y, w, more): Win => ({ x, y, w, h: 3.1, ...more, deep: -MO.step }), MO.base + 1).concat(moBands.map((y): Win => ({ x: 31.6, y, ...moGlass(43), deep: -MO.set }))),
+    ops: [...blades(0.6, 52.6, 5.6, 22.8, (x, y, w) => box(x, y, w, 0.18, 0.45, "trimWhite")), ...blades(0.4, MO.step - 0.2, 5.6, 22.8, (b, y, d) => unit(-0.2, y, b, 0.45, 0.18, d, "trimWhite")), ...blades(15, 41.2, 5.6, 23, (b, y, d) => unit(MO.w + 0.2, y, b, 0.45, 0.18, d, "trimWhite")),
+      // the terrace: pale paving, a six-sided bed with a tree, round tables, loungers, a glass guard
+      unit(4.9, MO.base, 6.2, 9.4, 0.12, 12, "trimWhite"), ...([[3.2, 0.12, 0.55, "steel"], [2.9, 0.67, 0.4, "green"]] as const).map(([r, y, h, tone]): Op => ({ k: "wedge", y: MO.base + y, h, tone, pts: Array.from({ length: 6 }, (_, i): [number, number] => [6.1 + r * Math.cos((i * Math.PI) / 3), -8.1 + r * Math.sin((i * Math.PI) / 3)]) })), { k: "umbrella", x: 6.1, y: MO.base + 0.9, back: 8.1, r: 1.9, tone: "green" },
+      ...[10.1, 7.6, 5.1, 1.6].flatMap((b): Op[] => [{ k: "tank", x: 1.4, y: MO.base + 0.12, back: b, r: 0.75, h: 0.72, tone: "steel" }]), ...[4.6, 5.8, 7, 8.2].map((x) => unit(x, MO.base + 0.12, 1.9, 0.6, 0.4, 1.8, "tan")), box(4.9, MO.base, 9.8, 1.1, 0.08, "sky"), unit(0.05, MO.base, 6.2, 0.1, 1.1, 12.5, "sky"),
+      // the tan band with its planting, the floor lines of the glass, silver walls where it stands over the wing, ducts and fans
+      box(31.6, MO.base, 43.8, MO.band, 0.05 - MO.set, "plank", MO.set), unit(9.66, MO.base, 5.3, 0.1, MO.band, 6.6, "plank"), ...steps(10.2, 60, 0.72).map((x) => box(x, MO.base + 0.1, 0.36, MO.band - 0.3, 0.14 - MO.set, "tan", MO.set)), ...steps(2.5, 8, 0.72).map((b) => unit(9.58, MO.base + 0.1, b, 0.12, MO.band - 0.3, 0.36, "tan")), unit(18.6, MO.base, 1, 17, 1.7, 1.7, "green"), unit(40.5, MO.base, 1, 25, 0.9, 1.7, "green"), box(31.6, MO.base, 43.8, 0.9, 0.1, "trimWhite"),
+      ...moBands.flatMap((y) => [far(31.6, y - 0.45, 43.9, 0.28, MO.set, 0.16, "roofTin"), unit(MO.north + 0.06, y - 0.45, 14.5, 0.3, 0.28, 25, "roofTin"), unit(9.6, y - 0.45, 7.3, 0.3, 0.28, 10.4, "roofTin")]),
+      unit(31.6, MO.wing, MO.inner + 0.08, 43.8, 4.9, 0.2, "trimWhite"), unit(9.62, MO.wing, 19.8, 0.2, 4.9, 14.5, "trimWhite"), ...[1.6, 3.3].flatMap((y) => [unit(31.6, MO.wing + y, MO.inner + 0.14, 43.8, 0.12, 0.24, "steel"), unit(9.58, MO.wing + y, 19.8, 0.24, 0.12, 14.5, "steel")]),
+      unit(17.7, MO.wing, 28.6, 13, 1, 1, "trimWhite"), unit(14.2, MO.glass - MO.well, 20.6, 3.4, 1.7, 8.6, "trimWhite"), unit(11.4, MO.glass - MO.well, 18, 1.8, 1.2, 3, "steel"), unit(47.6, MO.glass - MO.well, 19.6, 10, 0.9, 4.6, "steel"), ...[45.2, 50.1].map((x): Op => ({ k: "tank", x, y: MO.glass - MO.well + 0.9, back: 19.6, r: 2, h: 0.4, tone: "roofTin" })),
+      unit(26.75, MO.wing, 36.85, 53.5, 0.22, 19.5, "trimWhite"), unit(4.85, MO.wing, 19.8, 9.7, 0.22, 14.6, "trimWhite"), unit(31.6, MO.glass, 7.8, 43.8, 0.22, 11.6, "trimWhite"), unit(29.2, MO.glass, 20.3, 24, 0.22, 13.4, "trimWhite"), unit(9.7, 0, MO.deep + 0.02, 0.16, MO.wing, 0.06, "indigo"),
+      unit(47.4, MO.glass - MO.well, 26.85, 12.2, MO.well, 0.3, "steel"), unit(MO.north - 0.15, MO.glass - MO.well, 20.3, 0.3, MO.well, 13.4, "steel"), unit(13.4, MO.glass - MO.well, 26.85, 7.5, MO.well, 0.3, "roofTin"), unit(9.85, MO.glass - MO.well, 20.3, 0.3, MO.well, 13.4, "roofTin"),
+      // the street floor on the side street, which climbs from 1.5 m over the front corner to 3.2: a pale wall, the canopy over the way in, beds and a corner seat; the pale foot of the west wall; the garage canopy
+      unit(-0.06, 0, 29.6, 0.3, 7, 34, "trimWhite"), unit(-1.6, 6.5, 28.6, 3.2, 0.28, 8.4, "steel"), ...([[9.8, 2.35], [14.4, 2.6], [19, 2.85]] as const).map(([b, h]) => unit(-3.1, 0, b, 0.9, h, 4.4, "green")), unit(-2.6, 0, 3.6, 1.6, 2.1, 5, "concrete"), unit(-2.6, 2.1, 3.6, 1.1, 0.3, 4.4, "green"), unit(-1.1, 2, 3.6, 0.6, 0.12, 5, "plank"),
+      unit(26.7, 0, MO.deep + 0.06, 53.4, 6.2, 0.3, "trimWhite"), ...[27, 37, 47].map((x) => unit(x, 0.9, MO.deep + 0.16, 6, 3.2, 0.3, "ink")), unit(MO.w + 1.7, 2.8, 36.6, 3.2, 0.26, 10, "steel"), ...[32, 41.2].map((b) => unit(MO.w + 3.1, -0.8, b, 0.16, 3.7, 0.16, "steel")),
+      ...steps(13, 7, 4.7).map((b) => sheet([-0.32, -4.9], b, b + 4.7, moSouth, 0.07, "stone")), ...steps(20.9, 12, 1).map((b) => sheet([-0.4, -4.8], b, b + 0.5, moSouth, 0.14, "trimWhite")), ...steps(1, 7, 6).map((b) => sheet([MO.w + 0.05, MO.w + 4.6], b, b + 6, (q) => Math.max(moNorth(q), -0.95 + q * 0.012), 0.1, "concrete")), ...steps(-1, 17, 2.7).map((x) => laid(x, 55.1, 0.16, 5, moWest(x) + 0.16, "trimWhite")), ...steps(13, 12, 2.7).map((b) => laid(MO.w + 6.2, b, 5, 0.16, moNorth(b) + 0.16, "trimWhite")), ...steps(3, 9, 6.4).map((x) => laid(x, -4.5, 4.6, 1.3, moEast(x) + 0.35, "green"))] }),
   doors: moDoors, signs: [{ x: 14, y: 4.75, w: 6.6, h: 0.64, lines: ["THE MOORE BUILDING"], bg: "#15171b", ink: "#ffffff", tube: "#ffffff", out: 0.5, neon: 0.7 }],
   flank: { at: "right", windows: [], doors: [{ x: 19, w: 1.8, h: 2.5, name: "Highland Yoga" }], ops: [], signs: [{ x: 26, y: 3.4, w: 8.0, h: 0.95, lines: ["HIGHLAND YOGA"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ffffff", out: 0.12, neon: 0.7 }] },
-  extra: { windows: [
-    ...stepped(MO.step, MO.deep, (b, y, w): FaceWin => ({ x: 0, y, w, h: 2.6, ...moLook, u: moU(0), at: moAt(b), face: "W" })), ...stepped(0, MO.north, (x, y, w): FaceWin => ({ x: 0, y, w, h: 2.6, ...moLook, u: moU(x), at: moAt(MO.deep), face: "N" })),
-    ...stepped(MO.inner, MO.deep, (b, y, w): FaceWin => ({ x: 0, y, w, h: 2.6, ...moLook, u: moU(MO.north), at: moAt(b), face: "E" }), 22),
-    ...moBands.flatMap((y): FaceWin[] => [{ x: 0, y, ...moGlass(24.2), u: moU(MO.north), at: moAt(14.5), face: "E" }, { x: 0, y, ...moGlass(10), u: moU(MO.south), at: moAt(7.3), face: "W" }])] },
+  extra: { doors: [{ x: 0, y: 2.6, w: 1.9, h: 2.5, name: "The Moore Building, side street", u: moU(0) - 0.25, at: moAt(21.6), face: "W" }], windows: [
+    { x: 0, y: 4, w: 4, h: 2.4, cols: 2, panes: "pane", frame: "iron", glass: "stripGlassBlue", u: moU(0) - 0.25, at: moAt(36.6), face: "W" }, { x: 0, y: 3.25, w: 8, h: 3.15, cols: 5, panes: "slim", frame: "iron", glass: "stripGlassBlue", u: moU(0) - 0.25, at: moAt(28.6), face: "W" },
+    ...stepped(MO.step, MO.deep, (b, y, w, more): FaceWin => ({ x: 0, y, w, h: 3.1, ...more, u: moU(0), at: moAt(b), face: "W" })), ...stepped(0, MO.north, (x, y, w, more): FaceWin => ({ x: 0, y, w, h: 3.1, ...more, glass: "stripGlassBlue", u: moU(x), at: moAt(MO.deep), face: "N" })),
+    ...stepped(MO.inner, MO.deep, (b, y, w, more): FaceWin => ({ x: 0, y, w, h: 3.1, ...more, glass: "stripGlassBlue", u: moU(MO.north), at: moAt(b), face: "E" }), 24),
+    ...moBands.flatMap((y, i): FaceWin[] => [{ x: 0, y, ...moGlass(24.2), u: moU(MO.north), at: moAt(14.5), face: "E" }, { x: 0, y, ...moGlass(10), ...(i === 3 || i === 5 ? { glass: "stripGlassTeal" as const } : {}), u: moU(MO.south), at: moAt(7.3), face: "W" }])] },
   note: "Shape and floors from the 2026 aerial, the 2022 scan and Google Earth. The street floor is half hidden by trees in every view",
 };
 // Americana Apartments: a white eight-storey slab, small windows in pairs, a roof deck with a blue pool.
@@ -307,20 +325,43 @@ const morris: Lot = {
   flank: { at: "right", windows: [...mrPark.flatMap((y) => row(1.4, 41, 7, y, 4.4, 2.2, PK)), ...row(1.4, 41, 7, 0.5, 4.4, 3.6, { ...PK, bar: 0.3 })], ops: [box(21.2, 4.4, 42.4, 0.8, 0.2, "stone"), box(21.2, 23.5, 42.4, 0.6, 0.18, "ink")] },
   extra: { windows: [...wall("W", -22.5, 14.8, 50.2, 6, mrY, 4.4, 4.7, MR), ...wall("E", 62.5, 14.8, 50.2, 6, mrY, 4.4, 4.7, MR), ...wall("S", 50.8, -22, 62, 14, mrY, 4.4, 4.7, MR), ...wall("E", 65.5, 12, 52, 7, mrPark, 4.4, 2.2, PK)] },
 };
-// 19th at Division: a white picture frame round a wall of dark glass, brown fins above, a red lattice on the corner, a pool on the roof and two glass towers.
-const DV = { cols: 5, panes: "pane", frame: "iron", trim: 0.06 } as const, dvY = [8.6, 12.7, 16.8], dvDoors = [{ x: 34, w: 2.2, h: 2.8, name: "19th and Division" }, { x: 60, w: 2.0, h: 2.7, name: "19th and Division shops" }];
+// 19th at Division: a white picture frame round a wall of dark glass on 19th, copper blades round the other three sides, a pool deck and lawns on
+// top, and two slabs of green glass that slide past each other, the south one with a copper crown. Plan from the 2026 aerial, heights from the
+// 2022 scan, looks from Google Earth of October 2025. x runs south from the corner of the frame, back runs east.
+const DS = { w: 81.5, base: 24.4, north: -17.2, deep: 42, front: 38.6 } as const;
+/** The two slabs: where each starts and ends, how far back, and its roof. */
+const DV_SLABS = { south: { x: [28, 75.3], back: [9, 28.6], top: 68.3 }, north: { x: [-17, 41], back: [20.8, 41], top: 67.6 } } as const;
+const DV = { cols: 5, panes: "pane", frame: "iron", trim: 0.06, glass: "stripGlassBlue" } as const, dvY = [8.6, 12.7, 16.8], dvDoors = [{ x: 34, w: 2.2, h: 2.8, name: "19th and Division" }, { x: 60, w: 2.0, h: 2.7, name: "19th and Division shops" }];
+const dvFloors = steps(DS.base + 0.9, 12, 3.55), dvU = (x: number): number => 151.8 - x, dvAt = (back: number): number => 10.8 + back;
+/** Green glass floor by floor along one side of a slab, in lights of uneven width. face as in FaceWin. */
+const greenWall = (face: Face, line: number, a: number, b: number): FaceWin[] => dvFloors.flatMap((y, i) => { const n = Math.max(1, Math.round((b - a) / 9.6)), l = (b - a) / n; return Array.from({ length: n }, (_, k): FaceWin => { const p = +(a + (k + 0.5) * l).toFixed(2); return { x: 0, y, w: +(l - 0.14).toFixed(2), h: 3.05, cols: 6 + ((i + k) % 2), panes: "pane", frame: "iron", trim: 0.05, glass: "stripGlassGreen", face, ...(face === "N" || face === "S" ? { u: p, at: line } : { u: line, at: p }) }; }); });
+/** Copper blades on a wall behind the front, standing free of it. Along x, or along the depth. */
+const copper = (along: "x" | "back", at: number, a: number, b: number, y0: number, y1: number, out: 1 | -1): Op[] => [...steps(a + 0.4, Math.floor((b - a) / 1.15), 1.15).map((p, i) => { const low = i % 5 === 2 ? 1.6 : 0; return along === "x" ? unit(p, y0 + low, at + out * 0.3, 0.3, y1 - y0 - low, 0.5, "copperRed") : unit(at + out * 0.3, y0 + low, p, 0.5, y1 - y0 - low, 0.3, "copperRed"); }),
+  ...steps(y0 + 0.3, Math.floor((y1 - y0) / 3.1) + 1, 3.1).map((y) => (along === "x" ? unit((a + b) / 2, y, at + out * 0.18, b - a, 0.3, 0.3, "copperRed") : unit(at + out * 0.18, y, (a + b) / 2, 0.3, 0.3, b - a, "copperRed")))];
+const { south: dvS, north: dvN } = DV_SLABS;
 const division: Lot = {
-  id: "way/683936767", name: "19th and Division", side: "S", u: [70.3, 151.8], front: 10.8, depth: 38.6, height: 24.4, wall: "white", outline: [[70.3, 10.8], [151.8, 10.8], [151.8, 21.8], [168.9, 21.8], [168.9, 52.8], [109.8, 52.8], [109.8, 49.4], [70.3, 49.4]],
-  blocks: [{ x: [-17.1, 0], back: [11, 42], y0: 9, top: 24.6, wall: "red" }, { x: [-16.5, 0], back: [14, 42], top: 9, wall: "black" }, { x: [28.8, 75.8], back: [10, 29.6], y0: 24.4, top: 70, wall: "glass" }, { x: [-17, 42], back: [21.4, 42], y0: 24.6, top: 67.4, wall: "tower" }],
-  ...join(shopfront(81.5, 6.0, "ink", 11, dvDoors, { x0: 2, x1: 79.6, base: 0.35, beam: 0.9, transom: 0.3 }), {
+  id: "way/683936767", name: "19th and Division", side: "S", u: [70.3, 151.8], front: 10.8, depth: DS.front, height: DS.base, tall: 73.6, wall: "white", outline: [[70.3, 10.8], [151.8, 10.8], [151.8, 21.8], [168.9, 21.8], [168.9, 52.8], [109.8, 52.8], [109.8, 49.4], [70.3, 49.4]],
+  blocks: [{ x: [DS.north, 0], back: [11, DS.deep], top: 24.2, wall: "red" }, { x: [0, 42], back: [DS.front, DS.deep], top: 24.2, wall: "red" }, { x: dvS.x, back: dvS.back, y0: DS.base, top: dvS.top, wall: "glass" }, { x: dvN.x, back: dvN.back, y0: DS.base, top: dvN.top, wall: "glass" }, { x: [28.4, 73], back: [19.5, 28.6], y0: dvS.top, top: 73.4, wall: "red" }],
+  ...join(shopfront(DS.w, 6.0, "ink", 11, dvDoors, { x0: 2, x1: 79.6, base: 0.35, beam: 0.9, transom: 0.3 }), {
     windows: dvY.flatMap((y) => row(2.6, 79, 11, y, 6.5, 3.9, DV)),
     ops: [box(40.8, 7.2, 81.5, 1.1, 0.7, "trimWhite"), box(40.8, 20.9, 81.5, 0.8, 0.7, "trimWhite"), box(40.8, 21.7, 79.4, 2.3, 0.2, "maroon"), ...steps(2, 53, 1.5).map((x) => box(x, 21.7, 0.24, 2.3, 0.45, "copperRed")), box(40.8, 24.0, 81.7, 0.7, 0.8, "trimWhite"), box(0.8, 0, 1.6, 24.0, 0.75, "trimWhite"), box(80.7, 0, 1.6, 24.0, 0.75, "trimWhite"), box(40.8, 8.3, 78, 12.6, 0.04, "ink"),
-      ...steps(-16.6, 14, 1.25).map((x) => far(x, 8.8, 0.3, 15.8, 11, 0.5, "copperRed")), ...steps(9.6, 7, 2.3).map((y) => far(-8.5, y, 17.1, 0.24, 11, 0.4, "copperRed")), ...[-16, -8.5].map((x) => unit(x, 0, 11.6, 0.8, 9, 0.8, "slate")),
-      ...rings(steps(28, 12, 3.6), [28.8, 75.8], [10, 29.6], 0.42, 0.3, "steel"), ...rings(steps(28, 11, 3.6), [-17, 42], [21.4, 42], 0.42, 0.26, "steel"), unit(56, 70, 19.8, 22, 4.2, 10, "slate"), unit(8, 67.4, 32, 26, 3.4, 9, "slate"),
-      // the pool deck over 19th
-      unit(38, 24.45, 5.4, 70, 0.12, 8.8, "roofTin"), unit(24, 24.58, 5.2, 24, 0.08, 4.8, "deckWood"), unit(24, 24.68, 5.2, 22.6, 0.06, 3.8, "blue"), ...steps(14, 9, 2.2).map((x) => unit(x, 24.6, 8.6, 0.7, 0.35, 1.7, "trimWhite")), unit(8, 24.5, 5.5, 3.6, 2.4, 3, "trimWhite"), ...steps(42, 6, 5).map((x) => unit(x, 24.6, 5, 2.4, 0.8, 2.4, "plank"))] }),
+      // the copper: north end, the alley side, the crown over the south slab
+      ...copper("x", 11, DS.north, 0, 6.6, 24.6, -1), ...copper("back", DS.north, 11, DS.deep, 6.6, 24.6, -1), ...copper("x", DS.deep, DS.north, 42, 5.4, 24.6, 1), ...copper("x", DS.front, 42, DS.w, 5.4, 24.6, 1),
+      ...copper("x", 28.6, 28.4, 73, dvS.top, 73.6, 1), ...copper("x", 19.5, 28.4, 73, dvS.top, 73.6, -1), ...copper("back", 28.4, 19.5, 28.6, dvS.top, 73.6, -1), ...copper("back", 73, 19.5, 28.6, dvS.top, 73.6, 1), unit(50.7, 73.4, 24, 44.4, 0.12, 9, "trimWhite"),
+      unit(-8.6, 0, DS.deep + 0.1, 17, 5.2, 0.2, "concrete"), unit(20, 0, DS.deep + 0.1, 43, 5.2, 0.2, "concrete"), unit(62, 0, DS.front + 0.1, 39, 5.2, 0.2, "concrete"), ...steps(-12, 9, 10).map((x) => unit(x, 0.2, (x < 42 ? DS.deep : DS.front) + 0.2, 6, 3.6, 0.2, "ink")), ...[-16, -8.5].map((x) => unit(x, 0, 10.6, 0.8, 6.6, 0.8, "slate")),
+      // floor lines of the glass, and the white fins where the slabs pass and at their ends
+      ...dvFloors.flatMap((y) => [...rings([y - 0.42], dvS.x, dvS.back, 0.26, 0.14, "slate"), ...rings([y - 0.42], dvN.x, dvN.back, 0.26, 0.14, "slate")]),
+      unit(41.4, DS.base, 30.4, 1.6, 47.4, 3.4, "trimWhite"), unit(dvN.x[0] + 1.2, DS.base, dvN.back[0] - 0.3, 2.4, 44.6, 0.7, "trimWhite"), unit(dvS.x[1] + 0.25, DS.base, 14.4, 0.7, 45, 2.6, "trimWhite"), unit(27.6, DS.base, 19.4, 1.2, 45, 2.2, "trimWhite"),
+      // roofs: sedum on the north slab with a line of vents, a pergola on the south one, lawns over the alley, the pool deck over 19th
+      unit(12, dvN.top, 30.9, 57.4, 0.14, 19.6, "sage"), unit(12, dvN.top + 0.12, 29.6, 56, 0.05, 0.6, "tan"), ...steps(-12, 9, 6).flatMap((x) => [26, 35.4].map((b) => unit(x, dvN.top + 0.1, b, 0.7, 0.8, 0.7, "steel"))), unit(-6.5, dvN.top + 0.1, 24.5, 4, 1.8, 2.4, "steel"),
+      unit(51.6, dvS.top, 14.2, 46.8, 0.12, 10, "stone"), ...steps(30, 32, 1.4).map((x) => unit(x, dvS.top + 2.6, 13, 0.18, 0.3, 7, "deckWood")), ...[30, 44, 58, 73].flatMap((x) => [10, 16].map((b) => unit(x, dvS.top, b, 0.25, 2.7, 0.25, "steel"))),
+      unit(61.8, DS.base, 33.6, 39.2, 0.16, 9.6, "sage"), unit(55.6, DS.base + 0.12, 33, 29, 0.14, 7, "turf"), ...[29.4, 36.6].map((b) => unit(55.6, DS.base + 0.1, b, 30, 0.4, 0.4, "stone")), unit(78.6, DS.base, 24, 5.6, 0.16, 26, "sage"), unit(56, DS.base, 37.9, 50, 1, 0.12, "sky"),
+      unit(40.5, 24.45, 4.8, 80, 0.12, 8, "roofTin"), unit(-8.4, 24.25, 15.8, 16.6, 0.12, 9.2, "roofTin"), unit(53.5, 24.58, 5.9, 26.6, 0.08, 6.2, "deckWood"), unit(53.5, 24.68, 5.9, 25, 0.08, 5, "blue"), ...steps(42, 10, 2.5).map((x) => unit(x, 24.6, 8.3, 0.7, 0.35, 1.4, "trimWhite")), unit(77, 24.5, 5, 6, 2.6, 5, "trimWhite"), ...steps(4, 6, 6).map((x) => unit(x, 24.6, 4.6, 3.4, 0.9, 3, "plank")), ...steps(6, 5, 6.4).map((x) => unit(x, 24.6, 7.6, 1.4, 0.5, 1, "trimWhite"))] }),
   doors: dvDoors, signs: [{ x: 34, y: 5.2, w: 6.6, h: 0.72, lines: ["19TH & DIVISION"], bg: "#17191d", ink: "#ffffff", tube: "#bfe8ff", out: 0.24, neon: 0.8 }, { x: 60, y: 5.2, w: 6.6, h: 0.72, lines: ["SHOPS"], bg: "#7c1f1f", ink: "#ffffff", out: 0.24, neon: 0.6 }],
-  flank: { at: "right", windows: [0.6, ...dvY].flatMap((y) => row(2, 37, 5, y, 6.0, 3.7, DV)), ops: [box(19.3, 7.2, 38.6, 1.1, 0.4, "trimWhite"), box(19.3, 21.0, 38.6, 0.8, 0.4, "trimWhite"), box(19.3, 21.8, 38.6, 2.2, 0.2, "maroon"), box(19.3, 24.0, 38.6, 0.7, 0.5, "trimWhite")] },
+  flank: { at: "right", windows: [0.6, ...dvY].flatMap((y) => row(2, 19, 2, y, 7.6, 3.7, DV)), ops: [box(10, 7.2, 20, 1.1, 0.4, "trimWhite"), box(10, 21.0, 20, 0.8, 0.4, "trimWhite"), box(10, 24.0, 20, 0.7, 0.5, "trimWhite"), box(20, 0, 1.4, 24.4, 0.5, "trimWhite"), box(29.8, 6, 17.6, 18.4, 0.06, "maroon"), ...steps(21.6, 15, 1.15).map((x) => box(x, 6, 0.3, 18.6, 0.5, "copperRed"))] },
+  extra: { windows: [
+    ...greenWall("W", dvU(dvS.x[1]), dvAt(dvS.back[0]) + 0.3, dvAt(dvS.back[1]) - 0.3), ...greenWall("E", dvU(dvS.x[0]), dvAt(dvS.back[0]) + 0.3, dvAt(20.6)), ...greenWall("N", dvAt(dvS.back[0]), dvU(dvS.x[1]) + 0.3, dvU(dvS.x[0]) - 0.3), ...greenWall("S", dvAt(dvS.back[1]), dvU(dvS.x[1]) + 0.3, dvU(42.4)),
+    ...greenWall("E", dvU(dvN.x[0]), dvAt(dvN.back[0]) + 0.3, dvAt(dvN.back[1]) - 0.3), ...greenWall("W", dvU(dvN.x[1]), dvAt(32.4), dvAt(dvN.back[1]) - 0.3), ...greenWall("N", dvAt(dvN.back[0]), dvU(27) + 0.3, dvU(-14.4)), ...greenWall("S", dvAt(dvN.back[1]), dvU(dvN.x[1]) + 0.3, dvU(dvN.x[0]) - 0.3)] },
   note: "Name and shops could not be confirmed, so it is called after its corner",
 };
 
@@ -345,7 +386,7 @@ export const MIDTOWN: readonly Strip[] = [
   },
   {
     id: "MidtownNineteenth", name: "19th Avenue South", frame: { grid: 7.7, x: 617, z: 95, curb: () => 4.6 }, lots: [offices, moore, americana, morris, division], replaces: [],
-    ground: [rect("moore-north-lot", "road", 32, 60, -56, -10)],
-    cars: [cars([35, -52], [35, -14], 0, [1, 2, 6, 9]), cars([45, -50], [45, -16], 0, [0, 3, 4, 7, 8]), cars([57, -52], [57, -14], 0, [2, 5, 6, 11])],
+    ground: [rect("moore-north-lot", "road", 31.2, 60, -56, -10), rect("moore-forecourt", "plaza", -33.6, -28.7, -54.8, -22.6), rect("moore-sidewalk", "plaza", -28.7, 27.9, -9.2, -4.8), rect("moore-west-aisle", "road", -31, 17.5, -66.8, -55.8), rect("moore-pad", "plaza", 27.9, 30.6, -21.8, -9.8)],
+    cars: [cars([-26, -64.2], [12, -64.2], 90, [3, 7, 11]), cars([35, -52], [35, -14], 0, [1, 2, 6, 9]), cars([45, -50], [45, -16], 0, [0, 3, 4, 7, 8]), cars([57, -52], [57, -14], 0, [2, 5, 6, 11])],
   },
 ];

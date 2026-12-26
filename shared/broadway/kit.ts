@@ -1,14 +1,15 @@
 // Words for describing a storefront on Broadway. A lot is written the way you see it from the street: x runs from its left edge to the right
 // in meters, y is up from the sidewalk at its door, and out is how far something stands off the wall toward you. Pure data: compile.ts turns
 // walls, windows and doors into a building fit, src/world/broadwayTrim.ts draws the rest, src/world/broadwaySigns.ts the neon.
+import type { SlabTone } from "../buildingSpecs";
 import type { StreetFrame } from "./frame";
 
 export type Side = "N" | "S";
-export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "mural" | "sky" | "tower"; // tower: curtain wall for the high-rises behind the street
+export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "indigo" | "mural" | "sky" | "tower"; // tower: curtain wall for the high-rises behind the street
 export type Tone = Wall | "plum" | "ink" | "steel" | "trimWhite" | "trimCream" | "gold" | "teal" | "blue" | "navy" | "awningRed" | "maroon" | "green" | "turf" | "violet" | "rose" | "plank" | "copperRed" | "mint" | "yellow" | "roofTin" | "brass" | "orangePaint" | "deckWood" | "sage";
 export type P2 = readonly [number, number];
 
-export interface Win { x: number; y: number; w: number; h: number; arch?: number; round?: true; cols?: number; panes?: "sash" | "colonial" | "grid" | "pane" | "slim"; bar?: number; frame?: "white" | "limestone" | "iron" | "door" | "commonsRed" | "teal"; trim?: number; deep?: number }
+export interface Win { x: number; y: number; w: number; h: number; arch?: number; round?: true; cols?: number; panes?: "sash" | "colonial" | "grid" | "pane" | "slim"; bar?: number; frame?: "white" | "limestone" | "iron" | "door" | "commonsRed" | "teal"; trim?: number; deep?: number; glass?: SlabTone /* its color, when it is not the usual one */ }
 export interface Door { x: number; w: number; h: number; name?: string; y?: number; unseen?: true; /** This far in from the wall, at the end of a notch. */ back?: number; /** Walking into it is enough, no key. */ walkIn?: true } // unseen: a way in with nothing drawn, for openings painted or modelled otherwise
 export type Op =
   | { k: "box"; x: number; y: number; w: number; h: number; out: number; tone: Tone; back?: number; ground?: boolean }

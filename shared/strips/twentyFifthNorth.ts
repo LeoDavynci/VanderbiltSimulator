@@ -48,16 +48,50 @@ export const TWENTY_FIFTH: Strip = { id: "TwentyFifthNorth", name: "25th Avenue 
   cars: [{ from: [46, 112], to: [46, 128], every: 2.8, turn: 90, skip: [2] }, { from: [34, 112], to: [34, 128], every: 2.8, turn: 90, skip: [0, 4] }] };
 
 // ----------------------------------------------------------------------- TriStar Centennial's garage, seen from 23rd Avenue: x runs south to north
-const DK = [5.0, 8.2, 11.4, 14.6, 17.4], glassTower = (x: number, w: number): Win[] => steps(0.9, 3.6, 5).map((y): Win => ({ x, y, w, h: 3.3, cols: Math.round(w / 1.1), panes: "grid", frame: "iron", trim: 0.12 }));
-const garage: Lot = {
-  id: "way/770792262", name: "TriStar Centennial garage", side: "N", u: [253, 393.6], front: 72.6, depth: 50.4, height: 19.6, wall: "concrete",
-  outline: [[253, -72.6], [393.6, -72.6], [393.6, -131], [355.2, -131], [355.2, -141.6], [336, -141.6], [336, -152.3], [317.4, -152.3], [317.4, -180.6], [304.4, -180.6], [304.4, -123], [253, -123]],
-  blocks: [{ x: [51.4, 140.6], back: [50.4, 58.4], top: 19.6, wall: "concrete" }, { x: [51.4, 102.2], back: [58.4, 69], top: 19.6, wall: "concrete" }, { x: [51.4, 83], back: [69, 79.7], top: 19.6, wall: "concrete" }, { x: [51.4, 64.4], back: [79.7, 108], top: 19.6, wall: "concrete" }],
-  windows: [...glassTower(80, 13), ...glassTower(126.2, 5.6), ...glassTower(137.2, 5.6), ...floors(steps(93.5, 8, 4), [1.2], 5.4, 0.8, { cols: 6 })], doors: [{ x: 98, w: 2.2, h: 2.5, name: "TriStar Centennial garage" }],
-  ops: [...decks(0.5, 71, DK, 8.8), ...decks(89.6, 121.6, DK, 8), box(80, 0, 17.4, 22.6, 0.7, "concrete"), box(126.2, 0, 8.6, 22, 0.6, "concrete"), box(137, 0, 7.4, 22, 0.6, "concrete"), awning(98, 2.8, 7, "slate", 2.2, 0.4), awning(64, 2.8, 9, "slate", 2.2, 0.4), ...[80, 126.2, 137].map((x, i) => unit(x, 19.6, 4, i ? 8 : 16.6, 2.9, 7, "concrete")),
-    ...[20, 48, 76, 104, 128].map((x) => unit(x, 19.6, 26, 0.18, 6, 0.18, "steel")), unit(70, 19.62, 30, 11, 0.06, 13, "blue"), unit(70, 19.6, 30, 13, 0.05, 15, "green")],
-  signs: [letters(80, 20.6, 13, 1.3, "TriStar Centennial", "#2b4d78", 0.86, 1, "#9fd0ff")],
-  flank: { at: "right", windows: [...glassTower(5, 5.6), ...glassTower(40, 5.6)], ops: [...decks(9, 36, DK, 9), ...decks(44, 57.6, DK, 7), box(5, 0, 8.4, 22, 0.6, "concrete"), box(40, 0, 7.6, 21, 0.6, "concrete")], signs: [{ x: 22, y: 1.3, w: 7, h: 1.2, lines: ["VISITOR PARKING", "take your ticket with you"], bg: "#22384e", ink: "#ffffff", out: 0.4, neon: 0.5 }] },
-  extra: { doors: [{ face: "W", u: 304.4, at: -160, x: 0, y: 0.7, w: 1.8, h: 2.4, name: "TriStar Centennial garage, park side" }] },
+// The map has only a stepped part of it. This outline is the roof on the city aerial of 2026: 140 m along the street, 109 m deep on its north
+// side, the south west corner of it open, the far corner cut off. Looks from Google Earth of October 2025.
+const GA = { south: 0, inner: 52, north: 139, shallow: 51, cut: 93, turn: 123, deep: 109, top: 22.5 } as const;
+const DK = [5.8, 9.5, 13.1, 16.8, 20.0], glassTower = (x: number, w: number): Win[] => steps(0.9, 4.6, 5).map((y): Win => ({ x, y, w, h: 4.55, cols: Math.round(w / 1.1), panes: "grid", frame: "white", trim: 0.1, glass: "stripGlassTeal" }));
+/** Ground outside the garage over its street floor, m: it falls from the south end to the north. */
+const gaGround = (x: number): number => { const K = [[-8, 5.7], [0, 5.5], [20, 2.9], [40, 1.4], [53, 0.6], [70, -0.1], [90, -1.2], [110, -3], [125, -3.6], [150, -4]] as const, n = Math.max(1, K.findIndex(([k]) => k >= x)), [a, y] = K[n - 1]!, [b, z] = K[n]!; return y + ((z - y) * (x - a)) / (b - a); };
+/** Open decks on a wall the front and flank do not cover: a slot and a concrete rail for every level, piers between that stand a little over the rail, and a pair of thin white posts in every bay. Along x at one depth, or along the depth at one x; out: which way is outside. */
+const decksOn = (along: "x" | "back", at: number, from: number, to: number, out: 1 | -1, low = 1.8, every = 8.6): Op[] => {
+  const m = (from + to) / 2, l = to - from, n = Math.max(1, Math.round(l / every)), put = (y: number, h: number, mid: number, len: number, d: number, tone: "slate" | "white" | "trimWhite"): Op => along === "x" ? unit(mid, y, at + (out * d) / 2, len, h, d, tone) : unit(at + (out * d) / 2, y, mid, d, h, len, tone);
+  return [...[...(low < 1.8 ? [low] : []), 1.8, ...DK].flatMap((y) => [put(y, 1.25, m, l, 0.12, "slate"), put(y - 1.5, 1.5, m, l, 0.34, "white"), put(y + 1.25, 0.35, m, l, 0.2, "white")]), put(DK.at(-1)! + 1.6, 1.7, m, l, 0.34, "white"),
+    ...Array.from({ length: n + 1 }, (_, i) => put(-4, GA.top + 5, from + (i * l) / n, 0.6, 0.6, "white")), ...Array.from({ length: n }, (_, i) => from + ((i + 0.5) * l) / n).flatMap((c) => [-0.4, 0.4].map((d) => put(low, DK.at(-1)! + 1.4 - low, c + d, 0.15, 0.42, "trimWhite")))];
 };
-export const PATTERSON: Strip = { id: "Patterson", name: "Patterson Street", frame: { grid: 329, x: -172.86, z: 201.6, curb: () => 5, paved: false }, lots: [garage], replaces: [] };
+/** The pairs of posts and the taller piers for the walls the front and flank describe. */
+const bays = (from: number, to: number, every: number): Op[] => { const n = Math.max(1, Math.round((to - from) / every)), l = to - from; return [...Array.from({ length: n }, (_, i) => from + ((i + 0.5) * l) / n).flatMap((c) => [-0.4, 0.4].map((d) => box(c + d, 1.8, 0.15, DK.at(-1)! - 0.4, 0.3, "trimWhite"))), box((from + to) / 2, DK.at(-1)! + 1.4, l, 1.9, 0.3, "white"), ...Array.from({ length: n + 1 }, (_, i) => box(from + (i * l) / n, GA.top, 0.6, 1, 0.5, "white"))]; };
+/** The cut corner, as solids on a slant: the deck itself, and its slots and rails off its face. */
+const slant = (y: number, h: number, off: number, tone: "slate" | "white" | "stone"): Op => ({ k: "wedge", y, h, tone, pts: [[GA.turn, -GA.cut], [GA.turn, -(GA.deep + off * 1.6)], [GA.turn + off * 0.7, -(GA.deep + off * 0.7)], [GA.north + off * 0.7, -(GA.cut + off * 0.7)], [GA.north + off * 1.6, -GA.cut]] });
+/** A stair tower over the roof line. */
+const stair = (x: number, back: number, w: number, d: number, up = 3): Op => unit(x, -4, back, w, GA.top + up + 4, d, "stone");
+/** A mulch bed with low shrubs, in short pieces down the slope. */
+const mulch = (x0: number, x1: number, back: number, d: number): Op[] => { const n = Math.ceil((x1 - x0) / 5), l = (x1 - x0) / n; return Array.from({ length: n }, (_, i) => x0 + (i + 0.5) * l).flatMap((x) => [unit(x, gaGround(x) - 1.6, back, l, 1.8, d, "plank"), ...[-1.4, 1.2].map((q) => unit(x + q, gaGround(x) + 0.1, back + q * 0.3, 1.3, 0.7, 1.2, "green"))]); };
+const garage: Lot = {
+  id: "way/770792262", name: "TriStar Centennial garage", side: "N", u: [253, 392], front: 72.6, depth: GA.shallow, height: GA.top, wall: "white", cover: 2,
+  outline: [[253, -72.6], [392, -72.6], [392, -165.6], [376, -181.6], [305, -181.6], [305, -123.6], [253, -123.6]],
+  blocks: [{ x: [GA.inner, GA.north], back: [GA.shallow, GA.cut], top: GA.top, wall: "white" }, { x: [GA.inner, GA.turn], back: [GA.cut, GA.deep], top: GA.top, wall: "white" }],
+  windows: [...glassTower(73.5, 13), ...glassTower(125.5, 8), ...glassTower(136.4, 4.4), ...floors(steps(88, 7.6, 5), [1.2], 5.4, 0.8, { cols: 6 })], doors: [{ x: 95, w: 2.2, h: 2.5, name: "TriStar Centennial garage" }],
+  ops: [...decks(5, 64.6, DK, 8.6, "white", 1.25), ...decks(82.4, 119.6, DK, 7.6, "white", 1.25), ...bays(5, 64.6, 8.6), ...bays(82.4, 119.6, 7.6), box(73.5, 0, 17, 27, 0.7, "white"), box(125.5, 0, 11, 27, 0.7, "white"), box(136.4, 0, 5.4, 26.4, 0.7, "white"), awning(95, 2.8, 16, "slate", 2.4, 0.4), awning(58, 3.2, 10, "slate", 2.4, 0.4),
+    unit(73.5, GA.top, 3, 17, 4.5, 6.4, "white"), unit(125.5, GA.top, 3, 11, 4.5, 6.4, "white"), unit(136.4, GA.top, 1.8, 5.4, 3.9, 3.6, "white"), stair(1.6, 3, 5, 7.4), stair(0.9, GA.shallow - 2, 7, 6.6), stair(GA.inner - 0.4, GA.deep - 1.4, 2.6, 3.4, 3.2), stair(GA.north + 0.4, 51, 4.2, 13.4), stair(GA.north + 0.4, 88.6, 4.2, 8, 2.4),
+    // the open decks round the back, and the cut corner
+    ...decksOn("x", GA.shallow, 4.8, GA.inner, 1), ...decksOn("back", GA.inner, GA.shallow, GA.deep - 3.2, -1), ...decksOn("x", GA.deep, GA.inner + 1.2, GA.turn, 1), ...decksOn("back", 0, 6.8, GA.shallow - 5.4, -1), ...decksOn("back", GA.north, 58, 84.4, 1, -1.9),
+    slant(-4, GA.top + 4, 0.02, "white"), ...[-1.9, 1.8, ...DK].flatMap((y) => [slant(y, 1.25, 0.12, "slate"), slant(y - 1.5, 1.5, 0.34, "white"), slant(y + 1.25, 0.35, 0.2, "white")]), slant(DK.at(-1)! + 1.6, 1.7, 0.34, "white"), slant(GA.top, 0.07, -0.05, "stone"),
+    // the top deck: tan concrete, painted places, walls along both ramps, two blue courts behind a fence, lights on posts
+    unit(70, GA.top, 25.5, 138.6, 0.06, 50, "stone"), unit(95.6, GA.top, 72, 86, 0.06, 42, "stone"), unit(87.5, GA.top, 101, 70, 0.06, 15.4, "stone"), ...steps(8, 17.2, 3).flatMap((b) => steps(8, 2.75, 45).filter((x) => x < 63 || x > 84).map((x) => unit(x, GA.top + 0.06, b, 0.14, 0.06, 4.8, "trimWhite"))), ...steps(62, 16, 3).flatMap((b) => steps(58, 2.75, 28).filter((x) => x < 92 || x > 114 || b > 90).map((x) => unit(x, GA.top + 0.06, b, 0.14, 0.06, 4.8, "trimWhite"))),
+    ...[37.8, 43].map((b) => unit(27.5, GA.top, b, 41, 1.1, 0.25, "white")), unit(27.5, GA.top + 0.06, 40.4, 41, 0.08, 5, "gray"), ...[63.8, 68.6].map((x) => unit(x, GA.top, 65.5, 0.25, 1.1, 65, "white")), unit(66.2, GA.top + 0.06, 65.5, 4.6, 0.08, 65, "gray"),
+    ...[66.6, 78.6].map((b) => unit(105, GA.top + 0.06, b, 13.4, 0.12, 6, "blue")), ...[59.5, 85.7].flatMap((b) => [1.4, 2.9].map((y) => unit(105, GA.top + y, b, 20, 0.07, 0.07, "steel")).concat(steps(95, 5, 5).map((x) => unit(x, GA.top, b, 0.09, 3, 0.09, "steel")))), ...[95, 115].flatMap((x) => [1.4, 2.9].map((y) => unit(x, GA.top + y, 72.6, 0.07, 0.07, 26.2, "steel")).concat(steps(64.8, 5.2, 4).map((b) => unit(x, GA.top, b, 0.09, 3, 0.09, "steel")))),
+    ...[[20, 20], [48, 20], [84, 20], [112, 20], [30, 33], [84, 42], [124, 46], [58, 88], [96, 96], [122, 84]].map(([x, b]) => unit(x!, GA.top, b!, 0.18, 6, 0.18, "steel")),
+    // the covered bridge to the hospital, over 25th Avenue North: glass between white bars, a red banner on both sides
+    unit(GA.north + 23, 8, 75.4, 46, 0.9, 4.4, "trimWhite"), unit(GA.north + 23, 8.9, 75.4, 45.8, 2.3, 4.1, "slate"), unit(GA.north + 23, 11.2, 75.4, 46, 0.7, 4.5, "trimWhite"), ...steps(GA.north + 1.4, 2.4, 19).map((x) => unit(x, 8.9, 75.4, 0.16, 2.3, 4.3, "trimWhite")), unit(GA.north + 25, 9.1, 75.4, 15, 1.7, 4.5, "awningRed"), unit(GA.north + 25, 9.7, 75.4, 13, 0.45, 4.6, "trimWhite"),
+    // the ground round it: mulch beds along the street and the park, the plant and the fenced yard at the south end, a row of small windows low on the park side
+    ...mulch(4, 52, -2.4, 3.4), ...mulch(64, 101, -2.4, 3.4), ...mulch(54, 122, GA.deep + 2.6, 3.2), unit(-5.4, 4, 18.5, 3, 4.4, 9, "trimWhite"), unit(-5.4, 4, 35, 3, 4.4, 10, "trimWhite"), unit(-1.2, 3, 53.4, 5, 3.4, 4, "steel"), ...steps(57, 3, 21).map((x) => unit(x, 0.7, GA.deep + 0.38, 1.4, 0.8, 0.1, "ink"))],
+  signs: [letters(73.5, 24.4, 13, 1.3, "TriStar Centennial", "#2b4d78", 0.86, 1, "#9fd0ff")],
+  flank: { at: "right", windows: glassTower(4, 5.4), ops: [...decks(8, 44, DK, 8.6, "white", 1.25), ...bays(8, 44, 8.6), box(4, -3.6, 7.4, 30, 0.6, "white"), ...[13, 24, 35, 62, 73].map((b) => awning(b, -0.6, 7.6, "sky", 1.5, 0.5))],
+    signs: [{ x: 26, y: 0.6, w: 7, h: 1.1, lines: ["VISITOR PARKING", "take your ticket with you"], bg: "#22384e", ink: "#ffffff", out: 0.4, neon: 0.5 }, { x: 9.4, y: 5, w: 2.2, h: 15, lines: [..."PARKING"], shape: "letters", bg: "transparent", ink: "#2b4d78", tube: "#9fd0ff", out: 0.5, neon: 0.8 }] },
+  extra: { doors: [{ face: "W", u: 304.7, at: -160, x: 0, y: 0.7, w: 1.8, h: 2.4, name: "TriStar Centennial garage, park side" }] },
+  note: "Outline from the 2026 aerial, since the map has only part of it. Decks and floors from Google Earth",
+};
+export const PATTERSON: Strip = { id: "Patterson", name: "Patterson Street", frame: { grid: 329, x: -172.86, z: 201.6, curb: () => 5, paved: false }, lots: [garage], replaces: [],
+  ground: [{ id: "tristar-drive", kind: "road", ring: [[306, -72.4], [316, -72.4], [316, -64], [306, -64]] }] };

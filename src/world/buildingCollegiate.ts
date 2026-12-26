@@ -12,7 +12,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { mullions?: number[]; transomFraction?: number | readonly number[]; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; roundHead?: true; glazing?: WindowGlazing; shades?: boolean; allLit?: boolean; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
+export interface WindowFace { pane?: readonly number[]; mullions?: number[]; transomFraction?: number | readonly number[]; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; roundHead?: true; glazing?: WindowGlazing; shades?: boolean; allLit?: boolean; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -131,7 +131,7 @@ export function featureWindowFace(grid: number, w: FeatureWindow, baseY: number)
   const normalGrid = grid + (w.turn ?? 0);
   const [nx, nz] = w.axis === "w" ? gridPoint(normalGrid, 0, sign) : gridPoint(normalGrid, sign, 0);
   return { x, z, nx, nz, y: baseY + w.y, width: w.width, height: w.height, arch: w.arch, roundHead: w.roundHead, glazing: w.glazing, depth: w.depth, columns: w.columns, profile: w.profile, mullions: w.mullions, transomFraction: w.transomFraction, lancets: w.lancets, diamondLights: w.diamondLights, round: w.round, clearGlass: w.clearGlass,
-    wheel: w.wheel, doubleRing: w.doubleRing, trim: w.trim, stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
+    wheel: w.wheel, doubleRing: w.doubleRing, trim: w.trim, ...(w.paneTone ? { pane: S[w.paneTone] } : {}), stone: w.trimTone ? S[w.trimTone] : undefined, glass: w.glassTone ? S[w.glassTone] : undefined };
 }
 export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   const windows: WindowFace[] = [];

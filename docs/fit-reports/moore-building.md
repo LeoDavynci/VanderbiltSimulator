@@ -35,18 +35,52 @@ Site parts (25 points split across six):
 
 First is a single dark box: no terrace, no podium, no setback roof, almost no windows.
 
-## Ranked fixes (version now)
+## Second look
 
-Ranked by points recovered. Gains are estimates.
+Judged on the new sheets after the fixes. The table above is kept as the earlier record.
 
-1. South ground (about +4.5): replace the three black slots with a white base 4 m tall holding a window at w 550 to 554, a recessed glass entry at w 556 to 564 (1.5 m deep) and a door at w 566 to 568. Pave a forecourt at u 144 to 147, w 543 to 575, with a striped walk at w 556 to 568 and a flat blue grey canopy about 8 x 3 m. Add low planting beds 0.4 m tall at u 144 to 145, w 567 to 581, and a planter with benches at the south east corner.
-2. Colors (about +4): wall from grey slate to navy (near #34465e), glass from brown grey to blue (near #4a6c8c), teal lighter glass (near #8fc3cc) on south face rows 3, 4 and 5 from the top. Podium background from black to the same dark navy.
-3. West and north grade (about +3.5): mark west parking stalls at w 531 to 536, u 146 to 192, with paving in place of grass up to the wall at w 541. North: stalls at u 208 to 213, w 546 to 576, grass strip only u 204 to 207, garage canopy 3 m tall at w 547 to 557, u 201 to 204, concrete pad at w 576 to 588, u 205 to 207.
-4. Curtain wall and tan band (about +3.5): fewer, fainter mullions (about 1.5 m spacing, close to glass color) with a clear 0.4 m floor line per floor. Add a tan wood band about 7 m tall (near #a98664) with planting on the east face at w 588, u 158 to 200, directly above the podium roof, returning along the terrace side at u 158.
-5. Roof (about +2.5): penthouse walls light silver (near #c4c9cc) with two thin horizontal lines. Recess the north well (w 562 to 575, u 189 to 202) and south well (w 561 to 575, u 158 to 165) 2 m. Add the large duct in the south well and a white duct 1 x 1 m along w 559 to 561, u 159 to 172.
-6. Heights and north podium (about +2.5): lower the west block parapet and east penthouse together by 3 m and go from 14 window rows to 13, with taller windows (about 0.75 of floor height, now about 0.63). Raise the north podium roof 2.5 m and extend its west end from about w 551 to w 547.
-7. Terrace and fins (about +2): four round tables 1.5 m across at u 149, w 578.5, 581, 583.5, 587. Loungers at w 585 to 589, u 152 to 156. Hex planter at w 577 to 584, u 151 to 157. Glass guard 1.1 m on the south and east edges. Make the podium fins longer (6 to 12 m runs), thinner (0.25 m) and in level rows.
-8. Defects (about +1): close the south face seam, remove the dotted roof line, flatten the ground at the north base.
+| Item | Points | First | Now | Second look | Note |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 8 | 17 | 18 | CLOSE. North podium now spans the right width. Terrace bed is round where the photo is hexagonal. |
+| Heights within 10 percent | 15 | 6 | 13 | 15 | MATCH. 13 window rows, both tower volumes and both podiums within 10 percent. |
+| Roof shapes and colors | 10 | 3 | 7 | 8 | CLOSE. Sunk yards, two wall lines and white duct added. Penthouse walls still mid grey, south yard has no duct, north fans are small. |
+| Facade | 15 | 2.5 | 10 | 12 | CLOSE. Staggered block, teal rows, south ground floor and fins now read well. Curtain wall is still a heavy dark grid. Wood band is a blank protruding box. |
+| Site parts | 25 | 4 | 12.5 | 19 | CLOSE. Terrace 3.5, south forecourt 3.0, south beds 3.5, east sidewalk 3.0, north grade 3.0, west parking 3.0. |
+| Colors and materials | 10 | 3 | 6 | 8.5 | CLOSE. Navy walls and blue glass match. Glass on the west and north is darker than the photo, wood is one flat brown. |
+| No visible defects | 5 | 4 | 4 | 3.5 | CLOSE, slightly worse. Dotted lines on two roof levels, grass showing through the east paving, a wall joint now on the west face, north canopy reads as floating, ragged ground edge at the north base. The grass patches were probably there before and were missed. |
+| **Total** | **100** | **30.5** | **69.5** | **84** | Pass bar 90. Not passed yet. |
+
+## Third look
+
+Judged on the third set of sheets.
+
+| Item | Points | First | Now | Second look | Third look | Note on third look |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 8 | 17 | 18 | 18 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 6 | 13 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 3 | 7 | 8 | 9 | CLOSE. White roof, light penthouse walls and large north fans match. The south yard duct still reads as a flat patch. |
+| Facade | 15 | 2.5 | 10 | 12 | 13 | CLOSE. Curtain wall now reads as large panes with floor lines. Wood band is flush but still a nearly flat brown. |
+| Site parts | 25 | 4 | 12.5 | 19 | 20 | CLOSE. Terrace 3.8, south forecourt 3.0, south beds 3.5, east sidewalk 3.2, north grade 3.5, west parking 3.0. |
+| Colors and materials | 10 | 3 | 6 | 8.5 | 8.5 | CLOSE. Unchanged. |
+| No visible defects | 5 | 4 | 4 | 3.5 | 3 | CLOSE, slightly worse. Two-tone roof patches in the top view, grass still showing through the east paving, forecourt paving over the foot of the entry glass, faint dotted roof lines. |
+| **Total** | **100** | **30.5** | **69.5** | **84** | **86.5** | Pass bar 90. Not passed. |
+
+## Fourth look (final)
+
+Judged on the fourth set of sheets and the close-up of the south east ground. This total is the building's recorded score.
+
+| Item | Points | First | Now | Second | Third | Final | Note on final |
+|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 8 | 17 | 18 | 18 | 18 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 6 | 13 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 3 | 7 | 8 | 9 | 9 | CLOSE. The south yard now has a raised duct. The roof equipment is still simpler than in the photo. |
+| Facade | 15 | 2.5 | 10 | 12 | 13 | 13.5 | CLOSE. Wood slats and light floor lines now read. The south entry glass is a low strip where the photo has a tall entry. |
+| Site parts | 25 | 4 | 12.5 | 19 | 20 | 20.5 | CLOSE. Terrace 3.8, south forecourt 2.8, south beds 3.5, east sidewalk 3.6, north grade 3.6, west parking 3.2. |
+| Colors and materials | 10 | 3 | 6 | 8.5 | 8.5 | 9 | CLOSE. Two tone wood is much nearer. West and north glass is still darker than the photo. |
+| No visible defects | 5 | 4 | 4 | 3.5 | 3 | 3.5 | CLOSE. Broken white slivers at the south striped walk, faint dotted roof lines, ragged ground edge at the north base. |
+| **Total** | **100** | **30.5** | **69.5** | **84** | **86.5** | **88.5** | Pass bar 90. Not passed. |
+
+The grass triangles in the east paving and the two tone penthouse roof patch do not appear in the corner views or the close-up. They show only in the straight down view from 900 m, so they are no longer deducted.
 
 ## Could not judge and unusable angles
 
@@ -57,3 +91,14 @@ Ranked by points recovered. Gains are estimates.
 - Would unblock: street photos from 19th Avenue South facing west, a ground level photo of the south entry, and one of the north entry and sign.
 
 Nothing was removed from the denominator. This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Still open
+
+The building is 1.5 points short. Gains are estimates.
+
+1. South striped walk at w 556 to 568, u 143 to 147: only jagged white slivers poke through the sloping paving. Lay the stripes on the paving surface, 0.5 m wide every 1 m, at least 0.05 m proud (about +1.2).
+2. South entry glass at w 556 to 564: make it about 3 m tall from the paving to under the canopy, cutting or stepping the paving at u 147 so it is not buried (about +0.5).
+3. Faint dotted roof lines near u 158 and on the penthouse roof: close the joints (about +0.5).
+4. Ragged grass edge and tan patch at the north base, u 201 to 205, w 547 to 588: flatten the ground or pave to the wall (about +0.5).
+5. West and north glass darker than the photo: lift toward #4a6c8c (about +0.5).
+6. South forecourt paving is a narrow tan strip where the photo shows wide light paving at u 143 to 147, w 543 to 575 (about +0.5).
