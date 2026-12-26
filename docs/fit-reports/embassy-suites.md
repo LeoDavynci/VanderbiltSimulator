@@ -52,7 +52,7 @@ Judged on the second set of sheets after the fixes. The table above is kept as t
 
 ## Third look
 
-Judged on the third set of sheets. This is the final score so far.
+Judged on the third set of sheets.
 
 | Item | Points | First | Second | Third | Note on third look |
 |---|---|---|---|---|---|
@@ -67,22 +67,35 @@ Judged on the third set of sheets. This is the final score so far.
 
 A torn looking planting bed west of the canopy shows only in the straight down view, so it is not deducted.
 
+## Fourth look
+
+Judged on the fourth set of sheets, after a first set with empty model panels was rendered again. This is the final score so far.
+
+| Item | Points | First | Second | Third | Fourth | Note on fourth look |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18.5 | 18.5 | 18.5 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14.5 | 14.5 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 6 | 8 | 8 | 9 | CLOSE. The skylight now reads as a ribbed pyramid with four tones. The canopy pyramid is still a flat grey square. |
+| Facade | 15 | 8.5 | 11.5 | 12.8 | 13.2 | CLOSE. Glass is back, and the sign square comes first, closed and blue grey. The sign runs over the top row of windows, the lettering is hard to read, and the base ledge cuts through a row of windows. |
+| Site parts | 25 | 11 | 19.8 | 21.1 | 21.2 | CLOSE. Canopy 3.2, west drive and beds 2.6, u0 parking and planting 2.8, u0 shed and wall 3.2, connector 3.3, east yard 2.9, sidewalks 3.2. No curved curb shows in any view. |
+| Colors and materials | 10 | 7.5 | 7.5 | 8.8 | 9.3 | CLOSE. The base wall is now a warm light grey. |
+| No visible defects | 5 | 3 | 3.5 | 3 | 3 | CLOSE. Sign over windows, ledge through windows, brown roof slab sticking out past the connector. |
+| **Total** | **100** | **67** | **82.8** | **86.7** | **88.7** | Pass bar 90. Not passed. |
+
+The patch at the foot of the u1 face, listed in earlier rounds, now looks like ground seen inside the notch. It is no longer deducted.
+
 ## Still open
 
 Positions from plan.png. Heights read off the matched pairs are approximate.
 
-1. Below the 8 m ledge on all faces and at the west entry: put dark glass back in the windows and doors, as in the second look (+1.8).
-2. Skylight (w 56.5 to 66.5, u 701.5 to 715, apex 38.3 m): pale grey cream in place of tan, four faces in clearly different tones, dark ribs about 0.15 m wide every 1.5 m (+1.0).
-3. West drive (w 11 to 31, u 689 to 722): replace the rectangle and curb sticks with a curved asphalt loop and curbs flat on the ground. North curb (w 11, u 722), (w 25, u 721.5), (w 29, u 714); south curb (w 30, u 695), (w 26, u 691.5), (w 22, u 689) (+0.8).
-4. Sign on the w 88 face: move the E square to the low u end, before the lettering (square near u 691, letters to u 707), draw it closed, wholly below the trim, and make letters and square a lighter blue grey (+0.7).
-5. Base wall: warm light grey about 8 percent darker than the wall above (+0.6).
-6. u1 face: trim the pale lip under the brown connector roof (w 46 to 57, u 727, about 21 m) and remove the blotchy overlapping faces at the foot of the wall around w 55 to 70 (+0.6).
+1. Base ledge (all faces, including the u0 centre bay and the west end): move it down about 1.2 m, to near 6.8 m, into the gap between the bottom window row and the one above, so it crosses no window (+1.1).
+2. Sign (w 88 face, u 691 to 707): fit square and letters wholly between the top window row and the trim, with letters about 1.4 m tall and wider strokes so the words read (+0.8).
+3. West drive (w 11 to 31, u 689 to 722): draw the asphalt as a curved loop with the curbs on top of it. North curb (w 11, u 722), (w 25, u 721.5), (w 29, u 714); south curb (w 30, u 695), (w 26, u 691.5), (w 22, u 689). Now a rectangle with short straight curb ends (+0.8).
+4. Canopy pyramid (w 22 to 27, u 706 to 711): four faces in different tones with dark hips, like the skylight (+0.5).
+5. u1 pediment (about w 52.5 to 66.5, u 721) and badges: smooth rake lines in place of small steps, and solid E squares in place of hollow outlines (+0.5).
+6. Connector roof (w 46 to 57, u 720.5 to 727, about 21 m): end the brown slab at the walls of the connector (+0.3).
 
-Fixes 1 to 3 alone come to about 90.3. All six come to about 92.
-
-## Fourth round: not scored
-
-The fourth set of sheets has the reference photos only. All nine model panels read MISSING RENDER and the full size renders were not on disk, so none of the six fixes could be checked. The score stays at 86.7 from the third look. Re-render the nine views and rebuild the sheets, then judge.
+Fixes 1 and 2 alone come to about 90.6. All six come to about 92.7.
 
 ## Could not judge and unusable angles
 

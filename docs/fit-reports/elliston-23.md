@@ -1,8 +1,8 @@
 # Elliston 23 (relation/10691763 and strip/elliston-23-wing) fit report
 
-Independent check, 2026-12-26. Three looks at the rebuilt model. Rubric-only score.
+Independent check, 2026-12-26. Four looks at the rebuilt model. Rubric-only score.
 
-**Total: 88 out of 100 (third look, final so far; first 71, second 82.5). Pass bar 90. Not passed.** Denominator 100.
+**Total: 92 out of 100 (fourth look, the recorded score; first 71, second 82.5, third 88). Pass bar 90. Passed.** Denominator 100.
 
 ## Parts seen in the references
 
@@ -27,9 +27,48 @@ Site parts (25 points split across eight):
 
 ## Scores
 
-The third look is the final score so far.
+The fourth look is the recorded score.
 
-| Item | Points | First | Second | Third (final so far) | Note on the third look |
+| Item | Points | First | Second | Third | Fourth | Note on the fourth look |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 18 | 18 | 19 | CLOSE. Courtyard step backs and the wider corner fan now match the aerial. Pavilion front steps and the bend at the south end are still simplified. |
+| Heights within 10 percent | 15 | 13 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 7 | 8 | 8.5 | 9 | CLOSE. Ribbed fan, clean parapet ring, more units. Pipe runs and the large duct unit are simpler than in the aerial. |
+| Facade | 15 | 10.5 | 13 | 13.5 | 13.5 | CLOSE. The corner tower is better. The new courtyard step back walls are partly blank where the photos show windows, which offsets the gain. |
+| Site parts | 25 | 13.5 | 17.5 | 20.5 | 22.5 | CLOSE. Parts below. |
+| Colors and materials | 10 | 8 | 8.5 | 9 | 9 | CLOSE. Unchanged. |
+| No visible defects | 5 | 3 | 2.5 | 3.5 | 4 | CLOSE. Grass shards, dog run slivers, the green sliver and the bright wedge are gone. A dark road strip still crosses the drive apron, and the blank courtyard walls show. |
+| **Total** | **100** | **71** | **82.5** | **88** | **92** | Pass bar 90. Passed. |
+
+### Site parts, fourth look
+
+| Part | Share | Third | Fourth | Note on the fourth look |
+|---|---|---|---|---|
+| Court and parking deck | 3.1 | 2.9 | 3.0 | Court draws cleanly. |
+| Dog runs | 3.1 | 2.5 | 2.7 | No slivers, gray beds. The curved path can hardly be made out. |
+| Terrace furniture | 3.1 | 2.5 | 2.8 | Railing, tables and seats read. |
+| Pool courtyard | 3.1 | 2.8 | 2.8 | Unchanged. |
+| West notch patios | 3.1 | 2.1 | 2.1 | Little changed. |
+| Elliston frontage | 3.1 | 2.7 | 2.8 | Clean paving and benches. Patio rails are still faint. |
+| Corner plaza and north edge | 3.1 | 2.8 | 2.8 | Unchanged. |
+| South end | 3.4 | 2.5 | 2.7 | The sign is a small gray strip on the low wall and cannot be read. |
+
+Site parts total 22.5 (the parts add to 22.7, rounded down). Street trees were added and are not scored.
+
+## Still open
+
+None of these is needed to pass. Positions are in u, w meters, points are estimates.
+
+1. Courtyard step back walls, u -27 to -62, w -395 to -360: add window rows to the blank faces, ground to 23 m (+1).
+2. West notch patios near u -22 and u -55: visible paving and round tables (+0.8).
+3. Drive apron u -92 to -110, w -425 to -400: stop the dark road strip crossing it (+0.4).
+4. South corner sign at u -112 to -120, w -336: about 1.2 m tall with readable lettering (+0.4).
+5. Dog runs u -90 to -112, w -390 to -353: a curved path that reads between the two circles (+0.3).
+6. Storefront patio rails u -10 to -100, w -336: thicker, 1.0 m (+0.3).
+
+## Third look detail
+
+| Item | Points | First | Second | Third | Note on the third look |
 |---|---|---|---|---|---|
 | Plan and silhouette from above | 20 | 16 | 18 | 18 | CLOSE. The south slot now reads dark. Courtyard and pavilion step backs are still simplified and the corner canopy is small. |
 | Heights within 10 percent | 15 | 13 | 15 | 15 | MATCH. Unchanged. |
@@ -54,20 +93,6 @@ The third look is the final score so far.
 | South end | 3.4 | 0.5 | 1.7 | 2.5 | Low bed, brick walls and drive apron read. No entry sign can be seen, and a dark road strip crosses the apron. |
 
 Site parts total 20.5 (the parts add to 20.8, rounded down).
-
-## Still open
-
-Positions are in u, w meters. Points are estimates. Fixes 1 and 2 together would reach about 90.
-
-1. Sidewalk u -10 to -120, w -336 to -327: stop grass showing through the paving. Same for the slivers on the dog runs (u -90 to -112, w -390 to -353) and the green sliver at u -90 to -110, w -354 to -351 (+1.2).
-2. Corner tower u -21, w -340: canopy as a wider ribbed fan of about 8 m radius over u -13 to -27, w -340 to -330 at about 20 m, and remove the bright white wedge inside the parapet (+1).
-3. Roof terrace near u -85 to -100, w -410 to -395 and notch patios near u -22 and u -55: railing, more tables and visible patio paving (+0.8).
-4. Courtyard walls (u -27 to -62, w -395 to -360) and pavilion fronts: add the 1.5 to 3 m step backs shown in plan.png (+0.8).
-5. Dog runs: curved light path between the two circles and three larger gray gravel beds (+0.6).
-6. South corner u -112 to -120, w -336: a readable entry sign about 1.2 m tall, and thicker patio rails along the storefronts (+0.7).
-7. Roof: more air units in the aerial clusters, about 1 m tall (+0.5).
-8. Drive apron u -92 to -110, w -425 to -400: keep the dark road strip from crossing it (+0.3).
-
 
 ## Second look detail
 
