@@ -25,7 +25,7 @@ Site parts (10, 2.5 points each): pool and deck; north-west amenity terrace; dar
 
 Site parts for Now: pool and deck 2, amenity terrace 0.5, module strip 0, dog run 1.5, planted strips 2, east terraces 0, south canopy 1.5, north-west steps 0, east service entries 0.5, west sidewalk 2.5.
 
-## Second look (final score so far: 78/100)
+## Second look (78/100)
 
 Sheets C, rendered 1600 wide (the earlier sets were 2560), so small parts are a little softer. Rubric-only. Only the changed items were judged again.
 
@@ -42,16 +42,35 @@ Sheets C, rendered 1600 wide (the earlier sets were 2560), so small parts are a 
 
 Site parts at the second look (2.5 each): pool and deck 2, amenity terrace 1.75, module strip 1.5, dog run 2, planted strips 2, east terraces 1.25, south canopy 1.5, north-west steps 1, east service entries 1.75, west sidewalk 2.5. Sum 17.25, entered as 17.
 
+## Third look (final score so far: 82/100)
+
+Sheets D, rendered 2000 wide. Rubric-only. Only the changed items were judged again.
+
+| Item | Points | First | Now | Second | Third | Note on the third look |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | 16 | 17 | 17 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 3 | 7 | 7.5 | 7.5 | CLOSE. The strip under the slats is now bright green, the steel grid does not read, the cooling tower still shows above the crown. |
+| Facade | 15 | 5 | 8 | 11 | 12.5 | CLOSE. East blade screen is now a close match and the north slot is in. Garage doors do not show, the pier pattern is sparse, the west glazing is still noisy. |
+| Site parts | 25 | 6 | 10.5 | 17 | 18 | CLOSE. Per part below. |
+| Colors and materials | 10 | 4 | 6.5 | 7 | 8 | CLOSE. Glass is lighter and close on sunlit faces. Shaded faces still sample #223036 to #25393f against #3a576c to #405d71. |
+| No visible defects | 5 | 4 | 3.5 | 3.5 | 4 | CLOSE. Black bays and east moire are gone. West glazing streaks remain. |
+| Total | 100 | 49 | 66.5 | 78 | 82 | Below the 90 pass bar. Denominator 100. |
+
+Site parts at the third look (2.5 each): pool and deck 2, amenity terrace 1.75, module strip 2, dog run 2, planted strips 2, east terraces 1.5, south canopy 1.5, north-west steps 1.75, east service entries 1.25 (lower than before, the doors no longer show), west sidewalk 2.5. Sum 18.25, entered as 18.
+
 ## Still open
 
-1. Tower glass: raise the on-screen color from #1f2c30 to about #3a576c, make the floor lines lighter, and make the dark openings one light wide and milder. About 3 points.
-2. East face, w 651, u 248 to 345: pale gray concrete foot (not tan), 0 to 5.2 m; two clearly dark garage doors about 4.5 m wide and 3.5 m tall at u 316 to 327; one backing color behind the whole fin screen. About 2 points.
-3. South roof: dark mechanical yard with a steel grid at w 627 to 631, u 256 to 298; dark planting visible between slats at w 621 to 627; lower the cooling tower into the yard at w 632 to 638, u 256 to 261, so its top is no higher than the crown (75.5 m). About 2 points.
-4. North-west corner, w 610.5 to 620, u 329 to 346: the steps do not read. Use 5 or 6 steps of 0.3 m rise with light tread edges. About 1.5 points.
-5. East podium edge, w 648 to 650, u 298 to 340: add the green planted strip 2 m wide with furniture in each bay; the dividers alone barely show. About 1.5 points.
-6. Module strip, w 622 to 631, u 302 to 345: change black to dark gray (about #2e3436), dim the pale frames, and keep one main column of 4 m bays as in the aerial. About 1.5 points.
-7. North faces: laser-cut pattern on the white pier (w 611 to 620, 0 to 24 m); 1.5 m vertical glazed slot in the north fin screen at about w 639, 5 to 24 m. About 1.5 points.
-8. Remove the moire on the east fins and the streaks in the west glazing (fewer, wider fins and mullions, about 0.8 m spacing or more). About 1 point.
+1. East face, w 651, u 316 to 327: the two garage doors are not visible in any view, probably buried behind the new foot. Set them 0.2 m proud of it, 4.5 by 3.6 m, dark. Also end the blades at 5.2 m so about 5 m of foot shows (now about 2 to 3 m). About 2 points.
+2. South roof: turn the green under the slats, w 619 to 627, u 252 to 299, to a dark olive (about #3f4a35); make the grid at w 627 to 631 read as a dark yard with 0.3 m steel members; keep the cooling tower at u 256 to 261 no higher than the crown. About 1.5 points.
+3. East podium edge, w 648 to 650, u 298 to 340: the planted strip does not show. Raise it to the top of the parapet, 2 m wide, green, with 1 m furniture. About 1 point.
+4. Tower glass: shaded faces from #25393f toward #3a576c (bluer, less green), floor lines lighter. About 1 point.
+5. West glazing: still reads as streaks. Use one flat glass tone with mullions about 1.5 m apart and one horizontal line per floor. About 1 point.
+6. White pier, w 611 to 620, 0 to 24 m: many more openings, 0.2 to 0.6 m, covering about half of the face in an irregular vine shape. About 1 point.
+7. Amenity terrace and dog run: add the large dark roof blocks at w 613 to 621, u 303 to 321; mute the turf to olive with pale concrete end decks. About 1 point.
+8. North-west steps, w 610.5 to 620: carry them over the whole u 329 to 346 run. About 0.5 point.
+
+These add to about 9 points, so passing needs nearly all of them done well.
 
 ## Could not judge
 
