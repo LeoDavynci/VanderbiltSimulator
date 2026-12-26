@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Little Rey",
+      "buildings": [
+        "way/544053310"
+      ],
+      "score": 84.5,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 52, now 84.5, fixes under way"
+      ]
+    }
+  ]
+}
