@@ -1,5 +1,5 @@
 import { broadwayLook } from "../player/broadwayLook";
-import { downtown, onAsphalt } from "../../shared/broadway/frame";
+import { downtown, onAsphalt, toStreet } from "../../shared/broadway/frame";
 import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
@@ -163,6 +163,7 @@ export class Crowd implements System {
   private doorTimer = 0;
   private spawnCool = 0;
   private phase: Phase = dayPhase(12);
+  private enoughCircles = false; // on a packed night only so many stand around talking
   private packed = 0; // 0..1: how far Lower Broadway is into its night, 0 anywhere else
   private arrived = -Infinity; // when the player last turned up somewhere all at once
   private props: ReturnType<typeof buildCrowdProps>;
@@ -886,7 +887,7 @@ export class Crowd implements System {
       if (ph.lawn > 0.05 && this.rng() < 0.6 && this.spawnLawn(i, p)) return;
       const h = this.hour();
       if (h > K.tour.from && h < K.tour.to && this.rng() < K.tour.chance && !this.st.some((q) => q.live && q.act?.g?.tour) && this.spawnHuddle(i, p, true)) return;
-      if (this.rng() < K.huddle.chance * (this.packed ? CONFIG.broadway.night.huddle : 1) && this.spawnHuddle(i, p)) return;
+      if (this.rng() < K.huddle.chance && !this.enoughCircles && this.spawnHuddle(i, p)) return;
       if (h > K.protest.from && h < K.protest.to && this.rng() < K.protest.chance && this.spawnProtest(i, p)) return;
     }
     if (ph && this.doorList.length && this.rng() < CONFIG.schedule.doorShare.base + CONFIG.schedule.doorShare.rush * ph.rush + CONFIG.schedule.doorShare.meal * ph.meal) {
@@ -898,10 +899,13 @@ export class Crowd implements System {
     if (at) this.place(i, at.x, at.z, at.spot, null, ph);
   }
 
+  /** Whether the player would miss something turning up at (x, z): it is behind them, or they have only just got here. */
+  outOfSight(x: number, z: number): boolean { return this.time - this.arrived < CONFIG.broadway.night.arriveSec || !this.view.sees(x, this.floorAt(x, z), z); }
+
   /** Whether someone may turn up at (x, z): far enough off, or on a packed night anywhere behind the player's back. */
   private unseen(x: number, z: number, p: { x: number; z: number }): boolean {
-    const d = Math.hypot(x - p.x, z - p.z), N = CONFIG.broadway.night;
-    return d >= K.spawnMin || (this.packed > 0 && d >= N.spawnMin && (this.time - this.arrived < N.arriveSec || !this.view.sees(x, this.floorAt(x, z), z)));
+    const d = Math.hypot(x - p.x, z - p.z);
+    return d >= K.spawnMin || (this.packed > 0 && d >= CONFIG.broadway.night.spawnMin && this.outOfSight(x, z));
   }
 
   /** An open spot on the walks out of sight of the player, or null when a few tries find none. */
@@ -918,7 +922,7 @@ export class Crowd implements System {
         if (d > K.range || !this.unseen(q.x, q.z, p)) continue;
         x = q.x; z = q.z;
       }
-      if (!this.walkable(x, z, this.floorAt(x, z)) || this.crowded(x, z, K.spawnGap, i) || this.isBad(x, z)) continue;
+      if (!this.walkable(x, z, this.floorAt(x, z)) || this.crowded(x, z, this.packed ? CONFIG.broadway.night.gap : K.spawnGap, i) || this.isBad(x, z)) continue;
       return { x, z, spot };
     }
     return null;
@@ -926,7 +930,7 @@ export class Crowd implements System {
 
   private refreshStarts(p: { x: number; z: number }): void {
     const walks = this.walks;
-    this.nearStarts = walks && downtown(p.x) ? this.starts.filter((s) => { const q = lanePose(walks, s); return Math.hypot(q.x - p.x, q.z - p.z) < K.range; }) : [];
+    this.nearStarts = walks && downtown(p.x) ? this.starts.filter((s) => { const q = lanePose(walks, s); return Math.hypot(q.x - p.x, q.z - p.z) < K.range && (!this.packed || Math.abs(toStreet(q.x, q.z)[1]) < 18 || this.rng() < CONFIG.broadway.night.aside); }).map((s) => ({ ...s, s: s.s - this.rng() * 3 })) : []; // not always the same few spots
   }
 
   private turn(s: Student): void {
@@ -1138,7 +1142,7 @@ export class Crowd implements System {
       if (!s.live) continue;
       s.inWall = (s.act && s.act.kind !== "talk") || s.ko >= 0 || !this.footing?.blocked(s.x + s.offX, s.z + s.offZ, this.floorAt(s.x + s.offX, s.z + s.offZ)) ? 0 : s.inWall + SO.tickSec;
       if (s.inWall > K.footing.outSec && !s.fadeDir) s.fadeDir = -1; // getting up from a patio chair takes a moment; anyone still in there was standing where a wall has come in
-      if (g && g.n < C.max && this.time < g.until - 6 && this.rng() < C.joinOdds) {
+      if (g && !this.packed && g.n < C.max && this.time < g.until - 6 && this.rng() < C.joinOdds) {
         const j = this.freeNear(g.cx, g.cz, C.joinM, 0, -1, this.houseAt(g.cx, g.cz));
         if (j >= 0) { this.take(j, { kind: "talk", until: Infinity, yaw: 0, slot: g.n, g, key: -1, seat: -1, stage: "on" }); g.members.push(j); g.n++; }
       }
@@ -1227,12 +1231,13 @@ export class Crowd implements System {
     const usual = (this.graph ? K.count * Math.min(1, ph.target + (nearDining ? 0.25 * ph.meal : 0)) : K.count) * this.scale, N = CONFIG.broadway.night, packed = (this.packed = onBroadway ? barRush(this.hour()) : 0);
     const target = Math.round(usual + packed * Math.max(0, N.walkers * this.nightScale * (1 - K.rain.quiet * wet) - usual));
     const walking = (q: Student): boolean => q.live && q.act?.key !== RESIDENT && !q.act?.event;
-    let alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0);
+    let alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0), tries: number = N.tries;
+    this.enoughCircles = packed > 0 && this.st.reduce((n, q) => n + (q.live && q.act?.kind === "talk" ? 1 : 0), 0) >= N.circles;
     this.st.forEach((s, i) => {
       if (s.live && Math.hypot(s.x - p.x, s.z - p.z) > K.recycleRange) { if (s.partner >= 0) this.endChat(i); if (walking(s)) alive--; s.live = false; }
-      if (!s.live && (!this.graph || (alive < target && this.spawnCool <= 0))) {
+      if (!s.live && (!this.graph || (alive < target && this.spawnCool <= 0 && (!packed || (i >= this.reserved && tries-- > 0))))) {
         this.spawn(i, p, this.graph ? ph : null);
-        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = packed ? N.spawnEvery : this.nearStarts.length && alive < target * 0.7 ? SC.rushEvery : SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
+        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = packed ? Math.max(this.spawnCool, -dt) + N.spawnEvery : this.nearStarts.length && alive < target * 0.7 ? SC.rushEvery : SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
       } else if (this.graph && walking(s) && alive > target + 2 && s.fadeDir === 0 && s.ko < 0 && s.chase <= 0 && Math.hypot(s.x - p.x, s.z - p.z) > K.spawnMin) { s.fadeDir = -1; alive--; } // too many: the farthest strollers drift off
       this.xs[i] = s.x + s.offX; this.zs[i] = s.z + s.offZ; this.liveFlags[i] = s.live; this.yaws[i] = s.yaw; this.speeds[i] = s.moving;
       this.company[i] = s.crew ? s.crew.id : s.partner >= 0 ? -1 - Math.min(i, s.partner) : 0;
@@ -1240,7 +1245,7 @@ export class Crowd implements System {
     });
 
     this.grid.rebuild(this.xs, this.zs, this.liveFlags);
-    findChatPairsGrid(this.xs, this.zs, this.freeFlags, this.grid, K.chat.dist, K.chat.chancePerSec * dt, this.rng, this.near).forEach(([a, b]) => {
+    findChatPairsGrid(this.xs, this.zs, this.freeFlags, this.grid, K.chat.dist, K.chat.chancePerSec * dt * (packed ? N.chat : 1), this.rng, this.near).forEach(([a, b]) => {
       this.startChat(a, b, K.chat.minSec + this.rng() * (K.chat.maxSec - K.chat.minSec));
     });
 
@@ -1262,7 +1267,7 @@ export class Crowd implements System {
       const seen = held || this.view.sees(x, this.circles[i]!.y0, z);
       if (this.hyper && d < NEAR.near + (held ? NEAR.band : 0) && (held || (seen && !made && this.promoted.size < NEAR.bodies - NEAR.spare))) { made ||= !held; held = !!this.promote(i, NEAR.holdSec); } // a full body, one new one a frame
       const was = this.people.level(i), level = levelAt(d, was, this.lodNear);
-      const every = held || d < K.lod.fullRate ? 1 : s.act?.role === "queue" && !s.moving ? 3 : seen && level === 1 ? 1 : seen && d < K.lod.near ? 2 : 3; // someone standing in line hardly moves
+      const every = held || d < K.lod.fullRate ? 1 : s.act?.role === "queue" && !s.moving ? 3 : seen && level === 1 ? (packed ? 2 : 1) : seen && d < K.lod.near ? 2 : 3; // someone standing in line hardly moves
       this.owed[i]! += dt;
       if (!seen && !this.cleared[i]) { this.people.hide(i); if (s.rideIdx >= 0) this.rides.unseen(s.rideIdx); this.cleared[i] = 1; }
       if ((i + this.writeTick) % every !== 0 && !(seen && this.cleared[i])) return; // not their turn, unless they just came into view

@@ -1182,7 +1182,10 @@ async function prepareWorld(): Promise<void> {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, lightClock, Math.round(CONFIG.broadway.night.cars * tierCfg.trafficMul), roadData.turns, true));
-  traffic.fleet = () => Math.round((downtown(walker.pose.x) && barRush(time.hour) ? CONFIG.broadway.night.cars : CONFIG.traffic.count) * tierCfg.trafficMul);
+  const rushDowntown = (): boolean => downtown(walker.pose.x) && barRush(time.hour) > 0;
+  traffic.hidden = (x, z) => rushDowntown() && crowd.outOfSight(x, z);
+  traffic.temper = () => rushDowntown() ? CONFIG.broadway.night.temper : 1;
+  traffic.fleet = () => Math.round((rushDowntown() ? CONFIG.broadway.night.cars : CONFIG.traffic.count) * tierCfg.trafficMul);
   if (city) traffic.streetNear = city.streetNear;
   traffic.onShuttle = (x, z, leaving) => {
     shuttle.waitingBus = leaving || downtown(x) ? undefined : { x, z };
@@ -1193,7 +1196,7 @@ async function prepareWorld(): Promise<void> {
   colliders.addDynamic(traffic.colliderSource);
   const fsae = fsaeParkSpot();
   traffic.parkFsae(fsae.x, fsae.z, fsae.yaw);
-  game.add({ update: () => { traffic.speedMul = 1 - CONFIG.weather.snow.carSlow * weather.snowAmount; } });
+  game.add({ update: () => { traffic.speedMul = (1 - CONFIG.weather.snow.carSlow * weather.snowAmount) * (rushDowntown() ? CONFIG.broadway.night.crawl : 1); } });
   traffic.onHonk = (x, y, z) => game.events.emit("honk", { x, y, z });
   crowd.playerUsesChair = (x, y, z) => {
     const seat = walker.sitting;

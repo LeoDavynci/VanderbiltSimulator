@@ -1039,10 +1039,11 @@ export const CONFIG = {
     },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
     // From nine until the bars close the strip is packed (src/props/barLines.ts), however many players are in the room. rise and fade: hours it fills up and empties. pool: people kept
-    // for it, walkers: how many of them stroll near the player (the rest stand in line), both times the graphics tier's crowdMul. spawnEvery: seconds between arrivals, which may be as near as spawnMin meters where the camera is not looking, and in sight for the first arriveSec after the player turns up. huddle: share of the usual
-    // chance of a circle of friends in the way. cars: how many cruise there, times trafficMul.
+    // for it, walkers: how many of them stroll near the player (the rest stand in line), both times the graphics tier's crowdMul. spawnEvery: seconds between arrivals (at most tries looks for a spot a frame), which may be as near as spawnMin meters where the camera is not looking, and in sight for the first arriveSec after the player turns up. aside: share of the places to arrive that are kept on the side streets, so most are on Broadway.
+    // So the sidewalks keep moving: chat, the share of
+    // the usual chance that two people stop to talk, and circles, the most people standing around in groups. gap: meters between arrivals. temper: how long a stuck driver waits to honk, as a share of the usual. crawl: how fast traffic moves, as a share of its usual speed. cars: how many cruise there, times trafficMul.
     night: {
-      rise: [20.95, 21.15] as const, fade: [2, 3] as const, pool: 560, walkers: 300, spawnEvery: 0.01, spawnMin: 7, arriveSec: 6, huddle: 0.3, cars: 60,
+      rise: [20.95, 21.15] as const, fade: [2, 3] as const, pool: 860, walkers: 540, spawnEvery: 0.006, spawnMin: 7, arriveSec: 6, chat: 0.15, circles: 50, gap: 1, tries: 6, cars: 160, crawl: 0.2, temper: 0.8, aside: 0.25,
       // Lines outside the bars, busiest first, since the first to claim a stretch of wall keeps it: how many people each door draws. Meters: spacing along the wall, off the wall, jitter, clear of the door,
       // of cross streets and of the next line, how near the player a line forms, and how far off a passer by joins one. admit: seconds between two people let in.
       line: { spacing: 0.8, off: 0.75, jitter: 0.12, door: 0.6, corner: 2.5, apart: 1.6, range: 75, joinM: 12, admit: [5, 14] as const },
@@ -2982,10 +2983,12 @@ export const CONFIG = {
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
-    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12, levelM: 5, // levelM: a road this far above or below you is on another level
+    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, hiddenMin: 14, warmSec: 2, spawnAttempts: 40, gap: 12, levelM: 5, // levelM: a road this far above or below you is on another level
     speed: 7, limitShare: 0.65, minSpeed: 4, busy: 20000, quiet: 0.2, // limitShare of the posted limit is what cars drive, never under minSpeed; busy: cars a day that draws the most traffic, quiet the least share
     accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6, steer: 0.7, // steer: most sideways meters per meter driven
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
+    // hiddenMin: how near a car may turn up where the player cannot see it happen, on a packed night downtown
+    wheelsFar: 90, // m past which a car is drawn without its wheels
     honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1], [0.45, 0.47, 0.5], [0.16, 0.36, 0.22]] as const,
     // Body types and where their wheels sit: axleF and axleR m along the car from its middle, wheelX m out from the centerline, wheelR the tire radius.

@@ -132,7 +132,7 @@ the river wall and the east bank with the stadium as scenery. South of the strip
 Pedestrian Bridge as far as the barrier. The sidewalks fill up from sundown.
 
 From nine at night until the bars close (they thin out from two, empty at three) the strip is packed: a bigger crowd than anywhere else in the game,
-bumper to bumper traffic, and a line with somebody at the door outside most bars. Every few seconds the first in line goes in and the rest step up. Being
+traffic that crawls bumper to bumper and leans on its horns, and a line with somebody at the door outside most bars. Every few seconds the first in line goes in and the rest step up. Being
 in a room with other players does not thin this crowd, unlike on campus. Who is that popular, and how many people wait there, is made up.
 
 ## Simplified on purpose

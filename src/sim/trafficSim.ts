@@ -37,6 +37,8 @@ export class TrafficSim {
   speedMul = 1;
   /** How many of the cars are out: the rest wait out of the world, and one too many leaves once it is well away from everyone. */
   fleet = Infinity;
+  /** Whether a car may turn up at (x, z) though it is nearer than spawnMin, because nobody would see it happen. */
+  hidden: (x: number, z: number) => boolean = () => false;
   private rng = mulberry32(T.seed);
   private net: RoadNet;
   private spots: Spot[] = [];
@@ -50,8 +52,7 @@ export class TrafficSim {
   ) {
     this.net = buildRoadNet(roads.filter((r) => r.width >= T.minRoadWidth && r.points.length > 1), turns);
     this.net.lines.forEach((l, road) => { for (let s = T.spotSpacing / 2; s < l.length; s += T.spotSpacing) {
-      const dir = this.rng() < 0.5 ? 1 : -1;
-      this.spots.push({ road, s, dir: lanesFor(l, dir) ? dir : dir > 0 ? -1 : 1 });
+      for (const dir of [1, -1] as const) if (lanesFor(l, dir)) this.spots.push({ road, s, dir });
     } });
     for (let i = 0; i < (this.spots.length ? count : 0); i++) {
       this.cars.push({ active: false, x: 0, y: 0, z: 0, yaw: 0, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0 });
@@ -224,7 +225,7 @@ export class TrafficSim {
       const spot = { ...at, lane: Math.floor(this.rng() * lanesFor(l, at.dir)) };
       const q = lanePose(this.net, spot), d = this.distToNearest(q, players);
       const first = this.time < T.warmSec ? 0.4 : 1; // the opening fill may be closer than later respawns
-      if (d < T.spawnMin * first || d > T.range || !this.loaded(q.x, q.z) || this.crowds(q)) continue;
+      if (d < T.hiddenMin || (d < T.spawnMin * first && !this.hidden(q.x, q.z)) || d > T.range || !this.loaded(q.x, q.z) || this.crowds(q)) continue;
       Object.assign(car, { spot, next: this.choose(spot), x: q.x, z: q.z, yaw: q.yaw, y: this.roadY(spot.road, q.x, q.z), speed: this.limit(spot), stopped: 0, waited: 0, passed: null, offX: 0, offZ: 0 });
       car.active = true;
       return;
