@@ -1,16 +1,19 @@
 // Starts Vite and a headless game, clicked through to PLAY, for the screenshot scripts.
+import type { AddressInfo } from "node:net";
 import type { Page, WebSocketRoute } from "playwright-core";
 import { createServer } from "vite";
 import { checkRenderer, launchBrowser } from "./browser";
 
-export const PORT = Number(process.env.FIT_PORT ?? 5199);
+/** FIT_PORT pins the port. Without it each run takes the first free one from 5199, so runs can go side by side. */
+const PINNED = process.env.FIT_PORT ? Number(process.env.FIT_PORT) : undefined;
 
 export interface OpenGame { page: Page; errors: string[]; close: () => Promise<void> }
 
-export async function openGame(relay?: (socket: WebSocketRoute) => void, options: { port: number; width: number; height: number; args: string[]; query?: string } = { port: PORT, width: 1280, height: 720, args: [] }): Promise<OpenGame> {
-  const { port, width, height, args, query = "" } = options;
-  const server = await createServer({ server: { port, strictPort: true, hmr: false }, logLevel: "warn" });
+export async function openGame(relay?: (socket: WebSocketRoute) => void, options: { port?: number; width: number; height: number; args: string[]; query?: string } = { width: 1280, height: 720, args: [] }): Promise<OpenGame> {
+  const { width, height, args, query = "" } = options, pinned = options.port ?? PINNED;
+  const server = await createServer({ server: { port: pinned ?? 5199, strictPort: pinned !== undefined, hmr: false }, logLevel: "warn" });
   await server.listen();
+  const { port } = server.httpServer!.address() as AddressInfo;
   const browser = await launchBrowser(args);
   const close = async (): Promise<void> => {
     await browser.close();

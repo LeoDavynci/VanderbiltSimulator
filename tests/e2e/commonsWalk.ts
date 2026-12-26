@@ -47,7 +47,7 @@ for (const [id, m] of [...Object.entries(CAMPUS_FITS_COMMONS), ...Object.entries
 // Name filters split by commas, or "2/4" for the second of four shares, so several runs can split the routes.
 const only = process.argv[2], share = /^(\d+)\/(\d+)$/.exec(only ?? "");
 const chosen = ROUTES.filter((r, i) => !only || (share ? i % Number(share[2]) === Number(share[1]) - 1 : only.split(",").some((n) => r.name.includes(n))));
-const { page, close, errors } = await openGame(undefined, { port: Number(process.env.FIT_PORT ?? 5199), width: 960, height: 540, args: [] });
+const { page, close, errors } = await openGame(undefined, { width: 960, height: 540, args: [] });
 const failures: string[] = [];
 try {
   if (process.env.E2E_RENDER === "software") await page.evaluate(() => { // draw nothing: only movement and collisions matter here

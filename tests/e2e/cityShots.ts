@@ -17,7 +17,7 @@ const VIEWS: [string, number, number, number, number, number][] = [
   ["gulch-south", 1500, 500, Math.PI / 4, 0, 0], ["broadway", 2280, 1415, 1.08, 0, 0], ["broadway-north", 2100, 1700, Math.PI * 0.75, 0, 0], ["river", 2900, 1900, -Math.PI / 2, 0, 0],
   ["air-campus", 0, 0, 0.8, 300, 160], ["air-city", 1700, 800, 0.6, 250, 140], ["west-end-19th", 519, 480, -2.6, 0, 0], ["street", -1757, -420, 0.3, 0, 0], ["air-edge", 700, 300, 0.75, 120, 70],
 ];
-const { page, errors, close } = await openGame(undefined, { port: Number(process.env.FIT_PORT ?? 5199), width: 1280, height: 720, args: [], query: `quality=${process.env.QUALITY ?? "high"}` });
+const { page, errors, close } = await openGame(undefined, { width: 1280, height: 720, args: [], query: `quality=${process.env.QUALITY ?? "high"}` });
 log("player loaded");
 const settle = async (): Promise<void> => {
   let last = -1;

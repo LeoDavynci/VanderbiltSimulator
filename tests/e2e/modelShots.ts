@@ -15,7 +15,7 @@ const LIVE: { name: string; hour: number; weather?: string; car?: boolean; at: P
 ];
 interface Win { crowd?: { st: { live: boolean; x: number; z: number }[] }; game: People.StageGame & { scene: { getFrameId(): number; transformNodes: { name: string; isEnabled(): boolean; getChildMeshes(): { name: string }[]; position: { x: number; y: number; z: number }; rotation: { y: number } }[] } }; walker: People.StageWalker; snapWeather(k: string): void; time: { hour: number }; heightAt(x: number, z: number): number }
 mkdirSync(out, { recursive: true });
-const { page, errors, close } = await openGame(undefined, { port: Number(process.env.FIT_PORT ?? 5199), width: 1280, height: 720, args: [], query: style === "storybook" ? "q=high&style=storybook" : `q=high&style=${style}` });
+const { page, errors, close } = await openGame(undefined, { width: 1280, height: 720, args: [], query: style === "storybook" ? "q=high&style=storybook" : `q=high&style=${style}` });
 const want = (name: string) => !only || only.some((o) => name === o || (o.endsWith("*") && name.startsWith(o.slice(0, -1))));
 try {
   await page.evaluate(() => { document.getElementById("ui")!.style.display = "none"; });

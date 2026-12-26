@@ -37,7 +37,7 @@ const stage = args.includes("--before") ? "before" : args.includes("--after") ? 
 const selection = args.find(a => a.startsWith("--shots="))?.slice(8).split(",");
 const baseline = `${OUT}/int-${slug}-baseline.json`;
 const view = (s: Shot): string => `int-${slug}-${s.name}`;
-beginBatch();
+beginBatch(`int-${slug}`);
 
 const { page, errors, close } = await openGame();
 let shots: Shot[] = [];
@@ -173,7 +173,7 @@ try {
 }
 
 if (failed) process.exit(1);
-finishBatch(shots.map(view));
+finishBatch(`int-${slug}`, shots.map(view));
 const group = `int-${slug}`;
 const sheets = stage ? group + "-" + stage : group;
 const pairs = `${OUT}/${sheets}-pairs.json`;

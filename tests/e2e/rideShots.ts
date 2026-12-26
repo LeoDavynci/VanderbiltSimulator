@@ -30,7 +30,7 @@ const { page, errors, close } = await openGame((ws) => {
     if ((JSON.parse(m) as { t: string }).t !== "hi") return;
     ws.send(JSON.stringify({ t: "hello", id: 1, social: true, ping: true, sports: true }));
   });
-}, { port: Number(process.env.FIT_PORT ?? 5199), width: 1280, height: 720, args: [] });
+}, { width: 1280, height: 720, args: [] });
 
 const frames = async (n: number): Promise<void> => {
   const f = await page.evaluate(() => (window as unknown as Page).game.scene.getFrameId());
