@@ -230,7 +230,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     const lights = floor.lights.map(({ at, height = floor.height - P.slab }) => {
       const half = P.lampSize / 2;
       if (!spec.hideLamps) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
-      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: plan.lightRange ?? P.lightRange, intensity: P.lightIntensity };
+      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: layout.lightRange, intensity: P.lightIntensity };
     });
     return { ...m, seats, lights, id: floor.id, y: floor.y };
   });
@@ -311,6 +311,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       return { ...world(centre), y: floor.y + elevation, tx, tz, width, height, name, leaves };
     })),
     isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),
+    clusterLights: true,
     decals: arena?.decals,
     screens: arena?.screens,
     walk,

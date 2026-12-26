@@ -20,7 +20,7 @@ const C = CONFIG.planInterior.check;
 const problems = checkInterior(layout, {
   radius: CONFIG.student.radius, height: CONFIG.student.height, step: C.stepHeight, cell: C.cell,
   maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap,
-  slabThickness: CONFIG.planInterior.slab, outside: fittedInteriorDoors(plan),
+  slabThickness: CONFIG.planInterior.slab, roomLight: CONFIG.planInterior.roomLight, outside: fittedInteriorDoors(plan),
 });
 
 const FILL = { wall: "#222", sill: "#1e6fd9", glass: "#49c6e5", exteriorWindow: "#2468b4", door: "#d9481e", rail: "#8a5a2b" } as const;

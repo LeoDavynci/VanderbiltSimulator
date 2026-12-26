@@ -3813,6 +3813,9 @@ export const CONFIG = {
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
+    roomLight: 0.25, // least light in a room, where 1 is right under a lamp and 0 is out of its range
+    limits: { triangles: 300_000, meshes: 150, lamps: 128 }, // of one interior, all floors together: well below budgets, which also cover people and what they carry
+    surfaceLamps: 8, // lamps one surface takes one by one, the sky uses two more. Floors with more share one clustered light
     lightColor: [1.0, 0.93, 0.8] as const,
     colors: {
       floor: [0.55, 0.46, 0.36, 1] as const, ceiling: [0.93, 0.92, 0.89, 1] as const, wall: [0.86, 0.83, 0.76, 1] as const,

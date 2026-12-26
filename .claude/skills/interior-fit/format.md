@@ -43,7 +43,7 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - `id`: `"1"` to `"9"` or `"B"`. `y`: meters above the ground floor (basement negative). Exactly one floor has `y: 0`.
 - `slabs`: rectangles `[x0, x1, y0, y1]` covering the floor outline. Use convex prisms with `walkable: true` for polygon extensions at the floor datum. Straight and switchback stair wells are cut automatically. For atriums and galleries, leave the void out of the upper floor and use `openAbove`, `canopy` and `guards` as needed.
 - `rooms`: `{ name, at: [x, y] }`, a point clear of walls inside each room.
-- `lights`: `[x, y]` points. Default is one per room; add more in long corridors. `[x, y, h]` hangs one lower than the ceiling, h meters above the floor, for a suspended ceiling or to light the underside of a stair. Keep to 8 per floor: one surface takes ten lights and the sky uses two.
+- `lights`: `[x, y]` points. Default is one per room; add more in long corridors. `[x, y, h]` hangs one lower than the ceiling, h meters above the floor, for a suspended ceiling or to light the underside of a stair. A floor can have any number: every spot gets the light of all lamps within `lightRange` (14 m), through walls too, so close lamps add up. A room that your lamps leave dark gets one of its own.
 - `hideLamps: true` when the fixtures already draw the lamps.
 
 ## Walls

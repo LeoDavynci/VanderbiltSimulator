@@ -1,6 +1,7 @@
 import { uploadOnce } from "../core/gpuMemory";
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { ClusteredLightContainer, Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import type { Light } from "@babylonjs/core/Lights/light";
 import { FloorIndex } from "../props/floorIndex";
 import { indoorLookup, SURFACE_NAMES, type SurfaceName } from "../world/surfaces";
 import { skyState } from "../world/sky";
@@ -130,14 +131,14 @@ interface Lobby {
   seats: FurnitureSeat[];
   meshes: Mesh[];
   shutter?: { target: BuildingEntrance; panel: Mesh; lift: number; seconds: number; open: boolean; progress: number };
-  lights: PointLight[];
+  lights: Light[];
   outside: BuildingEntrance;
   returnTo: Position;
   /** Where the player appeared on entering: the inside of the door they came through. */
   arrival: { x: number; y: number; z: number; yaw: number };
   exits: BuildingEntrance[];
   elevators: InteriorElevator[];
-  floorLights: Array<{ y: number; lights: PointLight[]; group?: string; meshes?: Mesh[] }>;
+  floorLights: Array<{ y: number; lights: Light[]; group?: string; meshes?: Mesh[] }>;
   lit?: number;
   /** The building's outside doors, noted while its chunk was loaded. */
   outsideDoors?: BuildingEntrance[];
@@ -222,7 +223,7 @@ export class BuildingAccess implements System {
     this.material.diffuseColor = Color3.White();
     this.material.emissiveColor = new Color3(0.16, 0.14, 0.12);
     this.material.specularColor = new Color3(0.06, 0.05, 0.04);
-    this.material.maxSimultaneousLights = 10;
+    this.material.maxSimultaneousLights = CONFIG.planInterior.surfaceLamps + 2;
     this.material.fogEnabled = false;
 
     this.glassMaterial = new StandardMaterial("interiorGlass", scene);
@@ -390,6 +391,12 @@ export class BuildingAccess implements System {
       // Keep collision and the open stair intact while skipping hundreds of hidden bedroom doors.
       if (f.group && f.meshes) for (const m of f.meshes) m.isVisible = !group || group === f.group;
     }
+  }
+
+  /** Puts more lamps than one surface takes into one clustered light, which gives every pixel the lamps in reach of it. */
+  private shareLights(name: string, cluster: boolean, lamps: PointLight[]): Light[] {
+    if (!cluster || lamps.length <= CONFIG.planInterior.surfaceLamps || !ClusteredLightContainer.IsLightSupported(lamps[0]!)) return lamps;
+    return [new ClusteredLightContainer(name, lamps, this.scene)];
   }
 
   private slideDoors(room: Lobby, dt: number): void {
@@ -646,17 +653,17 @@ export class BuildingAccess implements System {
       group: part.renderGroup, meshes: partMeshes[floor],
       // Level 1 is the base part; storeys sit at their own level. Isolated storeys all stay lit, so they share one level.
       y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
-      lights: part.lights.map((l, idx) => {
+      lights: this.shareLights(`${source.name}${part.id}Lights`, built.clusterLights === true, part.lights.map((l, idx) => {
         const pl = new PointLight(`${source.name}${part.id}Light_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
         pl.diffuse = new Color3(...(l.color ?? source.lightColor));
         pl.specular = new Color3(0.25, 0.2, 0.15);
         pl.intensity = l.intensity;
         pl.range = l.range;
-        // Each light reaches only its own storey, so every storey gets the full light budget.
-        if (isolate) pl.includedOnlyMeshes = partMeshes[floor]!;
         return pl;
-      }),
+      })),
     }));
+    // Each light reaches only its own storey, so every storey gets the full light budget.
+    if (isolate) for (const { lights, meshes } of perPart) for (const l of lights) l.includedOnlyMeshes = meshes!;
     const floorLights = isolate ? [{ y, lights: perPart.flatMap((f) => f.lights) }] : perPart;
     const lights = floorLights.flatMap((f) => f.lights);
 
@@ -770,7 +777,7 @@ export class BuildingAccess implements System {
     this.walker.setIndoors(false);
     this.events.emit("indoorsChanged", { indoors: false });
     for (const m of room.meshes) m.dispose();
-    for (const l of room.lights) l.dispose();
+    for (const l of room.lights) l.dispose(false, true); // a clustered light owns a material and textures
     this.walker.placeAt(x, y, z, Math.atan2(out.nx, out.nz));
   }
 

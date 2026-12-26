@@ -73,6 +73,7 @@ npx tsx tests/e2e/interiorShots.ts <slug>        # in game: cutaway and eye leve
 - Read the affected `tests/e2e/out/plan-<slug>-<floor>.png` files. The script shows the plan alone if no private floor PNG is available.
 - For the best photos, add entries to `photos.json` (format.md) so the sheets show each one beside the same view in game, and compare them.
 - Read the `sheet-int-<slug>-*.png` files. Use `--shots=1-top,1-room1-` to limit an iteration to the cutaway and views of the first room on floor 1. Capture all relevant new areas in the final review.
+- The tests also hold every interior to the detail limit in `CONFIG.planInterior.limits` (triangles, meshes, lamps) and print its numbers when it is over. Simplify the most repeated furniture first.
 
 The elevator menu and ride are shared code and not covered by the screenshots, so record a pending manual check or ask the user to try them in attended work.
 
