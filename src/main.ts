@@ -276,8 +276,8 @@ if (import.meta.env.DEV) Object.assign(window, {
   },
 });
 for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
-const production = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEPLOYMENT,
-  location.origin, import.meta.env.VITE_PRODUCTION_ORIGIN) && !query.has("mp");
+const live = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEPLOYMENT, location.origin, import.meta.env.VITE_PRODUCTION_ORIGIN); // the public site, whatever the query says
+const production = live && !query.has("mp");
 if (production) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 if (production) void import("@vercel/speed-insights").then(({ injectSpeedInsights }) => injectSpeedInsights()); // load and input timings, same gate
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
@@ -287,7 +287,7 @@ void account.start(); // guests carry on; a saved session is restored in the bac
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
-const net = game.add(new Net(scene, walker, { url: netUrl, production, name: guestName, look: save.look, mobile }));
+const net = game.add(new Net(scene, walker, { url: netUrl, production, markBots: !live, name: guestName, look: save.look, mobile }));
 net.tourSeat = tours.seat;
 let snowballs: Snowballs | undefined;
 let basketball: Basketball | undefined;
@@ -504,6 +504,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     };
   },
   get admin() { return account.admin; },
+  markBots: !live,
   get spawn() { // admins spawn vehicles from the settings
     const t = spawnTargets;
     if (!account.admin || !t) return undefined;

@@ -36,7 +36,7 @@ export interface FsaeHooks {
   follow(p: { x: number; y: number; z: number; yaw: number; speed: number; vy: number; grounded: boolean } | null, dt: number): void;
   rest(at: FsaeRest | null): void;
 }
-export interface NetOptions { production?: boolean; url: string; name: string; look?: Look; mobile?: boolean }
+export interface NetOptions { production?: boolean; /** Development only: name plates tell real people from fake players. */ markBots?: boolean; url: string; name: string; look?: Look; mobile?: boolean }
 
 // Multiplayer client: sends our pose at a rate based on room occupancy, draws everyone else in the room. Idle until join() is called.
 // Pose only for now: NPCs, cars and hits are still each player's own.
@@ -571,7 +571,7 @@ export class Net implements System {
     for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.silentLeft.delete(m.name);
     this.kit ??= new RemoteKit(this.scene);
-    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z, y) => this.heightAt(x, z, y), m.disguise ?? null, m.mobile === true, m.bot === true);
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z, y) => this.heightAt(x, z, y), m.disguise ?? null, m.mobile === true, m.bot === true, this.opts.markBots);
     rp.hidden = aboardAny(this.helis, m.id) >= 0;
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
