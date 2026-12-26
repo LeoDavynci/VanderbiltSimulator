@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "places": [
     {
       "name": "The Place at Fifth + Broadway",
@@ -117,12 +117,13 @@
       "buildings": [
         "way/464661786"
       ],
-      "score": 87,
-      "done": false,
+      "score": 93,
+      "done": true,
       "pushes": [
         "Dec 24: Lower Broadway",
         "Dec 25: Tootsies inside",
-        "Dec 25: exterior fit 67 to 87, then small polygon fix, not re-scored"
+        "Dec 25: exterior fit 67 to 87, then small polygon fix, not re-scored",
+        "Dec 26: Tootsies west wall, host stand and terrace, independent exterior review 87 to 91 to 93"
       ]
     },
     {

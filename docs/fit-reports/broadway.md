@@ -23,6 +23,23 @@ Scores use the [building-fit rubric](../../.claude/skills/building-fit/rubric.md
 
 The second look included the left side, entrance and deck. It excluded the floating test avatar. The third-floor plan and exterior now share the deck depth. The doorway positions on Broadway are unchanged. The street gained a portrait strip, maroon displays, lamps and a dark arched transom. The terrace gained iron pickets, high tables, stools and red umbrellas. The position of interior tables is estimated. The new roof includes a dark membrane and grouped equipment.
 
+### 2026-12-26 exterior review
+
+The independent reviewer compared the same corner and deck cameras before and after, then checked the front, side, serving station and view toward Broadway. The first front frame was still loading, so the reviewer used a second capture. The test avatar was excluded. The footprint, upper height and roof scores carry forward from the measured dimensions and prior roof review above.
+
+| Criterion | Previous | Revised | Final |
+|---|---:|---:|---:|
+| Plan and silhouette /20 | 20 | 20 | 20 |
+| Height /15 | 15 | 15 | 15 |
+| Roof /10 | 9 | 9 | 9 |
+| Facade /15 | 12 | 13 | 13 |
+| Site /25 | 19 | 22 | 23 |
+| Materials /10 | 8 | 8 | 9 |
+| Visible defects /5 | 4 | 4 | 4 |
+| Total /100 | 87 | 91 | 93 |
+
+Rubric-only pass. The exposed west wall gained painted lettering, a flag, vents and grouped glazing. The street entrance gained a shaded host stand. The deck gained mixed shades, a counter and stair, then a lidded bin, a continuous handrail and crosswise boards. Positions of furniture and the exterior stair are estimates. The stair is scenery. The two player entrances and interior routes are unchanged.
+
 ## Still open
 
-The reviewer saw fragmented artwork at the rear of the deck. The polygon facing calculation was corrected after the score, without a third scoring round. Side windows, flag, host umbrella, service area, stairs, plank and painted brick texture still need work. The rear alley was not judged. The dark terrace opening is decorative and the existing deck exit remains closed.
+The alley, far rear window and lower roof height could not be judged. The service view shows a partial canopy. The deck boards still look uniform, the center seating is sparse and the wall lacks the orchid motif and fine brick texture. The terrace opening remains decorative.
