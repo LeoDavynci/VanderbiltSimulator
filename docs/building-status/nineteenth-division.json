@@ -1,16 +1,15 @@
 {
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "places": [
     {
       "name": "19th and Division",
       "buildings": [
         "way/683936767"
       ],
-      "score": 82,
-      "done": false,
+      "score": 90,
       "pushes": [
         "Dec 24: 19th Avenue South (first look, 49)",
-        "Dec 25: rebuilt from the aerial, the scan and Google Earth, 82, fixes under way"
+        "Dec 26: rebuilt from the aerial, the scan and Google Earth, 90"
       ]
     }
   ]

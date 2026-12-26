@@ -76,7 +76,7 @@ Sheets E, rendered 2000 wide. Rubric-only. Only the changed items were judged ag
 
 Site parts at the fourth look (2.5 each): pool and deck 2, amenity terrace 2, module strip 2, dog run 2.25, planted strips 2.25, east terraces 2.25, south canopy 1.5, north-west steps 2, east service entries 2.25, west sidewalk 2.5. Sum 21.
 
-## Fifth look (final score so far: 89/100)
+## Fifth look (89/100)
 
 Sheets F, rendered 2000 wide. Rubric-only. Only the changed items were judged again.
 
@@ -93,13 +93,32 @@ Sheets F, rendered 2000 wide. Rubric-only. Only the changed items were judged ag
 
 Site parts at the fifth look (2.5 each): pool and deck 2, amenity terrace 2.25, module strip 2, dog run 2.25, planted strips 2.25, east terraces 2.25, south canopy 2.25, north-west steps 2, east service entries 2.25, west sidewalk 2.5. Sum 22.
 
+## Sixth look (final score so far: 90/100)
+
+Sheets G, rendered 2000 wide. Rubric-only. Only the changed items were judged again.
+
+| Item | Points | First | Now | Second | Third | Fourth | Fifth | Sixth | Note on the sixth look |
+|---|---|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | 16 | 17 | 17 | 18 | 18 | 18 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 15 | 15 | 15 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 3 | 7 | 7.5 | 7.5 | 8.5 | 8.5 | 8.5 | CLOSE. The west deck still looks like a finely striped surface from above. |
+| Facade | 15 | 5 | 8 | 11 | 12.5 | 12.5 | 13 | 13.5 | CLOSE. West glazing is now clean and even. Pier openings are denser, though coarser and darker than the photo. |
+| Site parts | 25 | 6 | 10.5 | 17 | 18 | 21 | 22 | 22 | CLOSE. The courtyard pieces are a small gain, not enough to move the part scores. |
+| Colors and materials | 10 | 4 | 6.5 | 7 | 8 | 8.5 | 8.5 | 8.5 | CLOSE. Glass is less teal: tower #354855 to #364955 against #3a5669 to #3d596d, west #2d424f against #2e4861. Still a little grayer, and the terracotta is darker than the photo. |
+| No visible defects | 5 | 4 | 3.5 | 3.5 | 4 | 2.5 | 4 | 4.5 | CLOSE. The wedge pattern is gone. The yard beside the white penthouse roof reads as a black strip from the top view. |
+| Total | 100 | 49 | 66.5 | 78 | 82 | 86 | 89 | 90 | Meets the 90 pass bar with no margin. Denominator 100. |
+
+The pass rests on half points, so a second reviewer could reasonably land a point either side.
+
 ## Still open
 
-1. Tower glass, both towers, 24.4 to 68 m: less green and a little bluer, to about #3a5669 on shaded faces. About 1 point.
-2. West glazing, u 252 to 327: faint wedge pattern remains, so two dark surfaces still seem to share a depth. Remove one or set it 0.3 m back. About 0.5 to 1 point.
-3. White pier, w 611 to 620, 0 to 24 m: denser openings, about half of the face covered. About 0.5 point.
-4. South tower west deck, w 619 to 627, u 252 to 299: fewer slats (about 1.2 m apart) so dark planting dominates from above. About 0.5 point.
-5. Amenity terrace, w 611 to 628, u 300 to 328: the smaller dark courtyard pieces around the two roof blocks. About 0.5 point.
+None of these is needed to reach the bar. They would add margin.
+
+1. Tower and west glass: a little more blue, toward #3a5669 and #2e4861. About 0.5 point.
+2. Terracotta screens and the west top band: lighter and more orange. About 0.5 point.
+3. South tower west deck, w 619 to 627, u 252 to 299: dark planting should dominate from above, with slats darker or thinner. About 0.5 point.
+4. White pier, w 611 to 620, 0 to 24 m: finer openings (0.2 to 0.4 m) in a lighter gray. About 0.5 point.
+5. South roof yard, w 627 to 631, u 256 to 298: dark gray instead of black, with the pale grid visible. About 0.5 point.
 
 ## Could not judge
 
