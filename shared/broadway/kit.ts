@@ -5,7 +5,7 @@ import type { SlabTone } from "../buildingSpecs";
 import type { StreetFrame } from "./frame";
 
 export type Side = "N" | "S";
-export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "indigo" | "mural" | "sky" | "tower"; // tower: curtain wall for the high-rises behind the street
+export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "indigo" | "blush" | "sedum" | "mural" | "sky" | "tower"; // tower: curtain wall for the high-rises behind the street
 export type Tone = Wall | "plum" | "ink" | "steel" | "trimWhite" | "trimCream" | "gold" | "teal" | "blue" | "navy" | "awningRed" | "maroon" | "green" | "turf" | "violet" | "rose" | "plank" | "copperRed" | "mint" | "yellow" | "roofTin" | "brass" | "orangePaint" | "deckWood" | "sage";
 export type P2 = readonly [number, number];
 

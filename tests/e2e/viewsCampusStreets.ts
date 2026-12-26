@@ -7,6 +7,9 @@ import type { View } from "./views";
 const FRAMED: Readonly<Record<string, FitSpot>> = {
   "moore-building": { grid: 7.696, u: 176.377, w: 566.321, reach: 77, height: 70 },
   "tristar-garage": { grid: 58.999, u: -170.923, w: -585.136, reach: 140.606, height: 19.6 },
+  "nineteenth-division": { grid: 7.701, u: 296.421, w: 630.506, reach: 98.603, height: 24.4 },
+  "morris-apartments": { grid: 7.704, u: 196.861, w: 630.692, reach: 91.005, height: 24 },
+  "eighteenth-chet": { grid: 8.203, u: 207.337, w: 738.953, reach: 88.104, height: 31.2 },
 };
 
 // The larger buildings of the streets round campus (shared/strips), scored with the building-fit rubric. Their cameras come from the map outline.
