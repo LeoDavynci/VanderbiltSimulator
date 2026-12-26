@@ -202,7 +202,7 @@ const shop2028: Lot = {
 const s22K = shell("N", [42, 58.4], -13.8); for (const p of [2.4, 5.6, 10.8, 14]) s22K.back(36.7).win(p, 1.6, 1.5, 1.3, { cols: 2, panes: "pane", frame: "iron", deep: 0.1 });
 const shop2022: Lot = {
   id: "strip/2022-west-end", name: "2022 West End Avenue (for lease)", closed: true, side: "N", u: [42, 58.4], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
-  windows: [3.6, 6.6, 9.6, 12.6].map((x): Win => ({ x, y: 0.7, w: 2.96, h: 3.7, cols: 3, panes: "pane", frame: "iron", deep: 0.5, bar: 0.72 })), doors: [{ x: 8.1, w: 1.8, h: 2.5, name: "2022 West End Avenue (for lease)" }],
+  windows: [3.6, 6.6, 9.6, 12.6].map((x): Win => ({ x, y: 0.7, w: 2.7, h: 3.7, cols: 3, panes: "pane", frame: "iron", deep: 0.5, bar: 0.72 })), doors: [{ x: 8.1, w: 1.8, h: 2.5, name: "2022 West End Avenue (for lease)" }],
   ops: [noRoofKit, ...s22K.ops, ...wrTop(34.7, 16.4), ...stalls(34.7, 6), box(8.1, 0, 14.8, 6.6, 0.3, "tan"), wrCurve(0.7, 15.5, 6.8, 1.9, 0.5, 0.5, "tan"), wrCurve(0.3, 15.9, 7.2, 1.9, 0.5, 0.8, "trimWhite"), box(8.1, 4.6, 12.6, 0.3, 0.42, "trimCream"), ...[1.5, 14.7].map((x) => box(x, 0, 1.2, 6.8, 0.42, "tan")), box(8.1, 0, 12, 0.7, 0.4, "trimCream"), ...[3, 13.2].map((x) => box(x, 5.2, 0.3, 0.8, 0.6, "ink")), box(8.1, 7.3, 0.9, 0.9, 0.5, "trimCream")],
   signs: [{ x: 8.1, y: 5.2, w: 5.4, h: 1.1, lines: ["FOR LEASE", "great view of finals week"], bg: "#ece8de", ink: "#20324a", out: 0.5, neon: 0.1 }], note: "Its large windows were covered by a mural in October 2025",
   extra: { windows: s22K.windows },
