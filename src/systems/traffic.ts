@@ -1,4 +1,5 @@
 import { type InstancedMesh, type Mesh, type Scene, type StandardMaterial, TransformNode } from "@babylonjs/core";
+import { STOPS } from "../../shared/broadway/street";
 import { garageCars, townhouseCars } from "../../shared/villageGarage";
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
@@ -57,9 +58,10 @@ export class Traffic implements System {
   ) {
     this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count, turns, shuttle);
     for (const { x, z, yaw } of [...garageCars, ...townhouseCars]) this.sim.park(x, z, yaw);
+    for (const { bus } of STOPS) if (bus) this.sim.park(bus.x, bus.z, bus.yaw).fixed = true;
     this.cars = this.sim.cars;
     this.mat = vertexColorMaterial(scene, "car");
-    this.cars.forEach((car, i) => this.addBody(car, car.bus ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length));
+    this.cars.forEach((car, i) => this.addBody(car, car.bus || car.fixed ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length));
   }
 
   private mat: StandardMaterial;

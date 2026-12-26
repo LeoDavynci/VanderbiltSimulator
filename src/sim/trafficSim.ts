@@ -21,6 +21,7 @@ export interface SimCar {
   driven: boolean; waited: number; passed: Crossing | null; speed: number; next?: Spot | null; // where it goes at the end of this road, settled as it turns in
   stopped: number; offX: number; offZ: number;
   pinned?: boolean; // a parked special: never recycled or sent into traffic, stays where it was last left
+  fixed?: boolean; // a shuttle waiting at its stop: nobody drives it off
   label?: string; // what E says beside it, instead of the usual car prompt
   special?: "fsae"; // a one-off model the player sits in view in
   home?: CarSpot; // where a parked special started
@@ -59,7 +60,7 @@ export class TrafficSim {
   nearest(x: number, z: number, range: number, y?: number, heightTol: number = CONFIG.rides.verticalReach): SimCar | null {
     let best: SimCar | null = null, bestD = range;
     for (const c of this.cars) {
-      if (!c.active || c.away) continue;
+      if (!c.active || c.away || c.fixed) continue;
       if (y !== undefined && Math.abs(c.y - y) > heightTol) continue;
       const d = Math.hypot(c.x - x, c.z - z);
       if (d < bestD) { best = c; bestD = d; }
