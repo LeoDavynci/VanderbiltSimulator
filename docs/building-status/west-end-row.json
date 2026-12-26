@@ -4,11 +4,8 @@
     {
       "name": "Shops at 2014 to 2034 West End, Little Rey",
       "buildings": [
-        "strip/2014-west-end",
-        "strip/2022-west-end",
-        "strip/2028-west-end",
-        "strip/dgx",
-        "way/544053310"
+        "way/544053310",
+        "way/764482820"
       ],
       "score": 68.5,
       "done": false,

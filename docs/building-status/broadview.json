@@ -4,9 +4,7 @@
     {
       "name": "The Broadview at Vanderbilt",
       "buildings": [
-        "strip/broadview-lyle",
-        "strip/broadview-broadway",
-        "strip/broadview-corner"
+        "way/1153297093"
       ],
       "score": 59,
       "done": false,
