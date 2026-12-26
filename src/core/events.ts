@@ -37,7 +37,6 @@ export interface GameEvents {
   /** Beer pong, for sound: the throw, what the ball met at speed m/s, a gulp, and the end of a game. */
   pong: { what: "throw" | "table" | "rim" | "floor" | "sunk" | "gulp" | "win" | "lose"; speed: number; x: number; y: number; z: number };
   pongCard: { card: PongCard | null }; // the win or lose card, null hides it
-  pongCaption: { lines: readonly string[] }; // words over the dark on the way to Cook Out, none hides them
   volleyView: { view: VolleyView | null }; // the volleyball, spikeball and beer pong bar, null hides it
   /** Disc golf on the lawn, for sound: the throw, what the disc met at speed m/s, a target popping up, and the end of a round. */
   discGolf: { what: "throw" | "ground" | "wall" | "pop" | "round" | "best" | TargetKind; speed: number; x: number; y: number; z: number };

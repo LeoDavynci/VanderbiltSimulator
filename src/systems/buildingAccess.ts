@@ -685,12 +685,15 @@ export class BuildingAccess implements System {
     this.setPrompt("");
   }
 
+  /** On the way through a door or a fade, until the other side is drawn. */
+  get moving(): boolean { return this.through.busy; }
+
   /** Through the fade to a building somewhere else on the map: to a spot inside it when it has an interior, else to its doorstep. land sets us down there. */
-  sendTo(to: { building: string; inside: { x: number; z: number; yaw: number } }, land: () => void, darkSec: number): void {
+  sendTo(to: { building: string; inside: { x: number; z: number; yaw: number } }, land: () => void): void {
     if (this.room || this.through.busy) return;
     this.through.start(() => {
       land();
-      if (INTERIORS[to.building]) {
+      if (INTERIORS[to.building]) try {
         const step = this.doorHere(to.building);
         this.enter({ ...step, nx: -step.nx, nz: -step.nz }, step); // we land facing the door, and come back out of it
         const { inside } = to, room = this.room as Lobby | undefined;
@@ -698,8 +701,8 @@ export class BuildingAccess implements System {
           room.arrival = { ...inside, y: room.arrival.y };
           this.walker.placeAt(inside.x, room.arrival.y, inside.z, inside.yaw);
         }
-      }
-    }, darkSec);
+      } catch (e) { console.error("Could not go inside", e); } // stay on the doorstep: throwing here would leave the screen black
+    });
     this.setPrompt("");
   }
 

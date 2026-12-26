@@ -32,7 +32,7 @@ export interface PongHost {
   baseOf: (building: string) => number | null; // height of a building's base, null until it is known
   allowed: () => boolean;
   tipsy: Tipsy;
-  cookOut: () => void; // the fade, and out at Cook Out
+  cookOut: () => void; // passes out, and wakes up at Cook Out. The game goes on until leave(), so the table stays as it is while we fall
 }
 
 interface Mood { kind: Emote; t: number; sec: number }
@@ -65,6 +65,7 @@ export class BeerPong implements System {
   private said: PongNow["said"] = null;
   private endT = 0; // seconds since the game ended
   private card = false;
+  private sent = false; // on the way to Cook Out
   private finish: { x: number; z: number } | null = null; // the last cup, for the winner to drink
   private empties: Empty[] = [];
   private gulps = 0;
@@ -195,6 +196,7 @@ export class BeerPong implements System {
     this.mine = { mood: null, sad: 0 };
     for (const p of this.people) { p.mood = null; p.sad = 0; }
     this.endT = this.gulps = 0;
+    this.sent = false;
     this.mark = { x: 0, z: C.mid };
     this.view = 1.2;
     this.setCard(null);
@@ -383,9 +385,8 @@ export class BeerPong implements System {
       this.gulps = 0;
     }
     this.drinks((this.endT - P.sec.over) / P.sec.finish, 0);
-    if (this.endT < P.sec.over + P.sec.finish) return;
-    this.leave();
-    this.host.tipsy.set(1);
+    if (this.sent || this.endT < P.sec.over + P.sec.finish) return;
+    this.sent = true;
     this.host.cookOut();
   }
 

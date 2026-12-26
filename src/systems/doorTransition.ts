@@ -8,7 +8,6 @@ export class DoorTransition {
   private act: (() => void) | undefined;
   private t = 0;
   private deadline = 0;
-  private darkSec = 0; // stays dark at least this long after the move
   private phase: "idle" | "in" | "loading" | "out" = "idle";
   private dark = false;
 
@@ -16,9 +15,8 @@ export class DoorTransition {
 
   get busy(): boolean { return this.phase !== "idle"; }
 
-  start(act: () => void, darkSec = 0): void {
+  start(act: () => void): void {
     this.act = act;
-    this.darkSec = darkSec;
     this.t = 0;
     this.phase = "in";
   }
@@ -34,12 +32,10 @@ export class DoorTransition {
       this.act?.();
       this.act = undefined;
       this.phase = "loading";
-      this.t = 0;
       this.deadline = performance.now() + CONFIG.streaming.startupRenderTimeoutMs;
       return; // Draw the destination behind black before checking its materials.
     }
     if (this.phase === "loading") {
-      if (this.t < this.darkSec) return;
       // A stalled request must still let the player reach connection recovery.
       if (performance.now() < this.deadline && this.view.ready?.() === false) return;
       this.phase = "out";

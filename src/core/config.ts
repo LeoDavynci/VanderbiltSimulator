@@ -2595,7 +2595,13 @@ export const CONFIG = {
     pose: { hold: [0.2, 1.18, 0.4] as const, wound: [0.22, 1.5, 0.12] as const, over: [0.1, 1.5, 0.66] as const, inHand: [0.12, 1.22, 0.36] as const, windDrop: 0.05, windLean: 0.1, throwRise: 0.03, throwLean: 0.12, drinkLean: -0.14, headBack: 0.42, tip: 1.75, fist: 0.075, palm: 0.052, pinch: 0.105,
       reach: [0, 0.16] as const, lift: [0.2, 0.36] as const, pour: [0.36, 0.52, 0.72, 0.8] as const, tossAt: 0.88, tossV: [-0.7, 2.6, -2.3] as const, sway: 0.11, swayRate: 1.5 },
     tipsy: { easeSec: 1.6, leaveSec: 45, homeSec: 25, roll: 0.05, rate: 0.9, bob: 0.03, body: 0.09, shade: 0.75 }, // leaveSec, homeSec: to sober up after walking off, and after Cook Out. roll: of the camera. body: of our own walk. shade: how dark the edges get
-    blackSec: 3.4, // the dark before Cook Out, long enough to read the caption
+    // The winner passes out (src/systems/passOut.ts). down, wake: moves of the eyelids, seconds and how far shut. fallAt: seconds in, when the body starts to go. calm: with motion reduced.
+    passOut: {
+      blink: { down: [[0.35, 0], [0.34, 1], [0.12, 1], [0.45, 0.1], [0.38, 1], [0.16, 1], [0.6, 0.1], [1.3, 0.2], [0.45, 1]], fallAt: 2.2, wake: [[0.6, 0.35], [0.15, 0.35], [0.34, 1], [0.2, 1], [0.8, 0]] },
+      calm: { down: [[1.5, 0], [0.9, 1]], fallAt: 0.3, wake: [[1.2, 0]] },
+      fallSec: 1.15, fallPower: 2.4, bodyRad: 1.45, camRad: 0.62, liftM: 0.19, clearM: 2.5, // bodyRad, camRad: how far over the body and the camera go. liftM: half a body's width, to lie on the ground. clearM: looked at for room on each side
+      backSec: 1.6, shutSec: 0.5, settleSec: 3, // backSec: the camera leaves the table. shutSec: dark at least this long once there. settleSec: to find a seat before the eyes open anyway
+    } as const,
     colors: { cup: [0.82, 0.09, 0.08], inside: [0.95, 0.94, 0.92], drink: [0.93, 0.66, 0.2], ball: [1, 0.98, 0.94], mark: [1, 0.86, 0.2], good: [0.1, 1, 0.45] } as const,
   },
   // Where volleyball, frisbee catch and spikeball are walked up to: a ring in the world and on the maps, on open ground checked by tests/unit/lawn-venues.test.ts.

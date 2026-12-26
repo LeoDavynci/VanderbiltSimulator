@@ -1,5 +1,6 @@
 // Plays beer pong with the real keys and mouse in headless Chromium and photographs it: the table, a throw, a drink, the win and Cook Out.
 // Run: ./node_modules/.bin/tsx tests/e2e/beerPongShots.ts <out dir> [table 0..4]
+// CUPS=1 leaves the other side so many cups, for a short game, and JUMP=1 passes out without one. CALM=1 turns on Reduce camera motion, FIRST=1 first person.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
@@ -31,12 +32,39 @@ mkdirSync(out, { recursive: true });
 const { page, errors, close } = await openGame();
 const shot = (name: string): Promise<unknown> => page.screenshot({ path: join(out, `${name}.png`) });
 const until = (p: Page, what: string, ms = 60_000): Promise<unknown> => p.waitForFunction(what, undefined, { timeout: ms, polling: 30 });
-try {
+/** Passing out, stopped at these moments: the phase and the seconds into it. */
+const MOMENTS: readonly (readonly [string, "down" | "away" | "wake", number])[] = process.env.CALM ? [["over", "down", 1.3], ["fading", "down", 1.95], ["black", "away", 0], ["clearing", "wake", 0.6]]
+  : [["half-shut", "down", 0.53], ["shut", "down", 0.76], ["open-again", "down", 2.15], ["tipping", "down", 2.9], ["over", "down", 3.15], ["on-the-ground", "down", 3.5], ["closing", "down", 3.95], ["black", "away", 0], ["opening", "wake", 0.45], ["blink", "wake", 1], ["opening-again", "wake", 1.6]];
+async function passOut(): Promise<void> {
+  await page.evaluate(() => { const w = window as any; w.stopAt = null; w.game.add({ update: () => { const s = w.stopAt, o = w.passOut; if (s && o.phase === s[0] && o.t >= s[1]) { w.stopAt = null; w.stopped = true; w.game.paused = true; } } }); });
+  await page.keyboard.down("KeyW"); // must not move anyone
+  for (const [i, [name, phase, t]] of MOMENTS.entries()) {
+    await page.evaluate((at) => { const w = window as any; w.stopped = false; w.stopAt = at; w.game.paused = false; }, [phase, t]);
+    await until(page, "window.stopped", 40_000);
+    await page.waitForTimeout(80);
+    await shot(`9${String.fromCharCode(97 + i)}-${name}`);
+    console.log(name, await page.evaluate("[window.walker.fall, window.walker.pose, !!window.walker.sitting, window.tipsy.level.toFixed(2)]"));
+  }
+  await page.evaluate("window.game.paused = false");
+  await until(page, "!window.passOut.busy", 20_000);
+  await page.keyboard.up("KeyW");
+  await page.waitForTimeout(600);
+  await shot("10-seated");
+  console.log("seated", await page.evaluate("[window.walker.sitting, window.roomPeople.occupies(window.walker.sitting.x, window.walker.sitting.y, window.walker.sitting.z), window.input?.active]"));
+  await page.keyboard.press("KeyE");
+  await page.waitForTimeout(700);
+  await shot("11-stood-up");
+  console.log("up", await page.evaluate("[!!window.walker.sitting, window.walker.pose]"));
+}
+
+async function main(): Promise<void> {
   const t = pongPlace(PONG_TABLES[Number(at)]!);
   await page.evaluate(({ t }) => { const w = window as any; w.time.set(14); w.snapWeather("clear"); w.walker.placeAt(t.x - Math.sin(t.yaw) * 2.6, w.net.floorAt(t.x, t.z) + 0.3, t.z - Math.cos(t.yaw) * 2.6, t.yaw); }, { t });
   await until(page, "window.streamerStats().ready && window.beerPong.state");
+  await page.evaluate(([calm, first]) => { const w = window as any; w.walker.reduceMotion = calm; if (first) w.walker.setFirstPerson(true); }, [!!process.env.CALM, !!process.env.FIRST]);
   await page.waitForTimeout(1500);
   await shot("1-table");
+  if (process.env.JUMP) { await page.evaluate("window.goToCookOut()"); await passOut(); return; }
   await page.keyboard.press("KeyE");
   await until(page, "window.beerPong.playing");
   await page.waitForTimeout(400);
@@ -49,8 +77,11 @@ try {
   await shot("4-throw");
   await until(page, "window.beerPong.state.sunk?.side === 1 && window.beerPong.state.t > 1.3");
   await shot("5-they-drink");
-  await until(page, "window.beerPong.state.sunk?.side === 0 && window.beerPong.state.t > 1.4", 120_000);
-  await shot("6-we-drink");
+  if (process.env.CUPS) await page.evaluate((n) => { (window as any).beerPong.state.cups[1].filter((c: { up: boolean }) => c.up).slice(n).forEach((c: { up: boolean }) => { c.up = false; }); }, Number(process.env.CUPS));
+  else {
+    await until(page, "window.beerPong.state.sunk?.side === 0 && window.beerPong.state.t > 1.4", 120_000);
+    await shot("6-we-drink");
+  }
   await until(page, "window.beerPong.state.winner !== null", 300_000);
   console.log(await page.evaluate("[window.beerPong.state.winner, window.beerPong.state.made, window.beerPong.state.throws]"));
   await page.waitForTimeout(900);
@@ -58,14 +89,9 @@ try {
   if (await page.evaluate("window.beerPong.state.winner") === 0) {
     await until(page, "window.beerPong.finish && window.beerPong.endT > 3.9");
     await shot("8-finish");
-    await until(page, "!document.querySelector('.u-pong-caption').hidden");
-    await page.waitForTimeout(2600);
-    await shot("9-dark");
-    await until(page, "document.querySelector('.u-pong-caption').hidden");
-    await page.waitForTimeout(2500);
-    await shot("10-cook-out");
+    await passOut();
     const p = await page.evaluate("({ ...window.walker.pose, indoors: window.walker.indoors, ground: window.heightAt(window.walker.pose.x, window.walker.pose.z) })") as { x: number; y: number; z: number; indoors: boolean };
     console.log("arrived", p, "meters from the front door spot", Math.hypot(p.x - COOK_OUT.outside.x, p.z - COOK_OUT.outside.z).toFixed(2));
   }
-  console.log("page errors:", errors);
-} finally { await close(); }
+}
+try { await main(); console.log("page errors:", errors); } finally { await close(); }

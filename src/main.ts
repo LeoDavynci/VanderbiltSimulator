@@ -55,6 +55,8 @@ import { LawnGames } from "./systems/lawnGames";
 import { Spikeball } from "./systems/spikeball";
 import { BeerPong } from "./systems/beerPong";
 import { Tipsy } from "./systems/tipsy";
+import { PassOut } from "./systems/passOut";
+import { Eyelids } from "./ui/eyelids";
 import { PONG_TABLES, pongPlace } from "../shared/pongTables";
 import { COOK_OUT } from "../shared/cookOutArrival";
 import { VOLLEY_RINGS } from "./props/lawnVenues";
@@ -340,13 +342,13 @@ const hintCtx = (): HintCtx => ({ inHand: cafe?.inHand,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
-let fading = false;
+let fading = false, dozing = false; // dozing: passed out, see passOut
 /** Our own line: our avatar mouths it and peeps it. */
 const speakSelf = (text: string): void => {
   walker.avatarView.face.talk(text);
   game.events.emit("speech", { text, x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z, seed: 0 });
 };
-const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => fading || dozing || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
   net.onChat = (name, text, from) => {
@@ -373,11 +375,12 @@ game.events.on("accountChanged", ({ name }) => {
 game.events.on("fade", ({ on }) => {
   fading = on;
   if (on) chat?.close();
-  if (played) input.setEnabled(!on && document.querySelector<HTMLElement>(".u-screen")?.hidden === true);
+  gateInput();
 });
+const gateInput = (): void => { if (played) input.setEnabled(!fading && !dozing && document.querySelector<HTMLElement>(".u-screen")?.hidden === true); };
 game.events.on("screenChanged", ({ screen }) => {
   if (screen !== "none") chat?.close(); // a menu and the chat box are never open together
-  if (played) input.setEnabled(!fading && screen === "none"); // no walking around behind a menu; the world itself keeps running for the panels that do not pause
+  if (played) input.setEnabled(!fading && !dozing && screen === "none"); // no walking around behind a menu; the world itself keeps running for the panels that do not pause
 });
 if (!mobile) {
   game.add(new EmoteWheel(
@@ -649,19 +652,70 @@ sportGames.push(() => spikeball?.playing ?? false);
 for (const t of PONG_TABLES) sportRing({ ...pongPlace(t), ring: CONFIG.beerPong.ring }, () => beerPong?.playing ?? false);
 sportGames.push(() => beerPong?.playing ?? false);
 const tipsy = game.add(new Tipsy(walker));
-/** The campus tradition after a big win. Inside at the counter once Cook Out has its interior, at its front door until then (shared/cookOutArrival.ts). */
-const goToCookOut = (): void => {
-  const { outside: at } = COOK_OUT, B = CONFIG.beerPong;
-  game.events.emit("pongCaption", { lines: ["You do not remember the walk.", "Somebody said the words \"Cook Out\"."] });
-  buildingAccess.sendTo({ building: COOK_OUT.building, inside: COOK_OUT.counter }, () => unstick?.land(at.x, at.z, at.yaw), B.blackSec);
-  const off = game.events.on("fade", ({ on }) => {
-    if (on) return;
-    off();
-    game.events.emit("pongCaption", { lines: [] });
-    tipsy.soberIn(B.tipsy.homeSec);
+/** Whether someone is in a seat, set once the people are there. */
+let seatOccupied: (x: number, y: number, z: number) => boolean = () => false;
+const eyelids = new Eyelids();
+let calmFall = false, fallSide = 1, stepBack = 0; // side: 1 to our left. stepBack: of the camera, from over the shoulder at the table
+/** The campus tradition after a big win: pass out at the table and wake up in a booth at Cook Out, or at its front door while it has no interior (shared/cookOutArrival.ts). */
+const passOut = game.add(new PassOut({
+  show: (shut, fall, back) => {
+    const B = CONFIG.beerPong.passOut;
+    eyelids.show(shut, calmFall);
+    walker.fall = { body: fallSide * fall * B.bodyRad, roll: calmFall ? 0 : fallSide * fall * B.camRad };
+    stepBack = back;
+  },
+  doze: (on) => {
+    dozing = on;
+    if (on) chat?.close();
+    else walker.shot = null;
+    gateInput();
+  },
+  go: () => {
+    const { outside: at, seats: [first] } = COOK_OUT;
+    beerPong?.leave();
+    walker.shot = null;
+    tipsy.set(1);
+    walkOnFoot?.();
+    buildingAccess.sendTo({ building: COOK_OUT.building, inside: first!.stand }, () => unstick?.land(at.x, at.z, at.yaw));
+  },
+  moving: () => buildingAccess.moving,
+  settle: () => {
+    if (walker.sitting) return true;
+    if (!walker.canSit) return false; // not on the ground yet
+    for (const { seat, stand } of COOK_OUT.seats) {
+      const free = buildingAccess.furnitureSeats.find((s) => Math.hypot(s.x - seat.x, s.z - seat.z) < CONFIG.furniture.occupiedRadius);
+      if (!free || free.laptop || seatOccupied(free.x, free.y, free.z)) continue;
+      const p = walker.pose, near = Math.hypot(p.x - stand.x, p.z - stand.z) < CONFIG.furniture.occupiedRadius;
+      if (near) walker.sit(free); // getting up puts us back in the aisle beside it
+      else walker.placeAt(stand.x, p.y, stand.z, stand.yaw);
+      return near;
+    }
+    return true; // full house, or no house: stay on our feet
+  },
+  wake: () => {
+    tipsy.soberIn(CONFIG.beerPong.tipsy.homeSec);
     game.events.emit("toast", { title: "Cook Out, obviously", body: "Tradition. Order something with a milkshake and act normal." });
-  });
+  },
+}));
+const goToCookOut = (): void => {
+  if (passOut.busy) return;
+  const table = walker.shot, { x, y, z } = walker.pose, r = CONFIG.beerPong.passOut.clearM, chest = new Vector3(x, y + CONFIG.student.height / 2, z), left = new Vector3(-Math.cos(walker.facing), 0, Math.sin(walker.facing));
+  fallSide = walker.openDistance(chest, left, r) >= walker.openDistance(chest, left.scale(-1), r) ? 1 : -1;
+  calmFall = walker.reduceMotion || stillPlease.matches;
+  walker.shot = (camera) => {
+    const own = camera.position.clone(), fov = camera.fov;
+    table?.(camera);
+    Vector3.LerpToRef(camera.position, own, stepBack, camera.position);
+    camera.fov += (fov - camera.fov) * stepBack;
+  };
+  stepBack = 0;
+  passOut.start(calmFall);
 };
+game.events.on("screenChanged", ({ screen }) => {
+  if (screen !== "title" || !passOut.busy) return;
+  passOut.cancel();
+  tipsy.soberIn(CONFIG.beerPong.tipsy.homeSec);
+});
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {
     if (walker.kart !== null || dash.running || !input.pressed("KeyK") || race.running) return; // during a race K goes back to its start, in a kart it is the race's
@@ -1031,7 +1085,7 @@ async function prepareWorld(): Promise<void> {
     tipsy, cookOut: goToCookOut,
   }));
   colliders.addDynamic(beerPong.peopleSource);
-  if (import.meta.env.DEV) Object.assign(window, { beerPong, tipsy, goToCookOut });
+  if (import.meta.env.DEV) Object.assign(window, { beerPong, tipsy, passOut, goToCookOut });
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
@@ -1184,9 +1238,10 @@ async function prepareWorld(): Promise<void> {
       ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
     }),
   }));
+  seatOccupied = (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z)));
   game.add(new Furniture(scene, input, game.events, walker,
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingAccess.rooftopSeats, ...buildingSeats],
-    (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
+    (x, y, z) => seatOccupied(x, y, z),
   ));
   for (const q of LECTURES) { // before Rides, whose keys a video uses while you sit
     const room = game.add(q.format === "video" ? new LectureHall(scene, input, game.events, walker, save.settings, () => game.paused, q) : new LiveClass(scene, game.events, () => walker.pose, q));
