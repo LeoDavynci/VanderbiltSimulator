@@ -27,7 +27,7 @@ export interface ElevatorCabin {
 export function addElevator(m: ElevatorStopMeshes, grid: number, u: number, w: number, y: number, width: number): ElevatorCabin {
   const box = (mesh: MeshData, du: readonly [number, number], dw: readonly [number, number], base: number, h: number, c: readonly number[]): void =>
     uwBox(mesh, grid, u + du[0], u + du[1], w + dw[0], w + dw[1], y + base, h, c);
-  const half = width / 2, car = half + E.carMargin, j = E.jamb, face: [number, number] = [-0.09, 0.07];
+  const half = width / 2, car = half + E.carMargin, j = E.jamb, face = E.framed;
 
   // Frame, header lamp and call button.
   for (const s of [-1, 1]) box(m.solid, face, [s * half, s * (half + j)], 0, E.doorHeight, E.frame);

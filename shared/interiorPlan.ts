@@ -352,7 +352,7 @@ export interface LayoutStair {
 }
 
 export interface LayoutExit { floor: number; name: string; at: Uw; inward: Uw; width: number; /** Half the wall thickness. */ face: number; /** Floor height inside the door above its storey. */ rise: number }
-export interface LayoutElevator { car: string; at: Uw; out: Uw; width: number; floors: number[]; /** Its corners. */ shaft: Uw[] }
+export interface LayoutElevator { car: string; at: Uw; out: Uw; width: number; floors: number[]; /** How far out from `at` the wall stands on each of those floors, meters: their drawings never line up exactly. */ faces: number[]; /** Its corners. */ shaft: Uw[] }
 
 export interface InteriorLayout {
   floors: LayoutFloor[];
@@ -420,7 +420,7 @@ function onSegment(p: PlanPoint, a: PlanPoint, b: PlanPoint): Uw {
   return length2 ? lerp(a, b, Math.min(1, Math.max(0, ((p[0] - a[0]) * du + (p[1] - a[1]) * dw) / length2))) : [a[0], a[1]];
 }
 
-interface Lift { at: Uw; out: Uw; width: number; label: string; found: boolean }
+interface Lift { at: Uw; out: Uw; width: number; label: string; found: boolean; face: number }
 
 type Put = (a: number, b: number, y: number, h: number, kind: Piece["kind"], depth?: number, fullHeightGlass?: boolean) => void;
 interface Opening extends Pick<PlanOpening, "a" | "b" | "name" | "head" | "out" | "glazed" | "rise" | "hinge" | "into" | "sign"> { kind: PlanOpening["kind"] | "lift" }
@@ -550,6 +550,7 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
   for (const lift of lifts) {
     const along = lift.at[i]!;
     if (lift.out[i] !== 0 || Math.abs(lift.at[1 - i]! - at) > dims.snapPx / scale || along < lo || along > hi) continue;
+    lift.face = Math.max(lift.found ? lift.face : -Infinity, (at - lift.at[1 - i]!) * lift.out[1 - i]! + thick / 2);
     lift.found = true;
     openings.push({ a: along - lift.width / 2, b: along + lift.width / 2, kind: "lift", name: lift.label });
   }
@@ -651,6 +652,7 @@ function pathPieces(wall: PlanPathWall, floor: LayoutFloor, index: number, walls
     const square = Math.abs(lift.out[0] * along[0] + lift.out[1] * along[1]) < LIFT_SQUARE;
     if (lift.found || !square || past < 0 || past > length || Math.abs(du * along[1] - dw * along[0]) > dims.snapPx / scale) continue;
     lift.found = true;
+    lift.face = thick / 2 - du * lift.out[0] - dw * lift.out[1];
     openings.push({ a: starts[k]! + past - lift.width / 2, b: starts[k]! + past + lift.width / 2, kind: "lift", name: lift.label });
   }
   cutWall({ wall, thick, ends: [0, total], openings, put, leaf, middle, where: (o) => `${o.a.toFixed(1)} m along a slanted wall` }, floor, index, dims, exits, problems, signs);
@@ -905,8 +907,9 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
     const half = width / 2 + dims.elevatorMargin;
     const corner = (along: number, back: number): Uw => [at[0] - out[1] * along - out[0] * back, at[1] + out[0] * along - out[1] * back];
     const shaft = [corner(-half, 0), corner(half, 0), corner(half, dims.elevatorDepth), corner(-half, dims.elevatorDepth)];
-    elevators.push({ car: e.car, at, out, width, floors: listed, shaft });
-    for (const n of listed) lifts[n]!.push({ at, out, width, label: e.car, found: false });
+    const stops = listed.map((): Lift => ({ at, out, width, label: e.car, found: false, face: 0 }));
+    for (const [i, n] of listed.entries()) lifts[n]!.push(stops[i]!);
+    elevators.push({ car: e.car, at, out, width, floors: listed, get faces() { return stops.map((s) => s.face); }, shaft });
   }
 
   const signs: SignSpot[] = [];

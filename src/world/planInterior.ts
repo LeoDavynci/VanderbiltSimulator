@@ -267,9 +267,12 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     // The elevator part faces -u on its own grid, so turn that grid until -u points out of the doors.
     const [ox, oz] = gridPoint(grid, e.out[0], e.out[1]);
     const liftGrid = (Math.atan2(-ox, -oz) * 180) / Math.PI;
-    const { x, z } = world(e.at);
-    const [u, w] = toGrid(liftGrid, x, z);
-    for (const n of e.floors) {
+    const middle = world(e.at);
+    for (const [i, n] of e.floors.entries()) {
+      // Where the frame would be inside this floor's wall or stand clear of it, the stop moves to the wall.
+      const face = e.faces[i]!, off = face > E.proud - E.framed[0] || face < -E.framed[1] ? face + E.framed[0] + E.proud : 0;
+      const x = middle.x + ox * off, z = middle.z + oz * off;
+      const [u, w] = toGrid(liftGrid, x, z);
       const floor = floors[n]!;
       const cabin = addElevator(floor, liftGrid, u, w, floor.y, e.width);
       const y = elevation + floor.y;

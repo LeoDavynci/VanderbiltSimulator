@@ -83,7 +83,7 @@ Rand and Sarratt, six floors: 386 of 437 listed rooms placed by number and area 
 ## Door leaves and room numbers
 `toPlanFloor.ts` hangs a leaf in every doorway with a drawn swing (`hinge`, `into`) and leaves the others open. It puts the number of the deeper room on the side people come from (`sign`); corridors, lobbies and elevators get none. Look at both in the game or the preview, and override in the plan file.
 
-Checked by eye on Rand and Sarratt, six floors, 402 doorways: 346 leaves hung, 343 right. About 8 inside doorways with a drawn leaf stayed open, mostly slanted ones and arcs drawn as many short lines. 350 numbers hung, 347 right.
+Checked by eye on Rand and Sarratt, six floors, 402 doorways: 346 leaves hung, 343 right. About 8 inside doorways with a drawn leaf stayed open, mostly slanted ones and arcs drawn as many short lines. 350 numbers hung, 347 right. 14 doorways have a stray wall stub or a doubled wall across them: the interior tests report a room that this closes off, but look for a leaf that opens into a wall too.
 
 ## Elevators
 ```bash

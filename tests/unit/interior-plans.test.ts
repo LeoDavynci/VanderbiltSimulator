@@ -512,6 +512,19 @@ describe("plan frames and checks", () => {
     expect(cut).toEqual([]);
   });
 
+  it("sets each elevator stop on its own floor's wall, and leaves one that fits where it is", () => {
+    const [low, high] = [0, 1].map((i) => ({ id: `${i + 1}`, y: i * 4, slabs: TEST_PLAN.floors.find((f) => f.y === 0)!.slabs }));
+    const plan = (shift: number): InteriorPlan => ({ ...TEST_PLAN, elevation: 0, stairs: [], elevators: [{ car: "K", at: [100, 55], faces: "bottom", floors: ["1", "2"] }],
+      floors: [{ ...low!, walls: [{ dir: "x", at: 55, from: 0, to: 200, t: 1 }] }, { ...high!, walls: [{ dir: "x", at: 55 + shift, from: 0, to: 200, t: 1 }] }] });
+    const stops = (shift: number) => buildPlanInterior(plan(shift)).elevators!;
+    const half = 0.5 / TEST_PLAN.frame.pxPerM, { framed, proud } = CONFIG.elevator;
+    for (const px of [-4, 0, 4]) {
+      const [first, second] = stops(px), moved = (second!.x - first!.x) * first!.nx + (second!.z - first!.z) * first!.nz;
+      expect(moved).toBeCloseTo(px && px / TEST_PLAN.frame.pxPerM + half + framed[0] + proud);
+      expect(second!.cabin.x - first!.cabin.x).toBeCloseTo(second!.x - first!.x);
+    }
+  });
+
   it("stands furniture at any angle, with seats that face the right way and solid pieces in the way", () => {
     const at = (x: number, y: number) => toUw(TEST_PLAN.frame, [x, y]);
     const [, ground] = layoutInterior(TEST_PLAN, PLAN_DIMS).floors;
