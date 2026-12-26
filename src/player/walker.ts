@@ -1294,6 +1294,9 @@ export class Walker implements System {
     p.set(feet.x, feet.y + S.height / 2, feet.z);
   }
 
+  /** The player's own body, for pictures it should not be in. */
+  isMe(mesh: AbstractMesh): boolean { return mesh === this.body || mesh.isDescendantOf(this.avatar.root); }
+
   /** Everything that can stop the player right now. */
   get solidMeshes(): AbstractMesh[] { return this.solids.meshes.filter(this.solid); }
 

@@ -10,7 +10,8 @@ import { RoomStrollers } from "../../src/systems/roomStrollers";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { addBox } from "../../src/world/buildingParts";
 import { addSitedEntranceDoor } from "../../src/world/buildingParts3";
-import { exitAsDrawn, noteDrawn, streetDoor } from "../../src/world/doorLeaves";
+import { exitAsDrawn, isGlass, noteDrawn, streetDoor } from "../../src/world/doorLeaves";
+import { placeAt } from "../../src/systems/doorPictures";
 import type { BuildingEntrance } from "../../src/world/buildingEntrances";
 
 /** An upright or level quad as a mesh would have it. */
@@ -74,6 +75,23 @@ describe("people going in and out of buildings", () => {
     noteDrawn([d], [{ ...walls, y: 0 }], [0]);
     const has = (c: readonly number[]): boolean => streetDoor(d).leaves.some((l) => l.colors.some((_, i) => i % 4 === 0 && l.colors[i] === c[0] && l.colors[i + 1] === c[1] && l.colors[i + 2] === c[2]));
     expect([red, blue, green].map(has)).toEqual([true, false, false]);
+  });
+
+  it("tells blue glass apart from wood, brick and metal, and leaves see-through panes", () => {
+    expect(isGlass([0.18, 0.28, 0.36])).toBe(true);
+    expect(isGlass([0.35, 0.2, 0.12])).toBe(false);
+    expect(isGlass([0.15, 0.15, 0.16])).toBe(false);
+    const glazed = streetDoor({ building: "b", x: 0, y: 0, z: 0, nx: 0, nz: 1, width: 1.8, height: 2.7, storefront: "slim", glazed: true });
+    expect(glazed.leaves.length).toBe(2);
+    for (const leaf of glazed.leaves) {
+      expect(leaf.panes.positions.length).toBeGreaterThan(0);
+      for (let i = 3; i < leaf.panes.colors.length; i += 4) expect(leaf.panes.colors[i]!).toBeLessThan(0.5);
+    }
+    const [u0, v0, u1, v1] = placeAt(1, 4, 3);
+    expect(u0).toBeGreaterThan(0.25);
+    expect(u1).toBeLessThan(0.5);
+    expect(v0).toBeGreaterThan(0);
+    expect(v1).toBeLessThan(1 / 3);
   });
 
   it("sends nobody to the places on Broadway that are shut", () => {

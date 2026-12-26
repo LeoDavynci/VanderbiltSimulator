@@ -52,6 +52,8 @@ export class RoomStrollers implements System {
   private grid: RoomGrid | null = null;
   private middle: Pt = { x: 0, z: 0 };
   private exits: { exit: BuildingEntrance; at: Pt }[] = [];
+  /** The ways out of this floor, as they are drawn. */
+  ways: readonly BuildingEntrance[] = [];
   private want = 0;
   private time = 0;
   private frame = 0;
@@ -112,6 +114,7 @@ export class RoomStrollers implements System {
     const busy = this.host.busy(), mix = (r: readonly [number, number]): number => r[0] + (r[1] - r[0]) * busy;
     this.want = area < R.leastM2 ? 0 : Math.round(Math.min(mix(R.max) * this.share, area / mix(R.m2)));
     this.exits = room.exits.filter((e) => Math.abs(e.y - p.y) < R.otherFloorM).flatMap((e) => { const exit = this.host.door(e); if (!exit) return []; const at = { x: exit.x + exit.nx * D.step, z: exit.z + exit.nz * D.step }; return grid.open(at.x, at.z) ? [{ exit, at }] : []; });
+    this.ways = this.exits.map((e) => e.exit);
     let left = 0;
     this.all.forEach((s) => { if (s.live && !s.door && !grid.open(s.x, s.z)) s.live = false; if (s.live) { s.path = []; left++; } });
     for (let tries = 0; tries < this.want * 8 && left < this.want && cells.length; tries++) {
@@ -247,7 +250,7 @@ export class RoomStrollers implements System {
 
   private empty(): void {
     for (const s of this.all) s.live = false;
-    this.doorways.clear(); this.swung.clear(); this.exits = []; this.nextIn = R.arrive[1];
+    this.doorways.clear(); this.swung.clear(); this.exits = []; this.ways = []; this.nextIn = R.arrive[1];
     if (this.people) { this.all.forEach((_, i) => this.people!.hide(i)); this.people.flush(); }
   }
 

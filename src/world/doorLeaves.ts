@@ -14,12 +14,15 @@ type P3 = [number, number, number];
 export interface Opening { x0: number; x1: number; top: (x: number) => number; leaves: { x0: number; x1: number; hinge: -1 | 1 }[] }
 /** Loose triangles, three corners each. */
 export interface Soup { positions: number[]; normals: number[]; colors: number[] }
-/** One leaf, measured from its hinge. panes: see-through glass, which shows what is beyond instead of a color. */
+/** One leaf, measured from its hinge. panes: its glass, a thin film over the holes left for it, so what is beyond shows through. */
 export interface Leaf extends Soup { x: number; hinge: -1 | 1; panes: Soup }
 /** front: how far out the open doorway sits, just clear of everything drawn on the closed door. frame: what closes the gap round it. */
 export interface DoorCut { front: number; outline: P2[]; leaves: Leaf[]; frame: Soup; }
-/** Shapes to cut from, in world coordinates. panes: this one is clear glass. */
+/** Shapes to cut from, in world coordinates. panes: this one is glass whatever its color. */
 export interface DoorSource { positions: ArrayLike<number>; normals: ArrayLike<number>; colors: ArrayLike<number>; indices: ArrayLike<number>; y: number; panes?: boolean }
+
+/** Glass is drawn as flat paint on the closed doors and is told from metal, wood and paint by how blue it is. */
+export const isGlass = ([r = 0, g = 0, b = 0]: readonly number[]): boolean => (b - r) / b > L.blue && g > r * 1.05 && b >= g;
 
 const soup = (): Soup => ({ positions: [], normals: [], colors: [] });
 const pair = (x0: number, x1: number): Opening["leaves"] => [{ x0, x1: (x0 + x1) / 2, hinge: -1 }, { x0: (x0 + x1) / 2, x1, hinge: 1 }];
@@ -107,7 +110,7 @@ function nearby(door: Pick<BuildingEntrance, "x" | "y" | "z" | "nx" | "nz">, ope
     if (n[2] < -0.5 && !s.panes) continue; // its back, inside the wall
     if (p.every((q) => q[1] < L.sillM)) continue; // the sill stays
     const k = (at / 3) * 4;
-    found.push({ p, n, c: [s.colors[k] ?? 1, s.colors[k + 1] ?? 1, s.colors[k + 2] ?? 1, 1], panes: s.panes === true });
+    found.push({ p, n, c: [s.colors[k] ?? 1, s.colors[k + 1] ?? 1, s.colors[k + 2] ?? 1, 1], panes: s.panes === true || isGlass([s.colors[k] ?? 1, s.colors[k + 1] ?? 1, s.colors[k + 2] ?? 1]) });
   }
   return found;
 }
@@ -126,22 +129,24 @@ export function cutDoor(door: Pick<BuildingEntrance, "x" | "y" | "z" | "nx" | "n
     const hx = leaf.hinge < 0 ? leaf.x0 : leaf.x1, made: Leaf = { ...soup(), x: hx, hinge: leaf.hinge, panes: soup() };
     const mid = (leaf.x0 + leaf.x1) / 2, skin = frontAt(tris, hx - leaf.hinge * L.probe, opening.top(hx) / 2), color = skin?.c ?? edgeColor, T = L.thick;
     // Its face is the lowest thing seen on it, a pane set back in a deep frame included.
-    const face = Math.min(...[skin, ...[0.3, 0.5, 0.7].map((h) => frontAt(tris, mid, opening.top(mid) * h))].flatMap((q) => (q ? [q.d] : [])), Infinity), base = Number.isFinite(face) ? face : 0;
+    const face = Math.min(...[skin, ...[0.3, 0.5, 0.7].map((h) => frontAt(tris, mid, opening.top(mid) * h, true))].flatMap((q) => (q ? [q.d] : [])), Infinity), base = Number.isFinite(face) ? face : 0;
     edgeColor = color;
+    // Its glass, lying flat, and the holes that leaves in the slab and in whatever is drawn behind it.
+    const faces = tris.filter((t) => t.panes && Math.abs(t.n[2]) > 0.5), front = faces.filter((t) => t.n[2] > 0), glass = (front.length ? front : faces).map((t) => ({ ...t, hole: ahead(t.p) }));
+    const holed = (p: readonly P3[], d: number): P3[][] => glass.reduce<P3[][]>((left, g) => (g.p[0]![2] > d ? left.flatMap((q) => without(q, g.hole)) : left), [[...p]]);
     // The slab, then what is on its face, and the same again on its back.
     const slab = shape.map(([px, py]): P2 => [px, py]);
-    poly(made, slab.map(([px, py]): P3 => [px - hx, py, T - 0.006]), [0, 0, 1], color); // under the panes, which are under the frame
-    poly(made, slab.map(([px, py]): P3 => [px - hx, py, 0.006]), [0, 0, -1], color);
+    for (const q of holed(slab.map(([px, py]): P3 => [px, py, 0]), -Infinity)) for (const side of [1, -1]) poly(made, q.map(([px, py]): P3 => [px - hx, py, side > 0 ? T - 0.006 : 0.006]), [0, 0, side], color);
     rim(made, slab.map(([px, py]): P2 => [px - hx, py]), 0, T, color);
+    for (const [p, q] of outer(glass.map((g) => g.hole))) rim(made, [[p[0] - hx, p[1]], [q[0] - hx, q[1]]], 0.006, T - 0.006, color, true);
+    for (const g of glass) for (const side of [1, -1]) poly(made.panes, g.hole.map(([px, py]): P3 => [px - hx, py, T / 2 + side * 0.002]), [0, 0, side], g.c, L.film.alpha);
     for (const t of tris) {
-      if (!t.panes && t.p.every((q) => q[2] < base - 0.002)) continue; // hidden by the leaf itself
-      if (t.panes) { // clear glass shows from both sides, and is never lost inside the leaf
-        for (const side of [1, -1]) poly(made.panes, t.p.map(([px, py]): P3 => [px - hx, py, side > 0 ? T - 0.003 : 0.003]), [0, 0, side], t.c.map((c) => 1 - (1 - c) * L.tint)); // clear glass takes only some of its tint from what is beyond
-        continue;
-      }
+      if (t.panes || t.p.every((q) => q[2] < base - 0.002)) continue; // glass is done, and the rest is hidden by the leaf itself
       const proud = (d: number): number => (d - base <= L.proud ? d - base : L.proud + (d - base - L.proud) / 4); // a deep frame would make a leaf as thick as a wall
-      poly(made, t.p.map(([px, py, d]): P3 => [px - hx, py, T + proud(d)]), t.n, t.c);
-      poly(made, t.p.map(([px, py, d]): P3 => [px - hx, py, -proud(d)]), [t.n[0], t.n[1], -t.n[2]], t.c);
+      for (const p of t.n[2] > 0.5 ? holed(t.p, t.p[0]![2]) : [t.p]) {
+        poly(made, p.map(([px, py, d]): P3 => [px - hx, py, T + proud(d)]), t.n, t.c);
+        poly(made, p.map(([px, py, d]): P3 => [px - hx, py, -proud(d)]), [t.n[0], t.n[1], -t.n[2]], t.c);
+      }
     }
     return made;
   });
@@ -164,34 +169,56 @@ function frontAt(tris: readonly Near[], x: number, y: number, glass = false): { 
 }
 
 /** What is left of a polygon inside a convex outline that runs counterclockwise in (along, up). */
-function clip(p: readonly P3[], shape: readonly P2[]): P3[] {
-  let left = [...p];
-  shape.forEach(([ax, ay], i) => {
-    const [bx, by] = shape[(i + 1) % shape.length]!;
-    if (Math.hypot(bx - ax, by - ay) < 1e-6) return;
-    const side = (q: P3): number => (bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax), next: P3[] = [];
-    left.forEach((q, k) => {
-      const r = left[(k + 1) % left.length]!, sq = side(q), sr = side(r);
-      if (sq >= -1e-9) next.push(q);
-      if ((sq > 1e-9 && sr < -1e-9) || (sq < -1e-9 && sr > 1e-9)) { const t = sq / (sq - sr); next.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t, q[2] + (r[2] - q[2]) * t]); }
-    });
-    left = next;
+const clip = (p: readonly P3[], shape: readonly P2[]): P3[] => shape.reduce<P3[]>((left, a, i) => beside(left, a, shape[(i + 1) % shape.length]!), [...p]);
+
+/** What is left of a polygon on the left of the line from a to b. */
+function beside(p: readonly P3[], [ax, ay]: P2, [bx, by]: P2): P3[] {
+  if (Math.hypot(bx - ax, by - ay) < 1e-6) return [...p];
+  const side = (q: P3): number => (bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax), left: P3[] = [];
+  p.forEach((q, k) => {
+    const r = p[(k + 1) % p.length]!, sq = side(q), sr = side(r);
+    if (sq >= -1e-9) left.push(q);
+    if ((sq > 1e-9 && sr < -1e-9) || (sq < -1e-9 && sr > 1e-9)) { const t = sq / (sq - sr); left.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t, q[2] + (r[2] - q[2]) * t]); }
   });
   return left;
 }
 
-function poly(into: Soup, p: readonly P3[], n: P3, c: readonly number[]): void {
+const area = (p: readonly (readonly number[])[]): number => p.reduce((sum, a, i) => { const b = p[(i + 1) % p.length]!; return sum + (a[0]! * b[1]! - b[0]! * a[1]!) / 2; }, 0);
+/** A polygon as the viewer sees it, counterclockwise. */
+const ahead = (p: readonly P3[]): P2[] => { const q = p.map(([px, py]): P2 => [px, py]); return area(q) < 0 ? q.reverse() : q; };
+
+/** A polygon with a convex hole taken out of it, in convex pieces. */
+function without(p: P3[], hole: readonly P2[]): P3[][] {
+  const pieces: P3[][] = [];
+  let left = p;
+  if (Math.abs(area(clip(p, hole))) < 1e-6) return [p];
+  hole.forEach((a, i) => {
+    const b = hole[(i + 1) % hole.length]!, out = beside(left, b, a);
+    if (Math.abs(area(out)) > 1e-6) pieces.push(out);
+    left = beside(left, a, b);
+  });
+  return pieces;
+}
+
+/** The edges round a set of polygons, without those two of them share. */
+function outer(polygons: readonly P2[][]): [P2, P2][] {
+  const key = (q: P2): string => `${q[0].toFixed(3)},${q[1].toFixed(3)}`, edges = new Map<string, [P2, P2]>();
+  for (const p of polygons) p.forEach((a, i) => { const b = p[(i + 1) % p.length]!; if (!edges.delete(`${key(b)}|${key(a)}`)) edges.set(`${key(a)}|${key(b)}`, [a, b]); });
+  return [...edges.values()];
+}
+
+function poly(into: Soup, p: readonly P3[], n: P3, c: readonly number[], alpha = 1): void {
   for (let i = 1; i < p.length - 1; i++) {
     const [a, b, d] = [p[0]!, p[i]!, p[i + 1]!], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const, v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]] as const;
     const faces = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] >= 0; // wound so the side the normal is on is the one drawn
-    for (const q of faces ? [a, b, d] : [a, d, b]) { into.positions.push(...q); into.normals.push(...n); into.colors.push(c[0]!, c[1]!, c[2]!, 1); }
+    for (const q of faces ? [a, b, d] : [a, d, b]) { into.positions.push(...q); into.normals.push(...n); into.colors.push(c[0]!, c[1]!, c[2]!, alpha); }
   }
 }
 
-/** The sides of an outline that stands between two depths. */
-function rim(into: Soup, shape: readonly P2[], d0: number, d1: number, c: readonly number[]): void {
-  shape.forEach(([ax, ay], i) => {
-    const [bx, by] = shape[(i + 1) % shape.length]!, m = Math.hypot(bx - ax, by - ay);
-    if (m > 1e-6) poly(into, [[ax, ay, d0], [bx, by, d0], [bx, by, d1], [ax, ay, d1]], [(by - ay) / m, (ax - bx) / m, 0], c);
+/** The sides of an outline that stands between two depths. hole: a single edge of one, seen from within. */
+function rim(into: Soup, shape: readonly P2[], d0: number, d1: number, c: readonly number[], hole = false): void {
+  (hole ? shape.slice(0, 1) : shape).forEach(([ax, ay], i) => {
+    const [bx, by] = shape[(i + 1) % shape.length]!, m = Math.hypot(bx - ax, by - ay), out = hole ? -1 : 1;
+    if (m > 1e-6) poly(into, [[ax, ay, d0], [bx, by, d0], [bx, by, d1], [ax, ay, d1]], [((by - ay) / m) * out, ((ax - bx) / m) * out, 0], c);
   });
 }

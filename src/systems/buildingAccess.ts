@@ -539,7 +539,18 @@ export class BuildingAccess implements System {
     this.enterFitted(INTERIORS[door.building]!, door, approach);
   }
 
+  /** Told on the way in, while the campus still shows, with the doors that lead inside. */
+  onGoingIn: (doors: readonly BuildingEntrance[]) => void = () => {};
+
+  /** The campus door a way out of this room leads to, given as it is drawn (roomDoor.ts may have moved it). */
+  outsideOf(way: BuildingEntrance): BuildingEntrance | undefined {
+    const room = this.room, far = (e: BuildingEntrance): number => Math.hypot(e.x - way.x, e.y - way.y, e.z - way.z);
+    const exit = room?.exits.length ? room.exits.reduce((a, b) => (far(b) < far(a) ? b : a)) : undefined;
+    return exit && room?.outsideFor?.(exit, room.outsideDoors ?? []);
+  }
+
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
+    this.onGoingIn(this.doorsTo(door.building));
     const built = source.build(door, this.kartBoards);
     const y = source.elevation;
     const parts = [{ id: "", ...built }, ...(built.storeys ?? [])];

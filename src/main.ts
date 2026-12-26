@@ -220,6 +220,7 @@ import { ClubShow } from "./systems/clubRoom";
 import { LUCKY_VENUE } from "./systems/luckyShow";
 import { BullGame } from "./systems/bullGame";
 import { Doorways } from "./systems/doorways";
+import { RoomPictures, StreetPictures } from "./systems/doorPictures";
 import { exitDoor, roomDoor } from "./systems/roomDoor";
 import { streetDoor } from "./world/doorLeaves";
 import { RoomPeople } from "./systems/roomPeople";
@@ -1233,7 +1234,9 @@ async function prepareWorld(): Promise<void> {
     swing: (name, open) => buildingAccess.swingDoor(name, open),
     door: (exit) => exitDoor(exit, buildingAccess.layout?.meshes ?? []),
   }, Math.min(1, tierCfg.crowdMul)));
-  game.add(new Doorways(scene, () => strollers.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg), { cut: (door) => roomDoor(door, buildingAccess.layout?.meshes ?? []), material: "buildingLobby", day: CONFIG.roomPeople.stroll.day, night: () => CONFIG.roomPeople.stroll.night, layer: CONFIG.render.interiorLayerMask }));
+  const streetPictures = new StreetPictures(scene, (way) => buildingAccess.outsideOf(way), (mesh) => walker.isMe(mesh));
+  buildingAccess.onGoingIn = (doors) => { streetPictures.take(doors).catch((e: unknown) => console.warn("No pictures of the street", e)); };
+  game.add(new Doorways(scene, () => strollers.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg), { cut: (door) => roomDoor(door, buildingAccess.layout?.meshes ?? []), material: "buildingLobby", day: CONFIG.roomPeople.stroll.day, night: () => CONFIG.roomPeople.stroll.night, layer: CONFIG.render.interiorLayerMask, doors: () => strollers.ways, pictures: streetPictures }, () => walker.body.position));
   cafe = game.add(new Cafe(scene, game.events, input, walker, buildingAccess, () => net.name || null, wallet,
     { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } }, (item) => foodEffects.consume(item)));
   let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
@@ -1317,7 +1320,7 @@ async function prepareWorld(): Promise<void> {
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
   game.add(new CarLights(scene, [traffic.lights, tours.lights, rideHail.lights, net.carLights], roadLevel, () => nightAmount(skyState(time.skyHour).elevationDeg), tierCfg.lampLights, carBeams)); // after everything that drives
   const { look } = CONFIG.crowd.social.door;
-  game.add(new Doorways(scene, () => crowd.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg), { cut: streetDoor, material: "roofs", day: look.day, night: (x) => (downtown(x) ? look.bar : look.night) }));
+  game.add(new Doorways(scene, () => crowd.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg), { cut: streetDoor, material: "roofs", day: look.day, night: (x) => (downtown(x) ? look.bar : look.night), doors: () => (walker.indoors ? [] : buildingAccess.doors), pictures: new RoomPictures(scene, interiorBuildingIds) }, () => walker.body.position));
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, speedRun)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing. Holding 2 or 5 picks the type
   walkOnFoot = () => modeSwitch.select("walk");
   addKickHud(game.events, modeSwitch.dock, () => walker.reduceMotion);
