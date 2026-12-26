@@ -6,7 +6,7 @@ export interface PongNow {
   phase: Phase; turn: Side; shot: number; throws: number; touch: boolean; name: string; // throws: in a turn. name: of the one across the table
   charge: number; zone: { from: number; to: number }; // charge: the meter, -1 when not held
   made: readonly [number, number]; left: readonly [number, number]; // cups each side has sunk, and still has standing
-  drinking: Side | null; gathering: boolean; finishing: boolean; winner: Side | null;
+  drinking: Side | null; gathering: boolean; winner: Side | null;
   said: Pick<VolleyView, "title" | "tone" | "hint"> | null; // how the last throw went
 }
 
@@ -15,7 +15,6 @@ export function pongView(s: PongNow): VolleyView {
   const hold = s.touch ? "Hold THROW" : "Hold click", text = s.turn === 0 ? `Throw ${Math.min(s.throws, s.shot + 1)} of ${s.throws}` : `${s.name}'s turn`;
   const say = (title: string, hint: string, tone: VolleyView["tone"] = "", more: Partial<VolleyView> = {}): VolleyView => ({ power: null, zone: null, you: s.made[0], them: s.made[1], text, title, hint, tone, ...more });
   if (s.gathering) return say("Beer pong", `${s.name} is setting up the cups`);
-  if (s.finishing) return say("You win!", "House rules: the winner finishes the table", "good", { text: "Uh oh" });
   if (s.winner !== null) return s.winner === 0 ? say("You win!", "The whole yard saw that", "good", { text: "Ten cups" }) : say("You lose", `${s.name} will never shut up about this`, "bad", { text: "Ten cups" });
   if (s.phase === "rerack") return say("Re-rack!", "The cups close up", "good");
   if (s.phase === "ready" && s.turn === 0) {

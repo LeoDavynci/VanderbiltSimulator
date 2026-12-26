@@ -160,7 +160,7 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
     },
     {
       id: "beerPong", title: "Beer pong", color: color.beerPong, play: spots.beerPong,
-      body: [`${map} and look for the {teal rings}: a table at each of five fraternity houses.`, `Walk up to a table and ${use}. Aim at a cup, ${touch ? "hold [THROW]" : "hold [Click]"} and let go in the green. Win, and tradition sends you to {Cook Out}.${stop}`],
+      body: [`${map} and look for the {teal rings}: a table at each of five fraternity houses.`, `Walk up to a table and ${use}. Aim at a cup, ${touch ? "hold [THROW]" : "hold [Click]"} and let go in the green. Lose, and you wake up at {Cook Out}: get a milkshake at the counter, then call a ride home from the {red ring} outside.${stop}`],
       figures: photos("beerpong", "Lining up a throw", "Drinking one that they made"),
     },
     {

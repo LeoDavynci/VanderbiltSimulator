@@ -241,6 +241,7 @@ export const COOK_OUT_INTERIOR: InteriorPlan = {
   slug: "cookOut",
   buildingId: "road/way/575898140",
   landmark: "Cook Out",
+  spawnStep: 0.56, // the middle of the hallway behind the steps door
   grid: 59.1,
   elevation: 2000,
   storey: CEILING,

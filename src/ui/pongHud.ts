@@ -22,7 +22,7 @@ export function addPongHud(events: EventBus, calm: () => boolean): void {
     title.textContent = c.won ? "YOU WIN" : "YOU LOSE";
     body.textContent = c.body;
     stats.replaceChildren(...c.stats.map(([name, value]) => { const d = el("div"); el("dt", "", name, d); el("dd", "", value, d); return d; }));
-    row.hidden = c.won; // the winner has somewhere to be
+    row.hidden = !c.won; // the loser has somewhere to be
     if (c.won) celebrate(calm(), "");
   });
 }

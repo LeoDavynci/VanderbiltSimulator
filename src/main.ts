@@ -30,7 +30,7 @@ import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess, interiorBuildingIds } from "./systems/buildingAccess";
 import { RACE_COUNT, raceSpots } from "./net/race";
 import { KartRace } from "./systems/kartRace";
-import { RideHail } from "./systems/rideHail";
+import { RideHail, TO_CAMPUS } from "./systems/rideHail";
 import { EventBus } from "./core/events";
 import { addRaceHud } from "./ui/raceHud";
 import { DailyRace, type RacePlace } from "./systems/dailyRace";
@@ -658,7 +658,7 @@ const tipsy = game.add(new Tipsy(walker));
 let seatOccupied: (x: number, y: number, z: number) => boolean = () => false;
 const eyelids = new Eyelids();
 let calmFall = false, fallSide = 1, stepBack = 0; // side: 1 to our left. stepBack: of the camera, from over the shoulder at the table
-/** The campus tradition after a big win: pass out at the table and wake up in a booth at Cook Out, or at its front door while it has no interior (shared/cookOutArrival.ts). */
+/** The campus tradition after losing at beer pong: pass out at the table and wake up in a booth at Cook Out, or at its front door while it has no interior (shared/cookOutArrival.ts). */
 const passOut = game.add(new PassOut({
   show: (shut, fall, back) => {
     const B = CONFIG.beerPong.passOut;
@@ -696,7 +696,7 @@ const passOut = game.add(new PassOut({
   },
   wake: () => {
     tipsy.soberIn(CONFIG.beerPong.tipsy.homeSec);
-    game.events.emit("toast", { title: "Cook Out, obviously", body: "Tradition. Order something with a milkshake and act normal." });
+    game.events.emit("toast", { title: "Cook Out, obviously", body: "You lost, and tradition carried you here. The counter has milkshakes, and the ring outside calls a ride home." });
   },
 }));
 const goToCookOut = (): void => {
@@ -1004,14 +1004,21 @@ async function prepareWorld(): Promise<void> {
     net.onSport = (id, event, ago) => remoteSports.receive(id, event, ago);
     if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, frisbees, fieldGoal, remoteSports, dash }); // screenshot scripts play with them
   }
+  const hailing = { allowed: freeToPlay, talking: () => walker.talkingTo !== null, floorAt: (x: number, z: number) => net.floorAt(x, z) };
   const rideHail = game.add(new RideHail(scene, game.events, input, () => walker.pose, { // before Talk and Rides, which read E too
-    allowed: freeToPlay,
-    talking: () => walker.talkingTo !== null,
-    floorAt: (x, z) => net.floorAt(x, z),
+    ...hailing,
     travel: () => buildingAccess.travelTo(CONFIG.kartRace.buildingId),
   }));
-  colliders.addDynamic(rideHail.solid, true);
-  if (import.meta.env.DEV) Object.assign(window, { rideHail });
+  const rideHome = game.add(new RideHail(scene, game.events, input, () => walker.pose, {
+    ...hailing,
+    travel: () => buildingAccess.sendTo(null, () => {
+      const { x, z, yaw } = CONFIG.rideHail.home.to;
+      unstick?.land(x, z, yaw);
+      game.events.emit("toast", { title: "Back on campus", body: "EBI Circle. The driver would like you to know that the seats were clean before." });
+    }),
+  }, TO_CAMPUS));
+  for (const r of [rideHail, rideHome]) colliders.addDynamic(r.solid, true);
+  if (import.meta.env.DEV) Object.assign(window, { rideHail, rideHome });
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {

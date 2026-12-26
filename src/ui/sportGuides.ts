@@ -273,7 +273,7 @@ export function sportGuideSteps(id: SportGuideId, touch = false): readonly Guide
           color,
           body: [
             "Two throws a turn, and both in gives them back. When they hit one of yours you drink it, and aiming gets harder.",
-            touch ? "Win and tradition takes you to {Cook Out}. Tap [LEAVE] to walk away." : "Win and tradition takes you to {Cook Out}. Press [L] to walk away.",
+            touch ? "Lose and tradition carries you to {Cook Out}. Tap [LEAVE] to walk away." : "Lose and tradition carries you to {Cook Out}. Press [L] to walk away.",
           ],
           figures: photo("beerpong", 2, "Drinking one that they made"),
         },
