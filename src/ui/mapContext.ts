@@ -21,10 +21,8 @@ const FILL_BATCH = 64;
 const ROAD_M = [7, 10, 14, 22] as const;
 
 /** Colors of the wider area: the same as the campus map in mapView.ts, so no outline shows where one meets the other. */
-export interface ContextTheme { park: string; water: string; building: string; buildingEdge: string; road: string; roadEdge: string; rail: string }
-/** The same for the HUD minimap, in its warm palette. */
-export const CONTEXT_WARM: ContextTheme = { park: "#9db463", water: "#8fb6c4", building: "#f2e5bf", buildingEdge: "#b09c66", road: "#ece6d4", roadEdge: "#a39f94", rail: "#b7aa88" };
-export const CONTEXT_NIGHT: ContextTheme = { park: "#2d3b2c", water: "#1d2c3d", building: "#4a4e56", buildingEdge: "#80858e", road: "#a4a7ad", roadEdge: "#55595f", rail: "#4a4d54" };
+interface ContextTheme { park: string; water: string; building: string; buildingEdge: string; road: string; roadEdge: string; rail: string }
+const CONTEXT_NIGHT: ContextTheme = { park: "#2d3b2c", water: "#1d2c3d", building: "#4a4e56", buildingEdge: "#80858e", road: "#a4a7ad", roadEdge: "#55595f", rail: "#4a4d54" };
 
 /**
  * The wider area around campus (Centennial Park, Midtown, downtown): buildings, streets, parks and water from OSM, drawn faded
@@ -71,9 +69,9 @@ export class MapContext {
   }
 
   /** Draw the part of the wider area that shows in the view. `at` maps meters to screen pixels; `s` is pixels per meter; (w, h) is the view size. */
-  render(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], s: number, w: number, h: number, base: MapTheme, t: ContextTheme = CONTEXT_NIGHT): void {
+  render(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], s: number, w: number, h: number, base: MapTheme): void {
     if (s <= CACHE_PX_PER_M) { this.drawCached(g, at, w, h, base); return; }
-    this.drawShapes(g, at, s, w, h, base, t);
+    this.drawShapes(g, at, s, w, h, base);
   }
 
   /** The whole area as one picture, drawn scaled. Painted on first use with the same shapes the zoomed in view draws. */
@@ -83,14 +81,15 @@ export class MapContext {
       const c = this.cache = document.createElement("canvas");
       c.width = Math.round((b.maxX - b.minX) * CACHE_PX_PER_M); c.height = Math.round((b.maxZ - b.minZ) * CACHE_PX_PER_M);
       const cg = c.getContext("2d")!;
-      this.drawShapes(cg, (x, z) => [(x - b.minX) * CACHE_PX_PER_M, (b.maxZ - z) * CACHE_PX_PER_M], CACHE_PX_PER_M, c.width, c.height, base, CONTEXT_NIGHT);
+      this.drawShapes(cg, (x, z) => [(x - b.minX) * CACHE_PX_PER_M, (b.maxZ - z) * CACHE_PX_PER_M], CACHE_PX_PER_M, c.width, c.height, base);
     }
     g.fillStyle = base.land; g.fillRect(0, 0, w, h);
     const [x0, y0] = at(b.minX, b.maxZ), [x1, y1] = at(b.maxX, b.minZ);
     g.imageSmoothingQuality = "high"; g.drawImage(this.cache, x0, y0, x1 - x0, y1 - y0);
   }
 
-  private drawShapes(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], s: number, w: number, h: number, base: MapTheme, t: ContextTheme): void {
+  private drawShapes(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], s: number, w: number, h: number, base: MapTheme): void {
+    const t = CONTEXT_NIGHT;
     const pad = 20 / s;
     // Visible world rectangle: the view corners, north-up so no rotation to account for.
     const [wx0, wz1] = invAt(at, 0, 0), [wx1, wz0] = invAt(at, w, h);
