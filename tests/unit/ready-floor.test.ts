@@ -144,6 +144,22 @@ describe("floor plan data to plan walls", () => {
     expect(readyFloor({ ...plan, hallDoors: [{ code: "101A", kind: "room", at: [5.75, 4.25] }] }, true).paths[0]!.openings![0]!.kind).toBe("shut");
   });
 
+  it("opens a wall traced a second time beside a doorway, straight or slanted, and no other", () => {
+    const doubled = readyFloor({
+      ...PLAN, windows: [],
+      walls: [...PLAN.walls, [1, 2.3, 4, 2.3, 0.1, 1], [1, 2.8, 4, 2.8, 0.1, 1], [2.05, 2, 2.05, 4, 0.1, 1]],
+      paths: [{ points: [[6, 1.9], [9, 1.6]], t: 0.1, openings: [] }],
+    });
+    const cuts = (at: number): unknown => doubled.walls.find((w) => w.dir === "x" && w.at === at)?.openings;
+    expect(cuts(340 - 46)).toEqual([{ kind: "door", a: 40, b: 58 }]);
+    expect(cuts(340 - 56)).toBeUndefined(); // far enough to walk between them
+    expect(doubled.walls.find((w) => w.dir === "y" && w.at === 41)?.openings).toBeUndefined(); // runs away from the door
+    const [slanted] = doubled.paths[0]!.openings!;
+    expect(slanted).toMatchObject({ kind: "door" });
+    expect(slanted!.a / 20).toBeCloseTo(1, 1);
+    expect((slanted!.b - slanted!.a) / 20).toBeCloseTo(0.9, 1);
+  });
+
   it("puts drawn furniture on plan pixels, chairs at their usual size", () => {
     const furniture: ReadyPlan["furniture"] = [{ kind: "table", at: [2, 5], turn: 180, size: [1.5, 0.7], room: "102" }, { kind: "chair", at: [2, 4.5], turn: 0.2, size: [0.7, 0.6], room: "102" }];
     expect(readyFurniture({ ...PLAN, furniture })).toEqual([{ kind: "table", at: [40, 240], turn: 180, size: [1.5, 0.7] }, { kind: "chair", at: [40, 250], turn: 0 }]);

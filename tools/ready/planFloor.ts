@@ -22,6 +22,8 @@ const ELEVATOR = "W02";
 const STAND_IN = 1.2;
 /** A traced wall that never gets this far from where it starts is a speck, meters. */
 const SHORT_PATH = 0.05;
+/** A wall this close to a doorway, meters, and this parallel to it is its own wall traced twice. Slivers under `least` meters stay. */
+const DOUBLED = { off: 0.45, straight: 0.8, least: 0.1 };
 /** Degrees off square that still count as a straight elevator doorway. */
 const SQUARE = 2;
 /** Wall pieces this close across are the same wall. */
@@ -109,6 +111,48 @@ function pointAlong(points: readonly PlanPoint[], distance: number): PlanPoint {
     left -= length;
   }
   return points[points.length - 1]!;
+}
+
+/** Opens every other wall that runs along a doorway close in front of or behind it. The drawing has one wall there, traced twice. */
+function clearDoorways(walls: readonly PlanWall[], paths: readonly PlanPathWall[]): { walls: PlanWall[]; paths: PlanPathWall[] } {
+  const start = (w: PlanWall | PlanPathWall): number => ("dir" in w ? w.from : 0);
+  const course = (w: PlanWall | PlanPathWall): readonly PlanPoint[] => (!("dir" in w) ? w.points : w.dir === "x" ? [[w.from, w.at], [w.to, w.at]] : [[w.at, w.from], [w.at, w.to]]);
+  const doorways = [...walls, ...paths].flatMap((wall) => (wall.openings ?? []).filter((o) => o.kind === "door" || o.kind === "shut")
+    .map((o) => ({ wall, a: pointAlong(course(wall), o.a - start(wall)), b: pointAlong(course(wall), o.b - start(wall)) })));
+  const cleared = <W extends PlanWall | PlanPathWall>(wall: W): W => {
+    const cuts: [number, number][] = [];
+    let past = start(wall);
+    course(wall).forEach((q, i, points) => {
+      const p = points[i - 1] ?? q, length = Math.hypot(q[0] - p[0], q[1] - p[1]), way = [(q[0] - p[0]) / length, (q[1] - p[1]) / length] as const;
+      if (!length) return;
+      for (const { wall: own, a, b } of doorways) {
+        const width = Math.hypot(b[0] - a[0], b[1] - a[1]), to = [(b[0] - a[0]) / width, (b[1] - a[1]) / width] as const;
+        const beside = way[0] * to[0] + way[1] * to[1], away = to[0] * way[1] - to[1] * way[0];
+        if (own === wall || Math.abs(beside) < DOUBLED.straight) continue;
+        const along = (p[0] - a[0]) * to[0] + (p[1] - a[1]) * to[1], off = to[0] * (p[1] - a[1]) - to[1] * (p[0] - a[0]), reach = DOUBLED.off * PX_PER_M;
+        const between = [[-along / beside, (width - along) / beside], Math.abs(away) > 1e-9 ? [(-reach - off) / away, (reach - off) / away] : Math.abs(off) <= reach ? [0, length] : [0, 0]];
+        const from = Math.max(0, ...between.map((r) => Math.min(...r))), until = Math.min(length, ...between.map((r) => Math.max(...r)));
+        if (until > from) cuts.push([past + from, past + until]);
+      }
+      past += length;
+    });
+    const openings = [...(wall.openings ?? [])].sort((p, q) => p.a - q.a), added: PlanOpening[] = [];
+    let done = -Infinity;
+    for (const [from, until] of cuts.sort((p, q) => p[0] - q[0])) {
+      let a = Math.max(from, done);
+      for (const o of [...openings.filter((o) => o.b > a && o.a < until), { a: until, b: until }]) {
+        const last = added[added.length - 1];
+        if (last && o.a > a && a - last.b < 0.01) last.b = o.a;
+        else if (o.a > a) added.push({ kind: "door", a, b: o.a });
+        a = Math.max(a, o.b);
+      }
+      done = Math.max(done, until);
+    }
+    const round = (v: number): number => Math.round(v * PIXEL_ROUNDING) / PIXEL_ROUNDING;
+    const kept = added.map((o) => ({ ...o, a: round(o.a), b: round(o.b) })).filter((o) => o.b - o.a >= DOUBLED.least * PX_PER_M);
+    return kept.length ? { ...wall, openings: [...openings, ...kept].sort((p, q) => p.a - q.a) } : wall;
+  };
+  return { walls: walls.map(cleared), paths: paths.map(cleared) };
 }
 
 /** The side of the sheet nearest to a direction in sheet meters. */
@@ -352,7 +396,7 @@ export function readyFloor(plan: ReadyPlan, hallways = false, approvedDoors: Rea
   const height = (plan.sheetHeight ?? LEGACY_SHEET_HEIGHT) * plan.metersPerSheetUnit;
   const px = (x: number): number => Math.round(x * PX_PER_M * PIXEL_ROUNDING) / PIXEL_ROUNDING;
   const py = (y: number): number => px(height - y);
-  const walls = lines.map((l): PlanWall => {
+  const straightWalls = lines.map((l): PlanWall => {
     const flat = l.dir === "x";
     const openings = l.gaps.filter((g) => !g.lift).map((g) => (flat ? { ...g, a: px(g.a), b: px(g.b) } : { ...g, a: py(g.b), b: py(g.a) }))
       .sort((p, q) => p.a - q.a);
@@ -368,7 +412,7 @@ export function readyFloor(plan: ReadyPlan, hallways = false, approvedDoors: Rea
     const near = [...onPath].sort((p, q) => far(p) - far(q))[0];
     return near !== undefined && far(near) < STAND_IN ? near : undefined;
   };
-  const paths = (plan.paths ?? []).filter(({ points: [first, ...rest] }) => rest.some((q) => Math.hypot(q[0] - first![0], q[1] - first![1]) > SHORT_PATH)).map((p): PlanPathWall => {
+  const slantedWalls = (plan.paths ?? []).filter(({ points: [first, ...rest] }) => rest.some((q) => Math.hypot(q[0] - first![0], q[1] - first![1]) > SHORT_PATH)).map((p): PlanPathWall => {
     const openings = p.openings.flatMap((o) => {
       const a = pointAlong(p.points, o.a), b = pointAlong(p.points, o.b), middle: PlanPoint = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       if (lifts.some((l) => Math.hypot(l.at[0] - middle[0], l.at[1] - middle[1]) < REACH)) return [];
@@ -377,6 +421,7 @@ export function readyFloor(plan: ReadyPlan, hallways = false, approvedDoors: Rea
     return { points: p.points.map(([x, y]): PlanPoint => [px(x), py(y)]), t: px(p.t), ...(openings.length ? { openings } : {}) };
   });
 
+  const { walls, paths } = clearDoorways(straightWalls, slantedWalls);
   const corners = paths.flatMap((p) => p.points);
   const xs = [...walls.flatMap((w) => (w.dir === "x" ? [w.from, w.to] : [w.at])), ...corners.map((p) => p[0])];
   const ys = [...walls.flatMap((w) => (w.dir === "y" ? [w.from, w.to] : [w.at])), ...corners.map((p) => p[1])];
