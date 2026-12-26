@@ -1,6 +1,6 @@
 # Hampton Inn & Suites, Elliston Place (way/770804615) and pool house (way/770804616) fit report
 
-Independent check, 2026-12-26, first look. Rubric-only score. Judged: this building and its site only.
+Independent check, 2026-12-26. Second look (current) first, first look kept below. Rubric-only score. Judged: this building and its site only.
 
 ## Parts seen in the references
 
@@ -14,7 +14,76 @@ Facade zones:
 
 Site parts (25 points split across twelve): pool, deck and wall; pool furniture; pool house and pergola; drive-under; north patio; north lawn, beds and sign; east beds and walk; west beds, walk and entry walk; car parks and markings; west street gate pillars and fence; trash enclosure; Elliston drive and curbs.
 
-## Scores
+## History of totals
+
+| Look | Plan | Heights | Roof | Facade | Site | Colors | Defects | Total |
+|---|---|---|---|---|---|---|---|---|
+| First | 16 | 13 | 6 | 5.5 | 10.5 | 7 | 2 | 60 |
+| Second | 17 | 13 | 7 | 9 | 18 | 7.5 | 3 | 74.5 |
+
+## Second look
+
+Scored again from scratch on the new renders. Pass bar 90. Not passed.
+
+| Item | Points | Score | Note |
+|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | CLOSE. Cross gables now 3 west and 2 east in the right places. The faceted bays and recesses are still missing, so both long faces are nearly flat. |
+| Heights within 10 percent | 15 | 13 | CLOSE. Seven floors now fit under the eave. The south end still reads a little tall. |
+| Roof shapes and colors | 10 | 7 | CLOSE. One light roof color, chimneys added. Gables have no end wall: dark triangular holes show and the slopes read as loose flaps. No skirt roof round the north wing. |
+| Facade | 15 | 9 | CLOSE. See zones. |
+| Site parts | 25 | 18 | CLOSE. See parts. |
+| Colors and materials | 10 | 7.5 | CLOSE. Pool water dull gray blue, asphalt much darker than the photos, sign pale with blue lettering instead of dark red. |
+| No visible defects | 5 | 3 | CLOSE. The drive patchwork and blank north panel are fixed. Open gables are the main defect, on every gable, seen from most angles. |
+| **Total** | **100** | **74.5** | |
+
+### Facade zones
+
+| Zone | Verdict | Note |
+|---|---|---|
+| West long face | CLOSE | Six window rows correct. No bay at w -330. Sign present but small and pale. |
+| East long face | OFF | Rows correct, blue panel added (narrower than the photo and with windows the photo lacks). No bays, no recessed strips, no sign. |
+| South end | OFF | Six rows of four equal windows. Photo: five rows of two pairs with a wide blank middle, and a top row of four larger windows in a white band. A pale sloped strip over the brick is not in the photo. |
+| North end | MATCH | Blue panel, two window columns, side columns and top row read. Windows a little narrow. |
+| Blue stair block | CLOSE | Now carries a column of windows on two faces; the photo shows plain blue. |
+| Ground floor and west entry | CLOSE | Brick base good. Entry is still only a small white canopy. |
+| North one storey wing | CLOSE | No transom rows, no skirt roof. |
+
+### Site parts (25 points over twelve parts)
+
+| Part | Score of 2.1 | Note |
+|---|---|---|
+| Pool, deck and wall | 1.8 | Good. |
+| Pool furniture | 1.2 | Sparse. |
+| Pool house and pergola | 1.9 | Both present. |
+| Drive-under | 1.9 | Good. |
+| North patio | 1.3 | Low wall and hedge, few furnishings. |
+| North lawn, beds and sign | 1.2 | Separate boxes in a straight line, photo has curving planted beds with mulch. Sign present. |
+| East beds and walk | 1.5 | Fine. |
+| West beds, walk, entry walk | 1.4 | No real entry walk. |
+| Car parks | 1.4 | Stall lines added. No hatched bays, arrows or curbed ends. |
+| West gate and fence | 1.3 | Pillars present, iron fence only partial and solid looking. |
+| Trash enclosure | 1.8 | Present. |
+| Elliston drive and curbs | 1.3 | Clean now. No curbs or walk round the drive. |
+
+The rows add to 18.0.
+
+### Fixes to reach 90, ranked
+
+1. Faceted bays (+4.5): about 5 m wide, 1 m deep, three sides with windows, ground to 21 m, small roof cap, under both east gables (w -334.5 and -310.5, u -243) and the west middle gable (w -330, u -263).
+2. Close the gables (+3): white triangular end wall flush with the facade under every gable, with a round vent about 0.9 m across. No dark gap from behind.
+3. South end, w -361 (+1.5): five rows of two pairs at 21, 33, 67, 80 percent of the width; a top row of four larger windows at about 19 m in a raised white band; remove the pale strip at 4 m.
+4. North wing (+1.5): skirt roof at 3.8 to 4.8 m round the north wing (w -295 to -290, u -245 to -262), transom row above the ground floor windows.
+5. North front site (+1.5): merge the lawn boxes into two curving planted beds (w -285 to -272), add a curb and sandy walk round the patio (u -244 to -262, w -291 to -287).
+6. Colors (+1.5): bright turquoise pool water, mid gray asphalt on this site.
+7. Signs (+1.5): add the east sign at u -243, w -300 to -294, 19.5 m; make both about 5 by 1.8 m, dark red script on white.
+8. West entry (+1): brick vestibule 5 by 2 by 3.5 m at w -317 to -312, u -263 to -265, and a paved walk from it to the car park.
+9. Parking and drive details (+1): hatched accessible bays near w -312 to -305, u -269 to -274; curbed row ends; two or three arrows.
+
+Total of the list: +17, giving about 91.5. Spare if something falls short (+1.5): remove the stair block windows and widen the east blue panel to w -359 to -350 without windows (+0.5), see-through iron fence at the gate (+0.5), loungers and tables on the pool deck (+0.5).
+
+## First look (superseded)
+
+### First look: scores
 
 | Item | Points | Score | Note |
 |---|---|---|---|
@@ -27,7 +96,7 @@ Site parts (25 points split across twelve): pool, deck and wall; pool furniture;
 | No visible defects | 5 | 2 | OFF. Triangular patchwork of grass and asphalt on the Elliston drive (w -290 to -270, north east of the drive-under). North end blue panel covers its windows, leaving ghost sill lines. A small dark object lies on the drive in the north view. |
 | **Total** | **100** | **60** | Pass bar 90. Not passed. |
 
-## Facade zones
+### First look: facade zones
 
 | Zone | Verdict | Note |
 |---|---|---|
@@ -39,7 +108,7 @@ Site parts (25 points split across twelve): pool, deck and wall; pool furniture;
 | Ground floor brick | CLOSE | Base and windows present. West entry vestibule is only a small white canopy. |
 | North one storey wing | CLOSE | Brick, windows and two gables read. Transom rows and skirt roof are thin or missing. |
 
-## Site parts
+### First look: site parts
 
 | Part | Score of 2.1 | Note |
 |---|---|---|
@@ -56,7 +125,7 @@ Site parts (25 points split across twelve): pool, deck and wall; pool furniture;
 | Trash enclosure | 0 | Missing. |
 | Elliston drive and curbs | 0.3 | Broken patchwork. |
 
-## Ranked fixes
+### First look: ranked fixes
 
 Positions are u, w from plan.png, height above the building base. Points are estimates and overlap slightly.
 
