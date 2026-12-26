@@ -2210,6 +2210,12 @@ export const CONFIG = {
       stance: 1.3, twist: -0.45, gaze: 0.15, armFront: 0.25, armBack: -0.1, armOut: 0.75, elbow: 0.4 },
   },
   pathStyle: {
+    // where a wide piece of a street goes on into a narrow one (src/props/roadTaper.ts): widths that differ by least (m) or more, over perMeter meters of
+    // road for each meter, short at the least and at most this share of the piece; step: points this close along it. bend: how straight on, radians.
+    taper: { least: 0.3, perMeter: 6, short: 8, share: 0.45, step: 2, bend: 0.6 },
+    // sidewalks moved out to the curb (src/props/curbside.ts), m: gap from the road to the walk, the most one moves, how near a road is looked for, points this
+    // close. along: how much the two run the same way (cosine). middle: nearer the middle than this share of the width it is a crossing, not a sidewalk.
+    curbside: { gap: 0.15, most: 3.2, reach: 4, step: 4, along: 0.94, middle: 0.25 },
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
     marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
     stopBar: { depth: 0.5, clear: 2.4, arrowBack: 6, arrow: 2.6 }, // clear: from the middle of a crosswalk; arrowBack: turn arrow behind the bar; arrow: its length
@@ -2926,6 +2932,9 @@ export const CONFIG = {
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
     shuttle: { color: [0.93, 0.92, 0.88] as const, everyM: 170, dwellSec: 8, clearM: 26, doorSide: 1.9, doorZ: 2.2, boardM: 16, board: 3, off: 2, missM: 30, missSec: 2.6 }, // the campus shuttle: meters between stops, seconds at one, and who gets on, off or misses it
   },
+  // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
+  // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
+  parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.1, clearWall: 0.5, clearRoad: 0.4 },
   // Cars standing in the bookstore lot (src/world/shopLotCars.ts). share is how many of the marked bays are taken, jitter (m) and skewDeg
   // keep the row from looking stamped, axle is how far from its middle a car touches the ground and carries a collider.
   parkedCars: {

@@ -1,3 +1,5 @@
+import { taperRoads } from "../props/roadTaper";
+import { loadParking } from "./parkingData";
 import { isHyper, tagSurface } from "./hyperMaterial";
 import { normalOf } from "./proceduralNormals";
 import { COMMONS_FITTED } from "../../shared/commonsWalks";
@@ -227,14 +229,21 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   }
 }
 
+/** The chunks a ring reaches into. */
+function chunksUnder(ring: readonly Pt[]): string[] {
+  const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]), a = chunkOf({ x: Math.min(...xs), z: Math.min(...zs) }), b = chunkOf({ x: Math.max(...xs), z: Math.max(...zs) }), out: string[] = [];
+  for (let cx = a.cx; cx <= b.cx; cx++) for (let cz = a.cz; cz <= b.cz; cz++) out.push(chunkKey(cx, cz));
+  return out;
+}
+
 // Clips every way into per-chunk items once at load (about 1500 ways, cheap).
 function indexByChunk(data: PathJson[]): Map<string, Item[]> {
   const map = new Map<string, Item[]>();
   const put = (cx: number, cz: number, it: Item) => { const k = chunkKey(cx, cz); (map.get(k) ?? map.set(k, []).get(k)!).push(it); };
   for (const p of data) {
     if (!p.area && p.kind !== "lawn" && p.kind !== "plaza") for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) {
-      const { lanes, center, major, plain } = p;
-      put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, ...(lanes && { lanes }), ...(center && { center }), ...(major && { major }), ...(plain && { plain }), ...(isStreet(p) && { street: true as const }) });
+      const { lanes, center, major, plain, tapers } = p;
+      put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, ...(lanes && { lanes }), ...(center && { center }), ...(major && { major }), ...(plain && { plain }), ...(tapers && { tapers }), ...(isStreet(p) && { street: true as const }) });
     }
   }
   return map;
@@ -244,14 +253,20 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   Promise<(ChunkLayer & { grassClearance: HeightAt }) | null> {
   let fitted: PathJson[];
   const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS); // without it every walk is a plain strip
+  const parking = await loadParking(); // without it a lot is bare asphalt
+  const lotRings = new Map<string, Pt[][]>(), stalls = new Map<string, [number, number, number, number][]>();
   let byChunk: Map<string, Item[]>;
   let roads: PathJson[];
   const stops = new Map<string, StopMark[]>(), unpainted = new Map<string, [number, number][]>();
   try {
     const [raw, info] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<RoadsJson>("roads.json").catch(() => null)]); // without it the width decides the lines
-    const paths = info ? raw.map((p) => p.kind === "road" && !p.area && p.id.startsWith("way/") ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw;
+    const paths = taperRoads(info ? raw.map((p) => p.kind === "road" && !p.area && p.id.startsWith("way/") ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw);
     const put = <T>(map: Map<string, T[]>, x: number, z: number, v: T): void => { const { cx, cz } = chunkOf({ x, z }), k = chunkKey(cx, cz); map.set(k, [...map.get(k) ?? [], v]); };
     for (const s of info ? stopBars(info.junctions) : []) put(stops, s.x, s.z, s);
+    for (const lot of parking) {
+      for (const k of chunksUnder(lot.ring)) lotRings.set(k, [...lotRings.get(k) ?? [], lot.ring]);
+      for (const l of lot.lines) put(stalls, (l[0] + l[2]) / 2, (l[1] + l[3]) / 2, l);
+    }
     for (const u of info?.unpainted ?? []) put(unpainted, u[0], u[1], u);
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
     const wet = isHyper(scene); // water.ts draws real water there, over the bare banks
@@ -304,7 +319,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const meshes = new Map<string, Mesh[]>();
   const job = (cx: number, cz: number) => {
     const k = chunkKey(cx, cz);
-    return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], stops: stops.get(k) ?? [], unpainted: unpainted.get(k) ?? [], cx, cz };
+    return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], stops: stops.get(k) ?? [], unpainted: unpainted.get(k) ?? [], lots: lotRings.get(k) ?? [], stalls: stalls.get(k) ?? [], cx, cz };
   };
   let onRoad: ReturnType<typeof roadTest> | undefined;
   let worker: Worker | undefined, broken = !terrain || typeof Worker === "undefined", idle: ReturnType<typeof setTimeout> | undefined;
