@@ -25,7 +25,7 @@ const rect = (id: string, kind: Ground["kind"], u0: number, u1: number, w0: numb
 
 // ---------------------------------------------------------------- Broadway
 // The Broadview at Vanderbilt: graduate housing in coral brick, seven storeys. Six rows of homes in pairs, dark lines between, black corner lanterns, shops below.
-const BV = { cols: 3, panes: "pane", frame: "iron", trim: 0.1, glass: "stripGlassBlue" } as const, bvY = [6.0, 9.1, 12.7, 15.8, 19.4, 22.5], bvBand = [8.6, 15.3, 22.0];
+const BV = { cols: 3, panes: "pane", frame: "white", trim: 0.08, glass: "stripGlassTeal" } as const, bvY = [6.0, 9.1, 12.7, 15.8, 19.4, 22.5], bvBand = [8.6, 15.3, 22.0];
 /** The west building stands two floors higher. */
 const bvTall = [...bvY, 26.1, 29.2, 32.3, 35.4], bvK = shell("N", [-89.5, -6.7], -9);
 /** One brick wall of the Broadview: wide windows in stacks, dark lines between every two floors, a red coping. */
@@ -41,7 +41,7 @@ const bvDoors = [{ x: 30.6, w: 2.0, h: 2.7, name: "The Broadview at Vanderbilt" 
 const broadviewFront: Lot = {
   id: "strip/broadview-broadway", name: "The Broadview at Vanderbilt", side: "N", u: [-89.5, -6.7], front: -9, depth: 13.4, height: 27.4, tall: 33.5, wall: "clay", follow: true,
   ...join(shopfront(82.8, 4.9, "ink", 14, bvDoors, { x0: 9.5, x1: 82.4, base: 0.45, beam: 0.7, transom: 0.24 }), {
-    windows: [...bvY.slice(0, 4).flatMap((y) => row(0.8, 82, 17, y, 2.3, 2.3, BV)), ...bvY.slice(4).flatMap((y) => row(9.6, 74, 13, y, 2.3, 2.3, BV)), ...[2.3, 5.9, 77.0, 80.6].map((x): Win => ({ x, y: 19.3, w: 2.9, h: 6.2, cols: 3, panes: "pane", frame: "iron", bar: 0.5 })), { x: 4.4, y: 0.6, w: 3.4, h: 2.9, cols: 3, panes: "pane", frame: "iron" }],
+    windows: [...bvY.slice(0, 4).flatMap((y) => row(0.8, 82, 17, y, 2.3, 2.3, BV)), ...bvY.slice(4).flatMap((y) => row(9.6, 74, 13, y, 2.3, 2.3, BV)), ...[2.3, 5.9, 77.0, 80.6].map((x): Win => ({ x, y: 19.3, w: 3.2, h: 6.8, cols: 3, panes: "pane", frame: "white", bar: 0.5, glass: "stripGlassTeal", deep: 0.55 })), { x: 4.4, y: 0.6, w: 3.4, h: 2.9, cols: 3, panes: "pane", frame: "iron" }],
     ops: [noRoofKit, ...bvK.ops, unit(8.4, 5.4, -0.8, 0.25, 5.4, 1.3, "fireRed"), ...([[0, 0, 7, 0, 0, 6], [82.8, 0, 75.8, 0, 82.8, 6]] as const).map(([a, b, c, d, e, f]): Op => ({ k: "ramp", pts: [[a, -b], [c, -d], [e, -f]], tops: [27.5, 28.6, 28.6], deep: 1, tone: "slate" })), ...steps(6, 10, 7.8).flatMap((x) => tree(x, -1.4, 0.2, 4.4)), unit(41.4, 27.4, 6.7, 82, 0.12, 12.8, "trimWhite"), ...bvBand.map((y) => box(41.4, y, 82.8, 0.34, 0.1, "ink")), ...[9.4, 24.2, 43.6, 62.8, 74.2].map((x) => box(x, 5.0, 0.28, 22.2, 0.12, "ink")), box(4.1, 18.7, 8.6, 8.9, 0.4, "black"), box(78.8, 18.7, 8.4, 8.9, 0.4, "black"), box(41.4, 27, 82.8, 0.6, 0.16, "copperRed"), box(4.7, 4.3, 9.4, 0.5, 0.2, "ink"), awning(30.6, 3.5, 5, "steel", 2, 0.3), awning(58.4, 3.5, 5, "steel", 1.6, 0.3),
       ...[[14, 27], [30, 41], [44, 56], [59, 74]].flatMap(([x0, x1]) => solar(x0!, x1!, 1.4, 9.6, 27.5)), ...steps(12, 15, 4.4).map((x) => unit(x, 27.5, 11.4, 2.4, 1.2, 1.2, "steel")), unit(28.6, 27.5, 7, 2.2, 2.6, 5, "trimWhite"), unit(8, 27.5, 9, 4, 2.4, 4, "trimWhite"), ...steps(4, 9, 9).map((x) => unit(x, -0.3, -3, 5, 0.8, 1.1, "moss"))] }),
   doors: bvDoors,
@@ -54,17 +54,17 @@ const broadviewFront: Lot = {
 // Its turned corner at the back of the court, square to Broadway though it stands on Lyle's side: two floors higher, with a dark glass bay to the court.
 const bwK = shell("N", [-59.5, -45.2], -66);
 bvWall(bwK.back(30.6), 0, 14.3, bvTall, 39.7, true); bvWall(bwK.right(14.3), 2.5, 30.6, bvTall, 39.7); bvWall(bwK.left(), 6.4, 30.6, bvTall, 39.7); bvWall(bwK.front(), 8.6, 14.3, bvTall.slice(1), 39.7);
-for (const y of bvTall) { const crown = y > 31; for (const [w, len] of [[bwK.front(-1.2), 8.2], [bwK.left(-0.6), 6]] as const) if (crown) w.win(len / 2 - (len === 6 ? 0.6 : 0.2), y, len + 0.2, 2.8, { ...BV, cols: 5, deep: 0.2, glass: "stripGlassTeal" }); else for (const f of len === 6 ? [0.4] : [0.22, 0.74]) w.win(len * f, y, 2.2, 2.45, { ...BV, cols: 3, deep: 0.2 }); }
+for (const y of bvTall) { const crown = y > 31; for (const [w, len] of [[bwK.front(-1.2), 8.2], [bwK.left(-0.6), 6]] as const) if (crown) w.win(len / 2 - (len === 6 ? 0.6 : 0.2), y, len + 0.2, 2.8, { ...BV, cols: 5, deep: 0.2, glass: "stripGlassTeal" }); else for (const f of len === 6 ? [0.12, 0.62] : [0.22, 0.74]) w.win(len * f, y, 2.2, 2.45, { ...BV, cols: 3, deep: 0.2 }); }
 const broadviewCorner: Lot = {
   id: "strip/broadview-corner", name: "The Broadview at Vanderbilt, court side", side: "N", u: [-59.5, -45.2], front: -66, depth: 30.6, height: 39.7, wall: "clay", cover: 0,
-  blocks: [{ x: [-0.6, 8.2], back: [-1.2, 6], top: 39.3, wall: "indigo" }],
+  blocks: [{ x: [-0.6, 8.2], back: [-1.2, 6], y0: 4.4, top: 39.3, wall: "slate" }],
   windows: [], doors: [{ x: 10.8, w: 1.9, h: 2.6, name: "The Broadview, west building" }],
   ops: [noRoofKit, ...bwK.ops, unit(7.15, 39.7, 15.3, 13.9, 0.12, 30.2, "trimWhite"), ...solar(1.4, 12.6, 6, 29, 39.8), unit(4, 39.8, 3, 5, 1.6, 3, "roofTin"), awning(10.8, 3, 3, "steel", 1.4, 0.3),
     // the foot of the bay stands open on black columns over dark glass; at the other end of this face a framed window two floors tall
-    unit(3.8, 0, -1.3, 8.6, 4.4, 0.3, "glass"), unit(-0.7, 0, 1.6, 0.3, 4.4, 5.6, "glass"), ...[-0.5, 2.4, 5.2, 8].map((x) => unit(x, -0.4, -1.5, 0.5, 5, 0.5, "ink")), unit(3.8, 4.4, -1.4, 9, 0.6, 0.5, "ink"), unit(12, 32, -0.1, 4.2, 6.6, 0.5, "black"), unit(12, 32.4, -0.3, 3.4, 5.8, 0.3, "sky"), unit(12, 35.1, -0.4, 3.6, 0.3, 0.3, "ink"), unit(12, 32.4, -0.4, 0.2, 5.8, 0.3, "ink"),
+    unit(4, 0, -0.1, 8, 4.4, 0.2, "glass"), unit(-0.1, 0, 3, 0.2, 4.4, 6, "glass"), ...[-0.4, 2.4, 5.2, 8].map((x) => unit(x, -0.6, -1, 0.5, 5, 0.5, "ink")), ...[2.6, 5.8].map((b) => unit(-0.4, -0.6, b, 0.5, 5, 0.5, "ink")), unit(3.8, 4.4, -1.4, 9, 0.6, 0.5, "ink"), unit(-0.2, 32, 26.6, 0.5, 6.8, 5.2, "black"), unit(-0.45, 32.5, 26.6, 0.2, 5.8, 4.4, "sky"), unit(-0.6, 35.2, 26.6, 0.2, 0.3, 4.6, "ink"), ...[25.1, 26.6, 28.1].map((b) => unit(-0.6, 32.5, b, 0.2, 5.8, 0.16, "trimWhite")),
     { k: "ramp", pts: [[14.3, -0], [14.3, -6], [8.6, -0]], tops: [39.8, 41.2, 41.2], deep: 1.4, tone: "slate" }, unit(5, 39.8, 13, 6, 3, 6, "copperRed"),
     // the black portal at the foot of the dark bay
-    ...[-1, 5.8].map((x) => unit(x, -0.2, -4.6, 0.6, 4.7, 0.6, "ink")), unit(2.4, 4.4, -3.2, 7.4, 0.5, 3.4, "ink")],
+    ...[-0.4, 5.2].map((x) => unit(x, -0.4, -3.4, 0.5, 4.9, 0.5, "ink")), unit(2.4, 4.4, -2.2, 6.4, 0.5, 3, "ink")],
   signs: [], flank: { at: "left", windows: [], ops: bwK.side }, extra: { windows: bwK.windows, doors: bwK.doors },
 };
 
@@ -148,7 +148,7 @@ const wedgeTavern: Lot = {
 // The rest of the Broadview: the wing along Lyle over a one-storey brick base, the building at the back and the wing along 20th, round a garden court.
 const bvGlass = { cols: 5, panes: "pane", frame: "iron", bar: 0.24 } as const, lyK = shell("N", [-163.5, -139], -80.5), LT = 39.7;
 bvWall(lyK.right(19.5), -17, 23.4, bvY.slice(1), 27.4); bvWall(lyK.left(2.6), 0.4, 23.4, bvY, 27.4); bvWall(lyK.back(23.6), 3, 19.4, bvY, 27.4);
-bvWall(lyK.right(19.5), 28.5, 58.4, bvTall.slice(1), LT, true); bvWall(lyK.front(28.3), 3, 19.4, bvTall, LT); bvWall(lyK.back(58.6), 3, 19.4, bvTall, LT, true); bvWall(lyK.back(52.5), -29, 2.4, bvTall, LT, true); bvWall(lyK.front(36.6), -29, 2.4, bvTall, LT); bvWall(lyK.left(2.7), 29, 36, bvTall, LT); bvWall(lyK.left(-29), 45, 52.3, bvTall, LT);
+bvWall(lyK.right(19.5), 28.5, 54.4, bvTall.slice(1), LT, true); bvWall(lyK.right(15), 54.7, 58.5, bvTall.slice(1), LT); bvWall(lyK.back(54.6), 15.2, 19.4, bvTall, LT); bvWall(lyK.front(28.3), 3, 19.4, bvTall, LT); bvWall(lyK.back(58.6), 3, 15, bvTall, LT, true); bvWall(lyK.back(52.5), -29, 2.4, bvTall, LT, true); bvWall(lyK.front(36.6), -29, 2.4, bvTall, LT); bvWall(lyK.left(2.7), 29, 36, bvTall, LT); bvWall(lyK.left(-29), 45, 52.3, bvTall, LT);
 bvWall(lyK.left(-57), -29, -12, bvY, 27.4); bvWall(lyK.back(-11.8), -57, -41.6, bvY, 27.4); bvWall(lyK.right(-41.5), -28, -12, bvY.slice(1), 27.4);
 { // shop glass under brick on Lyle and at the corners, the way in from the court
   const s = lyK.right(22.5), c = lyK.left(-57.8), d = lyK.back(0); for (const [w, a, b] of [[s, -13, 23], [s, 29, 58], [c, 31, 49.6], [lyK.left(-57), -28.6, -12.2]] as const) { const n = Math.round((b - a) / 5); for (let i = 0; i < n; i++) w.win(a + ((i + 0.5) * (b - a)) / n, 0.6, (b - a) / n - 1, 3.4, { ...bvGlass, deep: 0.2 }); w.op((a + b) / 2, 4.6, b - a, 0.3, 0.14, "ink"); }
@@ -158,12 +158,12 @@ bvWall(lyK.left(-57), -29, -12, bvY, 27.4); bvWall(lyK.back(-11.8), -57, -41.6, 
 const broadviewLyle: Lot = {
   id: "strip/broadview-lyle", name: "The Broadview at Vanderbilt, Lyle Avenue", side: "N", u: [-163.5, -139], front: -80.5, depth: 23.6, height: 7.4, tall: LT, wall: "clay", cover: 0,
   outline: ([[22.5, -7], [22.5, 58.6], [2.7, 58.6], [-29, 52.5], [-29, 36.6], [2.7, 36.6], [2.7, 0], [-57, 0], [-57, -14], [2.7, -7]] as const).map(([x, b]): [number, number] => [-163.5 + x, -80.5 - b]),
-  blocks: [{ x: [2.6, 19.5], back: [-18, 23.6], top: 27.4, wall: "clay" }, { x: [19.5, 22.5], back: [-13.5, 0], top: 7.4, wall: "clay" }, { x: [2.7, 19.5], back: [28.3, 58.6], top: LT, wall: "clay" }, { x: [19.5, 22.5], back: [28.3, 58.6], top: 7.4, wall: "clay" }, { x: [-29, 2.7], back: [36.6, 52.5], top: LT, wall: "clay" }, { x: [-35, -29], back: [39, 45], top: LT - 0.4, wall: "indigo" },
+  blocks: [{ x: [2.6, 19.5], back: [-18, 23.6], top: 27.4, wall: "clay" }, { x: [19.5, 22.5], back: [-13.5, 0], top: 7.4, wall: "clay" }, { x: [2.7, 19.5], back: [28.3, 54.6], top: LT, wall: "clay" }, { x: [2.7, 15], back: [54.6, 58.6], top: LT, wall: "clay" }, { x: [19.5, 22.5], back: [28.3, 58.6], top: 7.4, wall: "clay" }, { x: [-29, 2.7], back: [36.6, 52.5], top: LT, wall: "clay" }, { x: [-35, -29], back: [39, 45], top: LT - 0.4, wall: "indigo" },
     { x: [-57.8, -46], back: [30.6, 50], top: 5.6, wall: "clay" }, { x: [-57, -41.5], back: [-29, -11.8], top: 27.4, wall: "clay" }, { x: [-41.5, 2.6], back: [-20, 0], top: 6.9, wall: "clay" }, { x: [-56.4, -41.5], back: [-11.8, -1.6], top: 5.6, wall: "clay" }],
   windows: [], doors: [],
   ops: [noRoofKit, ...lyK.ops,
     // white roofs with rows of panels, machines along the edges, white stair heads
-    unit(11, 27.4, 2.8, 16.4, 0.12, 41, "trimWhite"), unit(11.1, LT, 43.4, 16.4, 0.12, 30, "trimWhite"), unit(-13.2, LT, 44.5, 31, 0.12, 15.6, "trimWhite"), unit(-49.2, 27.4, -20.4, 15, 0.12, 16.8, "trimWhite"), unit(-51.9, 5.6, 40.3, 11.6, 0.1, 19.2, "trimWhite"), unit(21, 7.4, 5, 2.8, 0.1, 37, "trimWhite"), unit(21, 7.4, 43.4, 2.8, 0.1, 30, "trimWhite"),
+    unit(11, 27.4, 2.8, 16.4, 0.12, 41, "trimWhite"), unit(11.1, LT, 41.4, 16.4, 0.12, 26, "trimWhite"), unit(8.9, LT, 56.4, 12, 0.12, 4.2, "trimWhite"), unit(-13.2, LT, 44.5, 31, 0.12, 15.6, "trimWhite"), unit(-49.2, 27.4, -20.4, 15, 0.12, 16.8, "trimWhite"), unit(-51.9, 5.6, 40.3, 11.6, 0.1, 19.2, "trimWhite"), unit(21, 7.4, 5, 2.8, 0.1, 37, "trimWhite"), unit(21, 7.4, 43.4, 2.8, 0.1, 30, "trimWhite"),
     ...solar(5.6, 12.6, -8, 22, 27.5), ...solar(5.4, 14, 31, 46, LT + 0.1), ...solar(-27, -9.6, 38.4, 51, LT + 0.1), ...solar(-55, -45, -27, -14, 27.5), unit(15.4, 27.5, 12, 1.2, 1.2, 16, "steel"), unit(15.8, LT + 0.1, 38, 1.2, 1.2, 13, "steel"), unit(6.6, LT + 0.1, 49.4, 6.6, 3, 5.4, "trimWhite"), unit(1.4, LT + 0.1, 43, 3.2, 1.6, 4.6, "steel"), unit(-2, 27.4, 44.4, 0.1, 0.1, 0.1, "steel"),
     // a bridge between the two halves over the passage from Lyle to the court
     unit(10.6, 24, 25.95, 1.6, 3, 5.2, "black"),
@@ -173,11 +173,11 @@ const broadviewLyle: Lot = {
     unit(-31, -0.3, 6.1, 15, 0.95, 11, "turf"), { k: "ramp", pts: [[-22.6, 1], [-20.6, 1], [-27, -13.6], [-29, -13.6]], tops: [0.5, 0.5, 0.5, 0.5], deep: 0.8, tone: "trimWhite" }, ...([[-17, 10.6, 5, 6], [-7, 10.6, 7, 6], [-17, 2.6, 5, 4.4], [-7, 2.6, 7, 4.4]] as const).flatMap(([x, b, w, d]) => [unit(x, -0.4, b, w, 1, d, "stone"), unit(x, 0.6, b, w - 0.7, 0.8, d - 0.7, "moss")]), ...[-28, -23.4, -18.8].flatMap((x) => [22.4, 27.4].flatMap((b) => [unit(x, 0.1, b, 2, 0.75, 0.9, "plank"), ...[-0.9, 0.9].map((d) => unit(x, 0.1, b + d, 2, 0.45, 0.35, "plank"))])),
     // the terrace at the south end: seats round a fire, a tree; stall lines on the drive; roof boxes and dark sloped corners
     unit(-49, 5.6, -6.6, 14.6, 0.1, 10, "stone"), unit(-49, 5.7, -6.6, 1.8, 0.6, 1.8, "slate"), ...[[-52, -6.6], [-46, -6.6], [-49, -9.4], [-49, -3.8]].map(([x, b]) => unit(x!, 5.7, b!, 1.8, 0.7, 1.2, "plank")), unit(-49, 5.7, -1.7, 14.8, 1, 0.2, "sky"), ...tree(-54.6, -4, 5.7, 4.6),
-    ...steps(-52, 23, 2.8).map((x) => { const y = x > -10 ? 0.5 : 0.5 + (-10 - x) * 0.09; return unit(x, y - 0.4, 56.4, 0.14, 0.5, 5, "trimWhite"); }), unit(14, LT, 50, 6, 3, 6, "copperRed"), unit(-23, LT, 41, 6, 3, 6, "copperRed"),
-    ...([[19.4, 58.6, 13.4, 58.6, 19.4, 52.6], [-29, 52.5, -23, 52.5, -29, 46.5]] as const).map(([a, b, c, d, e, f]): Op => ({ k: "ramp", pts: [[a, -b], [c, -d], [e, -f]], tops: [LT + 0.1, LT + 1.6, LT + 1.6], deep: 1.4, tone: "slate" })),
+    ...steps(-52, 23, 2.8).map((x) => { const y = x > -10 ? 0.5 : 0.5 + (-10 - x) * 0.09; return unit(x, y - 0.4, 56.4, 0.14, 0.5, 5, "trimWhite"); }), unit(5.8, LT, 56, 5, 2.6, 5, "brown"), unit(-26, LT, 40, 5, 2.6, 5, "brown"),
+    ...([[19.5, 54.6, 14.5, 54.6, 19.5, 49.6], [-29, 52.5, -23, 52.5, -29, 46.5]] as const).map(([a, b, c, d, e, f]): Op => ({ k: "ramp", pts: [[a, -b], [c, -d], [e, -f]], tops: [LT - 5, LT + 0.7, LT + 0.7], deep: 1, tone: "slate" })),
     // the forecourt on the south street: round tables, two planters, the ramp's white wall on the drive
     ...([[-53, 15, 2.5], [-49.6, 19, 1.1], [-53.4, 22, 2.6], [-57, 19, 3.4]] as const).flatMap(([x, b, y]): Op[] => [{ k: "tank", x, y: y - 0.4, back: b, r: 0.75, h: 1.15, tone: "trimWhite" }, ...[-1.2, 1.2].map((d) => unit(x + d, y - 0.3, b, 0.5, 0.75, 0.5, "slate"))]), ...([[-55, 26, 3], [-55, 9.6, 3], [-47.6, 9.6, 0.9], [-46, 26, 0.4]] as const).flatMap(([x, b, y]) => [unit(x, y - 0.8, b, 5, 1.4, 2.6, "stone"), unit(x, y + 0.6, b, 4.6, 0.7, 2.2, "moss"), ...tree(x, b, y + 0.6, 4.6)]), ...[[-17, 10.6], [-7, 10.6], [-7, 2.6], [-31, 6]].flatMap(([x, b]) => tree(x!, b!, 0.6, 5.4)), ...steps(-24, 11, 7.6).flatMap((b) => tree(-61.6, b, 3.2, 4.4)), ...steps(-10, 9, 8).flatMap((b) => tree(26.4, b + 3.6, 0.3, 4.4)),
-    unit(-15, 1, 54.2, 11, 2, 0.4, "trimWhite"), unit(-15, 1, 55.8, 11, 0.8, 2.8, "slate"),
+    ...[53.9, 57.3].map((b) => unit(-15, 0, b, 11, 2.3, 0.35, "trimWhite")), unit(-9.6, 0, 55.6, 0.35, 2.3, 3.6, "trimWhite"), unit(-15, 0, 55.6, 10.6, 1.05, 3.2, "ink"),
     ...([[0, 31], [-20, 31], [-34, 29]] as const).flatMap(([x, b]) => [unit(x, -0.1, b, 6, 0.7, 2.6, "red"), unit(x, 0.6, b, 5.4, 0.7, 2, "moss")]),
     ...steps(-10, 9, 8).map((b) => unit(26.4, -0.5, b, 1.1, 0.9, 5, "moss")), ...steps(-26, 10, 8).map((b) => unit(-61.6, 2.7, b, 1.1, 0.9, 4, "moss"))],
   signs: [], flank: { at: "left", windows: [], ops: lyK.side }, extra: { windows: lyK.windows, doors: lyK.doors },
@@ -505,7 +505,7 @@ export const MIDTOWN: readonly Strip[] = [
   {
     id: "MidtownBroadway", name: "Broadway", frame: { grid: 42, x: 500.4, z: 239, curb: () => 6.4 }, lots: [broadviewFront, broadviewCorner, driveIn, wedgeTavern, wedgeMural, wedgeBar, pizzaBar, victorian, cookhouse, canes],
     replaces: ["way/1153297093", "way/450607582", "way/683936784"],
-    ground: [rect("broadview-broadway-walk", "plaza", -97, -4, -9.4, -6.3), rect("broadview-corner-walk", "plaza", -97, -89, -24, -9.4), rect("broadway-1917-lot", "road", -86.5, -60.4, 10, 30), rect("broadway-1915-lot", "road", -42.6, -32, 10, 34), rect("broadway-1909-lawn", "lawn", 4, 17, 9.8, 15.7), rect("broadway-1909-drive", "road", 18.4, 26, 9.8, 34)],
+    ground: [rect("broadview-broadway-walk", "plaza", -97, -4, -9.4, -5.2), rect("broadview-corner-walk", "plaza", -97, -89, -24, -9.4), rect("broadway-1917-lot", "road", -86.5, -60.4, 10, 30), rect("broadway-1915-lot", "road", -42.6, -32, 10, 34), rect("broadway-1909-lawn", "lawn", 4, 17, 9.8, 15.7), rect("broadway-1909-drive", "road", 18.4, 26, 9.8, 34)],
     cars: [cars([-84, 13], [-63, 13], 90, [2, 3, 5]), cars([-84, 26.5], [-63, 26.5], 90, [0, 4]), cars([-34.6, 14], [-34.6, 30], 0, [1, 3])],
   },
   {

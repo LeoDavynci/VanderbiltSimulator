@@ -1,7 +1,7 @@
 # The Broadview at Vanderbilt (strip/broadview-broadway, strip/broadview-lyle, strip/broadview-corner) fit report
 
 Independent check, 2026-12-26. Rubric-only score. The first sections record the first look at the rebuilt
-model (59). The second look is at the end.
+model (59). Later looks follow at the end. The last total is the recorded score.
 The three ids are scored as one place: two brick apartment buildings round an open court.
 
 ## Parts seen in the references
@@ -98,3 +98,36 @@ Fixes 1 to 4 bring about 87.5. Fixes 1 to 7 bring about 90.5, which leaves almos
 
 The limits listed under the first look still apply. The west building's height rests on photo pairs only and is uncertain by about 2 m.
 No code was edited and no renders, tests or builds were run.
+
+## Third look
+
+Judged on the fourth set of sheets (folder D) and the nine full size renders.
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17.5 | 17.5 | CLOSE. Unchanged. The stepped and angled corners were not done. |
+| Heights within 10 percent | 15 | 8 | 12.5 | 15 | MATCH. West building parapet now lines up in u0, u1, w0 and w1. |
+| Roof shapes and colors | 10 | 8 | 8.5 | 9 | CLOSE. Corner caps and brick boxes added. The caps are small roof top wedges where the photo has deep chamfers running down the corners, and the boxes are a bright red that sits on top of the solar fields. |
+| Facade | 15 | 8 | 11 | 12 | CLOSE. Bluer glass, extra window row and the sign position (now matches) are good. The framed two storey window is beside the tower, not at the west end of the south face. The tower still shows one window column on the south face. Broadway corner boxes are still dull dark grey. 9 window rows on the north face against 10. No new glazing is visible at the court's north end. |
+| Site parts | 25 | 9 | 19.5 | 21 | CLOSE. Of 4.2 each: court paving and lawn 3.5, planters and furniture 3.7, forecourt and entry 3.4 (from the south the tower foot still reads solid, black portal frame stands loose), terrace 3.7, sidewalks 3.4 (grass strips at some curbs), west drive and ramp 3.3 (stalls read, ramp is still a flat grey slab). |
+| Colors and materials | 10 | 7 | 7.5 | 8.5 | CLOSE. Brick and glass are much nearer. Both are still darker than the sunlit photos, there are no pale window frames, and the tower is navy where the photo is charcoal grey. |
+| No visible defects | 5 | 2.5 | 3.5 | 4 | CLOSE. The black slab in the gap is now a thin bridge. The loose portal frame, the slab over the ramp and the roof boxes cutting into the solar fields remain. |
+| **Total** | **100** | **59** | **80** | **87** | Pass bar 90. Not passed. |
+
+## Remaining fixes after the third look
+
+Points are estimates. Positions are in plan.png meters.
+
+1. **Stepped and angled corners (+1.5).** Step back and angle the south ends and the north west corner, w -38 to -26, u 530 to 540, and the Broadway building's ends.
+2. **Broadway corner boxes (+1).** Same bright blue grey glass as the other windows, with pale mullions, at about w 60 to 66, u 462 to 468 and w 40 to 47, u 533 to 540.
+3. **Window frames and glass (+1).** Pale inner frames and a lighter glass on all windows.
+4. **Entry (+1).** Open the tower's lowest 4.5 m on the south and east faces on black columns with recessed glass, and attach or remove the loose black portal (w -2 to 6, u 466 to 474).
+5. **Tower (+0.5).** A second window column on the south face, charcoal grey in place of navy, w -2 to 4, u 468 to 474.
+6. **Framed window (+0.5).** Move it to the west end of the south face, about w -25 to -20, u 466 to 472, top two floors, about 4.5 m wide by 6 m.
+7. **Corner caps and roof boxes (+0.7).** Run the dark chamfers about 6 m down the walls at the west building's corners. Make the brick boxes a duller brick and clear the solar panels from under them.
+8. **Ramp (+0.5).** Replace the grey slab with a dark opening inside white walls 1.2 m tall, w -30 to -26, u 495 to 505.
+9. **Small (+0.8).** Pave the curb grass strips, add the tenth window row on the west building, and glaze the ground floor at the court's north end (w -2 to 20, u 519).
+
+Fixes 1 to 4 bring about 91.5. A margin above 90 of this size is within one checker's judgment error.
+
+The limits listed under the first look still apply. No code was edited and no renders, tests or builds were run.

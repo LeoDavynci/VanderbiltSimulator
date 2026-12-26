@@ -201,3 +201,52 @@ All together about 94.
 All together about 92.
 
 This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Fourth look
+
+Judged on the fourth set of sheets.
+
+### West End row
+
+| Item | Points | First | Second | Third | Fourth | Note on fourth |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | 19 | 19 | 19 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | 14 | MATCH to CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 6.5 | 8.5 | 8.5 | 9 | CLOSE. Blue billboard faces. One white bar where the photo has two lines of lettering. |
+| Facade | 15 | 8.5 | 11.5 | 12.5 | 13.5 | CLOSE. Gable shop now has the waved white cap and one wide dark window band. Shop names other than DGX do not read. Four small windows on the rear wall are not clearly seen in the photos. |
+| Site parts | 25 | 12 | 20 | 21.5 | 23 | CLOSE. Rear lot 4.5 (no hatched patch at the south end), West End sidewalk 5, south side 4.5, north drive 4.5, alley and curb 4.5. |
+| Colors and materials | 10 | 6 | 8.5 | 8.5 | 9 | CLOSE. Warmer tan is much nearer. |
+| No visible defects | 5 | 3.5 | 3.5 | 4 | 4 | CLOSE. Faint dotted roof seams remain. |
+| **Total** | **100** | **68.5** | **85** | **88** | **91.5** | Pass bar 90. Passed. |
+
+The margin is 1.5 points, which is within the judgment error of a single checker.
+
+Still open, none needed for the pass: close the dotted roof seams near u 277, 294 and 311 (+0.7); two lines of billboard lettering at u 320 to 328 (+0.5); white name strokes on the other shop signs, u 278 to 322 (+0.5); a yellow hatched patch in the rear lot near u 270, w -212 (+0.4); check the four rear windows against a street photo and remove them if they are not there (+0.3).
+
+### Little Rey
+
+| Item | Points | First | Second | Third | Fourth | Note on fourth |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | 17 | 17.5 | 18 | CLOSE. Stepped rear wing is in. |
+| Heights within 10 percent | 15 | 13 | 13.5 | 13.5 | 13.5 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 6 | 8 | 8 | 9 | CLOSE. Ducts now read. |
+| Facade | 15 | 8 | 8 | 10.5 | 12 | CLOSE. Arched side windows are in. The parapet wave is very slight and the sign lettering is a dark blur. |
+| Site parts | 25 | 3 | 11.5 | 19.5 | 20 | CLOSE. Lot 4.5 (stall lines only on the north side), patio 5, sidewalks 5, dumpster enclosure 5.5. |
+| Colors and materials | 10 | 6.5 | 8 | 8.5 | 8.5 | CLOSE. Light patio shows fully only from the south west. |
+| No visible defects | 5 | 2.5 | 2.5 | 3.5 | 3.5 | CLOSE. Curb loop is gone. The patio paving drops out under the asphalt in the north west, west and straight down views. White stall ticks near u 306 to 314 lie across the sidewalk and grass strip. |
+| **Total** | **100** | **52** | **68.5** | **81** | **84.5** | Pass bar 90. Not passed. |
+
+Rear tables are still not judged and stay out of the site split.
+
+### Remaining fixes, Little Rey
+
+1. Patio paving, u 271 to 291, w -119 to -105 (+2). Raise it a few centimeters above the lot so it shows from every angle. It is full from the south west but dark in the middle from the north west and west.
+2. Sign and parapet (+2). A clear wave with a raised center, about 0.8 m of rise and dip, and pale parapet around separated red letters for LITTLE REY.
+3. Stall lines (+1.5). White lines along w -128 (u 264 to 286), along u 262 (w -120 to -92) and along w -84 (u 264 to 276).
+4. Stray ticks, u 306 to 314 (+0.5). Keep them inside the lot, off the sidewalk and grass.
+5. Rear yard (+0.5). Tables near u 300, w -102.
+6. Side and front glazing (+0.5). Darker, wider front openings under the canopy.
+
+All together about 91.5.
+
+This score is rubric-only. No code was edited and no renders, tests or builds were run.
