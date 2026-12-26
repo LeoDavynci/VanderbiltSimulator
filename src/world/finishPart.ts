@@ -87,7 +87,7 @@ export function drawFinishes(m: { detail: MeshData; glow: MeshData }, spec: Plan
   }
   for (const { finish: c, whole, covers } of parts("ceiling", [...above, ...floor.openAbove])) {
     const y = ceilingY(c), color = c.color ?? F.colors.ceiling, pattern = ceilingPattern(c), at = flat(floor.y + y);
-    const tile = [c.long && across === "w" ? 2 : 1, c.long && across === "u" ? 2 : 1].map((n) => n * F.ceilingTile) as Uw, from = evenly(whole, tile);
+    const edge = [color[0]! * F.edge, color[1]! * F.edge, color[2]! * F.edge, 1], tile = [c.long && across === "w" ? 2 : 1, c.long && across === "u" ? 2 : 1].map((n) => n * F.ceilingTile) as Uw, from = evenly(whole, tile);
     for (const shape of covers) {
       surface(m.detail, sheet, shape, at, [0, -1, 0], color, pattern && { pattern, repeat: FINISH_PATTERNS[pattern].repeat, from, turned: across === "w" });
       // Its edge shows where the ceiling beside it is higher or missing.
@@ -95,7 +95,7 @@ export function drawFinishes(m: { detail: MeshData; glow: MeshData }, spec: Plan
         const [v, z] = shape[(i + 1) % shape.length]!, length = Math.hypot(v - u, z - w), inside = shape.reduce((s, p) => s + ((p[0] - u) * (z - w) - (p[1] - w) * (v - u)), 0) > 0 ? 1 : -1;
         if (length < 1e-6) return;
         const [nx, nz] = gridPoint(grid, -inside * (z - w) / length, inside * (v - u) / length);
-        surface(m.detail, sheet, [[0, y], [length, y], [length, top], [0, top]], (d, h) => flat(floor.y + h)(u + (v - u) * d / length, w + (z - w) * d / length), [nx, 0, nz], color);
+        surface(m.detail, sheet, [[0, y], [length, y], [length, top], [0, top]], (d, h) => flat(floor.y + h)(u + (v - u) * d / length, w + (z - w) * d / length), [nx, 0, nz], edge);
       });
     }
     if (!c.lights) continue;

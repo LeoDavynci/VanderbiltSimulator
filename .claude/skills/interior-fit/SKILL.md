@@ -56,7 +56,9 @@ Build stairs with the [stair guide](stairs.md): count and measure the steps on t
 
 For either source, put a `rooms` point inside each playable room for the route checks. Match exits to doors in the owning exterior fit. Where the exterior door is missing, verify it from evidence before adding it.
 
-## 5. Furniture
+## 5. Finishes and furniture
+Give floors, ceilings and walls their look with the [finishes guide](finishes.md) first, so that furniture is placed and compared in a finished room.
+
 Furnish the rooms people can enter with the [furniture guide](furniture.md): list what each photo shows, take positions from the drawing, work out sizes, build with the shared pieces, compare beside the photo, then fill what no photo shows from similar rooms. Do this after the walls pass their checks.
 
 ## 6. Check

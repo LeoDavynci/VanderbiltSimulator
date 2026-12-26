@@ -3825,10 +3825,11 @@ export const CONFIG = {
       layer: 0.008, // how far a floor or ceiling finish lies off the slab
       skin: 0.01, paint: 0.018, base: 0.026, rail: 0.034, // how far wall finish, painted band, baseboard and chair rail stand off the wall
       baseHeight: 0.1, railHeight: 0.3, // bands up to railHeight tall are rails, taller ones paint
+      edge: 0.68, // the upright edge of a lowered ceiling gets this much of its color: lamps shine straight at it, and only skim the ceiling
       reach: 0.05, // how far in front of a wall to look for the area it belongs to
       light: { can: 0.09, rim: 0.02, sides: 12, frame: 0.03, clear: 0.25 }, // recessed lights: radius, trim, corners, frame of a panel, and distance kept from walls
       colors: {
-        ceiling: [1.34, 1.35, 1.38, 1] as const, rim: [0.8, 0.79, 0.77, 1] as const, lamp: [1, 0.97, 0.88, 1] as const,
+        ceiling: [1.22, 1.23, 1.26, 1] as const, rim: [0.8, 0.79, 0.77, 1] as const, lamp: [1, 0.97, 0.88, 1] as const,
         carpet: [0.33, 0.34, 0.36, 1] as const, carpetTile: [0.3, 0.3, 0.32, 1] as const, tile: [0.72, 0.69, 0.63, 1] as const, wood: [0.62, 0.42, 0.25, 1] as const,
         concrete: [0.62, 0.61, 0.59, 1] as const, terrazzo: [0.74, 0.71, 0.66, 1] as const,
         paintWall: [0.88, 0.86, 0.8, 1] as const, brickWall: [0.529, 0.354, 0.286, 1] as const, blockWall: [0.88, 0.87, 0.83, 1] as const, tileWall: [0.86, 0.87, 0.86, 1] as const,
