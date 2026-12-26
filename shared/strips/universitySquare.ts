@@ -4,7 +4,7 @@ import { type Lot, type Op, type Tone, type Win } from "../broadway/kit";
 import { unit, walls } from "./belcourtEast";
 import { type P2 } from "./campusRoofs";
 import { noRoofKit, shell } from "./commonsEdge";
-import { arc, steps, tree } from "./kitParts";
+import { steps, tree } from "./kitParts";
 
 type Pt = readonly [number, number]; // x, back
 /** The scan measures from the lowest ground under the walls, which lies this far under the lot's floor. */
