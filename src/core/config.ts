@@ -3009,7 +3009,10 @@ export const CONFIG = {
   // pool: the light on the road from start m ahead of the lamps; apart, spread (near, far), rise and fade are shares of its width and length. step: m the ground may differ from the car's own slope before it is left out. over: m of bumps in the road mesh the light still lies over. resample, resampleYaw: m and radians a car moves before the ground under its pool is read again.
   carLights: {
     day: 0.4, head: [2.6, 2.35, 1.9] as const, tail: [1.1, 0.06, 0.035] as const, brake: 1.7, halo: 0.22, haloShare: 1.2, ahead: 0.06, core: 1.5, falloff: 2, texture: 64, brakeAcc: 2, stopped: 0.3, // brakeAcc: m/s^2 of slowing down that counts as braking, stopped: m/s under which a car stands on the brake
-    pool: { start: 0.3, length: 16, width: 7, lift: 0.04, over: 0.3, shrinkMost: 0.15, step: 1.2, resample: 0.75, resampleYaw: 0.06, apart: 0.11, spread: [0.08, 0.27] as const, rise: 0.12, fade: 1.5, color: [0.5, 0.46, 0.37] as const },
+    pool: { start: 0.3, length: 16, width: 7, lift: 0.04, over: 0.2, shrinkMost: 0.15, step: 1.2, resample: 0.75, resampleYaw: 0.06, apart: 0.11, spread: [0.08, 0.27] as const, rise: 0.12, fade: 1.5, color: [0.5, 0.46, 0.37] as const },
+    // The same light on walls and people (src/world/carBeams.ts), read from a map of span m and size px round the camera. reach, wide: how much longer and wider than the pool. height: m over the road where the
+    // light starts to fade and is gone. wrap: how far it bends round a body. hyper: takes the lamp tint of the Hyper style back out.
+    beams: { size: 320, span: 160, reach: 1.9, wide: 1.6, spread: [0.12, 0.3] as const, fade: 1.2, height: [1.1, 3.2] as const, wrap: 0.2, strength: 3, color: [1, 0.93, 0.78] as const, hyper: [1, 0.95, 0.76] as const },
   },
   // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
   // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.

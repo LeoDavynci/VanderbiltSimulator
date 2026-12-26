@@ -1,6 +1,7 @@
 import { Color3, Constants, Mesh, MeshBuilder, RawTexture, type Scene, StandardMaterial, Texture } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import type { CarBeams } from "../world/carBeams";
 import { type CarLamps, type CarPose, haloAt, lampLevel, type LightCar, poolAt, type PoolGround, poolMoved, poolShrink, readPool, writeLamp, writePool } from "../world/carLightMath";
 
 const C = CONFIG.carLights;
@@ -31,8 +32,8 @@ export class CarLights implements System {
   private recolored = false;
   private lit = false; // the pools are showing
 
-  /** cars: everything that drives, each calling the function it is given once a car. night: 0 by day to 1. withPools: false leaves the road dark, for phones. */
-  constructor(private readonly scene: Scene, private readonly cars: readonly ((light: LightCar) => void)[], private readonly heightAt: (x: number, z: number, y: number) => number, private readonly night: () => number, private readonly withPools = true) {
+  /** cars: everything that drives, each calling the function it is given once a car. night: 0 by day to 1. withPools: false leaves the road dark, for phones. beams: their light on walls and people. */
+  constructor(private readonly scene: Scene, private readonly cars: readonly ((light: LightCar) => void)[], private readonly heightAt: (x: number, z: number, y: number) => number, private readonly night: () => number, private readonly withPools = true, private readonly beams: CarBeams | null = null) {
     this.glow = this.material(scene, "carLamps", shape(scene, "carLamps", haloAt));
     this.beam = this.material(scene, "carPools", shape(scene, "carPools", poolAt));
     this.lamps = this.host(MeshBuilder.CreatePlane("carLamps", { size: 1, sideOrientation: Mesh.BACKSIDE }, scene), this.glow); // looks along +z
@@ -106,6 +107,7 @@ export class CarLights implements System {
     this.pools.setEnabled(this.n > 0 && lit);
     const eye = this.scene.activeCamera?.globalPosition;
     if (lit && eye) { const k = poolShrink(eye.y - this.heightAt(eye.x, eye.z, eye.y)); this.pools.scaling.setAll(1 - k); eye.scaleToRef(k, this.pools.position); }
+    if (eye) this.beams?.show(this.pools, eye, night);
     if (this.n) { this.lamps.thinInstanceCount = this.n * LAMPS; this.pools.thinInstanceCount = this.n; }
     if (this.moved) { this.lamps.thinInstanceBufferUpdated("matrix"); if (lit) this.pools.thinInstanceBufferUpdated("matrix"); }
     if (this.recolored) this.lamps.thinInstanceBufferUpdated("color");
