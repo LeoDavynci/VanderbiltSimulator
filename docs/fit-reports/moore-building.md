@@ -65,11 +65,11 @@ Judged on the third set of sheets.
 | No visible defects | 5 | 4 | 4 | 3.5 | 3 | CLOSE, slightly worse. Two-tone roof patches in the top view, grass still showing through the east paving, forecourt paving over the foot of the entry glass, faint dotted roof lines. |
 | **Total** | **100** | **30.5** | **69.5** | **84** | **86.5** | Pass bar 90. Not passed. |
 
-## Fourth look (final)
+## Fourth look
 
-Judged on the fourth set of sheets and the close-up of the south east ground. This total is the building's recorded score.
+Judged on the fourth set of sheets and the close-up of the south east ground.
 
-| Item | Points | First | Now | Second | Third | Final | Note on final |
+| Item | Points | First | Now | Second | Third | Fourth | Note on fourth |
 |---|---|---|---|---|---|---|---|
 | Plan and silhouette from above | 20 | 8 | 17 | 18 | 18 | 18 | CLOSE. Unchanged. |
 | Heights within 10 percent | 15 | 6 | 13 | 15 | 15 | 15 | MATCH. Unchanged. |
@@ -81,6 +81,21 @@ Judged on the fourth set of sheets and the close-up of the south east ground. Th
 | **Total** | **100** | **30.5** | **69.5** | **84** | **86.5** | **88.5** | Pass bar 90. Not passed. |
 
 The grass triangles in the east paving and the two tone penthouse roof patch do not appear in the corner views or the close-up. They show only in the straight down view from 900 m, so they are no longer deducted.
+
+## Fifth look (final)
+
+Judged on the fifth set of sheets and the close-up of the south ground. This total is the building's recorded score.
+
+| Item | Points | First | Now | Second | Third | Fourth | Final | Note on final |
+|---|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 8 | 17 | 18 | 18 | 18 | 18 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 6 | 13 | 15 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 3 | 7 | 8 | 9 | 9 | 9 | CLOSE. Unchanged. |
+| Facade | 15 | 2.5 | 10 | 12 | 13 | 13.5 | 13.5 | CLOSE. The south entry glass is now clear of the paving but is still a low strip. |
+| Site parts | 25 | 4 | 12.5 | 19 | 20 | 20.5 | 21 | CLOSE. Terrace 3.8, south forecourt 3.3, south beds 3.5, east sidewalk 3.6, north grade 3.6, west parking 3.2. |
+| Colors and materials | 10 | 3 | 6 | 8.5 | 8.5 | 9 | 9 | CLOSE. Glass is a little lighter, still darker than the photo, most on the west and north. |
+| No visible defects | 5 | 4 | 4 | 3.5 | 3 | 3.5 | 3.5 | CLOSE. Stripes and north base are fixed. Ragged tan patches now show through the light south pavement, and the faint dotted roof lines remain. |
+| **Total** | **100** | **30.5** | **69.5** | **84** | **86.5** | **88.5** | **89** | Pass bar 90. Not passed. |
 
 ## Could not judge and unusable angles
 
@@ -94,11 +109,10 @@ Nothing was removed from the denominator. This score is rubric-only. No code was
 
 ## Still open
 
-The building is 1.5 points short. Gains are estimates.
+The building is 1 point short. Gains are estimates.
 
-1. South striped walk at w 556 to 568, u 143 to 147: only jagged white slivers poke through the sloping paving. Lay the stripes on the paving surface, 0.5 m wide every 1 m, at least 0.05 m proud (about +1.2).
-2. South entry glass at w 556 to 564: make it about 3 m tall from the paving to under the canopy, cutting or stepping the paving at u 147 so it is not buried (about +0.5).
+1. South forecourt at u 143 to 147, w 543 to 575: the older tan surface pokes through the new light pavement in large ragged patches. Keep only one surface, or put the light one at least 0.1 m above the tan one along the whole climb (about +1).
+2. South entry glass at w 556 to 564: make it about 3 m tall under the canopy (about +0.5).
 3. Faint dotted roof lines near u 158 and on the penthouse roof: close the joints (about +0.5).
-4. Ragged grass edge and tan patch at the north base, u 201 to 205, w 547 to 588: flatten the ground or pave to the wall (about +0.5).
-5. West and north glass darker than the photo: lift toward #4a6c8c (about +0.5).
-6. South forecourt paving is a narrow tan strip where the photo shows wide light paving at u 143 to 147, w 543 to 575 (about +0.5).
+4. West and north glass is still darker than the photo: lift it further toward #4a6c8c (about +0.5).
+5. North base, u 204 to 207, w 547 to 576: the aerial shows a grass strip here, so the new paving should be only the narrow edge at the wall (about +0.2).
