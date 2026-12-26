@@ -7,7 +7,7 @@ import { inPlayZone } from "../../shared/playZone";
 import type { PropKind, SiteFence, SiteProp, SiteProps } from "../../src/world/sitePropsData";
 import type { Pt } from "../../src/world/pathsGeometry";
 import type { Walks } from "../../src/world/walkShapes";
-import { along } from "../../src/world/siteProps";
+import { along, rackHoops } from "../../src/world/siteProps";
 import { worldSite } from "./settle";
 import { thin } from "./thin";
 
@@ -51,20 +51,24 @@ function nearest(x: number, z: number, list: readonly Edge[]): { x: number; z: n
 }
 
 const props: SiteProp[] = [], left = new Map<string, number>();
-// The exact spot is tested too: beside a walk the clearance answers "path" first, even on top of a wall.
-const open = (x: number, z: number, onPaving: boolean): boolean => [use(x, z, P.edge), use(x, z)].every((u) => u === null || (onPaving && (u === "paving" || u === "path")));
+// Require open grass (not road, sidewalk, plaza, concrete, building, wall or water) for the spot and its clearance.
+const open = (x: number, z: number): boolean => use(x, z, P.edge) === null && use(x, z) === null;
 function put(kind: PropKind, [x, z]: Pt, face: "road" | "edge" | number, n?: number): void {
   if (!inPlayZone(x, z)) return;
   if (kind === "bin" && props.some((q) => q.kind === "bin" && Math.hypot(q.x - x, q.z - z) < P.pairGap)) return;
-  const onPaving = kind === "rack" || kind === "bin" || kind === "table";
   for (let d = 0; d <= P.move; d += P.step) for (let i = 0; i < (d ? 16 : 1); i++) {
     const px = x + Math.cos(i * Math.PI / 8) * d, pz = z + Math.sin(i * Math.PI / 8) * d;
-    if (!open(px, pz, onPaving) || props.some((q) => q.kind === kind && Math.hypot(q.x - px, q.z - pz) < 0.8)) continue;
+    if (!open(px, pz) || props.some((q) => q.kind === kind && Math.hypot(q.x - px, q.z - pz) < 0.8)) continue;
     const near = typeof face === "number" ? null : nearest(px, pz, face === "road" ? roads : sides);
     // A rack's row runs along the walk or wall. Its own x is its row, so it looks across it.
-    const yaw = near ? (kind === "rack" ? near.along + Math.PI / 2 : Math.atan2(near.x - px, near.z - pz)) : face as number;
-    props.push({ kind, x: +px.toFixed(2), z: +pz.toFixed(2), yaw: +yaw.toFixed(3), ...(n !== undefined && { n }) });
-    return;
+    const baseYaw = near ? (kind === "rack" ? near.along + Math.PI / 2 : Math.atan2(near.x - px, near.z - pz)) : face as number;
+    const yaws = kind === "rack" ? [baseYaw, baseYaw + Math.PI / 2] : [baseYaw];
+    for (const yaw of yaws) {
+      const cand: SiteProp = { kind, x: +px.toFixed(2), z: +pz.toFixed(2), yaw: +yaw.toFixed(3), ...(n !== undefined && { n }) };
+      if (kind === "rack" && !rackHoops(cand).every((h) => open(h.x, h.z))) continue;
+      props.push(cand);
+      return;
+    }
   }
   left.set(kind, (left.get(kind) ?? 0) + 1);
 }
@@ -73,12 +77,13 @@ for (const { geometry: g, properties } of read<{ features: Point[] }>("data/gis/
   put("rack", at({ lon: g.coordinates[0], lat: g.coordinates[1] }), "edge", Math.max(1, Math.min(P.hoopsMax, Math.round(Number(properties.CAPACITY ?? 8) / P.bikesPerHoop) || 4)));
 for (const { geometry: g } of read<{ features: Point[] }>("data/gis/bike-repair.geojson").features) put("repair", at({ lon: g.coordinates[0], lat: g.coordinates[1] }), "edge");
 
-/** The parts of a fence between the walks and roads that cross it. */
+/** The parts of a fence between the walks and roads that cross it. Fences never run on roads. */
 function openings(points: readonly Pt[]): (readonly Pt[])[] {
-  const line = along(points, P.step), blocked = line.map(({ x, z }) => ["path", "road"].includes(use(x, z) ?? ""));
+  const line = along(points, P.step), onRoad = line.map(({ x, z }) => use(x, z) === "road");
+  const blocked = line.map(({ x, z }) => ["path", "road"].includes(use(x, z) ?? ""));
   for (let i = 0, j = 0; i < line.length; i = j + 1) {
     for (j = i; blocked[j];) j++;
-    if ((j - i) * P.step > P.gate) blocked.fill(false, i, j);
+    if ((j - i) * P.step > P.gate) for (let k = i; k < j; k++) if (!onRoad[k]) blocked[k] = false;
   }
   const parts: Pt[][] = [[]];
   line.forEach(({ x, z }, i) => { if (blocked[i]) parts.push([]); else parts.at(-1)!.push([+x.toFixed(2), +z.toFixed(2)]); });

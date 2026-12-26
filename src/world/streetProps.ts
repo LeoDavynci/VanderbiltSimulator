@@ -70,7 +70,7 @@ import { propLevels } from "./sitePropModels";
 import { along, rackHoops } from "./siteProps";
 import { NO_PROPS, type SiteProps } from "./sitePropsData";
 import { groundUse } from "../props/placement";
-import { besideWalks, NO_WALKS, strips, walkTest, type Walks } from "./walkShapes";
+import { besideWalks, NO_WALKS, outlines, walkTest, type Walks } from "./walkShapes";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { leafMaps, leafMaterial } from "./hyperLeaves";
@@ -203,15 +203,18 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   try { ground = await worldJson("ground.json"); } catch { /* optional, beds then stay bare */ }
   const specs = await worldJson<{ id: string; massing?: Massing }[]>("building-specs.json").catch(() => []);
   const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), onOutline = walkTest(walks);
-  const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
-  const site = await worldJson<SiteProps>("props.json").catch(() => NO_PROPS), realRacks = site.props.filter((p) => p.kind === "rack"), realBins = site.props.filter((p) => p.kind === "bin");
+  const fittedPaths = paths.flatMap(fittedTerracePaths);
+  const use = groundUse({ buildings, fits: specs, ways: [...fittedPaths, ...outlines(walks)] });
+  const onGrass = (x: number, z: number, r: number): boolean => use(x, z) === null && use(x, z, r) === null && !onOutline(x, z, r);
+  const open = makeGroundTest(buildings.map((b) => b.footprint), fittedPaths, S.pathMargin);
+  const site = await worldJson<SiteProps>("props.json").catch(() => NO_PROPS), realRacks = site.props.filter((p) => p.kind === "rack"), realRackHoops = realRacks.flatMap(rackHoops), realBins = site.props.filter((p) => p.kind === "bin");
   const P = CONFIG.siteProps, clearOf = (real: readonly { x: number; z: number }[], gap: number) => (p: PropPoint): boolean => !real.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < gap);
   // Where the beds are mapped, bushes stand in them and not in a guessed row along every wall.
   const bedCells = new Set(ground.filter((a) => a.open).flatMap((a) => a.rings[0]!.map(([x, z]) => `${Math.floor(x / P.bedGap)},${Math.floor(z / P.bedGap)}`)));
   const byBed = ({ x, z }: PropPoint): boolean => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => bedCells.has(`${Math.floor(x / P.bedGap) + i},${Math.floor(z / P.bedGap) + j}`)));
-  const placed = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
-  const offWalk = <T extends PropPoint>(list: readonly T[], r: number) => besideWalks(list, onOutline, open.free, r, S.maxShift);
-  const raw = { ...placed, bins: offWalk(placed.bins.filter(clearOf(realBins, P.realBinGap)), CONFIG.colliders.binR), racks: offWalk(placed.racks.filter(clearOf(realRacks, P.realRackGap)), CONFIG.colliders.rackR), hedges: offWalk(placed.hedges.filter((p) => !byBed(p)), S.pathMargin), flowers: offWalk(placed.flowers, S.pathMargin) };
+  const placed = placeStreetProps(buildings.map((b) => b.footprint), fittedPaths, S);
+  const offWalk = <T extends PropPoint>(list: readonly T[], r: number) => besideWalks(list, (x, z, rad = r) => !onGrass(x, z, rad), (x, z) => open.free(x, z) && onGrass(x, z, r), r, S.maxShift);
+  const raw = { ...placed, bins: offWalk(placed.bins.filter(clearOf(realBins, P.realBinGap)), CONFIG.colliders.binR), racks: offWalk(placed.racks.filter(clearOf(realRackHoops, P.realRackGap)), CONFIG.colliders.rackR), hedges: offWalk(placed.hedges.filter((p) => !byBed(p)), S.pathMargin), flowers: offWalk(placed.flowers, S.pathMargin) };
   const rand = CAMPUS_FITS_CORE["way/1465205768"];
   const sarratt = CAMPUS_FITS_CORE["way/1465205624"]; // same grid as Rand
   const deck = rand?.slabs?.filter((slab) => slab.facadeGrade) ?? [];
@@ -244,19 +247,19 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const [u, w] = toGrid(VETERANS_ADMINISTRATION.grid, x, z);
     return u > -541 && u < -480 && w > 303 && w < 318;
   };
-  const r = { ...raw, hedges: keep(raw.hedges).filter((p) => ambient(p) && !vaAnnexLawn(p)), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins).filter(({ x, z }) => {
-    if (vaAnnexLawn({ x, z }) || onPhotoLawn(x, z)) return false;
+  const r = { ...raw, hedges: keep(raw.hedges).filter((p) => ambient(p) && !vaAnnexLawn(p) && onGrass(p.x, p.z, S.pathMargin)), flowers: keep(raw.flowers).filter((p) => ambient(p) && onGrass(p.x, p.z, S.pathMargin)), bins: keep(raw.bins).filter(({ x, z }) => {
+    if (vaAnnexLawn({ x, z }) || onPhotoLawn(x, z) || !onGrass(x, z, CONFIG.colliders.binR)) return false;
     const [entryU, entryW] = toGrid(LEADERSHIP_SERVICE.massing!.grid, x, z);
     if (Math.abs(entryU + 334.05) < 2.1 && entryW > 126 && entryW < 132.3) return false;
     const [u, w] = toGrid(NPHC.massing!.grid, x, z);
     return u < -360 || u > -351 || w < 20 || w > 44;
-  }), bollards: keep(raw.bollards).filter(({ x, z }) => !lawns.some((ring) => pointInRing(x, z, ring))), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z) && !onPhotoLawn(x, z)) };
+  }), bollards: keep(raw.bollards).filter(({ x, z }) => !lawns.some((ring) => pointInRing(x, z, ring)) && !onRoad(x, z, S.pathMargin) && !["road", "building", "water"].includes(use(x, z, S.pathMargin) ?? "")), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z) && !onPhotoLawn(x, z) && onGrass(x, z, CONFIG.colliders.rackR)) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[[...r.bins, ...realBins], CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
-  const B = CONFIG.ground.cover.shrubs, use = groundUse({ buildings, fits: specs, ways: strips(paths.flatMap(fittedTerracePaths), walks) });
+  const B = CONFIG.ground.cover.shrubs;
   const plants = [...bedPlants(ground, B.spacing, B.seed).map((p) => ({ ...p, leafyFrac: B.leafyFrac })), ...bedPlants(ground, B.openSpacing, B.seed, true).map((p) => ({ ...p, leafyFrac: B.openLeafyFrac }))];
-  const shrubs: Item[] = keep(plants).filter(ambient).filter((p) => use(p.x, p.z, S.pathMargin) === null && !onOutline(p.x, p.z, S.pathMargin)).map((p) => {
+  const shrubs: Item[] = keep(plants).filter(ambient).filter((p) => onGrass(p.x, p.z, S.pathMargin)).map((p) => {
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
     return { p, size: vary(p.t > 1 - p.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
@@ -301,7 +304,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const hedges: Item[] = [
     ...campusShrubs,
     ...r.hedges.map((p) => ({ p, size: vary(S.hedgeSize, p.t), color: pick(LEAF, p.t) })),
-    ...site.fences.filter((f) => f.kind === "hedge").flatMap((f) => along(f.points, P.hedgeStep)).map((p, i) => ({ p: { ...p, t: rand01(S.seed, i) }, size: P.hedgeSize, color: pick(LEAF, rand01(S.seed, i)) })),
+    ...keep(site.fences.filter((f) => f.kind === "hedge").flatMap((f) => along(f.points, P.hedgeStep))).filter((p) => onGrass(p.x, p.z, S.pathMargin)).map((p, i) => ({ p: { ...p, t: rand01(S.seed, i) }, size: P.hedgeSize, color: pick(LEAF, rand01(S.seed, i)) })),
     ...r.flowers.map((p) => ({ p, size: B.size, color: pick(LEAF, p.t) })), // full bush shape: a flattened one buries its flowers
   ];
   // Blooming shrubs are ordinary green ones with flower heads in the same transform.

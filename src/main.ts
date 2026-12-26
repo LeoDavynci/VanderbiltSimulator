@@ -116,7 +116,9 @@ import { Chat } from "./ui/chat";
 import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
 import { greekWalkTest } from "./props/greekRow";
+import { benchPoints, groundUse } from "./props/placement";
 import { roadTest, pavedTop } from "./props/roadSurface";
+import type { Massing } from "../shared/buildingSpecs";
 import { NO_WALKS, outlines, walkTest, type Walks } from "./world/walkShapes";
 import { planJunctions, walkFor } from "./props/junctions";
 import type { RoadsJson } from "../shared/roads";
@@ -1077,6 +1079,8 @@ async function prepareWorld(): Promise<void> {
   const footways = ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1).flatMap((r) => (isDeckWay(r.id) ? [r] : openAir(r.points).map((points) => ({ ...r, points }))));
   const peopleFloor = (x: number, z: number): number => footing.floor(x, z, Math.max(npcGround(x, z), builtFloor(x, z)));
   const stepAside = new StepAside(footing, peopleFloor), aside: StepAside["at"] = (who, x, z, dt) => stepAside.at(who, x, z, dt);
+  const benchSpecs = await worldJson<{ id: string; massing?: Massing }[]>("building-specs.json").catch(() => []);
+  const benchGroundUse = groundUse({ buildings: allBuildings.map((b, i) => ({ id: b.id ?? `b${i}`, footprint: b.footprint })), fits: benchSpecs, ways: [...ways, ...outlines(walks)] });
   const crowd = game.add(new Crowd(scene, npcGround, () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
@@ -1087,7 +1091,8 @@ async function prepareWorld(): Promise<void> {
     const j = junctions.find((q) => q.plan && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
     return !j || walkFor(j, Math.atan2(to.x - from.x, to.z - from.z), lightClock()) === "walk";
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
-  (x, z) => onPromenade(x, z, CONFIG.colliders.benchR) || inParkClearing(x, z) || inCornerClearing(x, z) || onStreet(x, z, CONFIG.colliders.benchR),
+  (x, z, yaw = 0) => onPromenade(x, z, CONFIG.colliders.benchR) || inParkClearing(x, z) || inCornerClearing(x, z) || onStreet(x, z, CONFIG.colliders.benchR)
+    || benchPoints({ x, z, yaw }).some(([px, pz]) => benchGroundUse(px, pz) !== null || benchGroundUse(px, pz, CONFIG.colliders.benchR) !== null),
   Math.round(CONFIG.broadway.night.pool * tierCfg.crowdMul)));
   if (tier === "mobile") crowd.lodNear = CONFIG.crowd.lod.phoneNear;
   colliders.addDynamic(crowd.colliderSource);
