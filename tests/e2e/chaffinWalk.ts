@@ -22,7 +22,7 @@ for (const [id, m] of Object.entries(CHAFFIN_FITS)) {
   routes.push({ name: `door of ${id}`, from: at(3.4), to: at(0.9) });
 }
 
-const { page, close, errors } = await openGame(undefined, { port: Number(process.env.FIT_PORT ?? 5199), width: 960, height: 540, args: [] });
+const { page, close, errors } = await openGame(undefined, { width: 960, height: 540, args: [] });
 const failures: string[] = [];
 try {
   for (const { name, from, to } of routes) {

@@ -174,6 +174,7 @@ async function main(): Promise<void> {
     const record = html("td", place.pushes.join("; "), row);
     if (place.evidenceCoverage) html("div", "Evidence: " + place.evidenceCoverage, record);
     if (place.playability) html("div", "Playability: " + place.playability, record);
+    if (place.interiorScore !== undefined) html("div", `Interior: ${place.interiorScore}/100`, record);
     html("td", scoreText(place), row);
     clickable(row, place.buildings);
   });

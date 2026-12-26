@@ -87,7 +87,7 @@ export function inspectBuilding(query: string) {
   });
   const pairedViews = new Set(references.flatMap(({ pairs }) => pairs.flatMap(({ view, view2 }) => [view, view2])));
   const cameras = VIEWS.filter(({ name }) => pairedViews.has(name) || [...slugs].some((slug) => name.startsWith(`fit-${slug}-`)));
-  const reports = [...slugs].map((slug) => join(reportRoot, `${slug}.md`)).filter(existsSync)
+  const reports = [...slugs].flatMap((slug) => [`${slug}.md`, `${slug}-interior.md`]).map((file) => join(reportRoot, file)).filter(existsSync)
     .map((path) => ({ path, issues: reportIssues(path) }));
   const fit = fitKind(id, spec);
   const landmark = aliases.map((name) => LANDMARKS[name]).find(Boolean);
