@@ -38,3 +38,6 @@ export const arc = (x: number, back: number, r: number, thick: number, a: number
   const at = (q: number, d: number): [number, number] => [+(x + (r + d) * Math.cos(q)).toFixed(3), +(-(back + (r + d) * Math.sin(q))).toFixed(3)], p = a + ((b - a) * i) / n, q = a + ((b - a) * (i + 1)) / n;
   return { k: "ramp", pts: [at(p, 0), at(p, thick), at(q, thick), at(q, 0)], tops: [y, y, y, y], deep, tone };
 });
+
+/** A small planted tree: a trunk and a round crown, `s` is its height in meters. y is the ground it stands on. */
+export const tree = (x: number, back: number, y = 0, s = 5): Op[] => [{ k: "tank", x, y: y - 0.3, back, r: 0.035 * s, h: 0.4 * s + 0.3, tone: "brown" }, { k: "tank", x, y: y + 0.34 * s, back, r: 0.2 * s, h: 0.24 * s, tone: "moss", top: 0.27 * s }, { k: "tank", x, y: y + 0.58 * s, back, r: 0.27 * s, h: 0.2 * s, tone: "moss", top: 0.2 * s, dome: 0.2 * s }];

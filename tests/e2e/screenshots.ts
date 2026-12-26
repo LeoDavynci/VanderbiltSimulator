@@ -66,10 +66,11 @@ try {
         w.walker.rescue(t[0]!, t[1]!, t[2]!); // chunks stream around the player, so stand at the target
         w.walker.setFixedView({ pos: up(view.pos), target: t });
         // A view may state the horizontal field of view of the photo it matches; the rest keep the lens they started with.
-        const cam = w.game.scene.activeCamera as unknown as { fov: number; defaultFov?: number } | null;
+        const cam = w.game.scene.activeCamera as unknown as { fov: number; defaultFov?: number; minZ: number } | null;
         const engine = w.game.scene as unknown as { getEngine(): { getAspectRatio(c: unknown): number } };
         if (cam) {
           cam.defaultFov ??= cam.fov;
+          cam.minZ = view.pos[1]! > 15 ? 1 : 0.1; // the same near planes as the game in the air and on foot, or layers close together flicker from up high
           cam.fov = view.hfov ? 2 * Math.atan(Math.tan((view.hfov * Math.PI) / 360) / engine.getEngine().getAspectRatio(cam)) : cam.defaultFov;
         }
         return w.game.scene.getFrameId();

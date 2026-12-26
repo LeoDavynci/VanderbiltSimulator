@@ -1,8 +1,8 @@
 # Elliston 23 (relation/10691763 and strip/elliston-23-wing) fit report
 
-Independent check, 2026-12-26. Two looks at the rebuilt model. Rubric-only score.
+Independent check, 2026-12-26. Three looks at the rebuilt model. Rubric-only score.
 
-**Total: 82.5 out of 100 (second look, final so far; first look 71). Pass bar 90. Not passed.** Denominator 100.
+**Total: 88 out of 100 (third look, final so far; first 71, second 82.5). Pass bar 90. Not passed.** Denominator 100.
 
 ## Parts seen in the references
 
@@ -27,9 +27,51 @@ Site parts (25 points split across eight):
 
 ## Scores
 
-The second look is the final score so far.
+The third look is the final score so far.
 
-| Item | Points | First | Second (final so far) | Note on the second look |
+| Item | Points | First | Second | Third (final so far) | Note on the third look |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 18 | 18 | CLOSE. The south slot now reads dark. Courtyard and pavilion step backs are still simplified and the corner canopy is small. |
+| Heights within 10 percent | 15 | 13 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 7 | 8 | 8.5 | CLOSE. The corner parapet is now a clean gray C. The canopy is still a thin blade, a bright white wedge shows inside the ring, and units are fewer than in the aerial. |
+| Facade | 15 | 10.5 | 13 | 13.5 | CLOSE. ELLISTON 23 reads on the crown, corner balconies are darker, garage bands are gray. The canopy and the south ground sign are still weak. |
+| Site parts | 25 | 13.5 | 17.5 | 20.5 | CLOSE. Parts below. |
+| Colors and materials | 10 | 8 | 8.5 | 9 | CLOSE. Brick and garage openings are much closer to the photo. |
+| No visible defects | 5 | 3 | 2.5 | 3.5 | CLOSE. Black fence rings, plaza cubes and the upright green sheet are fixed. Grass shards on the Elliston sidewalk, dog run slivers and a green sliver beside the slot remain (seen in the top view). |
+| **Total** | **100** | **71** | **82.5** | **88** | Pass bar 90. Not passed. |
+
+### Site parts, third look
+
+| Part | Share | First | Second | Third | Note on the third look |
+|---|---|---|---|---|---|
+| Court and parking deck | 3.1 | 2.5 | 2.9 | 2.9 | Unchanged. |
+| Dog runs | 3.1 | 1.5 | 2.0 | 2.5 | Thin gray fences are right. The path is still a straight stripe, gravel beds are small pads, slivers remain. |
+| Terrace furniture | 3.1 | 2.0 | 2.0 | 2.5 | Round tables added. |
+| Pool courtyard | 3.1 | 2.8 | 2.8 | 2.8 | Unchanged. |
+| West notch patios | 3.1 | 2.0 | 2.0 | 2.1 | Small additions, little changed. |
+| Elliston frontage | 3.1 | 1.2 | 2.1 | 2.7 | Both brick benches are complete and well placed. Patio rails are still faint. |
+| Corner plaza and north edge | 3.1 | 1.0 | 2.0 | 2.8 | Continuous curved brick wall with railing, and the hedge. |
+| South end | 3.4 | 0.5 | 1.7 | 2.5 | Low bed, brick walls and drive apron read. No entry sign can be seen, and a dark road strip crosses the apron. |
+
+Site parts total 20.5 (the parts add to 20.8, rounded down).
+
+## Still open
+
+Positions are in u, w meters. Points are estimates. Fixes 1 and 2 together would reach about 90.
+
+1. Sidewalk u -10 to -120, w -336 to -327: stop grass showing through the paving. Same for the slivers on the dog runs (u -90 to -112, w -390 to -353) and the green sliver at u -90 to -110, w -354 to -351 (+1.2).
+2. Corner tower u -21, w -340: canopy as a wider ribbed fan of about 8 m radius over u -13 to -27, w -340 to -330 at about 20 m, and remove the bright white wedge inside the parapet (+1).
+3. Roof terrace near u -85 to -100, w -410 to -395 and notch patios near u -22 and u -55: railing, more tables and visible patio paving (+0.8).
+4. Courtyard walls (u -27 to -62, w -395 to -360) and pavilion fronts: add the 1.5 to 3 m step backs shown in plan.png (+0.8).
+5. Dog runs: curved light path between the two circles and three larger gray gravel beds (+0.6).
+6. South corner u -112 to -120, w -336: a readable entry sign about 1.2 m tall, and thicker patio rails along the storefronts (+0.7).
+7. Roof: more air units in the aerial clusters, about 1 m tall (+0.5).
+8. Drive apron u -92 to -110, w -425 to -400: keep the dark road strip from crossing it (+0.3).
+
+
+## Second look detail
+
+| Item | Points | First | Second | Note on the second look |
 |---|---|---|---|---|
 | Plan and silhouette from above | 20 | 16 | 18 | CLOSE. South end widened with its tower block, corner canopy added. The slot between the deck and the Elliston wing is still lawn, and courtyard and pavilion step backs are simplified. |
 | Heights within 10 percent | 15 | 13 | 15 | MATCH. Stair tower and central crown are in. |
@@ -92,19 +134,6 @@ Site parts total 17.5 (rounded from the parts above).
 | Elliston frontage | 3.1 | 1.2 | Paving and bar planters only. No angled benches, no patio railings. |
 | Corner plaza and north edge | 3.1 | 1.0 | Plain lawn and paving. No brick walls, curved railing or continuous hedge. |
 | South end | 3.4 | 0.5 | Bare grass. No planting bed, wall, sign or drive apron. |
-
-## Still open
-
-Positions are in u, w meters. Points are estimates and would reach about 93 if all were done well.
-
-1. Elliston frontage u -10 to -120, w -336 to -327: stop grass showing through the paving (top view), complete the southern bench at u -93 to -104 to match the northern one, make the patio rails readable at 1.0 m (+1.8).
-2. Corner tower u -21, w -340: parapet in roof gray with a clean C shape and no ragged inner piece, canopy a wider ribbed fan (about 8 m radius, u -13 to -27), darker balcony slabs (+1.8).
-3. South corner u -112 to -128, w -340 to -330: lay the green planting down to 0.8 m or less, make the entry sign readable, and make the drive apron at u -92 to -110, w -425 to -400 light concrete (+1.8).
-4. Dog runs u -90 to -112, w -390 to -353: thin mid gray fence posts and rail, a curved light path between the circles, three gravel beds in gray, and raise the turf to end the slivers (+1.7).
-5. Corner plaza u -8 to -26, w -336 to -327: one continuous curved brick wall 0.8 to 1.0 m with the railing on it (+1.2).
-6. Roof terrace u -85 to -115, w -410 to -360 and notch patios near u -22 and u -55: more furniture, round tables and a railing where the aerial shows them (+1.2).
-7. Slot at u -81 to -108, w -352 to -345: replace the lawn with dark paving or ramp, and add the step backs on the courtyard walls (+1).
-8. Garage openings mid to dark gray instead of black, brick base a little lighter and less red, more roof units, and a readable ELLISTON 23 (+1).
 
 ## Could not judge and unusable angles
 
