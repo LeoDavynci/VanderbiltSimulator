@@ -162,7 +162,7 @@ export function drawFinishes(m: { detail: MeshData; glow: MeshData }, spec: Plan
           surface(m.detail, sheet, [[d0, z0], [d1, z0], [d1, z1], [d0, z1]], (d, z) => world(d, face, z), facing, color, print);
           for (const [there, d, n] of [[first, d0, back], [last, d1, ahead]] as const) if (there) surface(m.detail, sheet, [[0, z0], [face, z0], [face, z1], [0, z1]], (e, z) => world(d, e, z), n, color, print);
           if (typeof print !== "string") return;
-          for (const [z, n] of [[z1, 1], [z0, -1]] as const) if (z > 0.01 && z < high - 0.01) surface(m.detail, sheet, [[d0, depth / 2], [d1, depth / 2], [d1, face], [d0, face]], (d, e) => world(d, e, z), [0, n, 0], color);
+          for (const [z, n] of [[z1, 1], [z0, -1]] as const) if (z > 0.01 && z < high - 0.01) surface(m.detail, sheet, [[d0, depth / 2], [d1, depth / 2], [d1, face], [d0, face]], (d, e) => world(d, e, z), [0, n, 0], color, print);
         };
         if (finish.wall) {
           const { kind, color = F.colors[`${finish.wall.kind}Wall`], size = F.tile } = finish.wall, pattern = wallPattern(finish.wall), k = kind === "tile" ? size : 1;
