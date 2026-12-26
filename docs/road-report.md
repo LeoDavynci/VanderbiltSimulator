@@ -1,6 +1,6 @@
 # Road report
 
-Written by `npm run report:roads`. 234 junctions: 74 traffic lights, 25 all-way stops, 126 side-street stops, 9 with nothing.
+Written by `npm run report:roads`. 242 junctions: 81 traffic lights, 26 all-way stops, 126 side-street stops, 9 with nothing.
 
 Where it comes from: `city` is Metro Nashville's signal list, `osm` is OpenStreetMap, `aerial` was read off the city's 2026 aerial photo,
 `rule` is worked out from the road classes (the smaller street stops) and was compared with the aerial.
@@ -102,8 +102,12 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [4th Avenue North / Commerce Street](https://www.openstreetmap.org/?mlat=36.16237&mlon=-86.77807#map=19/36.16237/-86.77807) | traffic light | NW 2, SW 2 (1 left), E 1, W 1 | osm |  |
 | [4th Avenue South / Symphony Place](https://www.openstreetmap.org/?mlat=36.15993&mlon=-86.77647#map=19/36.15993/-86.77647) | stop, side street | SE 2, SW 1 stops, E 1, NW 1 | rule |  |
 | [7th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15835&mlon=-86.78034#map=19/36.15835/-86.78034) | traffic light | SE 2 (1 left), NW 2 (1 left), NE 1, SW 1 | osm |  |
+| [8th Avenue South](https://www.openstreetmap.org/?mlat=36.15759&mlon=-86.78127#map=19/36.15759/-86.78127) | traffic light | SE 2, NW 2 | osm |  |
+| [8th Avenue South](https://www.openstreetmap.org/?mlat=36.15798&mlon=-86.78151#map=19/36.15798/-86.78151) | traffic light | NW 2, SE 2 | osm |  |
+| [8th Avenue South](https://www.openstreetmap.org/?mlat=36.15874&mlon=-86.78199#map=19/36.15874/-86.78199) | traffic light | NW 2 (1 left), SE 2 (1 left) | osm |  |
 | [9th Avenue North](https://www.openstreetmap.org/?mlat=36.15966&mlon=-86.78344#map=19/36.15966/-86.78344) | traffic light | SE 1, NW 1 | osm |  |
 | [9th Avenue South / McGavock Street / 10th Avenue South](https://www.openstreetmap.org/?mlat=36.15684&mlon=-86.78330#map=19/36.15684/-86.78330) | stop, side street | E 1, SW 1, NW 1 stops | osm, rule |  |
+| [9th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15732&mlon=-86.78272#map=19/36.15732/-86.78272) | stop, all ways | SE 1, NW 1, NE 1, SW 2 | osm, rule |  |
 | [Acklen Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.13605&mlon=-86.80534#map=19/36.13605/-86.80534) | stop, side street | W 1 stops, N 1, S 1 | rule | **not certain**: in shade |
 | [Acklen Avenue / 26th Avenue South](https://www.openstreetmap.org/?mlat=36.13589&mlon=-86.80828#map=19/36.13589/-86.80828) | stop, side street | E 1 stops, N 1, S 1 | rule |  |
 | [Acklen Circle](https://www.openstreetmap.org/?mlat=36.13425&mlon=-86.79459#map=19/36.13425/-86.79459) | nothing | NE 1, SW 1, W 1 | aerial | Acklen Circle: campus loop, no bars |
@@ -144,11 +148,15 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Broadway / 4th Avenue North / 4th Avenue South](https://www.openstreetmap.org/?mlat=36.16101&mlon=-86.77718#map=19/36.16101/-86.77718) | traffic light | NE 3, SW 3, SE 1, NW 1 (1 left) | osm |  |
 | [Broadway / 6th Avenue South](https://www.openstreetmap.org/?mlat=36.15987&mlon=-86.77985#map=19/36.15987/-86.77985) | traffic light | NE 3 (1 left), SW 3 (1 left), N 2 (1 left) | osm |  |
 | [Broadway / 7th Avenue South / 7th Avenue North](https://www.openstreetmap.org/?mlat=36.15940&mlon=-86.78094#map=19/36.15940/-86.78094) | traffic light | NE 3 (1 left), SW 3 (1 left), N 1 (1 left), S 1 (1 left) | osm |  |
+| [Broadway / 8th Avenue South / Rosa L Parks Boulevard](https://www.openstreetmap.org/?mlat=36.15890&mlon=-86.78209#map=19/36.15890/-86.78209) | traffic light | SW 3 (1 left), NE 3, NW 2 (1 left), SE 2 (1 left) | osm |  |
+| [Broadway / 9th Avenue North](https://www.openstreetmap.org/?mlat=36.15861&mlon=-86.78275#map=19/36.15861/-86.78275) | traffic light | NE 3 (1 left), SW 3, SE 1 (1 left) | osm |  |
 | [Broadway / 9th Avenue South](https://www.openstreetmap.org/?mlat=36.15835&mlon=-86.78340#map=19/36.15835/-86.78340) | stop, side street | NE 3, SW 3, NW 1 stops | rule |  |
 | [Broadway / Division Street](https://www.openstreetmap.org/?mlat=36.14905&mlon=-86.79867#map=19/36.14905/-86.79867) | traffic light | SW 2 (1 left), NE 1, NW 2 (1 left) | osm |  |
 | [Broadway / Lyle Avenue](https://www.openstreetmap.org/?mlat=36.15032&mlon=-86.79726#map=19/36.15032/-86.79726) | stop, side street | NE 2 (1 left), SW 2 (1 left), NW 1 stops, SE 1 stops | rule |  |
 | [Broadway / Rep. John Lewis Way North / Rep. John Lewis Way South](https://www.openstreetmap.org/?mlat=36.16048&mlon=-86.77843#map=19/36.16048/-86.77843) | traffic light | SW 3, NE 3 (1 left), SE 1, NW 1 | osm |  |
 | [Broadway / West End Avenue / 16th Avenue South / 16th Avenue North](https://www.openstreetmap.org/?mlat=36.15428&mlon=-86.79287#map=19/36.15428/-86.79287) | traffic light | SW 4 (2 left), E 3, NE 2, NW 3 (2 left), SE 1 | osm |  |
+| [Broadway](https://www.openstreetmap.org/?mlat=36.15881&mlon=-86.78229#map=19/36.15881/-86.78229) | traffic light | NE 3, SW 3 | osm |  |
+| [Broadway](https://www.openstreetmap.org/?mlat=36.15898&mlon=-86.78190#map=19/36.15898/-86.78190) | traffic light | NE 3, SW 3 | osm |  |
 | [Broadway](https://www.openstreetmap.org/?mlat=36.16008&mlon=-86.77935#map=19/36.16008/-86.77935) | stop, side street | NE 3 (1 left), SW 3 (1 left), SE 1 | rule |  |
 | [Calhoun Avenue / Portland Avenue](https://www.openstreetmap.org/?mlat=36.13337&mlon=-86.80289#map=19/36.13337/-86.80289) | stop, all ways | N 1, S 1, E 1, W 1 | rule | **not certain**: no stop bars to be seen |
 | [Charlotte Avenue / 26th Avenue North](https://www.openstreetmap.org/?mlat=36.15452&mlon=-86.81551#map=19/36.15452/-86.81551) | traffic light | W 3 (1 left), E 2, S 1 | city, osm |  |

@@ -60,7 +60,7 @@ export class BullGame implements System {
         this.meter?.remove();
         this.meter = undefined;
         this.won = { time: 0, from: this.saddle(bull), yaw: seat.yaw };
-        celebrate(calm, `${B.win} SECONDS!`);
+        celebrate(calm, `${B.win}\u00a0SECONDS!`);
         this.events.emit("bullWin", { bull: name });
       }
     } else if (this.ride && this.walker.sitting !== seat) this.finish(name);
