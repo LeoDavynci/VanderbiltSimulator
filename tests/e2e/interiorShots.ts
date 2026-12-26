@@ -58,9 +58,10 @@ try {
   // A plan that is not registered yet (or the test one) is loaded in the page through Vite.
   const url = found?.file ? `/${relative(process.cwd(), found.file)}` : undefined;
   const room = await page.evaluate(async ({ id, url }) => {
-    const access = (window as unknown as { buildingAccess: { visit(id: string, plan?: unknown): unknown } }).buildingAccess;
+    const access = (window as unknown as { buildingAccess: { preload(id: string): Promise<boolean>; visit(id: string, plan?: unknown): unknown } }).buildingAccess;
     let plan: unknown;
     if (url) plan = Object.values((await import(url)) as Record<string, unknown>).find((v) => typeof v === "object" && v !== null && "floors" in v);
+    else await access.preload(id);
     const inside = access.visit(id, plan) as { exits: { x: number; y: number; z: number; nx: number; nz: number; name?: string }[]; elevators: { floor: string; car: string; arrive: { x: number; y: number; z: number; yaw: number } }[]; floors: number[] } | null;
     if (!inside) return null;
     const scene = (window as unknown as { game: { scene: { meshes: { name: string; isVisible: boolean; computeWorldMatrix(force: boolean): void; getBoundingInfo(): { boundingBox: { minimumWorld: { x: number; y: number; z: number }; maximumWorld: { x: number; y: number; z: number } } } }[] } } }).game.scene;

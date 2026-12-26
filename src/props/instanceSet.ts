@@ -90,22 +90,24 @@ export class InstanceSet implements System {
     this.lastCamPos.copyFrom(p);
     this.lastCamFwd.copyFrom(f);
     const o = this.opts, b = this.buckets, fog = isLite(this.scene) && this.scene.fogMode === Scene.FOGMODE_LINEAR ? this.scene.fogEnd : Infinity;
-    const farDist = o.farDist.map((d) => Math.min(d, fog));
+    const farDist = fog === Infinity ? o.farDist : o.farDist.map((d) => Math.min(d, fog));
     bucketInstances(this.matrices, this.colors, p, f, farDist, o.nearRadius, o.cosHalf, b, this.nearby(p, farDist[farDist.length - 1] ?? 0));
     const last = this.levels.length - 1;
     if (o.billboardLast) faceCamera(b.matrices[last]!, b.counts[last]!, p);
-    this.levels.forEach((m, k) => {
+    for (let k = 0; k < this.levels.length; k++) {
+      const m = this.levels[k]!;
+      const count = b.counts[k]!;
       this.uploadLevel(m, k);
-      m.thinInstancePartialBufferUpdate("color", b.colors[k]!.subarray(0, b.counts[k]! * 4), 0);
-    });
-    this.shadowLevels.forEach((m, k) => this.uploadLevel(m, k));
+      if (count > 0) m.thinInstancePartialBufferUpdate("color", b.colors[k]!.subarray(0, count * 4), 0);
+    }
+    for (let k = 0; k < this.shadowLevels.length; k++) this.uploadLevel(this.shadowLevels[k]!, k);
   }
 
   private uploadLevel(m: Mesh, k: number): void {
     const count = this.buckets.counts[k]!;
     m.thinInstanceCount = count;
     m.isVisible = count > 0;
-    m.thinInstancePartialBufferUpdate("matrix", this.buckets.matrices[k]!.subarray(0, count * 16), 0);
+    if (count > 0) m.thinInstancePartialBufferUpdate("matrix", this.buckets.matrices[k]!.subarray(0, count * 16), 0);
   }
 
   dispose(): void { for (const m of [...this.levels, ...this.shadowLevels]) m.dispose();

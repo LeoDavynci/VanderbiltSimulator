@@ -85,14 +85,16 @@ export class RealCrowd {
         part.rows[n] = part.rows[n + 1] = i; // first and last frame of its "animation": its own row
       }
     });
-    this.texture.update(this.rows);
+    let total = 0;
     for (const { mesh, count } of this.parts) {
+      total += count;
       mesh.thinInstanceCount = count;
       mesh.isVisible = count > 0;
       if (!count) continue;
       mesh.thinInstanceBufferUpdated("color");
       mesh.thinInstanceBufferUpdated("bakedVertexAnimationSettingsInstanced");
     }
+    if (total > 0) this.texture.update(this.rows);
   }
 
   dispose(): void { for (const { mesh } of this.parts) mesh.dispose(); this.manager.dispose(); this.texture.dispose(); this.skeleton.dispose(); this.material.dispose(); }

@@ -14,7 +14,7 @@ afterEach(() => vi.unstubAllGlobals());
 it.each([
   { building: CONFIG.kirklandInterior.buildingId, plan: undefined, floors: ["1", "2", "3", "4"] },
   { building: TEST_PLAN.buildingId, plan: TEST_PLAN, floors: ["B", "1", "2"] },
-])("boards, rides through every floor, and walks out in $building", ({ building, plan, floors }) => {
+])("boards, rides through every floor, and walks out in $building", async ({ building, plan, floors }) => {
   const keyboard = new EventTarget();
   vi.stubGlobal("window", keyboard);
   const key = (type: "keydown" | "keyup", code: string) =>
@@ -35,6 +35,7 @@ it.each([
   };
 
   try {
+    if (!plan) await access.preload(building);
     const room = access.visit(building, plan)!;
     const from = room.elevators.find((e) => e.floor === floors[0])!;
     const to = room.elevators.find((e) => e.car === from.car && e.floor === floors.at(-1))!;

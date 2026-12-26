@@ -168,6 +168,7 @@ const ride = (slot, model, n, side, fov = 60) => ({
 
 // ---- interiors ----
 async function inside(id, height = 1.65, useSeats = true, minReach = 9) {
+  await window.buildingAccess.preload(id);
   const room = window.buildingAccess.visit(id);
   if (!room) throw new Error("no interior " + id);
   walker.hideAvatar?.();
@@ -215,6 +216,7 @@ const tour = (id, useSeats = true, height = 1.65, fov0 = 66, fov1 = 60) => ({
 const aimInterior = (id, fromPt, toPt, yOff, lookYOff, fov0 = 66, fov1 = 58, extra = 0) => ({
   interior: true,
   async setup(shot) {
+    await window.buildingAccess.preload(id);
     const room = window.buildingAccess.visit(id);
     if (!room) throw new Error("no interior " + id);
     walker.hideAvatar?.();
@@ -268,6 +270,7 @@ export const SHOTS = [
   { id: "live-class", sec: 4.5, hour: 10.6, interior: true, caption: "Live Lecture", eyebrow: "ENGR 1340 · Featheringill 136", trans: tr("cut"),
     async setup(shot) {
       const lec = liveLecture();
+      await window.buildingAccess.preload(lec.plan.buildingId);
       const room = window.buildingAccess.visit(lec.plan.buildingId);
       if (!room) throw new Error("no FGH interior");
       const [mx, , mz] = boardSpot(lec, 0.5, 0);
@@ -359,6 +362,7 @@ export const SHOTS = [
     frame(_u, _shot, t) { pull(t, 0.4, 0.85); follow(3.6, 1.8, 2, 60)(); } },
   { id: "memorial", sec: 4.5, hour: 17.2, interior: true, caption: "Memorial Gym", trans: tr("wipe", 0.3),
     async setup(shot) {
+      await window.buildingAccess.preload("way/544597209");
       window.buildingAccess.visit("way/544597209"); walker.hideAvatar?.(); await run(1.5);
       const [p, q] = HOOP_SITES.filter((h) => h.place === "Memorial Gymnasium"), y = p.indoor.y;
       shot.court = { mid: [(p.x + q.x) / 2, y, (p.z + q.z) / 2], end: [p.x, y, p.z] };
@@ -370,6 +374,7 @@ export const SHOTS = [
   { id: "k1", sec: 2.5, hour: 17.3, interior: true, caption: "Race at K1 Speed", trans: tr("wipe", 0.3), ...tour(CONFIG.kartRace.buildingId) },
   { id: "k1-race", sec: 5, hour: 17.3, interior: true, trans: tr("cut"),
     async setup() {
+      await window.buildingAccess.preload(CONFIG.kartRace.buildingId);
       window.buildingAccess.visit(CONFIG.kartRace.buildingId);
       await run(1);
       const d = k1World(K1_LOBBY.desk), room = walker.pose;

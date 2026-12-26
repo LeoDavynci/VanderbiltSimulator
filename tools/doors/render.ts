@@ -10,7 +10,7 @@ const rings = new Map((JSON.parse(readFileSync("public/world/buildings.json", "u
 
 interface Dev {
   game: { scene: object }; walker: { placeAt(x: number, y: number, z: number, yaw: number): void }; heightAt(x: number, z: number): number; strollers: { survey: () => void };
-  buildingAccess: { doors: BuildingEntrance[]; doorsTo(id: string): BuildingEntrance[]; visit(id: string): object | null; leave(): void; outsideOf(way: BuildingEntrance): BuildingEntrance | undefined; layout: { meshes: object[]; exits: BuildingEntrance[] } };
+  buildingAccess: { preload(id: string): Promise<boolean>; doors: BuildingEntrance[]; doorsTo(id: string): BuildingEntrance[]; visit(id: string): object | null; leave(): void; outsideOf(way: BuildingEntrance): BuildingEntrance | undefined; layout: { meshes: object[]; exits: BuildingEntrance[] } };
   shots: string[];
 }
 
@@ -34,6 +34,7 @@ try {
       w.walker.placeAt(x, w.heightAt(x, z) + 1, z, 0);
       for (let t = 0; t < 80 && !A.doorsTo(id).length; t++) await wait(100);
       await wait(200);
+      await A.preload(id);
       if (!A.visit(id)) return [];
       const made: { building: string; x: number; z: number; place: number; fresh: boolean }[] = [], known = new Map<string, number>(already);
       let next = first;

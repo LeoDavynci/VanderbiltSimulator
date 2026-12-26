@@ -6,8 +6,9 @@ import { openGame } from "./openGame";
 
 const { page, errors, close } = await openGame();
 try {
-  await page.evaluate(id => {
+  await page.evaluate(async id => {
     const w = window as unknown as { buildingAccess: BuildingAccess; walker: Walker };
+    await w.buildingAccess.preload(id);
     if (!w.buildingAccess.visit(id)) throw Error("No Aldean interior");
     document.getElementById("ui")!.style.display = "none";
     w.walker.avatarView.setVisible(false);

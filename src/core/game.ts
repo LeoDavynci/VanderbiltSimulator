@@ -34,6 +34,10 @@ export class Game {
   fpsCap: number = CONFIG.frame.capFps;
   /** Real milliseconds between the last two drawn frames (the game itself gets a smoothed step). */
   frameMs = 0;
+  /** True while mobile idle throttling is active. */
+  resting = false;
+  /** Effective frame cap applied to the current loop tick (0 means uncapped). */
+  effectiveFpsCap: number = CONFIG.frame.capFps;
   /** The tab is hidden or the window lost focus: draw at CONFIG.frame.idleFps so an idle game costs almost nothing. */
   idle = document.hidden;
   /** Total ms per system since last reset. Only filled while the F3 overlay is open. */
@@ -46,7 +50,7 @@ export class Game {
     // Phones skip MSAA and stencil and ask for the low-power GPU to save tile memory and battery. fast (the Hyper style) asks a two GPU laptop for the strong one.
     this.engine = new Engine(canvas, !mobile, { stencil: !mobile, alpha: false, powerPreference: mobile ? "low-power" : fast ? "high-performance" : "default", doNotHandleContextLost: true });
     canvas.addEventListener("webglcontextlost", () => this.recover());
-    this.scene = new Scene(this.engine);
+    this.scene = new Scene(this.engine, { useGeometryUniqueIdsMap: true, useMaterialMeshMap: true, useClonedMeshMap: true });
     this.scene.getActiveMeshCandidates = drawCandidates(this.scene);
     if (import.meta.env.DEV) (window as unknown as { scene: Scene }).scene = this.scene; // console debugging on localhost only
     this.scene.skipPointerMovePicking = true; // nothing reacts to hover, and looking around would raycast on every mouse move
@@ -112,7 +116,9 @@ export class Game {
       const now = performance.now();
       const resting = this.mobile && !this.idle && now - this.lastInputAt > CONFIG.frame.mobileIdleAfterSec * 1000;
       const cap = resting ? (this.fpsCap > 0 ? Math.min(this.fpsCap, CONFIG.frame.mobileIdleFps) : CONFIG.frame.mobileIdleFps) : this.fpsCap;
-      const next = paceFrame(now, slot, effectiveCap(cap, this.idle));
+      this.resting = resting;
+      this.effectiveFpsCap = effectiveCap(cap, this.idle);
+      const next = paceFrame(now, slot, this.effectiveFpsCap);
       if (next === null) return; // early for the cap: skip, the last frame stays on screen
       slot = next;
       this.frameMs = now - drawn; drawn = now;

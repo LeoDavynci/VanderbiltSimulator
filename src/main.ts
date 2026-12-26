@@ -75,6 +75,7 @@ import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
 import { graphicsStyle, Quality, resolveTier, tierSettings } from "./systems/quality";
 import { forgetStyle } from "./systems/realismMath";
+import { QualityGovernorSystem } from "./systems/qualityGovernor";
 import { defaultRenderDistance } from "./systems/qualityMath";
 import { AuraFarm } from "./systems/auraFarm";
 import { AmbientAudio } from "./systems/ambientAudio";
@@ -845,13 +846,20 @@ game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState, () => walker.kart !== null));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
+const governor = game.add(new QualityGovernorSystem(game, quality));
+let lastFrameKey = "";
 const applyFrame = (): void => {
   const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
   game.fpsCap = cap;
   const currentTier = resolveTier(save.settings.quality);
   scene.metadata.liveRealistic = hyper; // the materials are made once, so a style change waits for a reload
   lighting.realistic = hyper;
-  quality.apply(currentTier, save.settings.resolution, hyper ? "hyper" : "storybook");
+  const currentStyle = hyper ? "hyper" : "storybook";
+  const frameKey = `${currentTier}:${save.settings.resolution ?? ""}:${currentStyle}:${cap}`;
+  if (frameKey === lastFrameKey) return; // avoid resetting governor on unrelated settings changes
+  lastFrameKey = frameKey;
+  const applied = quality.apply(currentTier, save.settings.resolution, currentStyle);
+  governor.setBase(applied.level, applied.post, currentStyle);
 };
 applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;

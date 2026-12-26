@@ -2462,12 +2462,58 @@ export const CONFIG = {
   frame: { capFps: 0, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
-      mobile: { brightness: 1.2, shadowMapMul: 0.5, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.3, weatherMul: 0.4, lampLights: false, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 1, scaling: 1.5, renderDistance: 1, textureScale: 0.5, gpuOnly: true, buildingCache: 2, chunksPerWorker: 2, lite: true }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius, half size drawn textures, no spare copies of meshes in memory, and the shortcuts in `lite` below
-      low: { brightness: 1, shadowMapMul: 0.5, shadows: true, lodMul: 0.6, post: false, simpleGlass: true, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3, textureScale: 0.5, gpuOnly: false, buildingCache: 8, chunksPerWorker: 8, lite: false },
+      mobile: { brightness: 1.2, shadowMapMul: 0.5, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.3, weatherMul: 0.4, lampLights: false, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 1.5, scaling: 1.5, renderDistance: 1, textureScale: 0.5, gpuOnly: true, buildingCache: 2, chunksPerWorker: 2, lite: true }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius, half size drawn textures, no spare copies of meshes in memory, and the shortcuts in `lite` below
+      low: { brightness: 1, shadowMapMul: 0.5, shadows: true, lodMul: 0.6, post: false, simpleGlass: true, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 512, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3, textureScale: 0.5, gpuOnly: true, buildingCache: 4, chunksPerWorker: 8, lite: false },
       medium: { brightness: 1, shadowMapMul: 1, shadows: true, lodMul: 0.85, post: true, simpleGlass: false, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3, textureScale: 1, gpuOnly: false, buildingCache: 8, chunksPerWorker: Infinity, lite: false },
       high: { brightness: 1, shadowMapMul: 1, shadows: true, lodMul: 1, post: true, simpleGlass: false, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3, textureScale: 1, gpuOnly: false, buildingCache: 8, chunksPerWorker: Infinity, lite: false },
     },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
+    // Runtime frame-time governor (src/systems/qualityGovernorMath.ts, adapted from flyaroundbkk's govern.js, MIT).
+    // Rung 0 is the player's chosen tier/resolution baseline; higher rungs step resolution down and disable post-process only when slow.
+    governor: {
+      enabled: true,
+      goalMs: 1000 / 55,
+      windowMs: 1000,
+      minSamples: 8,
+      maxSamples: 400,
+      trimFrac: 0.1,
+      stallMs: 180,
+      maxHitches: 6,
+      hitchPauseMs: 200,
+      startBlindMs: 600,
+      settleMs: 700,
+      slowWarnFactor: 1.2,
+      dropTwoFactor: 1.5,
+      dropThreeFactor: 2.2,
+      backoffBaseMs: 15000,
+      backoffExp: 4,
+      plateauRungs: 3,
+      plateauGainRatio: 0.96,
+      plateauSpreadMs: 3,
+      plateauMaxMs: 45,
+      plateauGoalFactor: 1.12,
+      holdQuietMs: 6000,
+      fastPaceMs: 12.5,
+      fastQuietMs: 3000,
+      quietMs: 9000,
+      scalingMultipliers: [1, 1.15, 1.3, 1.5, 1.75, 2.0] as const,
+      maxScaling: 2.5,
+      disablePostFromRung: 4,
+    },
+  },
+  // Vertex-clustering LOD simplifier (src/world/meshCoarse.ts, adapted from flyaroundbkk's coarse.js, MIT).
+  meshCoarse: {
+    yOffset: 0.31,
+    fineDivisor: 4,
+    minKeepRatio: 0.75,
+    farLevel1SizeM: 1.5,
+    farLevel2SizeM: 3.0,
+  },
+  // Block texture compression (src/world/compressedTexels.ts, adapted from flyaroundbkk's texels.js, MIT).
+  textures: {
+    compressOpaque: true,
+    etcThreshold: 0.92,
+    dxtEndTrim: 24,
   },
   night: {
     moonIntensity: 0.21, ambientIntensity: 0.40, cloudBrightness: 0.07,

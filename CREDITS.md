@@ -256,3 +256,7 @@ Original low poly models in src/props/cafeModels.ts, and public/cafe/*.png rende
 ## Cook Out on West End
 
 Original procedural geometry, signs and materials for shared/fitCookOut.ts and shared/interiors/cookOut.ts, under the project license. Outline, drives and roof units were read from the 2026 Metro Nashville aerial, roof height from the USGS 3DEP lidar (TN Davidson County 2022, public domain). Photos on [swmichigandining.com](https://swmichigandining.com/2026/04/23/cook-out-west-end/) and [restaurantguru.com](https://restaurantguru.com/Cook-Out-Nashville) were looked at for shapes, colors and layout only; none of their pixels are used or shipped. The Cook Out name belongs to its owner.
+
+## Performance utilities adapted from flyaroundbkk
+
+Runtime quality governor (`src/systems/qualityGovernorMath.ts`, `src/systems/qualityGovernor.ts`), vertex-clustering LOD simplifier and deduplicator (`src/world/meshCoarse.ts`), DXT1/ETC1 block texture encoder (`src/world/compressedTexels.ts`), and Windows ANGLE/Direct3D11 shader compile checker (`tools/windows-shaders/`) adapted from [pk-code-pk/flyaroundbkk](https://github.com/pk-code-pk/flyaroundbkk) (MIT License). No Bangkok map or imagery data from that repository is used.
