@@ -174,21 +174,31 @@ const hampton: Lot = {
 };
 
 // 2222: a low blank brick building of the seventies with a white band round its roof and sloping cream canopies over deep brick bays.
-const canopy = (x0: number, x1: number): Op[] => [awning((x0 + x1) / 2, 4.2, x1 - x0, "cream", 2.0, 1.9), ...[x0 + 0.3, (x0 + x1) / 2, x1 - 0.3].map((x) => bar(x, 0, 0.5, 4.4, 1.9, "trimCream", 0.5)), box((x0 + x1) / 2, 6.2, x1 - x0, 1.6, 0.2, "trimCream")];
-const b22Doors: Door[] = [{ x: 9.6, w: 1.8, h: 2.5, name: "2222 Elliston Place" }];
+// One floor of brown brick under a flat gravel roof. At the corner, along the east side and behind, a deep white band hangs over on white columns with the brick
+// set back under it. x and back are measured from the middle brick part of the front.
+const b22Doors: Door[] = [{ x: 1.2, w: 1.6, h: 2.5, name: "2222 Elliston Place" }];
+const b22K = shell("N", [19.5, 36.5], -99.7), B22 = { roof: 9.5, band: 6.1, rim: 10.4 } as const;
+{
+  const l = b22K.left(-3.8), f = b22K.front(-1.5), e = b22K.right(39.3); l.op(8.6, 0, 3, 6, 0.4, "black"); l.win(8.6, 0.3, 2.6, 5.4, { ...dark, deep: 0.5, cols: 2, bar: 0.5 }); f.op(1.2, 0, 3, 6, 0.4, "black"); f.win(1.2, 0.3, 2.6, 5.4, { ...dark, deep: 0.5, cols: 2, bar: 0.5 }); f.op(1.2, 3.6, 4, 0.5, 1.6, "ink"); l.op(8.6, 3.6, 4, 0.5, 1.6, "ink");
+  for (const p of [10, 16, 22, 28, 34]) e.op(p, 2.6, 4.6, 3, 0.1, "ink");
+}
 const b2222: Lot = {
-  id: "strip/2222-elliston", name: "2222 Elliston Place", side: "N", u: [14.5, 42.3], front: -98.2, depth: 39.2, height: 8.1, wall: "red", outline: [[14.5, -98.2], [42.3, -98.2], [42.3, -137.4], [20.8, -137.4], [20.8, -119.2], [15.9, -119.2], [15.9, -108.6], [14.5, -108.6]],
-  windows: [{ x: 7.4, y: 0.4, w: 1.6, h: 2.6, cols: 1, panes: "pane", frame: "iron" }, { x: 9.6, y: 2.8, w: 1.9, h: 1.2, cols: 2, panes: "pane", frame: "iron" }], doors: b22Doors,
-  ops: [...canopy(0.3, 6.4), box(20.1, 0, 15.6, 8.4, 0.35, "red"), cornice(7.65, "trimWhite", 0.55, 0.45), box(9.4, 4.2, 5.0, 3.4, 0.1, "slate"), bar(5.2, 0, 11, 0.9, 6.4, "stone", 0.35), bar(20, 0, 12, 0.9, 7.4, "stone", 0.35), unit(16, 8.1, 14, 1.4, 0.9, 1.4), unit(9, 8.1, 24, 2.4, 1.2, 2)],
-  signs: [letters(16.4, 6.1, 5.2, 0.85, "2222 ELLISTON", "#e9e6de", 0.42, 0.4)],
-  flank: { at: "left", windows: [], ops: [box(5.2, 0, 10, 2.6, 0.3, "green"), box(19.6, 7.6, 39.2, 0.6, 0.3, "trimWhite")] },
+  id: "strip/2222-elliston", name: "2222 Elliston Place", side: "N", u: [19.5, 36.5], front: -99.7, depth: 37.1, height: B22.roof, tall: B22.rim, wall: "brown", cover: 0,
+  outline: [[14.5, -98.2], [25.9, -98.2], [25.9, -99.7], [42.2, -99.7], [42.2, -104.1], [60.8, -104.1], [60.8, -138.8], [20.7, -138.8], [20.7, -120.8], [15.7, -120.8], [15.7, -109.4], [14.5, -109.4]],
+  blocks: [{ x: [0, 6.4], back: [-1.5, 1], top: B22.roof, wall: "brown" }, { x: [-3.4, 0], back: [0.5, 21], top: B22.roof, wall: "brown" }, { x: [-3.8, 0], back: [7.5, 21.1], top: B22.roof, wall: "brown" }, { x: [17, 39.3], back: [6.4, 37.1], top: B22.roof, wall: "brown" }, { x: [0, 17], back: [-0.02, 2], top: B22.roof, wall: "brown" },
+    { x: [-5, 0], back: [-1.5, 7.5], y0: B22.band, top: B22.roof, wall: "white" }, { x: [17, 41.3], back: [4.4, 39.1], y0: B22.band, top: B22.roof, wall: "white" }, { x: [1.2, 17], back: [37, 39.1], y0: B22.band, top: B22.roof, wall: "white" }],
+  windows: [], doors: b22Doors,
+  ops: [noRoofKit, ...b22K.ops,
+    // the gravel roof inside its white rim, higher at the corner
+    unit(18.2, B22.roof, 18.8, 46, 0.1, 40.4, "copperRed"), unit(19.2, B22.roof + 0.1, 18.8, 43.8, 0.06, 39.6, "brown"),
+    ...([[-0.2, -1.4, 13, 0.4], [-4.9, 3, 0.4, 9], [-3.8, 14.2, 0.4, 13.8], [-1.3, 21, 5, 0.4], [1.3, 30, 0.4, 18], [21.2, 39, 40.2, 0.4], [41.2, 21.8, 0.4, 34.8], [29.2, 4.5, 24.4, 0.4], [17, 2.2, 0.4, 4.8], [11.7, 0, 10.8, 0.4]] as const).map(([x, b, w, d]) => unit(x, B22.roof - 0.8, b, w + 0.1, 1.7, d + 0.1, "trimWhite")),
+    ...([[24, 24], [2, 6], [3, 14], [33, 8]] as const).map(([x, b]) => unit(x, B22.roof + 0.1, b, 1, 0.6, 1, "steel")),
+    // columns under the band, flaring into it
+    ...([[-4.6, -1.1], [-1, -1.1], [-4.6, 5.6]] as (readonly [number, number])[]).concat([18, 23.7, 29.4, 35.1, 40.8].map((x) => [x, 4.9] as const), [10.6, 16.3, 22, 27.7, 33.4, 38.6].map((b) => [40.8, b] as const), [2, 7.6, 13.2, 18.8, 24.4, 30, 35.6].map((x) => [x, 38.6] as const)).flatMap(([x, b]) => [unit(x, -0.6, b, 0.7, B22.band + 0.6, 0.7, "trimWhite"), unit(x, B22.band - 1.3, b, 1.1, 1.3, 1.1, "trimWhite")]),
+    // machines on the west side, garden walls, hedges and trees
+    ...[24.6, 28, 31.4].map((b) => unit(-0.8, 1.6, b, 2, 1.9, 2.6, "trimWhite")), unit(22, -0.4, -2.2, 38, 1.2, 0.4, "stone"), unit(-9, -0.4, 3, 0.4, 1.1, 14, "stone"), unit(-7.6, -0.3, -3.4, 4, 1.3, 12, "moss"), unit(-6.6, -0.2, 16, 1.6, 1.2, 8, "moss"), ...[[6.6, 0.4, 4.6], [13.4, 1.4, 6], [16.4, 0.8, 5]].flatMap(([x, b, s]) => tree(x!, b! - 2, 0, s!)), ...tree(45.6, 2, 0.2, 10), ...tree(49, 6, 0.4, 8), ...tree(-4, 37, 2.4, 9.5), ...tree(-1, 33.4, 2.2, 7)],
+  signs: [letters(3.4, 6.9, 3.4, 0.8, "2222", "#e9e6de", 1.8, 0.4)], flank: { at: "left", windows: [], ops: b22K.side }, extra: { windows: b22K.windows, doors: b22K.doors },
   note: "The wall carries a round logo and a word that cannot be read in the photo, and no tenant was found: a plain address instead",
-};
-const b22bDoors: Door[] = [{ x: 1.6, w: 1.2, h: 2.4, name: "2222 Elliston Place (side door)" }];
-const b2222b: Lot = {
-  id: "strip/2222-elliston-east", name: "2222 Elliston Place", side: "N", u: [42.4, 60.8], front: -102.7, depth: 34.7, height: 8.1, wall: "red", windows: [], doors: b22bDoors,
-  ops: [...canopy(4.6, 17.8), cornice(7.65, "trimWhite", 0.55, 0.45), unit(9, 8.1, 14, 1.6, 0.9, 1.4), bar(10.5, 0, 15, 0.9, 5.4, "stone", 0.35), bar(15.4, 0, 2.6, 1.8, 3.6, "brown", 1.6)], signs: [],
-  flank: { at: "right", windows: row(3, 32, 4, 3.4, 1.4, 2.4, { cols: 1, panes: "pane", frame: "iron" }), ops: [box(17.3, 7.6, 34.7, 0.6, 0.3, "trimWhite")] },
 };
 
 // 2214: three storeys of red brick medical offices from 2004 at the corner of Louise, cream piers, arched windows on top and a big glass corner.
@@ -198,7 +208,7 @@ const medical: Lot = {
   id: "way/662615015", name: "2214 Elliston Place", side: "N", u: [88.9, 117.1], front: -115.8, depth: 33.4, height: 13.2, wall: "red", outline: [[88.9, -115.8], [117.1, -115.8], [117.1, -147.6], [111.3, -147.6], [111.3, -152], [101.9, -152], [101.9, -149.2], [88.9, -149.2]],
   ...join(shopfront(28.2, 3.8, "navy", 4, meDoors, { x0: 13.6, x1: 27.4, base: 0.5, frame: "white" }), {
     windows: [...meUp, ...meMid, { x: 19.0, y: 5.2, w: 2.2, h: 6.2, cols: 2, panes: "grid", frame: "white", bar: 0.33 }, { x: 24.0, y: 5.2, w: 6.4, h: 6.2, cols: 6, panes: "grid", frame: "white", bar: 0.33 }, ...sash([3.4], [0.9], 2.6, 2.2)],
-    ops: [...mePiers.map((x) => box(x, 0, 0.7, 12.0, 0.3, "trimCream")), ...hoods(meUp, "trimCream"), ...sills([...meUp, ...meMid], "trimCream"), box(14.1, 12.0, 28.2, 0.5, 0.3, "trimCream"), cornice(12.4, "trimWhite", 0.9, 0.8), box(21.6, 4.6, 12, 0.4, 0.3, "trimCream"), box(21.6, 11.5, 12, 0.3, 0.3, "trimCream"), awning(18.2, 3.1, 7.4, "navy", 1.8, 1.2), awning(24.7, 3.1, 5.2, "navy", 1.8, 1.2), box(14.1, 0, 28.2, 0.6, 0.12, "stone"),
+    ops: [noRoofKit, unit(14.1, 13.2, 16.7, 28, 0.1, 33.2, "tar"), ...([[14.1, 0, 28.4, 0.3], [14.1, 33.4, 28.4, 0.3], [0, 16.7, 0.3, 33.4], [28.2, 16.7, 0.3, 33.4]] as const).map(([x, b, w, d]) => unit(x, 12.6, b, w, 1.1, d, "trimWhite")), ...([[8, 8], [11, 8], [14, 8.4], [17, 9], [8, 14.6], [20, 17], [22, 12], [14, 21], [17, 22], [11, 23], [8, 21], [20.6, 21], [4, 27], [25, 29], [24, 6]] as const).map(([x, b]) => unit(x, 13.3, b, 1.7, 1.2, 1.5, "trimWhite")), ...[12, 16].map((b) => unit(13, 13.3, b, 9, 0.5, 0.5, "steel")), unit(17.7, 4, 35, 9.4, 0.4, 3, "tar"), unit(17.7, 3.6, 36.4, 9.6, 0.5, 0.2, "trimWhite"), ...[13.4, 22].map((x) => unit(x, 0, 36.2, 0.4, 3.7, 0.4, "trimWhite")), ...Array.from({ length: 12 }, (_, i) => 3 + i * 3.3).flatMap((b) => tree(-3.6, b, 0.6, 6.4)), ...mePiers.map((x) => box(x, 0, 0.7, 12.0, 0.3, "trimCream")), ...hoods(meUp, "trimCream"), ...sills([...meUp, ...meMid], "trimCream"), box(14.1, 12.0, 28.2, 0.5, 0.3, "trimCream"), cornice(12.4, "trimWhite", 0.9, 0.8), box(21.6, 4.6, 12, 0.4, 0.3, "trimCream"), box(21.6, 11.5, 12, 0.3, 0.3, "trimCream"), awning(18.2, 3.1, 7.4, "navy", 1.8, 1.2), awning(24.7, 3.1, 5.2, "navy", 1.8, 1.2), box(14.1, 0, 28.2, 0.6, 0.12, "stone"),
       bar(4, 0, 5, 0.5, 3.4, "red", 0.4), bar(4, 0.4, 4.6, 0.5, 2.6, "green", 1.0), { k: "umbrella", x: 1.6, y: 0.05, back: -2.4, r: 1.2, tone: "awningRed" }, { k: "umbrella", x: 7.2, y: 0.05, back: -2.2, r: 1.2, tone: "awningRed" },
       unit(20, 13.2, 14, 3.6, 2.0, 2.6), unit(9, 13.2, 11, 2.2, 1.3, 1.8), unit(12, 13.2, 14, 2.0, 1.3, 1.8), unit(15.5, 13.2, 10, 1.8, 1.2, 1.6), unit(10.5, 13.2, 19, 5.5, 0.9, 1.0), unit(18, 13.2, 19, 2, 1.2, 1.6), unit(6, 13.2, 17, 1.6, 1.6, 1.6)] }),
   doors: meDoors,
@@ -221,15 +231,15 @@ const point: Lot = {
   flank: { at: "right", windows: [], ops: [box(10, 4.9, 20, 0.35, 0.2, "steel")] },
   note: "Three tenants come from the map. The other five signs cannot be read in the photo and are generic",
 };
-const BLOCKS: Strip = { id: "EllistonBlocks", name: "Elliston Place, 58.5 grid", frame: { grid: 58.5, x: -206.43, z: 147.32, curb: () => 6, paved: false }, lots: [point, martins, hampton, b2222, b2222b, medical], replaces: ["way/770635720"],
+const BLOCKS: Strip = { id: "EllistonBlocks", name: "Elliston Place, 58.5 grid", frame: { grid: 58.5, x: -206.43, z: 147.32, curb: () => 6, paved: false }, lots: [point, martins, hampton, b2222, medical], replaces: ["way/770635720"],
   ground: [
     { id: "hampton-lot-west", kind: "road", ring: [[-180, -62], [-169.4, -62], [-169.4, -152], [-180, -152]] }, { id: "hampton-walk-west", kind: "plaza", ring: [[-169.4, -62], [-167.6, -62], [-167.6, -128], [-169.4, -128]] },
     { id: "hampton-lot-back", kind: "road", ring: [[-169.4, -150], [-138, -150], [-138, -164], [-169.4, -164]] }, { id: "hampton-walk-east", kind: "plaza", ring: [[-138.4, -72], [-136.4, -72], [-136.4, -132], [-138.4, -132]] }, { id: "hampton-lot-east", kind: "road", ring: [[-136.4, -66], [-127.6, -66], [-127.6, -150], [-136.4, -150]] },
     { id: "point-lot", kind: "road", ring: [[-341, -15.8], [-291, -15.8], [-291, 1], [-341, 11]] }, { id: "point-walk", kind: "plaza", ring: [[-341.3, -17.5], [-291, -17.5], [-291, -15.8], [-341.3, -15.8]] },
     { id: "2222-lawn", kind: "lawn", ring: [[8, -84], [58, -99.6], [58, -102], [43, -102], [43, -97.8], [8, -97.8]] }, { id: "2222-walk", kind: "plaza", ring: [[22, -88.3], [27, -89.8], [26, -97.9], [22, -97.9]] },
-    { id: "2214-forecourt", kind: "plaza", ring: [[88.5, -108.8], [110.5, -115.6], [88.5, -115.6]] }, { id: "2222-back-lot", kind: "road", ring: [[62, -140], [87, -140], [87, -165], [62, -165]] },
+    { id: "2214-forecourt", kind: "plaza", ring: [[88.5, -108.8], [110.5, -115.6], [88.5, -115.6]] }, { id: "2222-back-lot", kind: "road", ring: [[10, -140], [82, -140], [82, -158], [10, -158]] }, { id: "2222-far-lot", kind: "road", ring: [[30, -158], [62, -158], [62, -186], [30, -186]] }, { id: "2222-corner-walk", kind: "plaza", ring: [[10, -92.6], [22, -92.6], [22, -98], [10, -98]] }, { id: "2214-walk", kind: "plaza", ring: [[117.2, -114], [122, -114], [122, -150], [117.2, -150]] },
   ],
-  cars: [{ from: [-172.4, -74], to: [-172.4, -126], every: 2.8, turn: 0, skip: [2, 3, 7, 11, 15] }, { from: [-133.6, -76], to: [-133.6, -126], every: 2.8, turn: 0, skip: [0, 4, 5, 9, 13] }, { from: [-336, 4], to: [-296, -4], every: 2.9, turn: 90, skip: [1, 4, 5, 8, 11] }, { from: [-332, -5], to: [-300, -5], every: 2.9, turn: 90, skip: [0, 2, 3, 6, 9] }, { from: [65, -143], to: [85, -143], every: 2.9, turn: 90, skip: [2, 4] }] };
+  cars: [{ from: [-172.4, -74], to: [-172.4, -126], every: 2.8, turn: 0, skip: [2, 3, 7, 11, 15] }, { from: [-133.6, -76], to: [-133.6, -126], every: 2.8, turn: 0, skip: [0, 4, 5, 9, 13] }, { from: [-336, 4], to: [-296, -4], every: 2.9, turn: 90, skip: [1, 4, 5, 8, 11] }, { from: [-332, -5], to: [-300, -5], every: 2.9, turn: 90, skip: [0, 2, 3, 6, 9] }, { from: [20, -142.6], to: [55, -142.6], every: 2.9, turn: 90, skip: [2, 7] }, { from: [34, -162], to: [58, -162], every: 2.9, turn: 90, skip: [1, 5] }, { from: [34, -176], to: [58, -176], every: 2.9, turn: 90, skip: [0, 4, 6] }] };
 
 // ------------------------------------------------------------------------------------------------------------------ 2325 and 2317, each on its own line
 
