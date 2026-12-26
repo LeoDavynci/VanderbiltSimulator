@@ -143,7 +143,8 @@ import { buildRoadBridges, type RoadLine } from "./world/roadBridges";
 import { loadPathChunks } from "./world/paths";
 import { campusLookup, SURFACE_NAMES } from "./world/surfaces";
 import { loadTerrain } from "./world/terrain";
-import { loadSkyline } from "./world/skyline";
+import { type City, loadSkyline } from "./world/skyline";
+import { cityChunks } from "./world/cityGround";
 import { configuredHoles, holeAwareHeight } from "./world/terrainHoles";
 import { ChunkManager, updateChunkCollisions } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
@@ -413,7 +414,7 @@ let spawnTargets: SpawnTargets | undefined; // set once the traffic and rides ex
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null, districts: readonly DistrictMap[] = [];
 /** Open ground near a place, in whichever district it lies, not only the one the player is in. */
-const openGround = (x: number, z: number): { x: number; z: number } | null => { const m = districts.find((q) => q.far === downtown(x)); return m?.data.landing(x, z, (px, pz) => chunkAvailable(m.available, px, pz)) ?? null; };
+const openGround = (x: number, z: number): { x: number; z: number } | null => { const m = districts.find((q) => q.far === downtown(x)); return m?.data.landing(x, z, (px, pz) => chunkAvailable(m.open, px, pz)) ?? null; };
 const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
 hud.minimap.waypoint = () => waypoints.current;
 const route = game.add(new Route(game.events, () => walker.body.position, () => !walker.indoors)); // the golden GPS line to the waypoint
@@ -868,6 +869,7 @@ async function startupAsset<T>(id: LoadTaskId, start: () => Promise<T>): Promise
 async function prepareWorld(): Promise<void> {
   // Terrain heights are needed to drape roads and place buildings before their chunk meshes are built.
   const terrain = await startupAsset("terrain", () => loadTerrain(scene));
+  let open: ReadonlySet<string> = terrain?.available ?? new Set(), city: City | null = null; // open: every chunk the player may be in, the city's too
   const heightAt = terrain?.heightAt;
   if (heightAt) {
     groundAt = heightAt;
@@ -897,10 +899,11 @@ async function prepareWorld(): Promise<void> {
   ]);
   backdrop.startVideo(); // the big downloads are in
   if (terrain) { // before the rest, so the workers build the starting chunks while the main thread plants trees and props
-    // Indoors and on Lower Broadway, which keeps its own look, it is off. Only on tiers that can afford it (medium and high). It comes last, so a chunk's stand-in goes once the real one is in.
-    const skyline = !tierCfg.lite ? await loadSkyline(scene, terrain.heightAt, terrain.available, () => walker.indoors || downtown(walker.body.position.x)).catch((e: unknown) => { console.warn("no skyline:", e); return null; }) : null;
-    if (skyline) game.add(skyline);
-    streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, [terrain.layer, buildings, paths, skyline].filter((layer) => layer !== null), () => !startupComplete));
+    // The open city. Indoors it is off, and phones go without: for them the world ends with the real ground. It comes last, so a chunk's stand-in goes once the real one is in.
+    const skyline = !tierCfg.lite ? await loadSkyline(scene, terrain, colliders, () => walker.body.position, () => walker.indoors).catch((e: unknown) => { console.warn("no skyline:", e); return null; }) : null;
+    if (skyline) { game.add(skyline); open = new Set([...terrain.available, ...cityChunks()]); }
+    city = skyline;
+    streamer = game.add(new ChunkManager(() => walker.body.position, open, [terrain.layer, buildings, paths, skyline].filter((layer) => layer !== null), () => !startupComplete, terrain.available));
     streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
     streamer.update();
     const area = streamer;
@@ -911,9 +914,9 @@ async function prepareWorld(): Promise<void> {
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
     loadSiteProps(scene, heightAt, colliders).catch((error) => { console.warn("Could not load the street furniture", error); return null; }),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
-    mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, paths?.grassClearance, () => !startupComplete)),
+    mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, terrain && paths ? (x, z) => (chunkAvailable(terrain.available, x, z) ? paths.grassClearance(x, z) : 0) : undefined, () => !startupComplete)),
     mobile ? skipTask("ambient") : startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
-    !terrain ? skipTask("map") : startupAsset("map", () => MapData.load(terrain.available, interiorBuildingIds)),
+    !terrain ? skipTask("map") : startupAsset("map", () => MapData.load(terrain.available, open, interiorBuildingIds)),
     mobile ? Promise.resolve(null) : loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
   ]);
 
@@ -942,8 +945,8 @@ async function prepareWorld(): Promise<void> {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
       if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); }
     } });
-    game.add(new SafeGround(walker, terrain.available, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
-    unstick = game.add(new Unstick(walker, (x, z) => chunkAvailable(terrain.available, x, z) && !map?.some((m) => m.data.insideBuilding(x, z)), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
+    game.add(new SafeGround(walker, open, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
+    unstick = game.add(new Unstick(walker, (x, z) => chunkAvailable(open, x, z) && !city?.insideBlock(x, z) && !map?.some((m) => m.data.insideBuilding(x, z)), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
     if (map?.length) { // the map of the district the player stands in
       districts = map;
       for (const m of map) m.data.discovered = (name) => discovery.knows(name);
@@ -962,7 +965,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain && !hyper) game.add(loadWater(scene, ways, groundSurface, (x, z) => chunkAvailable(terrain.available, x, z)));
   walker.paved = paved;
   const groundMade = new SurfaceMap([...ways, ...outlines(walks)], CONFIG.audio.step.hardEdge);
-  walker.softAt = (x, z) => bridgeFloor(x, z) === -Infinity && fittedFloorAt(x, z) === -Infinity && groundMade.at(x, z) === "grass"; // slows the rides that hate it
+  walker.softAt = (x, z) => bridgeFloor(x, z) === -Infinity && fittedFloorAt(x, z) === -Infinity && groundMade.at(x, z) === "grass" && !city?.streetNear(x, z, 0); // slows the rides that hate it
   walker.rideHeightAt = driveSurface;
   walker.terrainAt = groundSurface;
   buildRamps(scene, groundSurface);
@@ -1176,6 +1179,7 @@ async function prepareWorld(): Promise<void> {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, lightClock, Math.round(CONFIG.traffic.count * tierCfg.trafficMul), roadData.turns, true));
+  if (city) traffic.streetNear = city.streetNear;
   traffic.onShuttle = (x, z, leaving) => {
     shuttle.waitingBus = leaving || downtown(x) ? undefined : { x, z };
     const S = CONFIG.traffic.shuttle;

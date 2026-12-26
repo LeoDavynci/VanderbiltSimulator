@@ -810,14 +810,20 @@ export const CONFIG = {
     },
   },
   sky: { domeRadius: 4800, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
-  // Everything past the streamed campus (src/world/skyline.ts). Meters. reachM: half width of its ground, the hills start there.
-  // levelM: how far the campus edge's height takes to flatten out. cells: ground squares per chunk side near campus. campus: where the
-  // game has its own buildings. fog: replaces the close fog while this is drawn, so it can be seen.
+  // The open city past the game's own buildings (src/world/skyline.ts, cityTiles.ts, cityGround.ts). Meters. reachM: half width of its
+  // ground, the hills start there. easeM: how far the real ground's edge is eased into the coarse one. campus: where the game has its own
+  // buildings. fog: replaces the close fog while this is drawn, so it can be seen.
   skyline: {
-    reachM: 3600, levelM: 500, skirtM: 8, hillM: 170, treeM: 34, cells: 8, roadPieceM: 12, roadM: [8, 10, 14, 24] as const, fog: { start: 300, end: 5600 },
-    smallM: 20, smallBeyondM: 2000, // narrower mapped buildings farther than this from the origin are left out
+    reachM: 3584, easeM: 96, skirtM: 8, hillM: 170, treeM: 34, streetPieceM: 32, roadM: [8, 10, 14, 24] as const, walkM: 2.4, fog: { start: 300, end: 5600 },
+    // What an unloaded chunk draws, by its distance from the player in chunks: `to` is where the level ends. cells: ground squares a side.
+    // Buildings stay from wideM across or tallM high, streets from class `road`, and that share of the trees, drawn bigger. region: chunks
+    // a side of one mesh, the least that is drawn or skipped as a whole.
+    levels: [{ to: 7, cells: 4, wideM: 0, tallM: 0, road: 0, trees: 1 }, { to: 14, cells: 2, wideM: 18, tallM: 14, road: 1, trees: 0.35 }, { to: Infinity, cells: 1, wideM: 40, tallM: 18, road: 2, trees: 0.1 }] as const,
+    region: 7, farLiftM: 0.8,
+    pavedCellM: 128, pavedByM: 28, pavedFrom: 0.05, pavedTo: 0.17, // share of the land under buildings at least pavedByM across where lawn starts to give way to pavement, and where it is gone
+    windows: { bayM: 3.4, floorM: 3.6, bays: 4, px: 32 }, plainUv: 0.02, // the painted windows repeat every `bays` bays and floors; plainUv is a spot of bare wall
     campus: { minX: -1454, maxX: 790, minZ: -1689, maxZ: 756 },
-    water: [0.3, 0.45, 0.55] as const, road: [0.33, 0.33, 0.34] as const, hill: [0.22, 0.34, 0.24] as const, tree: [0.2, 0.33, 0.16] as const,
+    water: [0.3, 0.45, 0.55] as const, road: [0.33, 0.33, 0.34] as const, walk: [0.66, 0.65, 0.62] as const, hill: [0.22, 0.34, 0.24] as const, tree: [0.27, 0.42, 0.2] as const, bark: [0.3, 0.23, 0.17] as const, trunk: 0.07, // trunk: its radius as a share of the crown's
     walls: [[0.62, 0.36, 0.27], [0.72, 0.66, 0.56], [0.55, 0.55, 0.57], [0.78, 0.76, 0.72]] as const,
     glass: [[0.42, 0.52, 0.64], [0.55, 0.6, 0.66], [0.7, 0.66, 0.6], [0.35, 0.42, 0.5]] as const,
   },

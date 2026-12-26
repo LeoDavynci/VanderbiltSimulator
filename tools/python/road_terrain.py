@@ -1,5 +1,5 @@
-"""Ground under the road from campus to Lower Broadway: the same USGS 1 m elevation as broadway_terrain.py, only in the chunks
-within MARGIN of the road (shared/broadwayRoad.ts) that no other bake covers. Where it meets the campus or downtown ground it takes
+"""Ground under the two roads from campus to Lower Broadway: the same USGS 1 m elevation as broadway_terrain.py, only in the chunks
+within MARGIN of them (shared/broadwayRoad.ts) that no other bake covers. Where it meets the campus or downtown ground it takes
 their heights, easing back to the scan over BLEND_M. Needs numpy, rasterio, pyproj, scipy.
 Run from the repo root, after broadway_terrain.py: python tools/python/road_terrain.py"""
 import json, math, os, re
@@ -21,14 +21,14 @@ DECK_HALF = 16.0
 DECKS = json.loads(re.sub(r",\s*\]", "]", re.search(r"DECK_POINTS.*?= (\[.*?\n\]);", open("shared/roadBridges.ts").read(), re.S).group(1)))
 
 src = open("shared/broadwayRoad.ts").read()
-line = [(float(a), float(b)) for a, b in re.findall(r"\[(-?\d+), (-?\d+)\]", src.split("ROAD_LINE")[1].split(";")[0])]
+lines = [[(float(a), float(b)) for a, b in re.findall(r"\[(-?\d+), (-?\d+)\]", src.split(name)[1].split(";")[0])] for name in ("ROAD_LINE", "WEST_END_LINE")]
 MARGIN = float(re.search(r"ROAD_MARGIN = (\d+)", src).group(1))
 
 manifest = json.load(open(f"{OUT}/terrain.json"))
 mine = {(c["cx"], c["cz"]) for c in manifest["chunks"] if c.get("road")}  # a rerun replaces its own
 have = {(c["cx"], c["cz"]): c["terrain"] for c in manifest["chunks"] if (c["cx"], c["cz"]) not in mine}
-new = set()
-for (ax, az), (bx, bz) in zip(line, line[1:]):
+new = {(int(a), int(b)) for a, b in re.findall(r"\[(\d+), (\d+)\]", src.split("ROAD_CHUNKS")[1].split(";")[0])} - have.keys()
+for (ax, az), (bx, bz) in (leg for line in lines for leg in zip(line, line[1:])):
     for t in np.linspace(0, 1, int(math.hypot(bx - ax, bz - az) // 4) + 2):
         x, z = ax + (bx - ax) * t, az + (bz - az) * t
         for cx in range(math.floor((x - MARGIN) / CHUNK), math.floor((x + MARGIN) / CHUNK) + 1):

@@ -165,6 +165,7 @@ export class Traffic implements System {
   set onEject(f: TrafficSim["onEject"]) { this.sim.onEject = f; }
 
   door(c: Car): Pt | null { return this.sim.door(c); }
+  set streetNear(f: TrafficSim["streetNear"]) { this.sim.streetNear = f; }
   resume(car: Car): void { this.sim.resume(car); }
   roadNear(x: number, z: number, range: number, y?: number): boolean { return this.sim.laneNear(x, z, range, y) !== null; }
   /** A car on the closest lane within range, for the hotbar car slot. Null when no road is that near. */

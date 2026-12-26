@@ -1,10 +1,11 @@
-# The road from campus to Lower Broadway
+# The roads from campus to Lower Broadway
 
-Broadway from the West End split to the first block of Lower Broadway, 1.6 km, with the buildings on both sides.
+Broadway from the West End split to the first block of Lower Broadway, 1.6 km, with the buildings on both sides. West End Avenue, 0.65 km,
+from the campus edge at 20th to where it joins Broadway at 16th, with the blocks between the two roads and Hayes Street north of it.
 
 | What | Where |
 |---|---|
-| The line of the road | `shared/broadwayRoad.ts` |
+| The lines of both roads | `shared/broadwayRoad.ts` |
 | Map data | `data/osm/road.json`, and `road-under.json` for the interstate, tracks, lots, lights and crosswalks (`tools/fetch/road.ts`) |
 | The two bridges: plan, heights, what is open below | `shared/roadBridges.ts` |
 | Their decks, columns, railings and paint, the median barrier and the gores | `src/world/roadBridges.ts` |
@@ -43,7 +44,14 @@ the Grand Hyatt are newer than the flight: their heights (3 to 3.8 m) are guesse
   map outline yet, so the bank is still the one built.
 - Signs are plain text, only where the map names the place.
 
+- Two hotels on Hayes Street (20th corner, and 19th to 20th) are newer than the lidar: 5 and 7 floors are guesses. The first is not mapped,
+  so its outline was read off the 2026 aerial (`ROAD_OUTLINES`). Three mapped buildings, one on a lot now dug up and a lane are gone on that aerial (`ROAD_GONE`).
+
 ## Known limits
+
+- West End Avenue has no street trees or lamps, like the rest of the road: both stop at `shared/playZone.ts`.
+- North of Hayes Street three buildings are cut off where the ground ends, and the corner of a fourth (`way/1390777180`, 20 m2) is
+  still the far-city block you can walk into.
 
 - North of 8th Avenue two mapped low buildings (`way/168993897`, `way/1115859593`) are left out: the demolition lot has that ground.
 - Interstate ramps that are on bridges of their own are left out: the ground has more than one level only under Broadway.

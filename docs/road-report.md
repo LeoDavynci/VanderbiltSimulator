@@ -1,6 +1,6 @@
 # Road report
 
-Written by `npm run report:roads`. 242 junctions: 81 traffic lights, 26 all-way stops, 126 side-street stops, 9 with nothing.
+Written by `npm run report:roads`. 244 junctions: 81 traffic lights, 27 all-way stops, 127 side-street stops, 9 with nothing.
 
 Where it comes from: `city` is Metro Nashville's signal list, `osm` is OpenStreetMap, `aerial` was read off the city's 2026 aerial photo,
 `rule` is worked out from the road classes (the smaller street stops) and was compared with the aerial.
@@ -24,6 +24,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [17th Avenue South / Edgehill Avenue](https://www.openstreetmap.org/?mlat=36.14353&mlon=-86.79442#map=19/36.14353/-86.79442) | traffic light | S 2, E 1, W 1 | city, osm |  |
 | [17th Avenue South / Horton Avenue](https://www.openstreetmap.org/?mlat=36.14089&mlon=-86.79490#map=19/36.14089/-86.79490) | traffic light | S 2, E 1, W 1 | osm |  |
 | [17th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15268&mlon=-86.79355#map=19/36.15268/-86.79355) | stop, side street | SE 3, SW 1 stops | rule |  |
+| [18th Avenue North / Hayes Street](https://www.openstreetmap.org/?mlat=36.15403&mlon=-86.79673#map=19/36.15403/-86.79673) | stop, side street | NW 2 (1 left), SE 2 (1 left), NE 1 stops, SW 1 stops | osm, rule |  |
 | [18th Avenue South / Acklen Avenue](https://www.openstreetmap.org/?mlat=36.13527&mlon=-86.79703#map=19/36.13527/-86.79703) | stop, side street | N 1, S 1, W 1 stops | rule |  |
 | [18th Avenue South / Capers Avenue](https://www.openstreetmap.org/?mlat=36.13908&mlon=-86.79657#map=19/36.13908/-86.79657) | stop, side street | N 1, S 1, E 1 stops | rule |  |
 | [18th Avenue South / Chet Atkins Place](https://www.openstreetmap.org/?mlat=36.14864&mlon=-86.79475#map=19/36.14864/-86.79475) | stop, all ways | N 1, S 1, E 1, W 1 | rule | **not certain**: in shade |
@@ -36,7 +37,6 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [19th Avenue South / Grand Avenue](https://www.openstreetmap.org/?mlat=36.14721&mlon=-86.79704#map=19/36.14721/-86.79704) | stop, side street | N 1 stops, E 1, W 1 | rule |  |
 | [19th Avenue South / Portland Avenue](https://www.openstreetmap.org/?mlat=36.13299&mlon=-86.79866#map=19/36.13299/-86.79866) | stop, side street | S 1 stops, E 1, W 1 | rule |  |
 | [19th Avenue South / Scarritt Place](https://www.openstreetmap.org/?mlat=36.14586&mlon=-86.79730#map=19/36.14586/-86.79730) | stop, side street | N 1, S 1, E 1 stops | rule |  |
-| [19th Avenue South](https://www.openstreetmap.org/?mlat=36.15221&mlon=-86.79737#map=19/36.15221/-86.79737) | traffic light | NW 1, SE 1 | city, osm |  |
 | [1st Avenue North](https://www.openstreetmap.org/?mlat=36.16246&mlon=-86.77447#map=19/36.16246/-86.77447) | stop, side street | N 2, SE 2, W 2 | rule |  |
 | [1st Avenue South](https://www.openstreetmap.org/?mlat=36.16113&mlon=-86.77361#map=19/36.16113/-86.77361) | stop, side street | NW 2, SE 2, NE 1 | rule |  |
 | [1st Avenue South](https://www.openstreetmap.org/?mlat=36.16206&mlon=-86.77423#map=19/36.16206/-86.77423) | stop, side street | N 2 (1 left), SE 2 (1 left), SW 1, E 1 | rule |  |
@@ -169,7 +169,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Commerce Street](https://www.openstreetmap.org/?mlat=36.16126&mlon=-86.78063#map=19/36.16126/-86.78063) | traffic light | E 1, SW 1 | osm |  |
 | [Commerce Street](https://www.openstreetmap.org/?mlat=36.16249&mlon=-86.77758#map=19/36.16249/-86.77758) | stop, side street | NE 2 (1 left), SW 2 (1 left), N 1, W 1, E 1 | rule |  |
 | [Convent Place / Portland Avenue](https://www.openstreetmap.org/?mlat=36.13347&mlon=-86.80382#map=19/36.13347/-86.80382) | stop, side street | N 2, S 2, W 1 stops | rule |  |
-| [Division Street / 17th Avenue South](https://www.openstreetmap.org/?mlat=36.15208&mlon=-86.79315#map=19/36.15208/-86.79315) | traffic light | NW 1, SE 3 (1 left) | osm |  |
+| [Division Street / 17th Avenue South](https://www.openstreetmap.org/?mlat=36.15208&mlon=-86.79315#map=19/36.15208/-86.79315) | traffic light | NW 1, NE 1, SE 3 (1 left) | osm |  |
 | [Division Street / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.15137&mlon=-86.79428#map=19/36.15137/-86.79428) | stop, side street | NE 1, SW 1, N 1 stops | rule |  |
 | [Division Street / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15034&mlon=-86.79599#map=19/36.15034/-86.79599) | stop, side street | SW 1, NE 1, SE 1 stops | rule |  |
 | [Division Street / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15050&mlon=-86.79570#map=19/36.15050/-86.79570) | stop, side street | NE 1, SW 1, N 1 stops | rule |  |
@@ -197,6 +197,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Grundy Street / 15th Avenue North](https://www.openstreetmap.org/?mlat=36.15602&mlon=-86.79127#map=19/36.15602/-86.79127) | stop, side street | SW 1 stops, SE 1, NW 1 | rule |  |
 | [Grundy Street / Comers Alley](https://www.openstreetmap.org/?mlat=36.15821&mlon=-86.78808#map=19/36.15821/-86.78808) | stop, side street | NE 1, SW 1, SE 1 stops | rule |  |
 | [Hayes Street / 17th Avenue North](https://www.openstreetmap.org/?mlat=36.15480&mlon=-86.79515#map=19/36.15480/-86.79515) | stop, all ways | SW 1, NE 1, NW 1, SE 1 | rule |  |
+| [Hayes Street / 19th Avenue North](https://www.openstreetmap.org/?mlat=36.15331&mlon=-86.79819#map=19/36.15331/-86.79819) | stop, all ways | NE 1, SW 1, SE 1, NW 1 | osm, rule |  |
 | [Highland Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.14255&mlon=-86.80479#map=19/36.14255/-86.80479) | stop, all ways | E 1, N 1, S 1 | aerial | Highland Avenue / 24th Avenue South: stop bar on 24th as well, crosswalks on three sides; **not certain**: the bars are worn |
 | [Hillside Drive / Overlook Drive](https://www.openstreetmap.org/?mlat=36.13386&mlon=-86.81238#map=19/36.13386/-86.81238) | stop, side street | NE 1 stops, W 1, E 1 | aerial | Hillside Drive / Overlook Drive: a quiet bend, only the side street would stop; **not certain**: trees over the road |
 | [Louise Avenue / Hayes Street](https://www.openstreetmap.org/?mlat=36.15037&mlon=-86.80420#map=19/36.15037/-86.80420) | stop, side street | SE 1, NW 1, SW 1 stops | rule |  |
@@ -236,6 +237,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Wedgewood Avenue / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.13732&mlon=-86.79816#map=19/36.13732/-86.79816) | stop, side street | W 2, E 2, N 1 stops, S 1 stops | rule |  |
 | [West End Avenue / 17th Avenue South / 17th Avenue North](https://www.openstreetmap.org/?mlat=36.15380&mlon=-86.79440#map=19/36.15380/-86.79440) | traffic light | SW 4 (1 left), NE 4 (1 left), NW 1, SE 1 | osm |  |
 | [West End Avenue / 18th Avenue North / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.15302&mlon=-86.79599#map=19/36.15302/-86.79599) | traffic light | NE 3 (1 left), SW 3 (1 left), SE 2 (1 left), NW 1 | osm |  |
+| [West End Avenue / 19th Avenue North / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15231&mlon=-86.79744#map=19/36.15231/-86.79744) | traffic light | NE 4 (1 left), SW 4 (1 left), SE 1, NW 1 | osm |  |
 | [West End Avenue / 20th Avenue North / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.15138&mlon=-86.79934#map=19/36.15138/-86.79934) | traffic light | NE 4 (1 left), SW 2, NW 3 | city, osm |  |
 | [West End Avenue / 21st Avenue North](https://www.openstreetmap.org/?mlat=36.15046&mlon=-86.80120#map=19/36.15046/-86.80120) | traffic light | NE 3, SW 3 (1 left), SE 3 | city, osm |  |
 | [West End Avenue / 23rd Avenue North](https://www.openstreetmap.org/?mlat=36.14883&mlon=-86.80456#map=19/36.14883/-86.80456) | traffic light | SW 3 (1 left), NE 3 (1 left), SE 1 | city, osm |  |
@@ -254,7 +256,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 ## Streets
 
 Lanes are each way. Limits marked * are the usual one for that kind of street, not a posted one, and get no sign. Cars a day is the state's count.
-The map also has 1206 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
+The map also has 1243 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
 
 | Street | Pieces | Lanes | Limit (mph) | Cars a day |
 |---|---|---|---|---|
@@ -274,10 +276,11 @@ The map also has 1206 unnamed roads (parking lanes, alleys and driveways), which
 | 17th Avenue South | 5 | one-way 2, 1+1, one-way 3 | 35, 25* | 6205 |
 | 18th Avenue North | 3 | 1+1+turn | 30* |  |
 | 18th Avenue South | 5 | 1+1 | 25*, 25, 30* | 10825 |
+| 19th Avenue North | 1 | 1+1 | 25* |  |
 | 19th Avenue South | 6 | 1+1 | 25*, 10* | 694 |
 | 1st Avenue North | 3 | 1+1, 2+2 | 25* |  |
 | 1st Avenue South | 4 | 1+2, 1+1+turn | 35* |  |
-| 20th Avenue North | 1 | one-way 3 | 30* | 5616 |
+| 20th Avenue North | 2 | one-way 3 | 30* | 5616 |
 | 20th Avenue South | 8 | 1+1, one-way 3 | 25*, 30*, 25 | 5616 |
 | 21st Avenue North | 2 | one-way 3 | 30* | 5201 |
 | 21st Avenue South | 27 | 2+2, one-way 2, 2+3, one-way 3, 3+3 | 35*, 30* | 32022 |
@@ -331,6 +334,7 @@ The map also has 1206 unnamed roads (parking lanes, alleys and driveways), which
 | Charlotte Avenue | 7 | 2+3+turn, 2+2, 2+3 | 45, 40 | 26936 |
 | Chet Atkins Place | 2 | 1+1 | 25* | 848 |
 | Childrens Way | 2 | 1+1 | 25* | 2217 |
+| Church Street | 1 | 1+1+turn | 30* |  |
 | Comers Alley | 1 | 1+1 | 25* |  |
 | Commerce Street | 12 | 1+1, 1+2, 1+1+turn | 30* |  |
 | Convent Place | 2 | one-way 2 | 25* | 112 |
@@ -392,4 +396,4 @@ The map also has 1206 unnamed roads (parking lanes, alleys and driveways), which
 | Vivien Thomas Way | 1 | 1+1 | 25* |  |
 | Wedgewood Avenue | 5 | 2+2, 1+1+turn, 2+3 | 35, 30* | 23323 |
 | Wellington Avenue | 1 | 1+1 | 10* |  |
-| West End Avenue | 41 | 2+3+turn, 4+4, 3+3, 3+4, 3+5, 3+3+turn, 2+4, 2+3, 2+2+turn | 30, 40, 35* | 40312 |
+| West End Avenue | 44 | 2+3+turn, 4+4, 3+3, 3+4, 3+5, 3+3+turn, 2+4, 2+3, 2+2+turn | 30, 40, 35* | 40312 |
