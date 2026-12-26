@@ -44,7 +44,7 @@ const elliston23: Lot = {
       ...e23Floors.slice(1).map((y) => box(49.65, y - 0.62, 99.3, 0.12, 0.16, "trimWhite")), cornice(21.9, "trimWhite", 0.55, 0.6),
       ...e23Recess.flatMap((x) => balconies(x, 2.7, e23Floors.map((y) => y - 0.4), 0.9)), ...[8.7, 30.3].flatMap((x) => balconies(x, x < 20 ? 6.0 : 8.4, e23Floors.map((y) => y - 0.4), 1.7)),
       // the round corner with its balconies and the blue metal brim on top
-      { k: "tank", x: 100.6, y: 0, back: 6.4, r: 4.5, h: 4.4, tone: "ink" }, { k: "tank", x: 100.6, y: 4.4, back: 6.4, r: 4.3, h: 18.3, tone: "chalk" }, ...e23Floors.flatMap((y): Op[] => [{ k: "tank", x: 100.6, y: y - 0.45, back: 6.4, r: 5.3, h: 0.22, tone: "trimWhite" }, { k: "tank", x: 100.6, y: y + 0.55, back: 6.4, r: 5.25, h: 0.07, tone: "ink" }, { k: "tank", x: 100.6, y: y + 0.65, back: 6.4, r: 4.36, h: 1.1, tone: "glass" }]),
+      { k: "tank", x: 100.6, y: 0, back: 6.4, r: 4.5, h: 4.4, tone: "slate" }, { k: "tank", x: 100.6, y: 4.4, back: 6.4, r: 4.3, h: 18.3, tone: "chalk" }, ...e23Floors.flatMap((y): Op[] => [{ k: "tank", x: 100.6, y: y - 0.45, back: 6.4, r: 5.3, h: 0.22, tone: "trimWhite" }, { k: "tank", x: 100.6, y: y + 0.55, back: 6.4, r: 5.25, h: 0.07, tone: "steel" }, { k: "tank", x: 100.6, y: y + 0.65, back: 6.4, r: 4.36, h: 1.3, tone: "slate" }]),
       { k: "tank", x: 100.6, y: 22.1, back: 6.4, r: 6.0, h: 0.9, top: 4.7, tone: "slate" }, { k: "tank", x: 100.6, y: 23, back: 6.4, r: 4.7, h: 0.9, tone: "chalk" },
       awning(9, 3.3, 9, "ink", 1.3, 0.6), awning(18.4, 3.3, 4, "steel", 1.6, 0.4), awning(41, 3.3, 8.8, "ink", 1.3, 0.6), awning(51, 3.3, 7.2, "maroon", 1.3, 0.6), awning(68.5, 3.3, 8.2, "ink", 1.3, 0.6), awning(94.3, 3.3, 7.4, "ink", 1.5, 0.6),
       ...row(6, 94, 14, 0, 1, 1).map((w, i) => unit(w.x, 20.75, 6 + (i % 3) * 2.2, 1.5, 1.0, 1.2)),
@@ -54,6 +54,8 @@ const elliston23: Lot = {
   signs: [{ x: 18.4, y: 3.85, w: 3.4, h: 0.6, lines: ["ELLISTON 23"], bg: "#20262c", ink: "#ffffff", out: 0.42, neon: 0.6 }, letters(41, 4.0, 6.0, 0.55, "MASSAGE ENVY", "#e8e2f4", 0.42), letters(51, 4.0, 5.6, 0.5, "WEST END NAILS", "#f3d6dd", 0.42), letters(69.2, 4.0, 4.6, 0.6, "DUNKIN'", "#ff7a2a", 0.42, 0.9),
     { x: 94.4, y: 3.9, w: 4.6, h: 0.75, lines: ["I LOVE SUSHI"], bg: "#f4f2ec", ink: "#c4222b", out: 1.55, neon: 0.8 }, { x: 34.9, y: 5.6, w: 1.0, h: 5.2, lines: ["ELLISTON 23"], stacked: true, blade: 0.3, bg: "#232a31", ink: "#ffffff", neon: 0.7 }],
   note: "The sushi sign is in the photo. The other shops are from leasing sheets, which one has which bay is a guess",
+  flank: { at: "left", windows: [1.2, ...e23Floors].flatMap((y) => [2.6, 6.2, 9.8, 13.4].map((x): Win => ({ x, y, w: x === 6.2 ? 2.2 : 1.6, h: 1.75, ...dark, deep: 0.2 }))), ops: [box(8, 4.9, 15.9, 0.4, 0.2, "trimWhite"), box(8, 21.8, 15.9, 0.6, 0.3, "trimWhite")] },
+  extra: { windows: steps(4, 12, 3.6).flatMap((x) => [1.4, ...e23Floors].map((y): Win & { u: number; at: number; face: "S" } => ({ u: -113.9 + x, at: -29.4, face: "S", x: 0, y, w: 1.6, h: 1.75, ...dark, deep: 0.2 }))) },
 };
 
 // 2221: a new eight-storey hotel at the corner of Louise Avenue. Two storeys of black brick, then white walls with charcoal frames drawn on them.
@@ -241,6 +243,7 @@ const wiX = [4, 9.2, 14.4, 25, 30.2, 35.4, 46, 51.2, 63], wiRecess = [19.7, 40.7
 const wk = shell("N", [24.2, 90.5], -11);
 /** Windows on one inner wall of the ring, floor by floor, with a balcony at every third. */
 const wiWall = (w: Wallside, a: number, b: number, ground = true): void => { const n = Math.max(1, Math.round((b - a) / 3.7)); for (let i = 0; i < n; i++) { const p = a + ((i + 0.5) * (b - a)) / n; for (const y of ground ? [1.4, ...e23Floors] : e23Floors) { w.win(p, y - (i % 3 === 1 ? 0.25 : 0), i % 3 === 1 ? 2.1 : 1.6, i % 3 === 1 ? 2.2 : 1.75, { ...dark, deep: 0.2 }); if (i % 3 === 1 && y > 2) { w.op(p, y - 0.5, 2.9, 0.18, 1.1, "trimWhite"); w.op(p, y - 0.3, 2.9, 0.95, 1.1, "steel", 1.02); } } } };
+function grid23(w: Wallside, ps: readonly number[]): void { for (const p of ps) for (const y of [1, ...e23Floors]) w.win(p, y, 1.8, 1.75, { ...dark, deep: 0.2 }); }
 wiWall(wk.back(21.5), -1, 28, false); wiWall(wk.front(53), -1, 28, false); wiWall(wk.left(28), 21.5, 53, false); wiWall(wk.right(-1), 21.5, 53, false);
 wiWall(wk.back(22.6), 49, 66); wiWall(wk.front(34.9), 49, 66); wiWall(wk.back(58), 49, 66); wiWall(wk.front(69.5), 49, 66); wiWall(wk.back(92.7), 38.4, 66); wiWall(wk.left(37.7), 74, 92);
 for (const [a, b] of [[0.4, 22.2], [35.2, 57.8], [69.8, 92.4]] as const) wiWall(wk.right(66.3), a, b);
@@ -249,10 +252,11 @@ for (const [a, b] of [[22.6, 34.9], [58, 69.5]] as const) wiWall(wk.right(48.4),
   const out = wk.back(103), end = wk.right(35.6); for (const [w, a, b] of [[out, -16.6, 35.6], [end, 92.8, 103]] as const) { w.op((a + b) / 2, 0.4, b - a, WT - 1.4, 0.03, "ink"); for (const y of [2.6, 5.9, 9.2, 12.5, 15.8, 19.1]) w.op((a + b) / 2, y, b - a, 1.35, 0.3, "stone"); w.op((a + b) / 2, WT - 1.2, b - a, 1.9, 0.34, "chalk"); const n = Math.max(2, Math.round((b - a) / 8.6)); for (let i = 0; i <= n; i++) w.op(a + (i * (b - a)) / n, 0, 0.7, WT, 0.42, "chalk"); }
   out.op(28.6, 0.05, 6.4, 3.4, 0.36, "slate");
 }
+grid23(wk.front(1.4), [-6.6, -2.6]);
 const wing23: Lot = {
   id: "strip/elliston-23-wing", name: "Elliston 23, 23rd Avenue side", side: "N", u: [24.2, 90.5], front: -11, depth: 21.5, height: WT, wall: "chalk",
   outline: [[24.2, -11], [90.5, -11], [90.5, -103.7], [58.8, -103.7], [58.8, -114], [7.6, -114], [7.6, -78], [24.2, -23]],
-  blocks: [{ x: [28, 48.4], back: [21.5, 73], top: WT, wall: "chalk" }, { x: [48.4, 66.3], back: [21.5, 22.6], top: WT, wall: "chalk" }, { x: [-16, -1], back: [18, 66], top: WT, wall: "chalk" }, { x: [-16, 28], back: [53, 66], top: WT, wall: "chalk" }, { x: [48.4, 66.3], back: [34.9, 58], top: WT, wall: "chalk" }, { x: [37.7, 66.3], back: [69.5, 92.7], top: WT, wall: "chalk" }, { x: [-16.6, 35.6], back: [66, 103], top: WT - 0.4, wall: "stone" }],
+  blocks: [{ x: [-9, 0], back: [1.4, 18], top: WT, wall: "chalk" }, { x: [28, 48.4], back: [21.5, 73], top: WT, wall: "chalk" }, { x: [48.4, 66.3], back: [21.5, 22.6], top: WT, wall: "chalk" }, { x: [-16, -1], back: [18, 66], top: WT, wall: "chalk" }, { x: [-16, 28], back: [53, 66], top: WT, wall: "chalk" }, { x: [48.4, 66.3], back: [34.9, 58], top: WT, wall: "chalk" }, { x: [37.7, 66.3], back: [69.5, 92.7], top: WT, wall: "chalk" }, { x: [-16.6, 35.6], back: [66, 103], top: WT - 0.4, wall: "stone" }],
   windows: [...sash(wiX, e23Floors, 1.7, 1.7, dark), ...sash(wiRecess, e23Floors.map((y) => y - 0.25), 2.2, 2.2, dark), ...sash([4, 9.2, 25, 30.2, 35.4, 46, 51.2, 63], [1.0], 2.0, 2.4, dark)], doors: wiDoors,
   ops: [noRoofKit, ...wk.ops, box(33.15, 0, 66.3, 4.9, 0.12, "red"), cornice(4.9, "trimWhite", 0.35, 0.3), box(31, 5.3, 41, 16.2, 0.12, "slate"), ...[0.5, 10.6, 17, 22.4, 38, 43.4, 52, 59.4, 65.8].map((x) => box(x, 5.25, 0.9, 16.6, 0.24, "trimWhite")), cornice(21.8, "trimWhite", 0.55, 0.5), ...wiRecess.flatMap((x) => balconies(x, 3.6, e23Floors.map((y) => y - 0.4), 1.1)), awning(14.4, 3.0, 3.4, "steel", 1.4, 0.35),
     // rows of condensers and a few larger units on the white roof

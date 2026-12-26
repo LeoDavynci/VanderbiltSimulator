@@ -159,7 +159,7 @@ export const CONFIG = {
       plain_bw_black: { base: [0.13, 0.13, 0.14], line: [0.114, 0.114, 0.123] },
       plain_bw_sky: { base: [0.44, 0.57, 0.64], line: [0.35, 0.47, 0.54] }, // ribbed blue metal and paint
       plain_bw_ash: { base: [0.52, 0.52, 0.56], line: [0.45, 0.45, 0.49] }, // gray panels of a garage
-      plain_bw_chalk: { base: [0.97, 0.96, 0.93], line: [0.88, 0.87, 0.84] }, // bright white panels
+      plain_bw_chalk: { base: [1, 1, 0.98], line: [0.92, 0.92, 0.9] }, // bright white panels
       plain_bw_silver: { base: [0.76, 0.76, 0.79], line: [0.66, 0.66, 0.69] },
       plain_bw_sedum: { base: [0.44, 0.44, 0.26], line: [0.4, 0.4, 0.23] }, // planted roof
       plain_bw_blush: { base: [0.82, 0.75, 0.69], line: [0.75, 0.67, 0.61] }, // warm pinkish concrete
@@ -1022,7 +1022,7 @@ export const CONFIG = {
     },
     outfits: { chapter: 0.24, nightOut: 0.36, western: 0.32, tank: 0.7, match: 0.5, boots: 0.35 }, // chapter share among men, other chances conditional on outfit
     tones: {
-      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], indigo: [0.2, 0.265, 0.36], ash: [0.52, 0.52, 0.56], chalk: [0.97, 0.96, 0.93], silver: [0.76, 0.76, 0.79], blush: [0.82, 0.75, 0.69], sedum: [0.44, 0.44, 0.26], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
+      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], indigo: [0.2, 0.265, 0.36], ash: [0.52, 0.52, 0.56], chalk: [1, 1, 0.98], silver: [0.76, 0.76, 0.79], blush: [0.82, 0.75, 0.69], sedum: [0.44, 0.44, 0.26], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
       ink: [0.075, 0.075, 0.082], steel: [0.42, 0.44, 0.46], trimWhite: [0.92, 0.91, 0.87], trimCream: [0.86, 0.79, 0.63], gold: [0.83, 0.62, 0.22], teal: [0.16, 0.5, 0.52], blue: [0.13, 0.38, 0.7], navy: [0.08, 0.17, 0.36],
       awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], moss: [0.25, 0.3, 0.18], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27], sage: [0.47, 0.58, 0.51],

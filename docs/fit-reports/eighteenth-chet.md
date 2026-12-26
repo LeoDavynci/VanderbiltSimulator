@@ -1,6 +1,6 @@
 # 18th & Chet Offices (way/771221833) fit report
 
-Independent check, 2026-12-26. Rubric-only score. This is the first look at the rebuilt model.
+Independent check, 2026-12-26. Rubric-only score. Two looks at the rebuilt model: the first, and a second after fixes. The second is the final one so far.
 
 Positions are u and w meters read from plan.png (about 1 to 2 m accuracy). Heights are meters above the building base.
 
@@ -10,7 +10,7 @@ Facade zones: (1) east upper white block, (2) south upper white block, (3) north
 
 Site parts: (1) east concrete apron and walk, (2) east grass strip, (3) dumpsters, (4) equipment boxes, (5) south east enclosure wall, (6) west frontage, (7) south sidewalk and planting strip, (8) north east drive apron. Street trees are excluded as instructed.
 
-## Scores
+## First look
 
 | Item | Points | Score | Note |
 |---|---|---|---|
@@ -49,20 +49,38 @@ Site parts: (1) east concrete apron and walk, (2) east grass strip, (3) dumpster
 | South sidewalk and strip | 2.2 | Present and roughly placed. |
 | North east drive apron | 0.3 | No light concrete apron. |
 
-## Ranked fixes
+## Second look (final so far)
 
-1. East service items (+9): two green dumpsters about 2 x 2.5 x 1.5 m at w 756.5 to 758.5, u 181 to 186; white equipment box 2 x 5.5 x 1.5 m at w 757.5 to 759.5, u 217.5 to 223; small pad 2 x 3 x 1 m at u 226 to 229; enclosure wall about 2 m tall around w 757 to 761, u 163 to 174.
-2. East and north east paving (+5): light concrete at w 756 to 761, u 164 to 205 in place of grass; drive apron at w 756 to 762, u 238 to 245.
-3. East face podium (+2.5): keep the grey windowed wall only at u 164 to 171; open garage bays at u 171 to 247, height about 4.5 to 13.4 m, light tan concrete with sloped ramp slabs; solid grey ground wall u 172 to 194, 0 to 4.5 m, with a white double door near u 175; remove the black opening near u 188.
-4. Colors (+2.5): white panels near white on the east, north and west faces; penthouse walls light silver; garage concrete light tan; podium window glass dark blue.
-5. South west podium and signs (+2): replace low glass at w 720 to 724, u 164 to 188 (0 to about 14 m) with solid dark panels; add EY sign near w 722, u 167, height about 10 m; add WeWork sign on the north west top glass band near u 243, height about 31 m.
-6. South podium (+1.5): 3 window rows between about 4.5 and 13.4 m, glazed storefront 0 to 4.5 m with a tan stone surround, across w 735 to 757.
-7. Penthouse (+1.5): L shaped solid cap with a notch at about w 731 to 736, u 181 to 188; open screened yard u 196 to 210.
-8. Floating grey object (+1): south white face near w 738, height about 14 to 16 m, lowest window row between the first and second window from the west. Remove it or move it off the wall. Also flatten the grass that rises against the east and north base.
-9. Window counts (+1): east face 15 columns; north face 7 columns and no corner glass strip.
-10. West frontage and bay (+1): narrow planting beds along the west walk u 164 to 245; make the central bay frame dark.
+Judged on the second set of sheets. Changed items were judged again and checked for anything worse.
 
-Fixes 1 to 8 total about 25 points, which would give about 91 if each lands fully. That is a narrow margin.
+| Item | Points | First | Second (final so far) | Note on second look |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | 19 | CLOSE. Penthouse now has the L shape and notch. |
+| Heights within 10 percent | 15 | 14 | 15 | MATCH. The south ground storey and three podium rows now read at the right levels. |
+| Roof shapes and colors | 10 | 8 | 9 | CLOSE. Open screened yard and L cap are good. Penthouse walls are still a little darker than the photo. |
+| Facade | 15 | 9 | 12.5 | CLOSE. See zones below. |
+| Site parts | 25 | 7 | 19.5 | CLOSE. All the missing service items and paving are in. Some are plain or off in color. |
+| Colors and materials | 10 | 6.5 | 7 | CLOSE. South face is right. East face panels sample about (137, 142, 135) against (224, 220, 217) in the photo, garage concrete about 106 against 149 (red channel). Podium glass is still brown grey. |
+| No visible defects | 5 | 3.5 | 4 | CLOSE. The grey object is gone. The ramp slabs read as thin broken stair lines. |
+| **Total** | **100** | **66** | **86** | Pass bar 90. Not passed. |
+
+Facade zones, first then second: east upper 1.4 to 1.8 (15 columns), south upper 1.6 to 1.7, north 1.3 to 1.8 (7 columns, no strip), west north grid 1.5 to 1.7 (WeWork sign present but very faint), south west curtain wall and podium 0.6 to 1.2 (west box is now dark panels with an EY sign, but the corner wing is still glass to the ground), central bay 1.2 to 1.6, east garage and ground wall 0.5 to 1.3 (extent fixed, white door in, black opening gone), south podium 0.9 to 1.4 (three rows and storefront, stone surround is only a thin line). Sum 12.5.
+
+Site parts, first then second: east apron and walk 0 to 2.5, grass strip 2.5 to 2.7, dumpsters 0 to 2.8, equipment boxes 0 to 2.0, south east enclosure wall 0 to 2.6, west frontage 2.0 to 2.5, south sidewalk and strip 2.2 to 2.4, north east drive apron 0.3 to 2.0. Sum 19.5.
+
+Nothing was seen to get worse.
+
+## Still open
+
+1. Shaded faces (+2): east, north and west panels near white (at least about 200 where they now sample about 137); garage concrete light beige (about 150); podium window glass dark blue.
+2. East and north east paving (+1.2): light grey concrete instead of tan, apron filling w 756 to 762, u 164 to 205, and the drive apron w 756 to 762, u 238 to 245.
+3. Equipment box (+1): white, about 2 x 5.5 x 1.5 m at w 757.5 to 759.5, u 217.5 to 223. It now reads as a low grey slab.
+4. South west corner wing (+0.8): solid dark panels in place of glass from height 4.5 to 13.4 m on the south and west sides (w 723 to 735, u 162 to 170), storefront 0 to 4.5 m; EY sign white, near u 166, height about 10 m.
+5. East garage (+0.6): ground wall up to about 4.5 to 5 m (now about 3 m) over u 172 to 194; ramp slabs as solid sloped bands about 0.5 m thick.
+6. South storefront (+0.5): tan stone surround about 0.8 m wide around the glazing, w 735 to 757, height 0 to 5 m.
+7. Signs and penthouse (+0.4): WeWork sign in white, about 6 x 1 m, height about 31 m near u 243; penthouse walls a little lighter.
+
+Fixes 1 to 3 alone are worth about 4 points and would reach about 90, with no margin. All seven are about 6.5 points, to about 92.5.
 
 ## Could not judge and unusable angles
 
