@@ -84,3 +84,61 @@ All four would give about 86.
 - The level of the rear lot relative to the ground around it is not certain from these pictures. Heights do not cover bare ground.
 
 Nothing was removed from the denominator. This score is rubric-only. No code was edited and no renders, tests or builds were run.
+
+## Second look
+
+Judged on the second set of sheets after both fix lists were applied. The tables above are the earlier record. The roof color was changed to a neutral dark slate (RGB 61, 71, 85) after these renders, so it is scored as that color, not as the one drawn.
+
+### West End row
+
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | 19 | CLOSE. The low south wall is in. |
+| Heights within 10 percent | 15 | 14 | 14 | MATCH to CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 6.5 | 8.5 | CLOSE. Dark roof, more small units, V shaped billboard. No truss or lettering, conduits very faint. |
+| Facade | 15 | 8.5 | 11.5 | CLOSE. End pavilion (red brick, white arched portal, red sign band), tan corner and gable shop, navy awning and plain rear wall are fixed. Gable is still one smooth arch with two window groups, the arched entry has no arched head, lettering is unreadable. |
+| Site parts | 25 | 12 | 20 | CLOSE. Rear lot 4 (at grade, no stall lines), West End sidewalk 4.5, south side 4 (wall is short and low, no dumpsters), north drive 3.5, alley 4. |
+| Colors and materials | 10 | 6 | 8.5 | CLOSE. Tan is paler and greyer than the photo. |
+| No visible defects | 5 | 3.5 | 3.5 | CLOSE. Faint dotted roof seams remain. In the straight down view large pale patches of ground paving show through the south half of the roof, and grass through the West End paving. Neither shows in the corner views. |
+| **Total** | **100** | **68.5** | **85** | Pass bar 90. Not passed. |
+
+### Little Rey
+
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | 17 | CLOSE. Rear wing now reads at about the right size in the north west view. Not checkable from above (see defects). |
+| Heights within 10 percent | 15 | 13 | 13.5 | CLOSE. |
+| Roof shapes and colors | 10 | 6 | 8 | CLOSE. Rear plant and ducts added. |
+| Facade | 15 | 8 | 8 | CLOSE, only just. Sign unreadable, parapet much plainer than the photo, colored blocks by the side door. |
+| Site parts | 25 | 3 | 11.5 | OFF. Four shares of 6.25: lot 4 (asphalt and cars, no stalls or hatching), patio 2.5 (tables and a hedge strip, no light apron or real planter wall), sidewalks 5, dumpster enclosure 0 (not identified). |
+| Colors and materials | 10 | 6.5 | 8 | CLOSE. Asphalt is right, patio apron should be light. |
+| No visible defects | 5 | 2.5 | 2.5 | CLOSE. Pale curb lines still draw a winding loop across the lot. In the straight down view dark paving covers most of the building's roof. |
+| **Total** | **100** | **52** | **68.5** | Pass bar 90. Not passed. |
+
+Rear tables could not be judged (hidden in the matched views) and were left out of the site split.
+
+### Remaining fixes, West End row
+
+1. Gable shop, u 296 to 310 (+1.2). Wavy white capped parapet and one continuous dark window band about 10 m wide.
+2. Lettering (+1.2). Large white DGX on the corner u 260 to 264 and the two banners, plain white name strokes on the other signs.
+3. Billboard, u 320 to 328, w -180 to -163 (+1). Open truss behind the two faces and a two line white lettering block reading as TRUST IS EARNED.
+4. Rear lot, u 265 to 335, w -214 to -208 (+1). White angled stall lines along the far side and yellow hatched patches near u 270 and u 325.
+5. North drive, u 330 to 336 (+1). Yellow hatching and crossing marks.
+6. South service area, u 260 to 266, w -212 to -196 (+1). Raise the red wall to about 2.5 m, add the second wall and two dumpsters.
+7. Roof seams and paving (+1). Close the dotted roof lines and stop ground paving drawing over the roof in the straight down view.
+8. Arched red head with a sign over the entry at u 293 to 296 (+0.7).
+
+All together about 93.
+
+### Remaining fixes, Little Rey
+
+1. Dumpster enclosure at u 280 to 286, w -87 to -82, about 2 m tall (+6).
+2. Sign and parapet (+5). Readable red LITTLE REY about 6 m wide on a wavy white parapet, arched openings beside the canopy, remove the colored blocks by the side door unless a street photo shows them.
+3. Patio, u 271 to 291, w -119 to -105 (+4). Light paved apron and a white planter wall about 0.8 m tall.
+4. Lot markings, u 260 to 312, w -130 to -82 (+4). Remove the loop of curb lines, add white stalls along w -128, u 262 and w -84, the north group at u 297 to 303, and the hatched aisles.
+5. Rear wing outline (+3). Check the stepped edge against the map footprint, u 280 to 297, w -98 to -79.
+6. Roof hidden under paving in the straight down view (+1).
+
+All together about 91.5.
+
+This score is rubric-only. No code was edited and no renders, tests or builds were run.

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "University Square Condos",
+      "buildings": [
+        "way/592153812"
+      ],
+      "score": 53,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 53, now 53, fixes under way"
+      ]
+    }
+  ]
+}

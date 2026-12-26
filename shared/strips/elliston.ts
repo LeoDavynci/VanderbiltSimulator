@@ -323,7 +323,7 @@ const house: Lot = {
   id: "way/770804611", name: "2305 Elliston Place", side: "N", u: [-34.4, -18.9], front: -12.6, depth: 26.4, frontDepth: 11.9, height: 9.4, wall: "red", outline: [[-34.4, -12.6], [-18.9, -12.6], [-18.9, -24.4], [-23, -24.4], [-23, -39], [-34.4, -39]],
   blocks: [{ x: [0, 11.4], back: [11.9, 26.4], top: 9.4, wall: "red" }], windows: hoWin, doors: hoDoors,
   ops: [...sills(hoWin, "stone"), ...hoods(hoWin, "stone", 0.16, 0.1), box(7.75, 0, 15.5, 0.9, 0.14, "stone"), cornice(9.0, "trimWhite", 0.4, 0.5), { k: "gable", x: 7.75, y: 9.35, w: 16.6, h: 4.8, depth: 13.0, back: -0.4, tone: "steel" }, { k: "gable", x: 5.7, y: 9.35, w: 12.4, h: 4.2, depth: 16.5, back: 10.6, tone: "steel" }, unit(11.6, 9, 5.5, 0.9, 5.6, 0.9, "red"), unit(1.4, 9, 20, 0.9, 5.6, 0.9, "red"), unit(7.8, 14.0, 6.5, 1.4, 0.3, 1.2, "trimWhite"),
-    bar(7.8, 3.0, 6.4, 0.35, 2.4, "trimWhite", 2.4), ...[5.0, 10.6].map((x) => bar(x, 0, 0.35, 3.0, 2.3, "trimWhite", 0.35))],
+    bar(7.8, 3.0, 6.4, 0.35, 2.4, "trimWhite", 2.4), ...tree(-5, 6, 0.3, 12), ...tree(-4, 20, 0.4, 9), ...tree(19, -3, -0.2, 7.4), ...tree(14, 31, -0.2, 7), ...[5.0, 10.6].map((x) => bar(x, 0, 0.35, 3.0, 2.3, "trimWhite", 0.35))],
   signs: [{ x: 10.0, y: 2.2, w: 1.1, h: 0.4, lines: ["2305"], bg: "#efe9dc", ink: "#5a1f18", out: 0.12, neon: 0.2 }],
   flank: { at: "right", windows: sash([2.6, 6, 9.4], hoY, 1.7, 2.0, { cols: 3 }), ops: [box(5.95, 0, 11.9, 0.9, 0.14, "stone")] },
   note: "The address is from an apartment listing on this side of the street, the front on 23rd stands behind trees: door and porch are a guess",

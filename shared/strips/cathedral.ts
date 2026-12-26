@@ -4,7 +4,7 @@ import { box, cornice, type Lot, type Op, type Tone } from "../broadway/kit";
 import { dark, g, grid, letters, light, parts, ring, unit, walls } from "./belcourtEast";
 import { arched, hipped, lane, lean, plate, post, type P2 } from "./campusRoofs";
 import { house, noRoofKit, shell } from "./commonsEdge";
-import { pitched, steps } from "./kitParts";
+import { pitched, steps, tree } from "./kitParts";
 import type { Strip } from "./index";
 
 const TILE: Tone = "copperRed", TRIM: Tone = "trimCream";
@@ -143,13 +143,15 @@ function corner(): Lot {
   return {
     id: "way/544053310", name: "Little Rey", side: "S", u, front, depth: D, height: H, wall: "white",
     outline: ring("S", u, front, [[W, 0], [W, 11.4], [19.1, 11.4], [19.1, 22.8], [15, 22.8], [15, 20.2], [10.6, 20.2], [10.6, 17.8], [8.7, 17.8], [8.7, D], [2.9, D], [2.9, 9], [0, 9], [0, 0]]), blocks: [{ x: [4, 15], back: [D, 24], top: 3.6, wall: "brown" }, { x: [10.6, 19.1], back: [11.4, 20.2], top: 3.4, wall: "brown" }, { x: [15, 19.1], back: [20.2, 22.8], top: 2.4, wall: "wood" }],
-    windows: [2.6, 12.1].map((x) => ({ x, y: 0.8, w: 3.2, h: 2.2, ...dark, cols: 3 })), doors: [{ x: 7.35, w: 1.9, h: 2.4, name: "Little Rey" }],
-    ops: [noRoofKit, ...k.ops, unit(7.3, -0.9, -8.4, 19, 1.1, 0.5, "concrete"), unit(7.3, -0.9, -7.6, 18.4, 1.3, 1, "moss"), ...[-2.4, 17].map((x) => unit(x, -0.9, -4.4, 0.5, 1.1, 8, "concrete")), unit(14, -0.4, 27.4, 6, 2.2, 0.3, "brown"), ...[11, 17].map((x) => unit(x, -0.4, 25.6, 0.3, 2.2, 3.6, "brown")), unit(14, -0.4, 25.8, 4.6, 1.6, 1.8, "green"), ...[[6.4, 16], [9.4, 20.6], [13, 21.8]].map(([x, b]) => unit(x!, 3.6, b!, 1.8, 1.1, 1.6, "roofTin")), unit(8, 3.6, 18.6, 7, 0.5, 0.6, "steel"), { k: "poly", pts: [[0, H - 0.3], [W, H - 0.3], [W, H + 0.5], [W / 2, H + 1.9], [0, H + 0.5]], out: 0.25, thick: 0.35, tone: "trimWhite" }, { k: "poly", pts: [[0.5, H + 0.35], [W, H + 0.35], [W / 2, H + 1.6]], out: -0.15, thick: D - 0.3, tone: "slate" },
+    windows: [2.4, 12.3].map((x) => ({ x, y: 0.5, w: 2.8, h: 3, ...dark, cols: 3, arch: 1.2, round: true as const, deep: 0.12 })), doors: [{ x: 7.35, w: 1.9, h: 2.4, name: "Little Rey" }],
+    ops: [noRoofKit, ...k.ops, unit(7.3, -0.9, -5.4, 23, 0.98, 10.6, "stone"), unit(7.3, -0.6, -10.8, 23.4, 1.5, 0.5, "trimWhite"), unit(7.3, -0.6, -10, 22.4, 1.6, 1, "moss"), ...[-4.3, 18.9].map((x) => unit(x, -0.6, -5.6, 0.5, 1.5, 10.4, "trimWhite")), ...tree(-1.8, -8, 0.1, 4.6), ...tree(16.6, -8, 0.1, 4.6),
+      // the brick pen for the bins beside the wing, white stall lines in the car park
+      unit(25.6, -0.6, 11.2, 0.3, 2.7, 8, "brown"), ...[7.4, 15].map((b) => unit(23.4, -0.6, b, 4.6, 2.7, 0.3, "brown")), ...[9.4, 13].map((b) => unit(23.6, -0.4, b, 3, 1.8, 2, "green")), ...Array.from({ length: 9 }, (_, i) => i * 2.8).flatMap((d): Op[] => [unit(-13, -0.5, -8 + d, 5, 0.42, 0.14, "trimWhite"), unit(-29, -0.5, -8 + d, 5, 0.42, 0.14, "trimWhite")]), ...[[6.4, 16], [9.4, 20.6], [13, 21.8]].map(([x, b]) => unit(x!, 3.6, b!, 1.8, 1.1, 1.6, "roofTin")), unit(8, 3.6, 18.6, 7, 0.5, 0.6, "steel"), { k: "poly", pts: [[0, H - 0.3], [W, H - 0.3], [W, H + 0.7], [W - 1.6, H + 1], [W - 3, H + 1.8], [W / 2, H + 2.3], [3, H + 1.8], [1.6, H + 1], [0, H + 0.7]], out: 0.3, thick: 0.4, tone: "trimWhite" }, { k: "poly", pts: [[0.5, H + 0.35], [W, H + 0.35], [W / 2, H + 1.6]], out: -0.15, thick: D - 0.3, tone: "slate" },
       // the awning over the tables: a white sheet on steel posts
       { k: "awning", x: 7.3, y: 2.75, w: 9.8, h: 1.35, out: 5.6, tone: "trimWhite" }, ...[2.7, 7.3, 11.9].map((x) => post(x, -5.3, -0.6, 3.5, 0.07, "steel")), unit(7.3, -0.9, -2.9, 12.4, 0.98, 5.8, "concrete"), ...[3.4, 11.2].flatMap((x) => [-1.6, -4.2].flatMap((b): Op[] => [unit(x, 0.8, b, 1.1, 0.07, 1.1, "plank"), post(x, b, 0.05, 0.76, 0.05, "ink"), ...[-0.95, 0.95].map((e) => unit(x + e, 0.05, b, 0.4, 0.47, 0.4, "awningRed"))])),
       unit(14.8, 3.4, 15.8, 1.2, 1.1, 7.4, "steel"), unit(17, 3.4, 13.4, 2.0, 1.0, 1.6), unit(6, H + 1.2, 9.6, 1.6, 1.2, 1.4)],
-    signs: [{ x: 7.35, y: H + 0.3, w: 7.2, h: 1.15, lines: ["LITTLE REY"], shape: "letters", bg: "transparent", ink: "#a5261f", tube: "#ff5b45", out: 0.32, neon: 0.9 }, plate(7.35, 2.55, ["TACOS, PROBABLY"], 2.2, 0.36, "#a5261f")],
-    flank: { at: "right", windows: [], ops: [], signs: menu.map((m, i) => ({ x: 10.4 - i * 1.15, y: 1.5, w: 1.0, h: 1.3, lines: [m], bg: ["#e8b93f", "#c8452f", "#3f8f86", "#6d3f7e"][i]!, ink: "#fff6df", out: 0.1, neon: 0.2 })) },
+    signs: [{ x: 7.35, y: H + 0.35, w: 7.4, h: 1.4, lines: ["LITTLE REY"], shape: "letters", bg: "transparent", ink: "#a5261f", tube: "#ff5b45", out: 0.36, neon: 0.9 }, plate(7.35, 2.55, ["TACOS, PROBABLY"], 2.2, 0.36, "#a5261f")],
+    flank: { at: "right", windows: [], ops: [], signs: [{ x: 10.6, y: 1.5, w: 1.8, h: 1.1, lines: menu, bg: "#2b2a28", ink: "#fff6df", out: 0.1, neon: 0.2 }] },
     extra: { windows: k.windows, doors: k.doors }, note: "The map still says Qdoba: Little Rey opened here in April 2025",
   };
 }
