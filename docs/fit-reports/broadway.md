@@ -62,3 +62,19 @@ The independent reviewer compared the [Broadway facade](https://www.eventective.
 | Total | 70 | 90 | 93 |
 
 The first change added the rear extension, grouped glazing, guitar blade, musical notes, two-row mural with original anonymous figures, bin and downlights. The second added the gift shop guitar, marquee bulbs, transoms, continuous low sills and a repositioned curb sign. Street furniture placement is approximate. The glass remains opaque, the mural and neon simplified, and the bollards and lamp differ from the photos. Closeups resolve the storefront behind the traffic signal. The alley wall was not judged. Rubric-only score.
+
+## Robert's Western World, 416B Broadway
+
+2026-12-26. Independent rubric-only result **74 to 88/100**. Passes the Broadway target of 80. Reviewed the [street view](https://www.theinfatuation.com/nashville/reviews/roberts-western-world), [entrance](https://www.tripadvisor.com/Restaurant_Review-g55229-d3399883-Reviews-Robert_s_Western_World-Nashville_Davidson_County_Tennessee.html) and [adjacent storefront](https://www.brbtravelblog.com/blog/best-places-to-visit-in-november-in-the-us) against front, door, oblique and roof views. OSM 464661782 measures 6.5 × 35.8 m. Both the shell and playable interior gained 0.8 m behind the main room. The exterior height remains 9.9 m against 9.4 m from USGS lidar.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 19 | 20 |
+| Height | 15 | 15 |
+| Roof | 8 | 8 |
+| Facade | 9 | 12 |
+| Site | 12 | 21 |
+| Materials | 6 | 8 |
+| Visible defects | 5 | 4 |
+
+The boot and guitar remain. Changes include finer upper panes, salmon trim, plaques, window notices, neon, a menu board and a short queue rail. Lettering is illustrative. The two lower bays align with the playable interior, while the reference appears to have three. The door remains flush. The lowest panels and right plaque leave little clearance. The streetlamp and passing traffic obscure parts of the front, so the close and reverse angles were used too. The rear wall, exact rooftop equipment and night lighting remain unjudged.

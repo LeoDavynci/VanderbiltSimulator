@@ -2,7 +2,7 @@
 // guessed is in docs/honky-tonk-insides.md. Outside: shared/broadway/north.ts.
 import type { BarPlan } from "./barPlan";
 
-const W = 6.5, D = 35, F2 = 4.9;
+const W = 6.5, D = 35.8, F2 = 4.9;
 export const ROBERTS_LOT = "way/464661782";
 /** The hole in the upper floor over the dance floor. */
 export const ROBERTS_WELL = { x: [0.25, 3.5], b: [19.5, 25.6] } as const;

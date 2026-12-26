@@ -203,26 +203,46 @@ const laylas: Lot = {
 
 // Robert's: plain orange brick with a thin coping, three plaid windows, red timber below with five low lights over the shop windows. No board on
 // the wall: the name hangs out over the sidewalk, a red neon boot on top of it.
-const robertsDoors = [{ x: 5.55, w: 1.2, h: 2.35, name: "Robert's Western World" }], robertsWin: Win[] = [[1.42, 1.72], [3.25, 1.2], [5.12, 1.72]].map(([x, w]): Win => ({ x: x!, y: 5.7, w: w!, h: 1.72, cols: x === 3.25 ? 2 : 4, panes: "sash", frame: "white" }));
+const robertsDoors = [{ x: 5.55, w: 1.2, h: 2.35, name: "Robert's Western World" }], robertsWin: Win[] = [[1.42, 1.72], [3.25, 1.2], [5.12, 1.72]].map(([x, w]): Win => ({ x: x!, y: 5.7, w: w!, h: 1.72, cols: x === 3.25 ? 2 : 4, panes: "grid", frame: "iron" }));
 const robertsArt = { neon: 1.3, bg: "#17131f", ink: "#f1f0f6" } as const, robertsBody = [0, 0.8, 0.02, 0.97] as const, bootBody = [0.1, 0.5, 0.05, 0.95] as const;
 const roberts: Lot = {
-  id: "way/464661782", name: "Robert's Western World", side: "N", u: [-76, -69.5], depth: 35, height: 9.9, wall: "orange",
+  id: "way/464661782", name: "Robert's Western World", side: "N", u: [-76, -69.5], depth: 35.8, height: 9.9, wall: "orange",
   windows: [...robertsWin, ...[0.98, 2.12, 3.26, 4.4, 5.54].map((x): Win => ({ x, y: 3.22, w: 0.86, h: 0.42, cols: 1, panes: "pane", frame: "iron", trim: 0.05 })), { x: 1.35, y: 0.62, w: 1.85, h: 1.72, cols: 2, panes: "pane", frame: "iron", trim: 0.05 }, { x: 3.6, y: 0.62, w: 2.0, h: 1.72, cols: 2, panes: "pane", frame: "iron", trim: 0.05 }],
   ops: [
     ...robertsWin.flatMap((q) => [box(q.x, q.y - 0.14, q.w + 0.3, 0.14, 0.14, "trimCream"), box(q.x, q.y + q.h, q.w + 0.2, 0.12, 0.06, "orange")]), box(3.25, 9.74, 6.5, 0.16, 0.16, "trimCream"), box(3.25, 8.5, 6.5, 0.08, 0.05, "orange"),
     // timber front: posts, a rail over and under the low lights, a painted panel, kick plates
-    box(3.25, 3.86, 6.5, 0.26, 0.24, "redPaint"), box(3.25, 3.74, 6.5, 0.12, 0.17, "maroon"), box(3.25, 3.02, 6.3, 0.14, 0.14, "redPaint"), box(3.25, 2.42, 6.3, 0.6, 0.08, "redPaint"), ...[0.13, 1.55, 2.69, 3.83, 4.97, 6.37].map((x, i) => box(x, i === 0 || i === 5 ? 0 : 3.02, 0.24, i === 0 || i === 5 ? 3.86 : 0.72, 0.18, "redPaint")),
-    ...[2.45, 4.78].map((x) => box(x, 0, 0.2, 2.42, 0.16, "redPaint")), box(1.35, 0, 2.0, 0.58, 0.12, "maroon"), box(3.6, 0, 2.15, 0.58, 0.12, "maroon"),
-    // boots on the shelf inside the glass, and the sign's hangers
-    ...[0.75, 1.15, 1.55, 1.95, 2.95, 3.35, 3.8, 4.25].flatMap((x, i): Op[] => [box(x, 0.72, 0.13, 0.4, 0.05, i % 3 ? "brown" : "tan"), box(x + 0.07, 0.72, 0.24, 0.12, 0.05, i % 3 ? "brown" : "tan")]),
+    box(3.25, 3.86, 6.5, 0.26, 0.24, "rose"), box(3.25, 3.74, 6.5, 0.12, 0.17, "maroon"), box(3.25, 3.02, 6.3, 0.14, 0.14, "rose"), box(3.25, 2.42, 6.3, 0.6, 0.08, "rose"), ...[0.13, 1.55, 2.69, 3.83, 4.97, 6.37].map((x, i) => box(x, i === 0 || i === 5 ? 0 : 3.02, 0.24, i === 0 || i === 5 ? 3.86 : 0.72, 0.18, "rose")),
+    ...[2.45, 4.78].map((x) => box(x, 0, 0.2, 2.42, 0.16, "rose")), box(1.35, 0, 2.0, 0.58, 0.12, "maroon"), box(3.6, 0, 2.15, 0.58, 0.12, "maroon"),
+    // Street notices below a continuous waist rail. Keep the interior's two window openings.
+    box(2.5, 1.34, 4.65, 0.06, 0.18, "steel"),
+    ...[0.73, 1.39, 2.03, 2.96, 3.64, 4.28].flatMap((x, i) => [0.21, 0.72].map((y, row) =>
+      box(x, y, 0.56, row ? 0.54 : 0.43, 0.19, (i + row) % 3 === 1 ? "tan" : "trimCream"))),
+    // The queue ends before the right-hand doorway.
+    ...[2.97, 4.53].flatMap((x): Op[] => [
+      { k: "tank", x, back: -1.06, y: 0, h: 0.08, r: 0.17, tone: "ink" },
+      { k: "tank", x, back: -1.06, y: 0.06, h: 0.89, r: 0.036, tone: "ink" },
+    ]),
+    box(3.75, 0.86, 1.56, 0.06, 1.08, "maroon", -1.1),
+    ...[0.73, 1.19].map(out => box(1.76, 0, 0.66, 0.92, out, "brown", -out + 0.02)),
+    box(1.76, 0.9, 0.66, 0.05, 1.2, "brown", -0.7),
+    ...[5, 6.12].map(x => box(x, 0, 0.07, 2.38, 0.29, "ink")),
+    box(5.56, 2.38, 1.29, 0.08, 0.3, "ink"),
     plant(2.4, 9.8, 14, 2.2), plant(4.4, 9.6, 24)],
   doors: robertsDoors,
   signs: [
     ...([1, -1] as const).flatMap((only): Sign[] => [
       { x: 3.3, y: 2.95, w: 2.45, h: 3.05, lines: ["ROBERT'S", "WESTERN WORLD", "HONKY TONK GRILL"], art: "roberts", blade: 0.3, only, ...(only === 1 ? { flip: true } : {}), body: robertsBody, tube: "#2f8dff", ...robertsArt },
       { x: 3.3, y: 5.96, w: 2.0, h: 2.3, lines: ["(a boot)"], art: "robertsBoot", blade: 0.45, only, ...(only === 1 ? { flip: true } : {}), body: bootBody, tube: "#ff2c22", ...robertsArt }]),
-    { x: 1.35, y: 2.5, w: 1.7, h: 0.42, lines: ["BOOTS UPSTAIRS OF YOUR SOCKS"], font: "west", bg: "#f1ece0", ink: "#8d1d1a", out: 0.1, neon: 0.4 }, { x: 3.65, y: 2.5, w: 1.8, h: 0.42, lines: ["LIVE MUSIC FROM 11 AM"], font: "west", bg: "#f1ece0", ink: "#22314f", out: 0.1, neon: 0.4 },
-    { x: 1.9, y: 1.7, w: 0.85, h: 0.4, lines: ["COLD BEER"], bg: "#1a0d0d", ink: "#ff6a5a", tube: "#ff3a2e", out: 0.08, neon: 1.1 },
+    { x: 1.76, y: 0.12, w: 0.56, h: 0.74, lines: ["LIVE", "MUSIC", "TODAY"], font: "west", bg: "#181820", ink: "#fff5d1", out: 1.22 },
+    ...[0.73, 1.39, 2.03, 2.96, 3.64, 4.28].map((x, i): Sign => ({
+      x, y: 0.98, w: 0.52, h: 0.29, out: 0.21, bg: i % 2 ? "#efdfbc" : "#dad9cf", ink: "#291f26",
+      lines: [["LIVE", "COUNTRY"], ["NIGHTLY", "★"], ["MUSIC", "CITY"], ["HONKY", "TONK"], ["ROBERT'S", "NASHVILLE"], ["SHOWS", "DAILY"]][i]!, font: "slab",
+    })),
+    ...[0.98, 2.12, 4.4, 5.54].map((x, i): Sign => ({ x, y: 3.27, w: 0.72, h: 0.26, lines: [i % 2 ? "Cold Beer" : "Live"], font: "script",
+      bg: "#251b23", ink: i % 2 ? "#ff9490" : "#98e7ff", tube: i % 2 ? "#fa3344" : "#2677f7", out: 0.15, neon: 1.1 })),
+    ...[0.98, 4.4, 5.54].map((x): Sign => ({ x, y: 2.54, w: 0.35, h: 0.35, shape: "oval", lines: ["★"], bg: "#ae3637", ink: "#ffdb9c", out: 0.16 })),
+    { x: 1.31, y: 1.54, w: 1.24, h: 0.6, lines: ["LIVE", "COUNTRY"], font: "tall", bg: "#111422", ink: "#8bd2ff", tube: "#1c80ff", out: 0.14, neon: 1.15 },
+    { x: 3.58, y: 1.57, w: 1.42, h: 0.55, lines: ["Live Music"], font: "script", bg: "#181424", ink: "#ffb668", tube: "#ff3445", out: 0.14, neon: 1.1 },
   ],
 };
 

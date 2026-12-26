@@ -153,11 +153,13 @@
       "buildings": [
         "way/464661782"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 25: Robert's inside"
-      ]
+        "Dec 25: Robert's inside",
+        "Dec 26: matched depth, posters, transoms, queue, independent review 74 to 88"
+      ],
+      "done": true
     },
     {
       "name": "416 Broadway",
