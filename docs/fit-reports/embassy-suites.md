@@ -69,7 +69,7 @@ A torn looking planting bed west of the canopy shows only in the straight down v
 
 ## Fourth look
 
-Judged on the fourth set of sheets, after a first set with empty model panels was rendered again. This is the final score so far.
+Judged on the fourth set of sheets, after a first set with empty model panels was rendered again.
 
 | Item | Points | First | Second | Third | Fourth | Note on fourth look |
 |---|---|---|---|---|---|---|
@@ -84,18 +84,32 @@ Judged on the fourth set of sheets, after a first set with empty model panels wa
 
 The patch at the foot of the u1 face, listed in earlier rounds, now looks like ground seen inside the notch. It is no longer deducted.
 
+## Fifth look
+
+Judged on the fifth set of sheets. This total is the building's recorded score.
+
+| Item | Points | First | Second | Third | Fourth | Fifth | Note on fifth look |
+|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18.5 | 18.5 | 18.5 | 18.5 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14.5 | 14.5 | 14.5 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 6 | 8 | 8 | 9 | 9.5 | CLOSE. The canopy now has a ribbed pyramid with four tones, like the skylight. |
+| Facade | 15 | 8.5 | 11.5 | 12.8 | 13.2 | 13.8 | CLOSE. The base ledge runs between window rows and the sign clears the top row, with a solid square. The lettering is small and does not read, and the u1 pediment is unchanged. |
+| Site parts | 25 | 11 | 19.8 | 21.1 | 21.2 | 21.8 | CLOSE. Canopy 3.3, west drive and beds 3.1, u0 parking and planting 2.8, u0 shed and wall 3.2, connector 3.3, east yard 2.9, sidewalks 3.2. Curved curbs now show, on a drive that is still a rectangle of asphalt. |
+| Colors and materials | 10 | 7.5 | 7.5 | 8.8 | 9.3 | 9.3 | CLOSE. Unchanged. |
+| No visible defects | 5 | 3 | 3.5 | 3 | 3 | 4 | CLOSE. The sign and ledge clashes are gone. Stepped rake on the u1 pediment and a small brown stub on the connector roof remain. |
+| **Total** | **100** | **67** | **82.8** | **86.7** | **88.7** | **91.4** | Pass bar 90. Passed. |
+
+The margin is 1.4 points, which is within the judgment error of a single checker.
+
 ## Still open
 
-Positions from plan.png. Heights read off the matched pairs are approximate.
+None of these is needed to reach the pass bar. Positions from plan.png.
 
-1. Base ledge (all faces, including the u0 centre bay and the west end): move it down about 1.2 m, to near 6.8 m, into the gap between the bottom window row and the one above, so it crosses no window (+1.1).
-2. Sign (w 88 face, u 691 to 707): fit square and letters wholly between the top window row and the trim, with letters about 1.4 m tall and wider strokes so the words read (+0.8).
-3. West drive (w 11 to 31, u 689 to 722): draw the asphalt as a curved loop with the curbs on top of it. North curb (w 11, u 722), (w 25, u 721.5), (w 29, u 714); south curb (w 30, u 695), (w 26, u 691.5), (w 22, u 689). Now a rectangle with short straight curb ends (+0.8).
-4. Canopy pyramid (w 22 to 27, u 706 to 711): four faces in different tones with dark hips, like the skylight (+0.5).
-5. u1 pediment (about w 52.5 to 66.5, u 721) and badges: smooth rake lines in place of small steps, and solid E squares in place of hollow outlines (+0.5).
-6. Connector roof (w 46 to 57, u 720.5 to 727, about 21 m): end the brown slab at the walls of the connector (+0.3).
-
-Fixes 1 and 2 alone come to about 90.6. All six come to about 92.7.
+1. Sign (w 88 face, u 691 to 707): wider lettering strokes and spacing so the words read, about 14 m of letters, with the square close against the first letter (about +0.5).
+2. West drive (w 11 to 31, u 689 to 722): cut the asphalt to the curved curbs, with grass or beds outside them (about +0.5).
+3. u1 pediment (about w 52.5 to 66.5, u 721): smooth rake lines and a solid E square, also on the gables that show a hollow one (about +0.5).
+4. Connector roof (w 46 to 57, u 720.5 to 727): remove the small brown stub left past the wall (about +0.2).
+5. Base ledge: the centre bay piece on u0 (about w 55 to 70, u 687) sits about 1 m higher than on the end bays; level it if the gap between rows allows (about +0.1).
 
 ## Could not judge and unusable angles
 
