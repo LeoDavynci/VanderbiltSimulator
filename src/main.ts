@@ -109,6 +109,7 @@ import { Rides } from "./systems/rides";
 import { adminSpawn, type SpawnId, type SpawnTargets } from "./systems/adminSpawn";
 import { ModeSwitch } from "./systems/modeSwitch";
 import { CarLights } from "./systems/carLights";
+import { CarBeams } from "./world/carBeams";
 import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
 import { Chat } from "./ui/chat";
@@ -933,6 +934,7 @@ async function prepareWorld(): Promise<void> {
     game.add(loadStripYards(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders));
   }
   const floods = heightAt ? loadFloodlights(scene, heightAt, colliders, () => !walker.indoors, tierCfg.lampLights) : null;
+  const carBeams = tierCfg.lampLights && game.engine.getCaps().textureHalfFloatRender ? new CarBeams(scene, () => !walker.indoors) : null; // early, so the walls build their shaders once
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
@@ -1298,7 +1300,7 @@ async function prepareWorld(): Promise<void> {
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
-  game.add(new CarLights(scene, [traffic.lights, tours.lights, rideHail.lights, net.carLights], roadLevel, () => nightAmount(skyState(time.skyHour).elevationDeg), tierCfg.lampLights)); // after everything that drives
+  game.add(new CarLights(scene, [traffic.lights, tours.lights, rideHail.lights, net.carLights], roadLevel, () => nightAmount(skyState(time.skyHour).elevationDeg), tierCfg.lampLights, carBeams)); // after everything that drives
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, speedRun)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing. Holding 2 or 5 picks the type
   walkOnFoot = () => modeSwitch.select("walk");
   addKickHud(game.events, modeSwitch.dock, () => walker.reduceMotion);

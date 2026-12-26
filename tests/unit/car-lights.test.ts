@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { haloAt, lampLevel, poolAt, poolMoved, poolShrink, readPool, writeLamp, writePool, type CarPose, type Lamp, type PoolGround } from "../../src/world/carLightMath";
+import { takesBeams } from "../../src/world/carBeams";
 import { CAR_LAMPS } from "../../src/world/vehicleMeshes";
 
 const C = CONFIG.carLights, { head, tail } = CAR_LAMPS.sedan;
@@ -62,6 +63,11 @@ describe("car lights", () => {
     expect(lampLevel(0)).toBe(C.day);
     expect(lampLevel(0.5)).toBeGreaterThan(C.day);
     expect(lampLevel(1)).toBe(1);
+  });
+
+  it("lights walls and people with its beams, and leaves the road to the pools", () => {
+    for (const name of ["facadeMat_brick_red", "avatar", "crowd", "realCrowd", "realAvatar"]) expect(takesBeams(name)).toBe(true);
+    for (const name of ["terrainMat", "paths1", "car", "carPools"]) expect(takesBeams(name)).toBe(false);
   });
 
   it("fades to nothing at the edge of both shapes", () => {
