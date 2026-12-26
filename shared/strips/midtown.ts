@@ -1,4 +1,5 @@
 import type { CarRow, Ground, Strip } from "./index";
+import { noRoofKit } from "./commonsEdge";
 import { awning, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Win } from "../broadway/kit";
 
 // Midtown, just north-east of campus: Broadway from 20th to 19th, Division Street with its bars, the hotel between them and the towers on 19th.
@@ -329,12 +330,12 @@ const balconies = (at: number, backs: readonly number[], ys: readonly number[]):
 const condensers = (x0: number, nx: number, b0: number, nb: number, y: number): Op[] => steps(x0, nx, 2.3).flatMap((x) => steps(b0, nb, 2).map((b) => unit(x, y, b, 1, 1.1, 1, "steel")));
 const morris: Lot = {
   id: "way/575904277", name: "The Morris Apartments", side: "S", u: [-25.5, 65.5], front: 10.8, depth: 42.4, height: MS.base, tall: 70.6, wall: "orange", follow: true,
-  blocks: [{ x: [1.9, 31.1], back: [MS.face, 42.2], y0: MS.base, top: MS.top, wall: "white" }, { x: [31.1, MS.south], back: [MS.face, 23], y0: MS.base, top: MS.top, wall: "white" }, { x: [31.1, 33.6], back: [23, MS.court], y0: MS.base, top: MS.top, wall: "white" }, { x: [53, MS.south], back: [23, MS.court], y0: MS.base, top: MS.top, wall: "white" }, { x: [33.6, 53], back: [23, MS.court], y0: MS.base, top: 62.9, wall: "white" },
-    { x: [MS.south, 91.2], back: [-0.9, MS.corner], y0: 0, top: MS.top, wall: "glass" }, { x: [MS.south, 90], back: [MS.corner, 15.6], y0: MS.base, top: MS.top, wall: "white" }, { x: [MS.south, MS.end], back: [15.6, MS.court], y0: MS.base, top: MS.top, wall: "white" }, { x: [58.6, 85.3], back: [MS.court, 41.4], y0: MS.base, top: MS.wing, wall: "white" },
-    { x: [58.6, 74.3], back: [18.3, 28.6], y0: MS.top, top: 69.9, wall: "white" }],
+  blocks: [{ x: [1.9, 31.1], back: [MS.face, 42.2], y0: MS.base, top: MS.top, wall: "chalk" }, { x: [31.1, MS.south], back: [MS.face, 23], y0: MS.base, top: MS.top, wall: "chalk" }, { x: [31.1, 33.6], back: [23, MS.court], y0: MS.base, top: MS.top, wall: "chalk" }, { x: [53, MS.south], back: [23, MS.court], y0: MS.base, top: MS.top, wall: "chalk" }, { x: [33.6, 53], back: [23, MS.court], y0: MS.base, top: 62.9, wall: "chalk" },
+    { x: [MS.south, 91.2], back: [-0.9, MS.corner], y0: 0, top: MS.top, wall: "glass" }, { x: [MS.south, 90], back: [MS.corner, 15.6], y0: MS.base, top: MS.top, wall: "chalk" }, { x: [MS.south, MS.end], back: [15.6, MS.court], y0: MS.base, top: MS.top, wall: "chalk" }, { x: [58.6, 85.3], back: [MS.court, 41.4], y0: MS.base, top: MS.wing, wall: "chalk" },
+    { x: [58.6, 74.3], back: [18.3, 28.6], y0: MS.top, top: 69.9, wall: "chalk" }],
   ...join(shopfront(60, 5.2, "stone", 9, mrDoors, { x0: 0.5, x1: 59.8, base: 0.4, beam: 0.8, transom: 0.3 }), {
     windows: mrPark.flatMap((y) => row(1.5, 59.5, 11, y, 4.4, 2.2, PK)),
-    ops: [box(30.2, 23.3, 60.6, 0.8, 0.25, "trimWhite"), ...steps(6.8, 10, 5.27).map((x) => box(x, 5.4, 0.5, 18, 0.16, "brown")), awning(52, 3.6, 7, "steel", 2, 0.4),
+    ops: [noRoofKit, box(30.2, 23.3, 60.6, 0.8, 0.25, "trimWhite"), ...steps(6.8, 10, 5.27).map((x) => box(x, 5.4, 0.5, 18, 0.16, "brown")), awning(52, 3.6, 7, "steel", 2, 0.4),
       // flat white eaves over a dark top floor
       ...([[16.5, 23.2, 31.4, 40.2], [46.2, 13, 28, 19.6], [32.9, 26.4, 1.6, 7.4], [56.6, 26.4, 7.2, 7.4], [76.1, 2.1, 31.8, 7.8], [75.8, 10.8, 31.2, 9.6], [73.4, 22.9, 26.4, 14.6]] as const).flatMap(([x, b, w, d]) => [unit(x, MS.top - 0.5, b, w, 1, d, "trimWhite")]), ...([[16.5, 3.4, 31.4, 0.5], [16.5, 43, 31.4, 0.5], [1.1, 23.2, 0.5, 40.2], [46.2, 3.4, 28, 0.5], [76.1, -1.5, 31.8, 0.5], [91.7, 2.1, 0.5, 7.8], [91.1, 10.8, 0.5, 9.6], [86.3, 22.9, 0.5, 14.6]] as const).map(([x, b, w, d]) => unit(x, MS.top + 0.5, b, w, 0.6, d, "trimWhite")), unit(72, MS.wing, 35.4, 27.4, 0.3, 12.8, "trimWhite"), unit(43.3, 62.9, 26, 19.2, 0.12, 6, "stone"),
       // the roof's plant: rows of condensers, two chillers with fans, the stair heads
@@ -382,7 +383,7 @@ const division: Lot = {
   blocks: [{ x: [DS.north, 0], back: [11, DS.deep], top: 24.2, wall: "white" }, { x: [0, DS.notch], back: [DS.front, DS.deep], top: 24.2, wall: "white" }, { x: dvS.x, back: dvS.back, y0: DS.base, top: dvS.top, wall: "glass" }, { x: dvN.x, back: dvN.back, y0: DS.base, top: dvN.top, wall: "glass" }, { x: [28.4, 73], back: [19.5, 28.6], y0: dvS.top, top: 73.4, wall: "brown" }],
   ...join(shopfront(DS.w, 6.0, "ink", 11, dvDoors, { x0: 2, x1: 79.6, base: 0.35, beam: 0.9, transom: 0.3 }), {
     windows: dvY.flatMap((y) => row(1.8, 79.8, 11, y, 7.0, 4.02, DV)),
-    ops: [box(40.8, 7.2, 81.5, 1.1, 0.7, "trimWhite"), box(40.8, 20.9, 81.5, 0.8, 0.7, "trimWhite"), box(40.8, 21.7, 79.4, 2.3, 0.2, "maroon"), ...steps(2, 53, 1.5).map((x) => box(x, 21.7, 0.24, 2.3, 0.45, "copperRed")), box(40.8, 24.0, 81.7, 0.7, 0.8, "trimWhite"), box(0.8, 0, 1.6, 24.0, 0.75, "trimWhite"), box(80.7, 0, 1.6, 24.0, 0.75, "trimWhite"),
+    ops: [noRoofKit, box(40.8, 7.2, 81.5, 1.1, 0.7, "trimWhite"), box(40.8, 20.9, 81.5, 0.8, 0.7, "trimWhite"), box(40.8, 21.7, 79.4, 2.3, 0.2, "maroon"), ...steps(2, 53, 1.5).map((x) => box(x, 21.7, 0.24, 2.3, 0.45, "copperRed")), box(40.8, 24.0, 81.7, 0.7, 0.8, "trimWhite"), box(0.8, 0, 1.6, 24.0, 0.75, "trimWhite"), box(80.7, 0, 1.6, 24.0, 0.75, "trimWhite"),
       // the copper: north end, the alley side, the crown over the south slab
       ...copper("x", 11, DS.north, 0, 6.6, 24.6, -1), ...copper("back", DS.north, 11, DS.deep, 6.6, 24.6, -1), ...copper("x", DS.deep, DS.north, DS.notch, DS.foot, 24.6, 1), ...copper("back", DS.notch, DS.front, DS.deep, DS.foot, 24.6, 1), ...copper("x", DS.front, DS.notch, DS.w, DS.foot, 24.6, 1),
       ...copper("x", 28.6, 28.4, 73, dvS.top, 73.6, 1), ...copper("x", 19.5, 28.4, 73, dvS.top, 73.6, -1), ...copper("back", 28.4, 19.5, 28.6, dvS.top, 73.6, -1), ...copper("back", 73, 19.5, 28.6, dvS.top, 73.6, 1), unit(50.7, 73.4, 24, 44.4, 0.12, 9, "trimWhite"),

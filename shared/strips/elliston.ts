@@ -1,3 +1,4 @@
+import { noRoofKit, shell, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
 import { awning, box, cornice, hoods, row, shopfront, sills, type Door, type Lot, type Op, type Sign, type Tone, type Win } from "../broadway/kit";
 
@@ -6,6 +7,8 @@ import { awning, box, cornice, hoods, row, shopfront, sills, type Door, type Lot
 // lidar scan, looks from Google Earth of October 2025. Tenants were looked up in December 2026, unsure ones say so in their note.
 const join = (...parts: { windows?: readonly Win[]; ops?: readonly Op[] }[]): { windows: Win[]; ops: Op[] } => ({ windows: parts.flatMap((p) => [...(p.windows ?? [])]), ops: parts.flatMap((p) => [...(p.ops ?? [])]) });
 const unit = (x: number, y: number, back: number, w: number, h: number, d: number, tone: Tone = "roofTin"): Op => ({ k: "unit", x, y, back, w, h, d, tone });
+/** Evenly spaced positions. */
+const steps = (from: number, count: number, by: number): number[] => Array.from({ length: count }, (_, i) => +(from + i * by).toFixed(2));
 /** A post, rail or beam standing free with its face `out` meters off the wall. */
 const bar = (x: number, y: number, w: number, h: number, out: number, tone: Tone, d = 0.2): Op => unit(x, y, d / 2 - out, w, h, d, tone);
 /** A gable roof with its ridge running back from the street. from: meters behind the front, negative stands before it. */
@@ -24,23 +27,25 @@ const letters = (x: number, y: number, w: number, h: number, line: string, ink: 
 // ------------------------------------------------------------------------------------------------ on the line of Elliston Place itself
 
 // 2300 to 2312: Elliston 23. Five floors of white and slate apartments over a brick and glass base, a round corner tower at 23rd Avenue.
-const e23Floors = [5.35, 8.4, 11.45, 14.5, 17.55], e23Win = [1.7, 18.1, 24.9, 35.6, 41.6, 97], e23Slate = [48.5, 56, 62.7, 69.7, 76.3, 83.4], e23Recess = [4.0, 15.6, 21.5, 38.8, 44.8, 52.2, 59.3, 66.2, 73.1, 79.8, 87.3];
+const e23Floors = [5.6, 8.95, 12.3, 15.65, 19.0], e23Win = [1.7, 18.1, 24.9, 35.6, 41.6, 97], e23Slate = [48.5, 56, 62.7, 69.7, 76.3, 83.4], e23Recess = [4.0, 15.6, 21.5, 38.8, 44.8, 52.2, 59.3, 66.2, 73.1, 79.8, 87.3];
 const e23Doors: Door[] = [{ x: 18.4, w: 1.8, h: 2.7, name: "Elliston 23 Apartments" }, { x: 44.2, w: 1.8, h: 2.6, name: "Massage Envy" }, { x: 49.9, w: 1.8, h: 2.6, name: "West End Nail Salon" }, { x: 67.1, w: 2.0, h: 2.7, name: "Dunkin'" }, { x: 95.7, w: 1.8, h: 2.6, name: "I Love Sushi" }];
 const elliston23: Lot = {
-  id: "relation/10691763", name: "Elliston 23", side: "N", u: [-113.9, -14.6], front: -13.5, depth: 15.9, height: 20.7, wall: "white",
+  id: "relation/10691763", name: "Elliston 23", side: "N", u: [-113.9, -14.6], front: -13.5, depth: 15.9, height: 22.4, wall: "chalk",
   outline: [[-113.9, -13.5], [-14.6, -13.5], [-10.4, -15.7], [-7.8, -19.2], [-8.4, -22.4], [-14.6, -29.4], [-113.9, -29.4]],
   ...join(shopfront(26, 4.6, "ink", 5, e23Doors, { x0: 1, x1: 25.4, base: 0.4, beam: 0.4 }), shopfront(99.3, 4.6, "ink", 11, e23Doors, { x0: 35.6, x1: 98.6, base: 0.4, beam: 0.4 }), {
     windows: [...sash(e23Win, e23Floors, 1.5, 1.7, dark), ...sash(e23Slate, e23Floors, 1.9, 1.75, dark), ...sash(e23Recess, e23Floors.map((y) => y - 0.25), 1.6, 2.2, dark), ...sash([8.7, 30.3], e23Floors.map((y) => y - 0.25), 4.6, 2.3, { ...dark, cols: 4 }), ...sash([92.6], e23Floors.map((y) => y - 0.15), 2.8, 2.1, { ...dark, cols: 3 })],
-    ops: [
+    ops: [noRoofKit,
+      // condensers in rows on the roof, brick seats and planting along the walk
+      ...[8, 12, 16, 21, 25, 29, 34, 38, 44, 50, 54, 60, 66, 71, 77, 82, 86].flatMap((x, i) => [6.4, 8.2, 10].slice(i % 2).map((b) => unit(x, 22.5, b, 1.5, 1, 1, "steel"))), ...[27, 44].map((x) => unit(x, -0.2, -4.6, 7.6, 1, 1.1, "red")), ...[6, 14, 36, 53, 61, 69, 78, 88].map((x) => unit(x, -0.4, -3.4, 4.4, 0.9, 1.2, "moss")),
       // brick piers and a brick band over the shops, the wide arched drive to the garage at x 30
       ...[0.5, 14.8, 26.1, 34.8, 46.6, 55, 63.6, 73.2, 81.6, 90, 98.6].map((x) => box(x, 0, 0.9, 4.6, 0.3, "red")), box(49.65, 4.5, 99.3, 0.6, 0.34, "red"), cornice(5.0, "trimWhite", 0.18, 0.42),
       box(30.4, 0, 7.4, 3.9, 0.1, "ink"), { k: "arch", x: 30.4, y: 2.2, w: 7.4, band: 0.5, out: 0.4, tone: "red", flat: 1.7 },
-      box(66, 5.18, 38.6, 15.0, 0.12, "slate"), ...[1.0, 14.5, 26.1, 34.7, 46.2, 85.8, 90.0, 98.7].map((x) => box(x, 5.18, 1.0, 15.4, 0.26, "trimWhite")),
-      ...e23Floors.slice(1).map((y) => box(49.65, y - 0.62, 99.3, 0.12, 0.16, "trimWhite")), cornice(20.2, "trimWhite", 0.55, 0.6),
+      box(66, 5.18, 38.6, 16.7, 0.12, "slate"), ...[1.0, 14.5, 26.1, 34.7, 46.2, 85.8, 90.0, 98.7].map((x) => box(x, 5.18, 1.0, 17.1, 0.26, "trimWhite")),
+      ...e23Floors.slice(1).map((y) => box(49.65, y - 0.62, 99.3, 0.12, 0.16, "trimWhite")), cornice(21.9, "trimWhite", 0.55, 0.6),
       ...e23Recess.flatMap((x) => balconies(x, 2.7, e23Floors.map((y) => y - 0.4), 0.9)), ...[8.7, 30.3].flatMap((x) => balconies(x, x < 20 ? 6.0 : 8.4, e23Floors.map((y) => y - 0.4), 1.7)),
       // the round corner with its balconies and the blue metal brim on top
-      { k: "tank", x: 100.6, y: 0, back: 6.4, r: 4.5, h: 4.4, tone: "ink" }, { k: "tank", x: 100.6, y: 4.4, back: 6.4, r: 4.3, h: 16.6, tone: "white" }, ...e23Floors.flatMap((y): Op[] => [{ k: "tank", x: 100.6, y: y - 0.45, back: 6.4, r: 5.3, h: 0.22, tone: "trimWhite" }, { k: "tank", x: 100.6, y: y + 0.55, back: 6.4, r: 5.25, h: 0.07, tone: "ink" }, { k: "tank", x: 100.6, y: y + 0.65, back: 6.4, r: 4.36, h: 1.1, tone: "glass" }]),
-      { k: "tank", x: 100.6, y: 20.4, back: 6.4, r: 6.0, h: 0.9, top: 4.7, tone: "slate" }, { k: "tank", x: 100.6, y: 21.3, back: 6.4, r: 4.7, h: 2.2, tone: "white" },
+      { k: "tank", x: 100.6, y: 0, back: 6.4, r: 4.5, h: 4.4, tone: "ink" }, { k: "tank", x: 100.6, y: 4.4, back: 6.4, r: 4.3, h: 18.3, tone: "chalk" }, ...e23Floors.flatMap((y): Op[] => [{ k: "tank", x: 100.6, y: y - 0.45, back: 6.4, r: 5.3, h: 0.22, tone: "trimWhite" }, { k: "tank", x: 100.6, y: y + 0.55, back: 6.4, r: 5.25, h: 0.07, tone: "ink" }, { k: "tank", x: 100.6, y: y + 0.65, back: 6.4, r: 4.36, h: 1.1, tone: "glass" }]),
+      { k: "tank", x: 100.6, y: 22.1, back: 6.4, r: 6.0, h: 0.9, top: 4.7, tone: "slate" }, { k: "tank", x: 100.6, y: 23, back: 6.4, r: 4.7, h: 0.9, tone: "chalk" },
       awning(9, 3.3, 9, "ink", 1.3, 0.6), awning(18.4, 3.3, 4, "steel", 1.6, 0.4), awning(41, 3.3, 8.8, "ink", 1.3, 0.6), awning(51, 3.3, 7.2, "maroon", 1.3, 0.6), awning(68.5, 3.3, 8.2, "ink", 1.3, 0.6), awning(94.3, 3.3, 7.4, "ink", 1.5, 0.6),
       ...row(6, 94, 14, 0, 1, 1).map((w, i) => unit(w.x, 20.75, 6 + (i % 3) * 2.2, 1.5, 1.0, 1.2)),
       ...[[20.6, 5.6], [40.4, 5.6]].flatMap(([x, w]): Op[] => [bar(x!, 0, w!, 0.55, 5.4, "stone", 1.5), bar(x!, 0.5, w! - 0.3, 0.45, 5.3, "green", 1.1)]), ...[79, 83].map((x): Op => ({ k: "umbrella", x, y: 0.05, back: -2.2, r: 1.2, tone: "awningRed" }))],
@@ -94,6 +99,7 @@ const ELLISTON_PLACE: Strip = {
   id: "Elliston", name: "Elliston Place", frame: { grid: 41.9, x: -243, z: 207, curb: () => 5.6 },
   lots: [elliston23, exitIn, hotel, theEnd, samurai], replaces: ["way/730886700", "way/730886703", "way/1390779603"],
   ground: [
+    { id: "e23-front", kind: "plaza", ring: [[-114, -13.4], [-14.6, -13.4], [-14.6, -5.8], [-114, -5.8]] },
     { id: "f45-parking", kind: "road", ring: [[-136, 11], [-98, 11], [-101.5, 32.5], [-138, 27]] },
     { id: "f45-walk", kind: "plaza", ring: [[-138, 27], [-101.5, 32.5], [-101.9, 36.4], [-139.3, 30.8]] },
     { id: "hampton-drive", kind: "road", ring: [[-143, -7], [-131, -7], [-126, -25], [-108, -86], [-117, -90], [-138, -26], [-163, -17], [-168, -24], [-178, -28], [-192, -33], [-176, -90], [-166, -86], [-164, -34], [-143, -24]] },
@@ -229,17 +235,41 @@ const SHOPS: Strip = { id: "Elliston2317", name: "2317 Elliston Place", frame: {
 
 // ----------------------------------------------------------------------------------------------------- 23rd Avenue North, on both sides of Elliston
 
-// The 23rd Avenue side of Elliston 23 with its two wings toward Brandau Place and the parking deck in the middle.
-const wiX = [4, 9.2, 14.4, 25, 30.2, 35.4, 46, 51.2, 63], wiRecess = [19.7, 40.7, 57.2], wiDoors: Door[] = [{ x: 14.4, w: 1.6, h: 2.5, name: "Elliston 23 Apartments, 23rd Avenue" }];
+// The rest of Elliston 23, set square to 23rd Avenue: a ring of flats round a pool court, three wings toward Brandau Place, and a garage whose top deck
+// is a playground: a ball court, two lawns and a sun deck. The Elliston front closes the ring on its east side.
+const wiX = [4, 9.2, 14.4, 25, 30.2, 35.4, 46, 51.2, 63], wiRecess = [19.7, 40.7, 57.2], wiDoors: Door[] = [{ x: 14.4, w: 1.6, h: 2.5, name: "Elliston 23 Apartments, 23rd Avenue" }], WT = 22.3;
+const wk = shell("N", [24.2, 90.5], -11);
+/** Windows on one inner wall of the ring, floor by floor, with a balcony at every third. */
+const wiWall = (w: Wallside, a: number, b: number, ground = true): void => { const n = Math.max(1, Math.round((b - a) / 3.7)); for (let i = 0; i < n; i++) { const p = a + ((i + 0.5) * (b - a)) / n; for (const y of ground ? [1.4, ...e23Floors] : e23Floors) { w.win(p, y - (i % 3 === 1 ? 0.25 : 0), i % 3 === 1 ? 2.1 : 1.6, i % 3 === 1 ? 2.2 : 1.75, { ...dark, deep: 0.2 }); if (i % 3 === 1 && y > 2) { w.op(p, y - 0.5, 2.9, 0.18, 1.1, "trimWhite"); w.op(p, y - 0.3, 2.9, 0.95, 1.1, "steel", 1.02); } } } };
+wiWall(wk.back(21.5), -1, 28, false); wiWall(wk.front(53), -1, 28, false); wiWall(wk.left(28), 21.5, 53, false); wiWall(wk.right(-1), 21.5, 53, false);
+wiWall(wk.back(22.6), 49, 66); wiWall(wk.front(34.9), 49, 66); wiWall(wk.back(58), 49, 66); wiWall(wk.front(69.5), 49, 66); wiWall(wk.back(92.7), 38.4, 66); wiWall(wk.left(37.7), 74, 92);
+for (const [a, b] of [[0.4, 22.2], [35.2, 57.8], [69.8, 92.4]] as const) wiWall(wk.right(66.3), a, b);
+for (const [a, b] of [[22.6, 34.9], [58, 69.5]] as const) wiWall(wk.right(48.4), a, b);
+{ // the garage: open decks with pale rails on its two outer sides
+  const out = wk.back(103), end = wk.right(35.6); for (const [w, a, b] of [[out, -16.6, 35.6], [end, 92.8, 103]] as const) { w.op((a + b) / 2, 0.4, b - a, WT - 1.4, 0.03, "ink"); for (const y of [2.6, 5.9, 9.2, 12.5, 15.8, 19.1]) w.op((a + b) / 2, y, b - a, 1.35, 0.3, "stone"); w.op((a + b) / 2, WT - 1.2, b - a, 1.9, 0.34, "chalk"); const n = Math.max(2, Math.round((b - a) / 8.6)); for (let i = 0; i <= n; i++) w.op(a + (i * (b - a)) / n, 0, 0.7, WT, 0.42, "chalk"); }
+  out.op(28.6, 0.05, 6.4, 3.4, 0.36, "slate");
+}
 const wing23: Lot = {
-  id: "strip/elliston-23-wing", name: "Elliston 23, 23rd Avenue side", side: "N", u: [24.2, 90.5], front: -11, depth: 22.5, height: 20.5, wall: "white",
+  id: "strip/elliston-23-wing", name: "Elliston 23, 23rd Avenue side", side: "N", u: [24.2, 90.5], front: -11, depth: 21.5, height: WT, wall: "chalk",
   outline: [[24.2, -11], [90.5, -11], [90.5, -103.7], [58.8, -103.7], [58.8, -114], [7.6, -114], [7.6, -78], [24.2, -23]],
-  blocks: [{ x: [34.8, 49.7], back: [22.5, 92.7], top: 20.3, wall: "slate" }, { x: [49.7, 66.3], back: [34.9, 58], top: 20.5, wall: "white" }, { x: [49.7, 66.3], back: [69.5, 92.7], top: 20.5, wall: "white" }, { x: [-16.6, 34.6], back: [65.2, 103], top: 20.0, wall: "concrete" }],
+  blocks: [{ x: [28, 48.4], back: [21.5, 73], top: WT, wall: "chalk" }, { x: [48.4, 66.3], back: [21.5, 22.6], top: WT, wall: "chalk" }, { x: [-16, -1], back: [18, 66], top: WT, wall: "chalk" }, { x: [-16, 28], back: [53, 66], top: WT, wall: "chalk" }, { x: [48.4, 66.3], back: [34.9, 58], top: WT, wall: "chalk" }, { x: [37.7, 66.3], back: [69.5, 92.7], top: WT, wall: "chalk" }, { x: [-16.6, 35.6], back: [66, 103], top: WT - 0.4, wall: "stone" }],
   windows: [...sash(wiX, e23Floors, 1.7, 1.7, dark), ...sash(wiRecess, e23Floors.map((y) => y - 0.25), 2.2, 2.2, dark), ...sash([4, 9.2, 25, 30.2, 35.4, 46, 51.2, 63], [1.0], 2.0, 2.4, dark)], doors: wiDoors,
-  ops: [box(33.15, 0, 66.3, 4.6, 0.12, "red"), cornice(4.6, "trimWhite", 0.35, 0.3), ...[27.4, 52.4].map((x) => box(x, 5.0, x < 40 ? 12.6 : 7.2, 15.2, 0.12, "slate")), ...[0.5, 17, 22.4, 38, 43.4, 55, 59.4, 65.8].map((x) => box(x, 4.95, 0.9, 15.4, 0.24, "trimWhite")), cornice(20.0, "trimWhite", 0.55, 0.5), ...wiRecess.flatMap((x) => balconies(x, 3.6, e23Floors.map((y) => y - 0.4), 1.1)), awning(14.4, 3.0, 3.4, "steel", 1.4, 0.35), ...row(4, 62, 9, 0, 1, 1).map((w, i) => unit(w.x, 20.55, 7 + (i % 3) * 3, 1.5, 1.0, 1.2))],
+  ops: [noRoofKit, ...wk.ops, box(33.15, 0, 66.3, 4.9, 0.12, "red"), cornice(4.9, "trimWhite", 0.35, 0.3), box(31, 5.3, 41, 16.2, 0.12, "slate"), ...[0.5, 10.6, 17, 22.4, 38, 43.4, 52, 59.4, 65.8].map((x) => box(x, 5.25, 0.9, 16.6, 0.24, "trimWhite")), cornice(21.8, "trimWhite", 0.55, 0.5), ...wiRecess.flatMap((x) => balconies(x, 3.6, e23Floors.map((y) => y - 0.4), 1.1)), awning(14.4, 3.0, 3.4, "steel", 1.4, 0.35),
+    // rows of condensers and a few larger units on the white roof
+    ...([[8, 12, 3, 3], [18, 10, 3, 3], [29, 9, 5, 3], [40, 11, 4, 2], [56, 8, 2, 4], [32, 27, 3, 4], [38.6, 27, 2, 3], [33, 40, 4, 4], [55, 42, 3, 4], [42, 60, 2, 4], [52, 76, 3, 4], [44, 78, 3, 3], [2, 57, 5, 3], [15, 57.6, 3, 2], [-8, 30, 2, 5], [-8, 44, 2, 4]] as const).flatMap(([x, b, nx, nb]) => steps(x, nx, 1.9).flatMap((p) => steps(b, nb, 1.6).map((q) => unit(p, WT + 0.05, q, 1, 1, 0.95, "steel")))), ...([[14, 6], [46, 15], [58, 50], [35, 58], [46, 88], [20, 60]] as const).map(([x, b]) => unit(x, WT, b, 1.9, 1.4, 1.7, "roofTin")),
+    unit(34.4, WT, 68.4, 6, 2.9, 5, "trimWhite"),
+    // the deck over the garage: parking to the north, the ball court in its fence, a gray terrace with two round lawns, chairs and boulders
+    unit(6, WT - 0.4, 75, 45, 0.1, 17.6, "tan"), ...steps(-14, 6, 2.7).map((x) => unit(x, WT - 0.3, 76, 0.12, 0.03, 5, "trimWhite")), unit(9.4, WT - 0.4, 93.2, 51.6, 0.14, 19, "roofTin"), unit(31.8, WT - 0.4, 77, 7, 0.14, 14, "roofTin"), unit(26.6, WT - 0.3, 69, 6, 0.12, 4.6, "turf"),
+    unit(14, WT - 0.3, 72, 19, 0.06, 11, "slate"), unit(14, WT - 0.24, 72, 14.6, 0.06, 6.6, "sky"), unit(14, WT - 0.2, 72, 4.4, 0.06, 6.6, "blue"), unit(14, WT - 0.2, 72, 0.12, 1.1, 6.6, "ink"), ...[66.6, 77.4].flatMap((b) => [0.9, 2].map((h) => unit(14, WT - 0.3 + h, b, 19, 0.06, 0.06, "ink"))), ...steps(4.6, 8, 2.7).flatMap((x) => [66.6, 77.4].map((b) => unit(x, WT - 0.3, b, 0.08, 2.4, 0.08, "ink"))),
+    { k: "tank", x: 5, y: WT - 0.3, back: 93.6, r: 8.7, h: 0.3, tone: "stone" }, { k: "tank", x: 5, y: WT - 0.2, back: 93.6, r: 8.2, h: 0.3, tone: "turf" }, ...[-13, -9.4].flatMap((x): Op[] => [{ k: "tank", x, y: WT - 0.3, back: 89, r: 4.7, h: 0.28, tone: "stone" }, { k: "tank", x, y: WT - 0.2, back: 89, r: 4.3, h: 0.3, tone: "turf" }]),
+    ...([[20, 90], [24, 96], [28, 93], [22, 100], [29, 99], [-5, 98], [-9, 99], [-3, 86], [17, 86]] as const).map(([x, b]) => unit(x, WT - 0.26, b, 1.6, 0.5, 0.7, "awningRed")), ...([[31, 74], [32, 78], [30.6, 82], [33, 85]] as const).flatMap(([x, b]) => [unit(x, WT - 0.26, b, 1.1, 0.75, 1.1, "slate"), unit(x, WT + 1.9, b, 2.6, 0.12, 2.6, "slate"), unit(x, WT, b, 0.08, 2, 0.08, "steel")]), unit(-6, WT - 0.3, 97.6, 6, 0.2, 2.4, "stone"),
+    // the pool court, one floor up over the shops
+    unit(13.5, 0, 37.2, 29, 5, 31.6, "stone"), { k: "tank", x: 15.4, y: 5, back: 38, r: 6, h: 0.1, tone: "sky" }, unit(13, 5, 42, 9, 0.1, 6.4, "sky"), ...steps(8, 8, 1.7).map((x, i) => unit(x, 5, 29.6 - Math.abs(i - 3.5) * -0.35, 0.8, 0.4, 1.8, "trimWhite")), ...([[2, 26], [2, 47], [25.6, 27], [25.6, 47], [14, 50.4]] as const).map(([x, b]) => unit(x, 5, b, 3, 1.2, 3.6, "moss")), unit(3, 5, 38, 4, 2.6, 7, "plank"), unit(24, 5, 38, 2, 0.9, 5, "red"),
+    // planting between the wings and along the avenue
+    ...([[57, 28.8], [57, 63.8]] as const).flatMap(([x, b]) => [unit(x, 0, b, 15, 1.7, 9, "stone"), unit(x + 4, 1.7, b, 5, 1.1, 7, "moss"), unit(x - 4, 1.7, b, 3, 0.8, 3, "slate")]), ...[6, 24, 32, 44, 60].map((x) => unit(x, -0.4, -1.6, 5, 1, 1.4, "moss"))],
   signs: [{ x: 14.4, y: 3.5, w: 3.2, h: 0.55, lines: ["ELLISTON 23"], bg: "#20262c", ink: "#ffffff", out: 0.3, neon: 0.5 }],
-  extra: { windows: [[90.5, [-15, -20, -25, -30]], [90.5, [-49, -54, -59, -65]], [90.5, [-84, -89, -94, -100]], [73.9, [-37.5, -42, -73, -77]]].flatMap(([u, ats]) => (ats as number[]).flatMap((at) => [1.0, ...e23Floors].map((y): Win & { u: number; at: number; face: "E" } => ({ u: u as number, at, face: "E", x: 0, y, w: 1.8, h: 1.7, ...dark })))) },
-  note: "Seen only in shade: the rhythm of the windows follows the Elliston front",
+  flank: { at: "left", windows: [], ops: wk.side }, extra: { windows: wk.windows, doors: wk.doors },
+  note: "The inner walls are seen from above only: their windows follow the Elliston front",
 };
 // 2305: a big old brick house in the trees, dark roofs with four slopes and tall chimneys, now apartments.
 const hoY = [1.6, 5.6], hoWin = sash([2.4, 5.0, 10.4, 13.2], hoY, 1.3, 2.0), hoDoors: Door[] = [{ x: 7.8, w: 1.3, h: 2.4, name: "2305 Elliston Place Apartments" }];
@@ -260,7 +290,7 @@ const booth: Lot = {
   signs: [{ x: 3.6, y: 3.2, w: 1.6, h: 0.5, lines: ["107"], bg: "#e8e4da", ink: "#30343a", out: 0.36, neon: 0.2 }], note: "A flat white canopy over a drive at the back of a small car park. The booth under it is a guess",
 };
 const AVENUE: Strip = { id: "Avenue23", name: "23rd Avenue North", frame: { grid: 328.5, x: -243, z: 207, curb: () => 5, paved: false }, lots: [booth, house, wing23], replaces: [],
-  ground: [{ id: "e23-walk", kind: "plaza", ring: [[13, -7], [90, -7], [90, -10.9], [24, -10.9], [15, -10.9]] }] };
+  ground: [{ id: "e23-walk", kind: "plaza", ring: [[13, -7], [90, -7], [90, -10.9], [24, -10.9], [15, -10.9]] }, { id: "e23-lane", kind: "road", ring: [[-14, -114.4], [60, -114.4], [60, -132], [-14, -132]] }, { id: "e23-brandau", kind: "plaza", ring: [[90.7, -11], [93.6, -11], [93.6, -104], [90.7, -104]] }] };
 
 // ------------------------------------------------------------------------------------------------------------------ Louise Avenue and Hayes Street
 
