@@ -11,6 +11,7 @@ import { chunkName } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
+import { CityGround, decodeCity } from "./cityGround";
 import { collisionTwin } from "./collisionTwin";
 import { gradeToPaths, type GradePath } from "./pathGrading";
 import { carveLake, type WaterArea } from "./lake";
@@ -22,7 +23,9 @@ interface Manifest { chunks: { cx: number; cz: number }[] }
 
 export interface Terrain {
   grids: Map<string, Float32Array>;
-  /** Meters above origin ground. 0 outside the baked area. Height grids are all in memory (about 4 MB), only meshes stream. */
+  /** The coarse ground round the baked area, or null if its file is missing. */
+  city: CityGround | null;
+  /** Meters above origin ground, off the baked area the city's. Height grids are all in memory (about 4 MB), only meshes stream. */
   heightAt(x: number, z: number): number;
   meshHeightAt(x: number, z: number): number;
   keepFullDetail(key: string): void;
@@ -34,11 +37,12 @@ export interface Terrain {
 
 // Loads every height grid up front (small) so heightAt works everywhere, meshes are built per chunk by the layer. Returns null if the bake is missing, so the caller keeps its placeholder.
 export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
-  let manifest: Manifest;
+  let manifest: Manifest, cityBytes: ArrayBuffer | null;
   const heights = new TerrainHeights();
   try {
-    const [m, pack] = await Promise.all([worldJson<Manifest>("terrain.json"), fetch("/world/terrain.bin")]); // the pack is made in vite.config.ts
+    const [m, pack, wide] = await Promise.all([worldJson<Manifest>("terrain.json"), fetch("/world/terrain.bin"), fetch("/world/city.terrain.bin").then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]); // the pack is made in vite.config.ts
     manifest = m;
+    cityBytes = wide;
     if (!pack.ok || !pack.body) throw new Error(`terrain.bin: ${pack.status}`);
     const grids = await new Response(pack.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
     const bytes = grids.byteLength / manifest.chunks.length;
@@ -82,12 +86,15 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     },
   };
   const available = new Set(manifest.chunks.map((c) => chunkKey(c.cx, c.cz)));
-  return { grids: heights.chunks, heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
+  const city = cityBytes && new CityGround(decodeCity(cityBytes), available, (x, z) => heights.heightAt(x, z));
+  return { grids: heights.chunks, city, heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? city?.heightAt(x, z) ?? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
     keepFullDetail: (key) => { fullDetail.add(key); }, available, layer };
 }
 
 const CITY_WIDE = 160; // meters to each side of the road
-const CITY_FROM = 640; // east of here the road runs through downtown lots, west of it through the neighborhood by campus
+const CITY_FROM = 640; // east of here Broadway runs through downtown lots, west of it through the neighborhood by campus
+const CITY_NORTH = 384; // north of here, the edge of the campus ground, West End Avenue runs through lots too
+const CITY_EASE = 24; // meters the lawns take to give way to them
 
 function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Generator<void, Mesh> {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
@@ -107,7 +114,7 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
     const len = Math.hypot(nx, 2 * d, nz);
     const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
     const city = downtown(x) && ny > CONFIG.broadway.pavedSlope && !onLawn(x, z), bed = city && heights.heightAt(x, z) < CONFIG.broadway.waterLine; // no lawns downtown, only the river bank is green
-    const lots = !city && x > CITY_FROM ? Math.min(1, Math.max(0, (CITY_WIDE - fromRoad(x, z)) / 40)) * Math.min(1, Math.max(0, (ny - 0.82) / 0.1)) : 0; // no lawns between the lots along the road either
+    const lots = !city && (x > CITY_FROM || z > CITY_NORTH) ? (x > CITY_FROM ? 1 : Math.min(1, (z - CITY_NORTH) / CITY_EASE)) * Math.min(1, Math.max(0, (CITY_WIDE - fromRoad(x, z)) / 40)) * Math.min(1, Math.max(0, (ny - 0.82) / 0.1)) : 0; // no lawns between the lots along the two roads either
     const tint = city || cutPaved(x, z) ? (bed ? CONFIG.broadway.bedColor : CONFIG.terrain.pavedColor).map((c, i) => c / CONFIG.terrain.color[i]!) : lawnTint(x, z, ny, lawnDirtNoise(x, z)).map((v, i) => v + ((CONFIG.terrain.pavedColor[i]! / CONFIG.terrain.color[i]!) - v) * lots);
     colors.set([...tint, 1], vi * 4);
     normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);

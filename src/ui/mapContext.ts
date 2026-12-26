@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import type { MapContextJson } from "./mapContextTypes";
 import type { Bounds } from "./mapMath";
 import { blobRadius } from "./mapMath";
@@ -21,11 +22,13 @@ const ROAD_M = [7, 10, 14, 22] as const;
 
 /** Colors of the wider area: the same night map, a step dimmer than the campus so the play area reads as the focus. */
 export interface ContextTheme { park: string; water: string; building: string; road: string; roadEdge: string; rail: string }
+/** The same for the HUD minimap, in its warm palette. */
+export const CONTEXT_WARM: ContextTheme = { park: "#9db463", water: "#8fb6c4", building: "#e6d6a8", road: "#ece6d4", roadEdge: "#a39f94", rail: "#b7aa88" };
 export const CONTEXT_NIGHT: ContextTheme = { park: "#26332a", water: "#1d2c3d", building: "#3b3e45", road: "#6f7279", roadEdge: "#43464c", rail: "#4a4d54" };
 
 /**
  * The wider area around campus (Centennial Park, Midtown, downtown): buildings, streets, parks and water from OSM, drawn faded
- * behind the full map. It is not playable; the map darkens it and fades its edge into the blurred game.
+ * behind the full map and the minimap. It is the open city: simple, but you can go there.
  */
 export class MapContext {
   readonly bounds: Bounds;
@@ -127,8 +130,7 @@ export class MapContext {
 
   static async load(): Promise<MapContext | null> {
     try {
-      const r = await fetch("/world/map-context.json");
-      return r.ok ? new MapContext((await r.json()) as MapContextJson) : null;
+      return new MapContext(await worldJson<MapContextJson>("map-context.json"));
     } catch { return null; }
   }
 }

@@ -55,6 +55,8 @@ export interface WorldMapHost {
   plan?: MapPlan;
   data: MapData;
   available: ReadonlySet<string>;
+  /** Everywhere the player can go, the simple city past the detailed chunks too. */
+  open: ReadonlySet<string>;
   pose: () => MapPose;
   others: () => readonly OtherPlayer[];
   rideShuttle?: (to: { x: number; z: number; yaw: number }) => void;
@@ -203,7 +205,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const ret = { x: 0, z: 0 }; // where the reticle is drawn (world): on the locked building, else at the view center
   let dragging = false, idle = 0, liveT = 0, noteT = 0, ready = false;
   const keys = new Set<string>();
-  const runs = chunkRuns(host.available), edges = chunkEdges(host.available);
+  const runs = chunkRuns(host.available), playable = chunkRuns(host.open), edges = chunkEdges(host.open);
 
   const maxScale = () => fit * U.mapZoomMax;
   const clampView = () => { [view.cx, view.cz] = clampCenter(vb, view.cx, view.cz); };
@@ -227,7 +229,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   const say = (text: string): void => { note.textContent = text; noteT = 3; };
   const travel = (x: number, z: number): void => { // to the open ground nearest (x, z)
-    const available = (px: number, pz: number) => chunkAvailable(host.available, px, pz);
+    const available = (px: number, pz: number) => chunkAvailable(host.open, px, pz);
     if (!available(x, z)) return say("Outside the playable area");
     const spot = data.landing(x, z, available);
     if (!spot) return say("No open ground nearby");
@@ -262,7 +264,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     if (onWaypoint()) { wp.clear(); say("Waypoint removed"); return; }
     const t = aim();
-    if (!chunkAvailable(host.available, t.x, t.z)) { say("Outside the playable area"); return; }
+    if (!chunkAvailable(host.open, t.x, t.z)) { say("Outside the playable area"); return; }
     wp.set({ x: t.x, z: t.z, name: t.name, placeId: t.place?.id, footprint: t.place?.footprint.length ? t.place.footprint : undefined });
     say(`Waypoint set${t.name ? ` at ${t.name}` : ""} · ${formatDistance(Math.hypot(t.x - host.pose().x, t.z - host.pose().z))}`);
   };
@@ -445,17 +447,17 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     wide?.render(g, at, s, view.w, view.h, NIGHT); // the wider area, drawn first and darkened outside the play area below
     g.save(); // everything outside the play area is dimmed: it is not playable yet
     g.beginPath(); g.rect(0, 0, view.w, view.h);
-    for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
+    for (const r of playable) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
     g.clip("evenodd"); g.fillStyle = "rgba(6, 7, 10, 0.58)"; g.fillRect(0, 0, view.w, view.h);
     g.restore();
+    wide?.applyMask(g, at); // the land fades out toward its uneven edge
     g.save(); // the campus itself, in full detail, only where the game has ground
     g.beginPath();
     for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
     g.clip();
     const [ox, oy] = worldToMap(b, s, view.cx - view.w / 2 / s, view.cz + view.h / 2 / s);
-    data.render(g, s, ox, oy, view.w, view.h, NIGHT);
+    data.render(g, s, ox, oy, view.w, view.h, data.overCity ? { ...NIGHT, land: "transparent" } : NIGHT);
     g.restore();
-    wide?.applyMask(g, at); // the land fades out toward its uneven edge
     g.save(); // the play area's edge: a dotted line
     g.beginPath();
     for (const [x0, z0, x1, z1] of edges) { const [ax, ay] = at(x0, z0), [bx, by] = at(x1, z1); g.moveTo(ax, ay); g.lineTo(bx, by); }

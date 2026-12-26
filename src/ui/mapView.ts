@@ -15,11 +15,11 @@ import type { PathJson } from "../world/paths";
 import type { RouteView } from "../systems/route";
 import { el } from "./dom";
 import { isTouchDevice } from "./touch";
-import { MapContext } from "./mapContext";
+import { CONTEXT_WARM, MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
 import { shuttleMarks, wagonMarks, type ShuttleMark } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
-import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
+import { boundsOfChunks, centroid, chunkAvailable, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
 type Pt = readonly [number, number];
 const U = CONFIG.ui;
@@ -75,8 +75,7 @@ export class MapData {
   context: MapContext | null = null;
   private contextLoad: Promise<MapContext | null> | null = null;
   loadContext(): Promise<MapContext | null> {
-    if (downtown(this.bounds.minX + 1)) return Promise.resolve(null); // that picture is of the land round campus, and its edge would cut Lower Broadway away
-    return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c)));
+    return (this.contextLoad ??= (contextFile ??= MapContext.load()).then((c) => (this.context = c)));
   }
   /** Every named building, for the labels on the full map. */
   get labels(): readonly Named[] { return this.names; }
@@ -91,6 +90,21 @@ export class MapData {
       marks.push({ id: `shuttle:bus:${x},${z}`, name: "Broadway shuttle", x, z });
     }
     this.busStops = marks;
+  }
+  /** Set when the player can walk past the detailed ground: the chunks that are detailed, so the maps know where to draw the city instead. */
+  detailed: ReadonlySet<string> | null = null;
+  /** Lower Broadway is detailed along the street only: its map lies over the city's with no land of its own. */
+  get overCity(): boolean { return !!this.detailed && downtown(this.bounds.minX + 1); }
+  /** Leave the picture clear wherever it has no detail, for the city to show through. */
+  private cutOut(chunks: ReadonlySet<string>): void {
+    const g = this.canvas.getContext("2d")!, s = this.pxPerM, b = this.bounds, S = CHUNK_SIZE;
+    this.detailed = downtown(b.minX + 1) ? new Set() : chunks;
+    if (this.overCity) { g.clearRect(0, 0, this.canvas.width, this.canvas.height); this.render(g, s, 0, 0, this.canvas.width, this.canvas.height, { ...WARM, land: "transparent" }); return; }
+    for (let x = b.minX; x < b.maxX; x += S) for (let z = b.minZ; z < b.maxZ; z += S) { // cleared one by one: a fill in a blend mode took a buffer of over 1 GB on this canvas, and the GPU with it
+      if (chunkAvailable(chunks, x + S / 2, z + S / 2)) continue;
+      const [px, py] = worldToMap(b, s, x, z + S);
+      g.clearRect(px, py, S * s, S * s);
+    }
   }
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
@@ -186,19 +200,25 @@ export class MapData {
   }
 
   /** One map per district: campus, then Lower Broadway. Each covers its own ground, so neither shows the empty miles between them. */
-  static async load(available: ReadonlySet<string>, interiors: ReadonlySet<string>): Promise<DistrictMap[] | null> {
+  static async load(available: ReadonlySet<string>, open: ReadonlySet<string>, interiors: ReadonlySet<string>): Promise<DistrictMap[] | null> {
     try {
       if (available.size === 0) return null;
       const [b, p] = await Promise.all([worldJson<BuildingJson[]>("buildings.json"), worldJson<PathJson[]>("paths.json")]);
       return [false, true].flatMap((far) => {
         const chunks = new Set([...available].filter((k) => downtown((Number(k.split(",")[0]) + 0.5) * CHUNK_SIZE) === far));
-        return chunks.size ? [{ far, available: chunks, data: new MapData(boundsOfChunks(chunks), b.filter((q) => downtown(q.footprint[0]![0]) === far), p.filter((q) => downtown(q.points[0]![0]) === far), interiors) }] : [];
+        if (!chunks.size) return [];
+        const data = new MapData(boundsOfChunks(chunks), b.filter((q) => downtown(q.footprint[0]![0]) === far), p.filter((q) => downtown(q.points[0]![0]) === far), interiors);
+        if (open.size > available.size) data.cutOut(chunks);
+        return [{ far, available: chunks, open, data }];
       });
     } catch { return null; }
   }
 }
 
-export interface DistrictMap { far: boolean; available: ReadonlySet<string>; data: MapData }
+let contextFile: Promise<MapContext | null> | null = null; // one for both districts
+
+/** available: the chunks drawn in detail. open: everywhere the player can go. */
+export interface DistrictMap { far: boolean; available: ReadonlySet<string>; open: ReadonlySet<string>; data: MapData }
 
 /** yaw: which way the player faces. camYaw: which way the camera looks, which turns the heading-up minimap. */
 export interface MapPose { x: number; z: number; yaw: number; camYaw: number }
@@ -260,7 +280,7 @@ export class Minimap implements System {
     this.shape.roundRect(R - half, R - half, half * 2, half * 2, half * U.minimapCorner);
   }
 
-  setData(d: MapData | null): void { this.data = d; this.sub.textContent = d && downtown(d.bounds.minX + 1) ? "Lower Broadway" : "Central Campus"; }
+  setData(d: MapData | null): void { this.data = d; this.lastKey = ""; } // drawn again even if the player stands still
 
   /** Current zoom: 1 shows the base view radius, 2 shows half of it. */
   get zoom(): number { return this.zoomLevel; }
@@ -294,6 +314,13 @@ export class Minimap implements System {
     g.clip(this.shape);
     g.fillStyle = WARM.land; g.fillRect(0, 0, W, W);
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
+    const half = Math.ceil(R / k) * Math.SQRT2, m = half / d.pxPerM; // the corners of the turned view
+    if (d.detailed && [-m, 0, m].some((dx) => [-m, 0, m].some((dz) => !chunkAvailable(d.detailed!, p.x + dx, p.z + dz)))) {
+      if (!d.context) void d.loadContext().then(() => { this.lastKey = ""; });
+      g.save(); g.translate(-half, -half);
+      d.context?.render(g, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx + half, b - my + half]; }, d.pxPerM, half * 2, half * 2, WARM, CONTEXT_WARM);
+      g.restore();
+    }
     g.drawImage(d.canvas, -mx, -my);
     if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
     if (quest.route) strokeRoute(g, quest.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.quest.color, U.route.outline);
@@ -333,7 +360,8 @@ export class Minimap implements System {
     // The N rides the border where north points.
     const e = rrectEdge(Math.sin(rot), -Math.cos(rot), corner);
     this.north.style.left = `${50 + e.x * this.inset * 50}%`; this.north.style.top = `${50 + e.y * this.inset * 50}%`;
-    const near = d.nameAt(p.x, p.z), name = (near ? d.label(near) : "Campus").toUpperCase();
+    const near = d.nameAt(p.x, p.z), away = !!d.detailed && !chunkAvailable(d.detailed, p.x, p.z), far = downtown(d.bounds.minX + 1), name = (near ? d.label(near) : away || far ? "Nashville" : "Campus").toUpperCase(), area = far ? "Lower Broadway" : away ? "Past campus" : "Central Campus";
+    if (this.sub.textContent !== area) this.sub.textContent = area;
     if (this.title.textContent !== name) this.title.textContent = name;
   }
 }
