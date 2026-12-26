@@ -28,7 +28,6 @@ data/*
 !/public/world/city.terrain.bin
 !/public/world/parking.json
 !/public/world/roads.json
-!/public/world/parking.json
 !/public/world/terrain.json
 !/public/world/trees.json
 !/public/world/chunk_[0-9-]*_[0-9-]*.terrain.bin

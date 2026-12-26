@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
+import { CORNER_PATHS } from "../../shared/midtownCorner";
 import { cornerPads, type CornerWay } from "../../src/props/cornerPads";
 import { missingWalks, walksToCurb, type CurbWay } from "../../src/props/curbside";
 import { layStalls, stallLines } from "../../src/props/parkingLot";
@@ -83,8 +84,11 @@ describe("street corners", () => {
     expect(inside(0, 0, pads)).toBe(false); expect(inside(3, 20, pads)).toBe(false); expect(inside(7, 40, pads)).toBe(false); expect(inside(7, -7, pads)).toBe(false); // no walk there, no paving
   });
   it("leave a tree its square of ground", () => { expect(inside(7, 7, cornerPads(cross, [...roads, ...walks], [[[6.4, 6.4], [7.6, 6.4], [7.6, 7.6], [6.4, 7.6]]]))).toBe(false); });
+  it("leave the drives of the lots at 21st and Grand, whose names begin much the same", () => {
+    const ids = (JSON.parse(readFileSync("public/world/paths.json", "utf8")) as { id: string }[]).map((p) => p.id); for (const d of CORNER_PATHS) expect(ids, d.id).toContain(d.id);
+  });
   it("are paved in the world, at every traffic light of campus", () => {
-    const pads = (JSON.parse(readFileSync("public/world/paths.json", "utf8")) as { id: string; area?: boolean; kind: string }[]).filter((p) => p.id.startsWith("corner/")); expect(pads.length).toBeGreaterThan(150); expect(pads.every((p) => p.area && p.kind === "sidewalk")).toBe(true);
+    const pads = (JSON.parse(readFileSync("public/world/paths.json", "utf8")) as { id: string; area?: boolean; kind: string }[]).filter((p) => p.id.startsWith("curbcorner/")); expect(pads.length).toBeGreaterThan(150); expect(pads.every((p) => p.area && p.kind === "sidewalk")).toBe(true);
   });
 });
 
