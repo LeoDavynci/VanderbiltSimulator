@@ -9,6 +9,8 @@ export interface StatusPlace {
   /** Last recorded review score, or null when there is none. */
   score: number | null;
   outOf: number;
+  /** Last recorded score of the inside, out of 100 (.claude/skills/interior-fit/rubric.md). */
+  interiorScore?: number;
   /** Free text, one entry per push, for example "Dec 8: PR #28 greek-row". */
   pushes: string[];
   /** False for initial/WIP passes that are not yet finished. Defaults to true. */
@@ -56,6 +58,10 @@ function parsePlace(value: unknown, where: string): StatusPlace {
   const pushes = list(p.pushes ?? [], `${where}.pushes`).map((s) => text(s, `${where}.pushes`));
   if (p.done !== undefined && typeof p.done !== "boolean") throw new Error(`${where}.done: expected a boolean`);
   const place: StatusPlace = { name: text(p.name, `${where}.name`), buildings, score, outOf, pushes, done: p.done ?? true };
+  if (p.interiorScore !== undefined) {
+    if (typeof p.interiorScore !== "number" || !(p.interiorScore >= 0 && p.interiorScore <= 100)) throw new Error(`${where}.interiorScore: expected a number from 0 to 100`);
+    place.interiorScore = p.interiorScore;
+  }
   if (p.evidenceCoverage !== undefined) place.evidenceCoverage = text(p.evidenceCoverage, `${where}.evidenceCoverage`);
   if (p.playability !== undefined) place.playability = text(p.playability, `${where}.playability`);
   return place;
@@ -77,10 +83,12 @@ export function mergeStatus(files: readonly StatusFile[]): StatusPlace[] {
       const key = [...place.buildings].sort().join(" ");
       const old = rows.get(key);
       const scored = place.score !== null || !old;
+      const interiorScore = place.interiorScore ?? old?.interiorScore;
       rows.set(key, {
         ...place,
         score: scored ? place.score : old.score,
         outOf: scored ? place.outOf : old.outOf,
+        ...(interiorScore === undefined ? {} : { interiorScore }),
         pushes: [...new Set([...(old?.pushes ?? []), ...place.pushes])],
       });
     }

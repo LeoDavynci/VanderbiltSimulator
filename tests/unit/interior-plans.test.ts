@@ -16,16 +16,17 @@ import { TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior
 
 const C = CONFIG.planInterior.check;
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
-const OPTIONS: CheckOptions = { radius: S.radius, height: S.height, step: C.stepHeight, cell: C.cell, maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap, slabThickness: CONFIG.planInterior.slab, roomLight: CONFIG.planInterior.roomLight };
+const OPTIONS: CheckOptions = { radius: S.radius, height: S.height, step: C.stepHeight, cell: C.cell, maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap, slabThickness: CONFIG.planInterior.slab, roomLight: C.roomLight };
 
 /** What an interior costs with every floor and door in view. Meshes nobody sees (collision only) are left out. */
 function interiorLoad(built: PlanInteriorBuild): { triangles: number; meshes: number; lamps: number } {
   const layers = [built, ...(built.storeys ?? [])];
   const drawn = [
-    ...layers.flatMap((l) => [l.solid, l.detail, l.glow, l.glass]), built.clear, built.tintedWindows, built.exteriorWindows, built.backdrop, built.decals?.mesh,
+    ...layers.flatMap((l) => [l.solid, l.detail, l.glow, l.glass]), built.clear, built.tintedWindows, built.exteriorWindows, built.backdrop, built.decals?.mesh, built.signs?.mesh,
     ...(built.screens ?? []).map((s) => s.mesh), ...(built.roomDoors ?? []).flatMap((d) => d.leaves.map((l) => l.data)), ...(built.elevators ?? []).flatMap((e) => e.cabin.leaves.map((l) => l.mesh)),
   ].filter((m) => m !== undefined && m.indices.length > 0);
-  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0), meshes: drawn.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
+  const swung = layers.map((l) => l.swingDoors?.length ?? 0).filter((doors) => doors > 0), leaf = (built.swingLeaf?.indices.length ?? 0) / 3; // one mesh a floor
+  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, doors) => sum + doors * leaf, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
 }
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
@@ -403,7 +404,7 @@ describe("plan frames and checks", () => {
   it("gives a room its own lamp where the placed ones leave it dark, and reports one left unlit", () => {
     const far = { ...TEST_PLAN, lightRange: 5, floors: TEST_PLAN.floors.map((f) => (f.y ? f : { ...f, lights: [[40, 40, 2.5]] as const })) };
     const layout = layoutInterior(far, PLAN_DIMS), ground = layout.floors.find((f) => f.y === 0)!;
-    expect(ground.lights).toEqual([{ at: ground.rooms[0]!.at, height: 2.5 }, ...ground.rooms.slice(1).map((r) => ({ at: r.at }))]);
+    expect(ground.lights).toMatchObject([{ at: ground.rooms[0]!.at, height: 2.5 }, ...ground.rooms.slice(1).map((r) => ({ at: r.at }))]);
     expect(checkInterior(layout, OPTIONS)).toEqual([]);
     ground.lights.length = 1;
     expect(checkInterior(layout, OPTIONS)).toEqual(["lift lobby", "study", "hall"].map((name) => `room "${name}" on floor 1 is unlit, put a lamp within 5 m`));
@@ -442,6 +443,73 @@ describe("plan frames and checks", () => {
     scene.dispose();
   });
 
+  it("walks both ways through automatic single and double leaves, named doors and cased gaps", () => {
+    const source = TEST_PLAN.floors.find((f) => f.y === 0)!;
+    const plan: InteriorPlan = { ...TEST_PLAN, elevation: 0, stairs: [], elevators: [], floors: [{
+      id: "1", y: 0, slabs: source.slabs,
+      walls: [{ dir: "x", at: 55, from: 0, to: 200, t: 2, openings: [
+        { kind: "door", a: 20, b: 30, hinge: "b", into: "top" },
+        { kind: "door", a: 45, b: 65, hinge: "both", into: "bottom" },
+        { kind: "door", a: 80, b: 90, name: "office" },
+        { kind: "door", a: 105, b: 115 },
+        { kind: "open", a: 135, b: 145 },
+        { kind: "shut", a: 165, b: 175 },
+      ] }],
+    }] };
+    const [floor] = layoutInterior(plan, PLAN_DIMS).floors;
+    expect(floor!.swings.map(({ hang }) => hang)).toEqual([1, 0]);
+    expect(buildPlanInterior(plan).swingDoors).toHaveLength(2);
+    const scene = world(plan);
+    try {
+      for (const x of [25, 55, 85, 110, 140, 170]) {
+        const route = [toUw(plan.frame, [x, 40]), toUw(plan.frame, [x, 70])];
+        expect(Boolean(scene.walk(0, route).stuck), `x=${x} forward`).toBe(x === 170);
+        expect(Boolean(scene.walk(0, [...route].reverse()).stuck), `x=${x} backward`).toBe(x === 170);
+      }
+    } finally {
+      scene.dispose();
+    }
+  });
+
+  it("hangs a leaf in a slanted wall that people walk through both ways", () => {
+    const source = TEST_PLAN.floors.find((f) => f.y === 0)!;
+    const plan: InteriorPlan = { ...TEST_PLAN, elevation: 0, stairs: [], elevators: [], floors: [{
+      id: "1", y: 0, slabs: source.slabs, walls: [],
+      paths: [{ points: [[60, 30], [120, 80]], t: 2, openings: [{ kind: "door", a: 30, b: 40, hinge: "a", into: "right", sign: { text: "12B", on: "left" } }] }],
+    }] };
+    const [floor] = layoutInterior(plan, PLAN_DIMS).floors, [leaf] = floor!.swings, [sign] = floor!.signs;
+    expect(leaf!.along[0] * leaf!.into[0] + leaf!.along[1] * leaf!.into[1]).toBeCloseTo(0);
+    expect(sign!.facing[0] * leaf!.into[0] + sign!.facing[1] * leaf!.into[1]).toBeCloseTo(-1); // drawn on the other side of the wall
+    const scene = world(plan);
+    const route = [1.2, -1.2].map((m): [number, number] => [leaf!.centre[0] + leaf!.into[0] * m, leaf!.centre[1] + leaf!.into[1] * m]);
+    for (const way of [route, [...route].reverse()]) expect(scene.walk(0, way).stuck).toBeFalsy();
+    scene.dispose();
+  });
+
+  it("hangs a room number beside the latch, over the door where there is no wall beside it, and on shut doors", () => {
+    const source = TEST_PLAN.floors.find((f) => f.y === 0)!;
+    const sign = { text: "101", on: "bottom" as const };
+    const plan = (from: number, to: number, opening: object): InteriorPlan => ({ ...TEST_PLAN, elevation: 0, stairs: [], elevators: [], floors: [{
+      id: "1", y: 0, slabs: source.slabs, walls: [{ dir: "x", at: 55, from, to, t: 2, openings: [{ kind: "door", a: 80, b: 90, sign, ...opening }] }],
+    }] });
+    const hung = (p: InteriorPlan): { x: number; below: boolean; y: number }[] => layoutInterior(p, PLAN_DIMS).floors[0]!.signs.map(({ at, y }) => {
+      const [x, down] = toPlanPx(p.frame, at);
+      return { x, below: down > 55, y };
+    });
+    const eye = PLAN_DIMS.sign.y;
+    expect(hung(plan(0, 200, { hinge: "a", into: "top" }))).toEqual([{ x: expect.closeTo(90 + (PLAN_DIMS.casing + PLAN_DIMS.sign.gap + PLAN_DIMS.sign.width / 2) * TEST_PLAN.frame.pxPerM), below: true, y: eye }]);
+    for (const opening of [{ hinge: "b", into: "top" }, { kind: "shut", hinge: "b" }]) expect(hung(plan(0, 200, opening))[0]).toMatchObject({ below: true, y: eye });
+    expect(hung(plan(0, 200, { hinge: "b", into: "top" }))[0]!.x).toBeLessThan(80);
+    expect(hung(plan(80, 200, { hinge: "b", into: "top" }))[0]!.x).toBeGreaterThan(90); // no wall on the latch side
+    const [over] = hung(plan(80, 90, {}));
+    expect(over!.x).toBeCloseTo(85);
+    expect(over!.y).toBeGreaterThan(PLAN_DIMS.doorHeight);
+    const { signs, swingLeaf } = buildPlanInterior(plan(0, 200, { hinge: "a", into: "top" }));
+    expect(signs!.mesh.positions!.length).toBeGreaterThan(0);
+    expect(swingLeaf).toBeDefined();
+    expect(buildPlanInterior(plan(0, 200, { sign: undefined })).signs).toBeUndefined();
+  });
+
   it("joins a slanted wall to the walls its ends nearly touch, in both directions", () => {
     const first = TEST_PLAN.floors.find((f) => f.y === 0)!;
     const floor = (points: [number, number][], walls = first.walls) =>
@@ -468,6 +536,19 @@ describe("plan frames and checks", () => {
     expect(layoutInterior(turned(0), PLAN_DIMS).problems).toContain("floor 1: elevator T1 has no wall at its doors");
     const cut = problems((plan) => ({ ...plan, floors: plan.floors.map((f) => (f.y ? f : { ...f, paths: [{ points: [[170, 160], [200, 140]], t: 3, openings: [{ kind: "exit", name: "Corner door", out: "bottom", a: 10, b: 24 }] }] })) }));
     expect(cut).toEqual([]);
+  });
+
+  it("sets each elevator stop on its own floor's wall, and leaves them alone when the walls line up", () => {
+    const [low, high] = [0, 1].map((i) => ({ id: `${i + 1}`, y: i * 4, slabs: TEST_PLAN.floors.find((f) => f.y === 0)!.slabs }));
+    const plan = (shift: number): InteriorPlan => ({ ...TEST_PLAN, elevation: 0, stairs: [], elevators: [{ car: "K", at: [100, 55], faces: "bottom", floors: ["1", "2"] }],
+      floors: [{ ...low!, walls: [{ dir: "x", at: 55, from: 0, to: 200, t: 1 }] }, { ...high!, walls: [{ dir: "x", at: 55 + shift, from: 0, to: 200, t: 1 }] }] });
+    const stops = (shift: number) => buildPlanInterior(plan(shift)).elevators!;
+    expect(stops(0)[0]!.cabin).toMatchObject({ x: expect.closeTo(gridPoint(TEST_PLAN.grid, ...toUw(TEST_PLAN.frame, [100, 55]))[0]) });
+    for (const px of [-4, 0, 4]) {
+      const [first, second] = stops(px), moved = (second!.x - first!.x) * first!.nx + (second!.z - first!.z) * first!.nz;
+      expect(moved).toBeCloseTo(px / TEST_PLAN.frame.pxPerM);
+      expect(second!.cabin.x - first!.cabin.x).toBeCloseTo(second!.x - first!.x);
+    }
   });
 
   it("stands furniture at any angle, with seats that face the right way and solid pieces in the way", () => {

@@ -44,7 +44,7 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - `slabs`: rectangles `[x0, x1, y0, y1]` covering the floor outline. Use convex prisms with `walkable: true` for polygon extensions at the floor datum. Straight and switchback stair wells are cut automatically. For atriums and galleries, leave the void out of the upper floor and use `openAbove`, `canopy` and `guards` as needed.
 - `rooms`: `{ name, at: [x, y] }`, a point clear of walls inside each room.
 - `lights`: `[x, y]` points. Default is one per room; add more in long corridors. `[x, y, h]` hangs one lower than the ceiling, h meters above the floor, for a suspended ceiling or to light the underside of a stair. A floor can have any number: every spot gets the light of all lamps within `lightRange` (14 m), through walls too, so close lamps add up. A room that your lamps leave dark gets one of its own.
-- `hideLamps: true` when the fixtures already draw the lamps.
+- `hideLamps: true` when the fixtures already draw the lamps. A finished ceiling with its own `lights` hides them by itself.
 
 ## Walls
 `{ dir: "x", at: 90, from: 0, to: 200, t: 3, openings: [...] }`
@@ -54,9 +54,12 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - `height`: meters, for a divider that stops short of the ceiling.
 - A wall that changes along its length (part full, part half) is two entries on the same line.
 - Openings, `a` to `b` in pixels along the wall:
-  - `{ kind: "door" }` gap with a lintel. Add `name` for a hinged door or `head: 3` for a taller header. Check usable width with the route tests
+  - `{ kind: "door" }` gap with a lintel, `head: 3` for a taller header. Check usable width with the route tests
+    - `hinge: "a"`, `"b"` or `"both"` (a pair) with `into: "top"` (the side it swings to) hangs a leaf that opens by itself. Never in anyone's way, and one draw call per floor.
+    - `name` instead hangs a door people open with E, one draw call each. It wins over `hinge`.
   - `{ kind: "open" }` gap up to the ceiling
   - `{ kind: "shut" }` a closed door to a room nobody enters; give that room no `rooms` entry
+    Any door, shut ones too, takes `sign: { text: "212", on: "bottom" }`: a room number at eye level on that side, beside the latch, or over the door where the wall is too short. Where nothing fits there is no sign.
   - `{ kind: "window" }` sill, glass, lintel
   - `{ kind: "exteriorWindow" }` sill, exterior glazing and lintel. Use `fullGlass` for a continuous glazed opening
   - `{ kind: "exit", name: "Front doors" }` a door that leaves the building. Add `out: "left"` (or another side) if there is floor on both sides.
@@ -101,7 +104,7 @@ For flights of different lengths, at an angle, or more than two. Examples: `TURN
 - `cheek` is how far stone steps show above the stringer, in meters. Use the same number as `drop` on the landing guards.
 
 ## Elevators
-`{ car: "K1", at: [120, 40], faces: "left", floors: ["1", "2"] }`
+`{ car: "K1", at: [120, 40], faces: "left", floors: ["1", "2"] }`. For Ready floors, [read them off the drawing](ready.md#elevators).
 - `at` is the middle of the doors, on a traced wall, in the first listed floor's pixels. `faces` is the side you call it from.
 - The doorway is cut for you. The car reaches 1.7 m behind the wall, so trace the shaft walls around it.
 - For doors in a diagonal wall add `turn`, in degrees clockwise from `faces`. It must be square to the wall within about 6 degrees.
@@ -128,6 +131,16 @@ Use floor `fixtures` for rectangular pieces and `prisms` for convex footprints. 
 
 ## Finishes
 Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. `glass: { tint: [r, g, b], alpha }` replaces the default blue pane, for clear modern storefronts. `lightRange` (meters) sets how far the lamps reach, for a building that needs more than the shared value. Sizes shared by all plan interiors are in `CONFIG.planInterior`.
+
+On a floor, `finish` and `areas` ask for ready-made surfaces, and `columns` for columns. When to use which, with sizes: [finishes.md](finishes.md). Types: `shared/interiorFinishes.ts`.
+- `finish: { floor, ceiling, wall, base, bands }`, every field optional. What is left out looks as it did before.
+  - `floor: { kind, color, size }`. Kinds: `carpet`, `carpetTile`, `tile`, `wood`, `concrete`, `terrazzo`. `size` is the side of a `tile` in meters.
+  - `ceiling: { kind, height, color, long, lights }`. Kinds: `tile`, `plain`. `height` is meters above the floor. `lights: { kind: "can" | "panel", every: [across, down] }` in meters.
+  - `wall: { kind, color, size }`. Kinds: `paint`, `brick`, `block`, `tile`.
+  - `base: { color, height }` and `bands: [{ color, from, to }]`, in meters above the floor.
+- `areas: [{ rect, ...the same fields }]` changes a room or part of one. `false` takes a part away.
+- `columns: [{ at, size, round, turn, color, base }]`. `size` is meters, one number or `[across, down]`. They block the way and the checks know them.
+- Finishes cover `slabs` and `walkable` prisms, and the walls, not `prisms`, stairs or fixtures.
 
 ## Raked stands (`arena`)
 For a gym, theater or stadium bowl. `arena` on the plan is an `ArenaSpec` (`shared/arena.ts`); `shared/interiors/memorialArena.ts` is the full example and the test house has a small one.

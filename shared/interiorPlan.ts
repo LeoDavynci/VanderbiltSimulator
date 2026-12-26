@@ -2,6 +2,7 @@
 // A plan is written in pixels of the floor plan screenshot; layoutInterior turns it into (u, w) grid meters.
 // Guide: .claude/skills/interior-fit/format.md
 import type { ArenaSpec } from "./arena";
+import { columnPrisms, finishAt, type FinishArea, type PlanColumn, type RoomFinish } from "./interiorFinishes";
 import { furnitureOnPlan, type FurniturePart, type PlanFurniture } from "./interiorFurniture";
 import { snapWalls, type WallLine } from "./snapWalls";
 
@@ -36,6 +37,13 @@ export interface PlanOpening {
   rise?: number;
   /** Exits only: the side that is outdoors, needed when there is floor on both sides. */
   out?: Side;
+  /** Doors only: the end the leaf hangs from, "both" for a pair. It opens by itself for whoever walks up to it. A door with a name is
+   * opened with E instead, and one with neither is an open gap. */
+  hinge?: "a" | "b" | "both";
+  /** With `hinge`: the side of the wall the leaf swings to. */
+  into?: Side;
+  /** A room number on a plaque beside the door, on this side of the wall. */
+  sign?: { text: string; on: Side };
 }
 
 /** dir "x" runs left to right at pixel row `at`; "y" runs top to bottom at pixel column `at`. `t` is thickness in pixels. */
@@ -143,6 +151,11 @@ export interface PlanFloor {
   fixtures?: readonly PlanFixture[];
   /** Ready-made pieces by name, at any angle. */
   furniture?: readonly PlanFurniture[];
+  /** Ready-made floor covering, ceiling, wall finish, baseboard and bands, and the areas that differ (shared/interiorFinishes.ts). */
+  finish?: RoomFinish;
+  areas?: readonly FinishArea[];
+  /** Round or square columns. They block the way. */
+  columns?: readonly PlanColumn[];
   /** "1" to "9" or "B": the key that picks it in the elevator menu. */
   id: string;
   /** Height of this floor above the ground floor, meters. One floor must be 0. */
@@ -269,6 +282,9 @@ export interface InteriorDims {
   lightRange: number;
   /** Least lampLight in a room. */
   roomLight: number;
+  casing: number;
+  /** Room number plaques: size, height of the middle above the floor, and space between plaque and door frame, meters. */
+  sign: { width: number; height: number; y: number; gap: number; clear: number };
 }
 
 export interface Piece extends UwRect {
@@ -310,10 +326,14 @@ export interface LayoutFloor {
   rooms: { name: string; at: Uw }[];
   /** Middles of the doorways, open gaps and exits. */
   doors: Uw[];
-  /** Named door gaps get movable leaves. Unnamed gaps remain open. */
+  /** Named doors use the interaction key. */
   hinged: { name: string; centre: Uw; /** Unit direction of the wall. */ along: Uw; width: number; height: number }[];
+  /** Doors that open by themselves. `hang` is the end of `along` the leaf hangs from, 0 for a pair, and `into` the unit direction it swings. */
+  swings: { centre: Uw; along: Uw; into: Uw; hang: -1 | 0 | 1; width: number; height: number; /** Of the wall. */ thick: number }[];
+  /** Middles of the room number plaques on the wall face, the unit direction they face and their height above the floor. */
+  signs: { text: string; at: Uw; facing: Uw; y: number }[];
   /** Lamps, with a height above the floor where one is given. */
-  lights: { at: Uw; height?: number }[];
+  lights: { at: Uw; height?: number; /** The ceiling already draws its lamps. */ unseen?: boolean }[];
 }
 
 /** `open` says which of the two sides in `across` have no wall. */
@@ -342,7 +362,7 @@ export interface LayoutStair {
 }
 
 export interface LayoutExit { floor: number; name: string; at: Uw; inward: Uw; width: number; /** Half the wall thickness. */ face: number; /** Floor height inside the door above its storey. */ rise: number }
-export interface LayoutElevator { car: string; at: Uw; out: Uw; width: number; floors: number[]; /** Its corners. */ shaft: Uw[] }
+export interface LayoutElevator { car: string; at: Uw; out: Uw; width: number; floors: number[]; /** How far out from `at` the wall stands on each of those floors, meters: their drawings never line up exactly. */ faces: number[]; /** Its corners. */ shaft: Uw[] }
 
 export interface InteriorLayout {
   floors: LayoutFloor[];
@@ -362,7 +382,7 @@ const UNDER_FLOOR = 0.005;
 /** How far before and after a stair the walking route starts and ends. */
 const STAIR_STEP_OFF = 0.4;
 
-const rightOf = ([du, dw]: Uw): Uw => [0 - dw, du];
+export const rightOf = ([du, dw]: Uw): Uw => [0 - dw, du];
 const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)];
 
 /** The grid direction a side of the screenshot faces. */
@@ -411,10 +431,10 @@ function onSegment(p: PlanPoint, a: PlanPoint, b: PlanPoint): Uw {
   return length2 ? lerp(a, b, Math.min(1, Math.max(0, ((p[0] - a[0]) * du + (p[1] - a[1]) * dw) / length2))) : [a[0], a[1]];
 }
 
-interface Lift { at: Uw; out: Uw; width: number; label: string; found: boolean }
+interface Lift { at: Uw; out: Uw; width: number; label: string; found: boolean; face: number }
 
 type Put = (a: number, b: number, y: number, h: number, kind: Piece["kind"], depth?: number, fullHeightGlass?: boolean) => void;
-interface Opening extends Pick<PlanOpening, "a" | "b" | "name" | "head" | "out" | "glazed" | "rise"> { kind: PlanOpening["kind"] | "lift" }
+interface Opening extends Pick<PlanOpening, "a" | "b" | "name" | "head" | "out" | "glazed" | "rise" | "hinge" | "into" | "sign"> { kind: PlanOpening["kind"] | "lift" }
 /** A wall as a line measured in meters from some origin, whatever its shape. */
 interface WallRun {
   wall: Pick<PlanWall, "style" | "height">;
@@ -426,14 +446,35 @@ interface WallRun {
   /** A flat leaf across an opening. */
   leaf: Put;
   /** Middle of a stretch, the unit direction along it and the unit normal. */
-  middle: (a: number, b: number) => { at: Uw; along: Uw; normal: Uw };
+  middle: (a: number, b: number) => { at: Uw; along: Uw; normal: Uw; width: number };
   where: (o: Opening) => string;
 }
 
 const openingProblem = (floor: LayoutFloor, o: PlanOpening): string => `floor ${floor.id}: a ${o.kind} at pixels ${o.a} to ${o.b} is off the end of its wall`;
 
+/** Where a plaque fits once every wall stands: beside the door, on the side away from the hinge if it can, else over the door. */
+interface SignSpot { floor: LayoutFloor; text: string; at: Uw; along: Uw; facing: Uw; half: number; face: number; head: number; hang: -1 | 0 | 1 }
+
+function placeSign({ floor, text, at, along, facing, half, face, head, hang }: SignSpot, { sign, casing }: InteriorDims): void {
+  const wallAt = (p: Uw, y: number): boolean => {
+    const covers = (w: { y: number; h: number; kind: Piece["kind"] }): boolean => w.kind !== "rail" && w.y < y && w.y + w.h > y;
+    return floor.pieces.some((w) => covers(w) && inRect(w, p)) || floor.slanted.some((w) => covers(w) && nearPolygon(w.points, p));
+  };
+  const beside = half + casing + sign.gap + sign.width / 2, first = hang > 0 ? -1 : 1;
+  for (const [shift, y] of [[first * beside, sign.y], [-first * beside, sign.y], [0, head + casing + sign.gap + sign.height / 2]] as const) {
+    const middle = offset(at, along, shift);
+    const fits = [-1, 0, 1].every((s) => {
+      const p = offset(middle, along, s * sign.width / 2);
+      return wallAt(p, y) && !wallAt(offset(p, facing, face + sign.clear), y);
+    });
+    if (!fits) continue;
+    floor.signs.push({ text, at: offset(middle, facing, face), facing, y });
+    return;
+  }
+}
+
 /** Cuts one wall into its solid pieces and records its doors and exits. */
-function cutWall({ wall, thick, ends, openings, put, leaf, middle, where }: WallRun, floor: LayoutFloor, index: number, dims: InteriorDims, exits: LayoutExit[], problems: string[]): void {
+function cutWall({ wall, thick, ends, openings, put, leaf, middle, where }: WallRun, floor: LayoutFloor, index: number, dims: InteriorDims, exits: LayoutExit[], problems: string[], signs: SignSpot[]): void {
   const top = Math.min(wall.height ?? Infinity, floor.height - UNDER_FLOOR);
   const full = wall.style === "half" ? dims.halfWall : wall.style === "rail" ? dims.rail : top;
   const kind: Piece["kind"] = wall.style === "rail" ? "rail" : wall.style === "glass" ? "glass" : "wall";
@@ -445,8 +486,16 @@ function cutWall({ wall, thick, ends, openings, put, leaf, middle, where }: Wall
     if (n && o.a < openings[n - 1]!.b - 0.02) problems.push(`floor ${floor.id}: two openings overlap at ${where(o)}`);
     put(from, o.a, 0, full, kind);
     from = Math.max(from, o.b);
-    const { at, along, normal } = middle(o.a, o.b);
+    const { at, along, normal, width } = middle(o.a, o.b);
     if (o.kind === "door" || o.kind === "open" || o.kind === "exit") floor.doors.push(at);
+    /** The way across the wall toward a side of the plan. */
+    const toward = (side: Side, what: string): Uw => {
+      const way = dirOf(floor.frame, side), facing = normal[0] * way[0] + normal[1] * way[1];
+      if (Math.abs(facing) < 0.1) problems.push(`floor ${floor.id}: ${what} faces along its own wall`);
+      return facing > 0 ? normal : [0 - normal[0], 0 - normal[1]];
+    };
+    const hang = o.hinge === "a" ? -1 : o.hinge === "b" ? 1 : 0;
+    if (o.sign) signs.push({ floor, text: o.sign.text, at, along, facing: toward(o.sign.on, `sign "${o.sign.text}"`), half: width / 2, face: thick / 2, head: o.kind === "door" ? o.head ?? dims.doorHeight : dims.doorHeight, hang });
     if (low || o.kind === "open") continue;
     if (o.kind === "fullGlass") {
       put(o.a, o.b, 0, top, "glass", thick / 4, true);
@@ -460,6 +509,10 @@ function cutWall({ wall, thick, ends, openings, put, leaf, middle, where }: Wall
     }
     const head = o.kind === "lift" ? dims.elevatorHeight : o.kind === "door" ? o.head ?? dims.doorHeight : dims.doorHeight;
     if (o.kind === "door" && o.name) floor.hinged.push({ name: o.name, centre: at, along, width: o.b - o.a, height: head });
+    else if (o.kind === "door" && o.hinge) {
+      if (o.into) floor.swings.push({ centre: at, along, into: toward(o.into, `door at ${where(o)}`), hang, width, height: head, thick });
+      else problems.push(`floor ${floor.id}: door at ${where(o)} has a hinge but no side to swing into`);
+    }
     if (o.kind === "exit" && o.glazed) put(o.a, o.b, 0, top, "glass", thick / 4, true);
     else put(o.a, o.b, head, top - head, "wall");
     if (o.kind === "shut") leaf(o.a, o.b, 0, dims.doorHeight, "door", thick / 3);
@@ -474,9 +527,8 @@ function cutWall({ wall, thick, ends, openings, put, leaf, middle, where }: Wall
     const step = thick / 2 + 0.5;
     let inward: Uw | undefined;
     if (o.out) {
-      const out = dirOf(floor.frame, o.out), facing = normal[0] * out[0] + normal[1] * out[1];
-      if (Math.abs(facing) < 0.1) problems.push(`floor ${floor.id}: exit "${name}" faces along its own wall`);
-      inward = facing > 0 ? [0 - normal[0], 0 - normal[1]] : normal;
+      const out = toward(o.out, `exit "${name}"`);
+      inward = [0 - out[0], 0 - out[1]];
     } else if (side(step) !== side(-step)) {
       inward = side(step) ? normal : [0 - normal[0], 0 - normal[1]];
     } else problems.push(`floor ${floor.id}: cannot tell which side of exit "${name}" is outdoors, set out`);
@@ -485,7 +537,7 @@ function cutWall({ wall, thick, ends, openings, put, leaf, middle, where }: Wall
   put(from, ends[1], 0, full, kind);
 }
 
-function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, floor: LayoutFloor, index: number, lifts: Lift[], dims: InteriorDims, exits: LayoutExit[], problems: string[]): void {
+function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, floor: LayoutFloor, index: number, lifts: Lift[], dims: InteriorDims, exits: LayoutExit[], problems: string[], signs: SignSpot[]): void {
   const { frame } = floor, scale = frame.pxPerM;
   const point = (p: number): Uw => toUw(frame, wall.dir === "x" ? [p, wall.at] : [wall.at, p]);
   const start = point(wall.from), end = point(wall.to);
@@ -502,19 +554,22 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
   const openings = (wall.openings ?? []).map((o): Opening => {
     const [a, b] = span(point(o.a)[i]!, point(o.b)[i]!);
     if (a < lo - OPENING_END_TOLERANCE || b > hi + OPENING_END_TOLERANCE) problems.push(openingProblem(floor, o));
-    return { ...o, a, b };
+    // The grid can run the other way than the pixels do.
+    const flipped = point(o.a)[i]! > point(o.b)[i]! && o.hinge !== "both" && o.hinge;
+    return { ...o, a, b, ...(flipped ? { hinge: flipped === "a" ? "b" as const : "a" as const } : {}) };
   });
   for (const lift of lifts) {
     const along = lift.at[i]!;
     if (lift.out[i] !== 0 || Math.abs(lift.at[1 - i]! - at) > dims.snapPx / scale || along < lo || along > hi) continue;
+    lift.face = Math.max(lift.found ? lift.face : -Infinity, (at - lift.at[1 - i]!) * lift.out[1 - i]! + thick / 2);
     lift.found = true;
     openings.push({ a: along - lift.width / 2, b: along + lift.width / 2, kind: "lift", name: lift.label });
   }
   cutWall({
     wall, thick, ends, openings, put, leaf: put,
-    middle: (a, b) => ({ at: axis === "u" ? [(a + b) / 2, at] : [at, (a + b) / 2], along: axis === "u" ? [1, 0] : [0, 1], normal: axis === "u" ? [0, 1] : [1, 0] }),
+    middle: (a, b) => ({ at: axis === "u" ? [(a + b) / 2, at] : [at, (a + b) / 2], along: axis === "u" ? [1, 0] : [0, 1], normal: axis === "u" ? [0, 1] : [1, 0], width: b - a }),
     where: (o) => `${axis} ${o.a.toFixed(1)} m`,
-  }, floor, index, dims, exits, problems);
+  }, floor, index, dims, exits, problems, signs);
 }
 
 /** Where a wall end that nearly touches a slanted wall should stop: on its middle line. */
@@ -541,7 +596,7 @@ const LIFT_SQUARE = 0.1;
 /** Sharp bends stop their mitred corner this many half thicknesses out. */
 const MAX_MITRE = 3;
 
-function pathPieces(wall: PlanPathWall, floor: LayoutFloor, index: number, walls: readonly PlanWall[], paths: readonly PlanPathWall[], lifts: Lift[], dims: InteriorDims, exits: LayoutExit[], problems: string[]): void {
+function pathPieces(wall: PlanPathWall, floor: LayoutFloor, index: number, walls: readonly PlanWall[], paths: readonly PlanPathWall[], lifts: Lift[], dims: InteriorDims, exits: LayoutExit[], problems: string[], signs: SignSpot[]): void {
   const { frame } = floor, scale = frame.pxPerM, thick = wall.t / scale;
   const drawn = wall.points.filter((p, i) => !i || Math.hypot(...minus(p, wall.points[i - 1]!)) > 0);
   if (drawn.length < 2) {
@@ -592,7 +647,7 @@ function pathPieces(wall: PlanPathWall, floor: LayoutFloor, index: number, walls
   };
   const middle: WallRun["middle"] = (a, b) => {
     const p = point(a), q = point(b), [du, dw] = minus(q, p), length = Math.hypot(du, dw);
-    return { at: lerp(p, q, 0.5), along: [du / length, dw / length], normal: [0 - dw / length, du / length] };
+    return { at: lerp(p, q, 0.5), along: [du / length, dw / length], normal: [0 - dw / length, du / length], width: length };
   };
   const leaf: Put = (a, b, y, h, kind, depth = thick, fullHeightGlass = false) => {
     const { normal } = middle(a, b);
@@ -608,9 +663,10 @@ function pathPieces(wall: PlanPathWall, floor: LayoutFloor, index: number, walls
     const square = Math.abs(lift.out[0] * along[0] + lift.out[1] * along[1]) < LIFT_SQUARE;
     if (lift.found || !square || past < 0 || past > length || Math.abs(du * along[1] - dw * along[0]) > dims.snapPx / scale) continue;
     lift.found = true;
+    lift.face = thick / 2 - du * lift.out[0] - dw * lift.out[1];
     openings.push({ a: starts[k]! + past - lift.width / 2, b: starts[k]! + past + lift.width / 2, kind: "lift", name: lift.label });
   }
-  cutWall({ wall, thick, ends: [0, total], openings, put, leaf, middle, where: (o) => `${o.a.toFixed(1)} m along a slanted wall` }, floor, index, dims, exits, problems);
+  cutWall({ wall, thick, ends: [0, total], openings, put, leaf, middle, where: (o) => `${o.a.toFixed(1)} m along a slanted wall` }, floor, index, dims, exits, problems, signs);
   if (wall.style === "glass" || wall.style === "rail") return;
   const height = wall.style === "half" ? dims.halfWall : Math.min(wall.height ?? Infinity, floor.height - UNDER_FLOOR);
   for (const [k, end] of [line[0]!, line[last]!].entries()) {
@@ -820,20 +876,25 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
     const frame = f.frame ?? plan.frame;
     const furniture = (f.furniture ?? []).flatMap((piece) => furnitureOnPlan(piece, frame.pxPerM));
     const onGrid = (points: readonly PlanPoint[]): Uw[] => points.map((point) => toUw(frame, point));
-    const right = dirOf(frame, "right"), down = dirOf(frame, "bottom");
+    const right = dirOf(frame, "right"), down = dirOf(frame, "bottom"), height = sorted[i + 1] ? sorted[i + 1]!.y - f.y : plan.storey;
+    // A lamp hangs from the ceiling that is drawn over it, or it would light the room from above that ceiling.
+    const lamp = (x: number, y: number, h?: number): LayoutFloor["lights"][number] => {
+      const ceiling = finishAt(f, [x, y]).ceiling || undefined;
+      return { at: toUw(frame, [x, y]), height: h ?? ceiling?.height, unseen: ceiling?.lights !== undefined };
+    };
     const rooms = (f.rooms ?? []).map((r) => ({ name: r.name, at: toUw(frame, r.at) }));
-    const lights: LayoutFloor["lights"] = f.lights ? f.lights.map((p) => ({ at: toUw(frame, [p[0], p[1]]), height: p[2] })) : rooms.map((r) => ({ at: r.at }));
+    const lights = (f.lights ?? (f.rooms ?? []).map((r) => r.at)).map((p) => lamp(p[0], p[1], p[2]));
     // Lamps placed by hand can miss a room. It gets its own.
-    for (const { at } of rooms) if (lampLight(at, lights, lightRange) < dims.roomLight) lights.push({ at });
+    for (const { at } of f.rooms ?? []) if (lampLight(toUw(frame, at), lights, lightRange) < dims.roomLight) lights.push(lamp(at[0], at[1]));
     return {
       id: f.id,
       y: f.y,
-      height: sorted[i + 1] ? sorted[i + 1]!.y - f.y : plan.storey,
+      height,
       frame,
       slabs: f.slabs.map((r) => rectUw(frame, r)),
       slabPolygons: (f.prisms ?? []).filter((p) => p.walkable).map((p) => onGrid(p.points)),
       slanted: [],
-      solids: [...(f.prisms ?? []).filter((p) => (p.solid || p.glass) && !p.walkable && !p.tier), ...furniture.filter((p) => p.solid)]
+      solids: [...[...(f.prisms ?? []), ...columnPrisms(f.columns, frame.pxPerM, height)].filter((p) => (p.solid || p.glass) && !p.walkable && !p.tier), ...furniture.filter((p) => p.solid)]
         .map((p) => ({ points: onGrid(p.points), y: p.y, h: p.h })),
       furniture: furniture.map(({ points, y, h, color, solid }) => ({ points: onGrid(points), y, h, color, solid })),
       seats: furniture.flatMap(({ points, y, h, seat }) => {
@@ -849,7 +910,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
         ...rectUw(frame, p.rect), kind: "wall", y: p.y, h: p.h, color: p.color,
       })),
       rooms,
-      doors: [], hinged: [],
+      doors: [], hinged: [], swings: [], signs: [],
       lights,
     };
   });
@@ -870,10 +931,12 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
     const half = width / 2 + dims.elevatorMargin;
     const corner = (along: number, back: number): Uw => [at[0] - out[1] * along - out[0] * back, at[1] + out[0] * along - out[1] * back];
     const shaft = [corner(-half, 0), corner(half, 0), corner(half, dims.elevatorDepth), corner(-half, dims.elevatorDepth)];
-    elevators.push({ car: e.car, at, out, width, floors: listed, shaft });
-    for (const n of listed) lifts[n]!.push({ at, out, width, label: e.car, found: false });
+    const stops = listed.map((): Lift => ({ at, out, width, label: e.car, found: false, face: 0 }));
+    for (const [i, n] of listed.entries()) lifts[n]!.push(stops[i]!);
+    elevators.push({ car: e.car, at, out, width, floors: listed, get faces() { return stops.map((s) => s.face); }, shaft });
   }
 
+  const signs: SignSpot[] = [];
   sorted.forEach((f, n) => {
     const floor = floors[n]!;
     const tolerance = OPENING_END_TOLERANCE * floor.frame.pxPerM;
@@ -891,10 +954,11 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       from: wall.meetFrom ? wall.from : ontoPath(wall, "from", paths, dims.snapPx, keepsOpenings),
       to: wall.meetTo ? wall.to : ontoPath(wall, "to", paths, dims.snapPx, keepsOpenings),
     }));
-    for (const wall of walls) wallPieces(wall, floor, n, lifts[n]!, dims, exits, problems);
-    for (const path of paths) pathPieces(path, floor, n, walls, paths, lifts[n]!, dims, exits, problems);
+    for (const wall of walls) wallPieces(wall, floor, n, lifts[n]!, dims, exits, problems, signs);
+    for (const path of paths) pathPieces(path, floor, n, walls, paths, lifts[n]!, dims, exits, problems, signs);
     for (const lift of lifts[n]!) if (!lift.found) problems.push(`floor ${f.id}: elevator ${lift.label} has no wall at its doors`);
   });
+  for (const spot of signs) placeSign(spot, dims);
 
   const stairs: LayoutStair[] = [];
   for (const s of plan.stairs ?? []) {

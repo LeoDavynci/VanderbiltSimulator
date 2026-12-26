@@ -1,21 +1,21 @@
 // One launch for the entire selection, including matched facade views at day and night.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beginBatch, comparison, OUT, selectViews } from "./renderBatch";
+import { comparison, dropBatch, OUT, selectViews } from "./renderBatch";
 import { VIEWS, type View } from "./views";
 
 const [slug, stage, ...args] = process.argv.slice(2);
 if (!slug || !/^[a-z0-9-]+$/.test(slug) || !stage || !["before", "after", "review"].includes(stage))
   throw new Error("usage: fitRender.ts <slug> before|after|review [ne top ...] [--windows] [--views=file.json] [--overlay]");
-beginBatch();
+const windows = args.includes("--windows");
+const group = windows ? slug + "-windows" : slug;
+dropBatch(group + "-views"); // screenshots.ts names its batch after the views file
 for (const arg of args) if (arg.startsWith("--") && !["--windows", "--overlay"].includes(arg) && !/^--views=.+/.test(arg))
   throw new Error("Unknown render option: " + arg);
-const windows = args.includes("--windows");
 const custom = args.find(a => a.startsWith("--views="))?.slice(8);
 const views: View[] = custom ? JSON.parse(readFileSync(custom, "utf8")) : VIEWS;
 const selected = selectViews(views, slug, args.filter(a => !a.startsWith("--")), windows);
-const group = windows ? slug + "-windows" : slug;
 const names = selected.map(v => v.name);
 const file = `${OUT}/${group}-views.json`;
 const baseline = `${OUT}/${group}-baseline.json`;
@@ -24,6 +24,7 @@ if (stage === "after") {
   for (const view of selected) if (JSON.stringify(view) !== JSON.stringify(before.find(v => v.name === view.name)))
     throw new Error(`Missing or changed baseline camera ${view.name}. Capture before editing.`);
 }
+mkdirSync(OUT, { recursive: true });
 writeFileSync(file, JSON.stringify(selected));
 const run = (script: string, ...args: string[]): void => {
   execFileSync(process.execPath, ["--import", "tsx", `tests/e2e/${script}.ts`, ...args], { stdio: "inherit" });

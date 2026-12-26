@@ -1,22 +1,35 @@
 // Starts Vite and a headless game, clicked through to PLAY, for the screenshot scripts.
-import type { Page, WebSocketRoute } from "playwright-core";
+import { rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import type { Browser, Page, WebSocketRoute } from "playwright-core";
 import { createServer } from "vite";
 import { checkRenderer, launchBrowser } from "./browser";
 
-export const PORT = Number(process.env.FIT_PORT ?? 5199);
+/** FIT_PORT pins the port. Without it each run takes the first free one from 5199, so runs can go side by side. */
+const PINNED = process.env.FIT_PORT ? Number(process.env.FIT_PORT) : undefined;
+
+interface Options {
+  port?: number; width?: number; height?: number; args?: string[]; query?: string;
+  /** Name of the batch. Gives it its own Vite cache: a server that starts can delete the cache another one is serving from. */
+  capture?: string;
+}
 
 export interface OpenGame { page: Page; errors: string[]; close: () => Promise<void> }
 
-export async function openGame(relay?: (socket: WebSocketRoute) => void, options: { port: number; width: number; height: number; args: string[]; query?: string } = { port: PORT, width: 1280, height: 720, args: [] }): Promise<OpenGame> {
-  const { port, width, height, args, query = "" } = options;
-  const server = await createServer({ server: { port, strictPort: true, hmr: false }, logLevel: "warn" });
-  await server.listen();
-  const browser = await launchBrowser(args);
+export async function openGame(relay?: (socket: WebSocketRoute) => void, options: Options = {}): Promise<OpenGame> {
+  const { port: pinned = PINNED, width = 1280, height = 720, args = [], query = "", capture } = options;
+  const cacheDir = capture && `node_modules/.vite-captures/${capture}`;
+  const server = await createServer({ ...(cacheDir && { cacheDir }), server: { port: pinned ?? 5199, strictPort: pinned !== undefined, hmr: false }, logLevel: "warn" });
+  let browser: Browser | undefined;
   const close = async (): Promise<void> => {
-    await browser.close();
+    await browser?.close();
     await server.close();
+    if (cacheDir) rmSync(cacheDir, { recursive: true, force: true }); // 22 MB each, and filling it again takes under a second
   };
   try {
+    await server.listen();
+    const { port } = server.httpServer!.address() as AddressInfo;
+    browser = await launchBrowser(args);
     const page = await browser.newPage({ viewport: { width, height } });
     await checkRenderer(page);
     const errors: string[] = [];

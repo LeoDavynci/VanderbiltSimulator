@@ -6,9 +6,11 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label as components
 
+import elevators
 import furniture
 import image_labels
 import regions
+import restrooms
 import slanted
 import stairs
 
@@ -217,6 +219,39 @@ class Furniture(unittest.TestCase):
         self.assertEqual(furniture.pieces({**self.drawing, "cad": {"2": "A-FLOR-EQPM"}}, self.plan), [])
 
 
+class Restrooms(unittest.TestCase):
+    """A restroom at 1 m per sheet unit: two stalls and a urinal on the south wall, a counter with three faucets on the
+    north wall, and another counter on the far side of that wall."""
+
+    def setUp(self):
+        box = lambda x0, y0, x1, y1: [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]
+        mark = lambda x, y, away: [[x - 0.02, y, x + 0.02, y], [x - 0.09, y, x - 0.07, y], [x + 0.07, y, x + 0.09, y], [x, y + away, x + 0.02, y + away]]
+        bowl = lambda x, y: [[x, y, a, a + np.pi, r, 0, 0, 2] for a in (0, np.pi) for r in (0.19, 0.14)]
+        self.walls = box(0, 0, 5, 4) + [[0, 4.2, 5, 4.2], [0, 3.4, 3, 3.4], [0, 4.8, 3, 4.8]] + [[x, 0, x, 1.5] for x in (1, 2)] + [[x + 0.2, 1.5, x + 0.8, 1.35] for x in (0, 1)]
+        fixtures = [k for x in (0.5, 1.5) for k in ([x - 0.08, 0, x + 0.08, 0], [x - 0.08, 0, x - 0.19, 0.55], [x + 0.08, 0, x + 0.19, 0.55])]
+        urinal = [[2.8, 0, 3.26, 0], [2.8, 0, 2.8, 0.15], [3.26, 0, 3.26, 0.15], [2.8, 0.15, 2.95, 0.35], [2.95, 0.35, 3.11, 0.35], [3.11, 0.35, 3.26, 0.15]] + box(2.84, 0.03, 3.22, 0.14)
+        fixtures += urinal + [k for x in (0.5, 1.3, 2.1) for k in mark(x, 3.85, -0.2) + mark(x, 4.35, 0.2)]
+        self.drawing = {"cad": {"1": "A-WALL-INTR", "2": "A-FLOR-EQPM"}, "lines": [[*k, 0, 0, 1] for k in self.walls] + [[*k, 0, 0, 2] for k in fixtures], "arcs": bowl(0.5, 0.55) + bowl(1.5, 0.55)}
+        self.plan = {"metersPerSheetUnit": 1, "rooms": [{"id": "L1", "use": "XXM", "bbox": [0, 0, 5, 4]}, {"id": "L2", "use": "XXF", "bbox": [0, 4.2, 5, 8]}]}
+
+    def test_reads_fixtures_with_their_backs_to_the_wall(self):
+        got = {}
+        for f in restrooms.fixtures(self.drawing, self.plan):
+            got.setdefault((f["room"], f["kind"]), []).append(f)
+        self.assertEqual({k: len(v) for k, v in got.items()}, {("L1", "toilet"): 2, ("L1", "urinal"): 1, ("L1", "stalls"): 1, ("L1", "sinkCounter"): 1, ("L2", "sinkCounter"): 1})
+        self.assertEqual([f["turn"] for f in got["L1", "toilet"] + got["L1", "urinal"]], [0, 0, 0])
+        (north,), (other,), (row,) = got["L1", "sinkCounter"], got["L2", "sinkCounter"], got["L1", "stalls"]
+        self.assertEqual((north["turn"], north["count"], other["turn"], other["count"], row["count"]), (180, 3, 0, 3, 2))
+        np.testing.assert_allclose(north["at"], (1.3, 3.7), atol=0.03)
+        np.testing.assert_allclose(north["size"], (2.4, 0.6), atol=0.03)
+        np.testing.assert_allclose(row["size"], (2, 1.45), atol=0.1)
+
+    def test_leaves_other_rooms_and_open_floors_alone(self):
+        self.assertEqual(restrooms.fixtures(self.drawing, {**self.plan, "rooms": [{"id": "1", "use": "310", "bbox": [0, 0, 5, 4]}]}), [])
+        loose = {**self.drawing, "lines": [k for k in self.drawing["lines"] if k[-1] == 2]}  # no walls, partitions or counters
+        self.assertEqual(restrooms.fixtures(loose, self.plan), [])
+
+
 class Stairs(unittest.TestCase):
     """A switchback at 1 m per sheet unit, turned 20 degrees: nine steps up, five down with the rest cut away, and some hatching."""
 
@@ -231,6 +266,37 @@ class Stairs(unittest.TestCase):
         self.assertEqual([(f["room"], f["lines"], f["tread"], f["width"]) for f in got], [("S1", 9, 0.28, 1.2), ("S1", 5, 0.28, 1.2)])
         ends = sorted(tuple(np.mean(got[0][k], axis=0)) for k in ("start", "end"))
         np.testing.assert_allclose(ends, sorted(turn(x, 0.6) for x in (0, 2.24)), atol=0.01)
+
+
+class Elevators(unittest.TestCase):
+    """A 2.4 m shaft at 1 m per sheet unit. Its wall is 0.3 m thick, with a doorway of 1.1 m drawn as two strokes across it."""
+
+    def read(self, sides, turn=0, extra=()):
+        a = np.radians(turn)
+        lines = [(-1.2 + i * 2.4, -1.2, -1.2 + i * 2.4, 1.2) for i in (0, 1)] + [(-0.95, -0.95, 0.95, -0.95), (-0.95, 0.95, 0.95, 0.95)]
+        for way in (1, -1):
+            lines += [(-1.5, way * 1.2, 1.5, way * 1.2), (-1.5, way * 1.5, 1.5, way * 1.5)]
+            if way in sides:
+                lines += [(x, way * 1.2, x, way * 1.5) for x in (-0.5, 0.6)]
+        lines += extra
+        spin = lambda x, y: (5 + x * np.cos(a) + y * np.sin(a), 5 - x * np.sin(a) + y * np.cos(a))
+        plan = {"metersPerSheetUnit": 1, "rooms": [{"id": "E1", "use": "W02", "bbox": [4, 4, 6, 6]}, {"id": "9", "use": "310", "bbox": [4, 4, 6, 6]}], "unmatchedRooms": ["E2"]}
+        locs = [{"locations": [{"locationCode": "E2", "locType": "W02"}]}]
+        return elevators.elevators({"lines": [[*spin(x, y), *spin(u, v), 1, 0, 1] for x, y, u, v in lines], "locs": locs}, plan)
+
+    def test_finds_the_doorway_its_side_and_width(self):
+        got, lost = self.read([1])
+        self.assertEqual((got["room"], lost), ("E1", {"room": "E2", "doors": []}))
+        self.assertEqual(got["doors"], [{"at": [5.05, 6.35], "facing": 0.0, "width": 1.1}])
+
+    def test_reads_a_turned_car_that_opens_on_two_sides(self):
+        doors = self.read([1, -1], 30)[0]["doors"]
+        self.assertEqual(sorted((d["facing"], d["width"]) for d in doors), [(30.0, 1.1), (210.0, 1.1)])
+
+    def test_takes_the_doorway_and_not_the_strokes_round_it(self):
+        doors = self.read([1], extra=[(1.3, 1.2, 1.3, 1.5), (-0.5, 2.3, -0.5, 2.6), (0.6, 2.3, 0.6, 2.6)])[0]["doors"]
+        self.assertEqual([(d["facing"], d["width"]) for d in doors], [(0.0, 1.1)])
+        self.assertEqual(self.read([])[0]["doors"], [])
 
 
 if __name__ == "__main__":

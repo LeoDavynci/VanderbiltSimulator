@@ -7,7 +7,7 @@ description: Build or refine a walkable, scaled interior for a campus building f
 
 Build a simplified, walkable interior in `shared/interiors/<slug>.ts` using [format.md](format.md). Register it in `shared/interiors/index.ts` and import generated Ready floor files when used. The shared renderer builds registered plans. Helpers are described in [helpers.md](../helpers.md).
 
-**Dorms and residential colleges are hallway-only (standing rule).** Players walk the hallways. Every other room is a shut door (`kind: "shut"`); only community rooms (lounges, study spaces, kitchens, living rooms) are built in full. Room codes on the doors are not supported yet.
+**Dorms and residential colleges are hallway-only (standing rule).** Players walk the hallways. Every other room is a shut door (`kind: "shut"`); only community rooms (lounges, study spaces, kitchens, living rooms) are built in full. Doors from Ready carry their room number; add `sign` to the others.
 
 For an existing interior, follow the plan registry or the custom builder in `src/systems/buildingAccess.ts` and go to [Refine](#refine). Keep its current implementation unless the user requests conversion.
 
@@ -43,7 +43,7 @@ Build and register the entrance floor first. Run the targeted checks in step 6. 
 For unattended work, keep the one-floor gate. Check frame scale and orientation against the exterior, exits against facade doors, and representative door widths, headroom and walking routes before tracing additional floors.
 
 ## 4. Walls
-Use [Ready](ready.md) to generate floor data. Inspect inferred walls and doors, confirm openings against the drawing and add the verified exits, slab outline, stairs and elevators in the plan. Override generated fields where the plan imports them. Diagonal and curved walls arrive as `paths`: compare them with the drawing too, and check the converter skips.
+Use [Ready](ready.md) to generate floor data. Inspect inferred walls and doors, confirm openings against the drawing and add the verified exits, slab outline, stairs and [elevators](ready.md#elevators) in the plan. Override generated fields where the plan imports them. Diagonal and curved walls arrive as `paths`: compare them with the drawing too, and check the converter skips.
 
 For manual tracing:
 - Set the frame first (format.md) and run the preview after the outline, before the inside walls.
@@ -56,7 +56,9 @@ Build stairs with the [stair guide](stairs.md): count and measure the steps on t
 
 For either source, put a `rooms` point inside each playable room for the route checks. Match exits to doors in the owning exterior fit. Where the exterior door is missing, verify it from evidence before adding it.
 
-## 5. Furniture
+## 5. Finishes and furniture
+Give floors, ceilings and walls their look with the [finishes guide](finishes.md) first, so that furniture is placed and compared in a finished room.
+
 Furnish the rooms people can enter with the [furniture guide](furniture.md): list what each photo shows, take positions from the drawing, work out sizes, build with the shared pieces, compare beside the photo, then fill what no photo shows from similar rooms. Do this after the walls pass their checks.
 
 ## 6. Check
@@ -75,10 +77,12 @@ npx tsx tests/e2e/interiorShots.ts <slug>        # in game: cutaway and eye leve
 - Read the `sheet-int-<slug>-*.png` files. Use `--shots=1-top,1-room1-` to limit an iteration to the cutaway and views of the first room on floor 1. Capture all relevant new areas in the final review.
 - The tests also hold every interior to the detail limit in `CONFIG.planInterior.limits` (triangles, meshes, lamps) and print its numbers when it is over. Simplify the most repeated furniture first.
 
+**Score it.** For a new interior, or a refinement that changes the layout, a stair or several rooms: run the full sheets with `--empty` and give the plan previews, sheets and private references to a checker who did not build it, with the [rubric](rubric.md) but without your notes. Check its findings against the evidence, fix them in ranked order, render again and have the same checker re-score, as in [validation](../../building-common/validation.md). Skip this for a small change: look at the changed and neighboring views yourself and keep the old score.
+
 The elevator menu and ride are shared code and not covered by the screenshots, so record a pending manual check or ask the user to try them in attended work.
 
 ## 7. Finish
-- Record status and run the shared final validation. Credit sources and licenses for shipped assets in `CREDITS.md`.
+- Record status and run the shared final validation. If scored, save the report and `interiorScore` as in [reporting](../../building-common/reporting.md). Credit sources and licenses for shipped assets in `CREDITS.md`.
 - Report estimates, inferred finishes and furniture, unverified areas and remaining manual checks. In attended work, ask the user to walk the changed routes and send marked screenshots. Frame rate is their laptop check.
 
 ## Refine

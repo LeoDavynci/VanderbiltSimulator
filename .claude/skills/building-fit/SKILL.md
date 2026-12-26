@@ -81,7 +81,7 @@ A fresh helper that never sees the builder's reasoning and never edits code. Giv
 - Commit per building: message names the building and score, no em dashes. Never push unless the user says so.
 
 ## Several buildings
-One builder at a time: `shared/buildingSpecs.ts` and the render output folder are shared. Buildings that share a design go to one builder with a shared kit file. Gathering for the next building and checkers can run meanwhile.
+One builder at a time: `shared/buildingSpecs.ts` is shared. Buildings that share a design go to one builder with a shared kit file. Gathering for the next building, checkers and [a second capture](../../building-common/rendering.md#several-at-once) can run meanwhile.
 
 ## Report to the user
 Use the shared report fields and issue checklist for each building.

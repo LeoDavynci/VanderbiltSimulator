@@ -23,7 +23,8 @@ npx tsx tools/ready/toPlanFloor.ts ... --furniture
 It finds desks, tables, chairs, lounge chairs, sofas, round tables and stools, with the way they face. On Rand floor 2 it placed 156 pieces. Look at them in the plan preview over the drawing.
 - They are proposals. The drawing can be years older than the room: a photo wins on what is there, the drawing on where it stands.
 - It cannot tell a refrigerator, a copier or a sink from a table or chair, and draws a long table as two halves when the drawing has a line down the middle. Fix those by hand.
-- Equipment layers are skipped, because kitchen racks look like desks. "none" means the drawing has no furniture layer.
+- Equipment layers are skipped, because kitchen racks look like desks. "none" means the drawing has neither a furniture layer nor restroom symbols.
+- In restrooms it reads toilets, urinals, wall sinks, counters with their basins, and stalls. On Rand floors 2 and 3 it found all 24 toilets, 7 urinals and 24 basins, and 19 of 23 stalls: add wheelchair stalls with the door on the side by hand. Sarratt's drawings leave the fixtures out.
 
 With no furniture layer, work out positions from the photo: stand the camera with `photos.json` (step 5), then use walls, doors, columns, windows and floor tiles that appear in both the photo and the plan. Floor and ceiling tiles are usually 0.61 m or 0.3 m.
 
@@ -38,6 +39,8 @@ Use the first that applies: a measured source (a tour's ruler), a product's publ
 | Coffee table | 0.4 to 0.45 |
 | Chair | 0.5 wide, back 0.85 to 1.0 high, lounge chair 0.7 to 0.85 wide |
 | Outlet plate | 0.11 high |
+| Stall | 0.92 wide, 1.5 deep, wheelchair stall 1.5 wide |
+| Restroom sink rim | 0.85, mirror from 1.0 up |
 
 ## 4. Build
 `furniture` on a floor takes the shared pieces (`shared/interiorFurniture.ts`):
@@ -49,9 +52,10 @@ furniture: [
 ]
 ```
 - `at` is the middle, in plan pixels. `turn` is the way it faces, in degrees clockwise from the top of the plan: 0 up, 90 right, 180 down.
-- `size` is `[width, depth, height]` in meters, width across the front. `color` is the cushion or top, `trim` the legs, frame or shell. `count` is places on a sofa, chairs round a table, drawers or shelves. Everything but `kind` and `at` can be left out.
-- Kinds: `sofa`, `armchair`, `loungeChair`, `chair`, `diningChair`, `officeChair`, `stool`, `table`, `pedestalTable`, `coffeeTable`, `roundTable`, `studyDesk`, `booth`, `drawers`, `bookcase`, `bed`, `bin`, `fridge`. A booth's benches stand left and right of its table. A study desk is faced by whoever sits at it.
+- `size` is `[width, depth, height]` in meters, width across the front. `color` is the cushion or top, `trim` the legs, frame or shell. `count` is places on a sofa, chairs round a table, drawers, shelves, basins or stalls. Everything but `kind` and `at` can be left out.
+- Kinds: `sofa`, `armchair`, `loungeChair`, `chair`, `diningChair`, `officeChair`, `stool`, `table`, `pedestalTable`, `coffeeTable`, `roundTable`, `studyDesk`, `booth`, `drawers`, `bookcase`, `bed`, `bin`, `fridge`, and for restrooms `toilet`, `urinal`, `sink`, `sinkCounter`, `stalls`, `mirror`, `handDryer`, `towels`. A booth's benches stand left and right of its table. A study desk is faced by whoever sits at it.
 - Seats work by themselves: players and students sit on them, and seats at a table can get a laptop. Sofas, tables, beds and cases block the way. Chairs and stools do not.
+- Restroom pieces stand with their back to a wall, so `at` is half their depth in front of it. `count` is basins in a counter or stalls in a row, `size` the whole row. Stalls come without toilets: put one in the middle of each, 0.92 m apart. A height makes a toilet one with a tank, 0.75 high.
 - To see every piece: `npx tsx tests/e2e/interiorShots.ts tests/fixtures/furnitureRoom.ts`.
 
 Something used in one building only (a service counter, a menu board) goes in that plan as `fixtures`, `prisms`, `tubes` or `beams` (format.md). Something other buildings will have gets a new kind: add it to `KIT` in `shared/interiorFurniture.ts`, built round its own middle and facing +y, and look at it in the furniture room. The shared test covers it.

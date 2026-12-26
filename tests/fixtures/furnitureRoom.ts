@@ -5,7 +5,7 @@ import type { InteriorPlan } from "../../shared/interiorPlan";
 
 const COLUMNS = 6, PITCH = 260, PX = 100;
 const pieces: PlanFurniture[] = FURNITURE_KINDS.map((kind, i) => ({
-  kind, at: [150 + (i % COLUMNS) * PITCH, 150 + Math.floor(i / COLUMNS) * PITCH], turn: 180 + (i % 3 - 1) * 30, count: kind === "roundTable" || kind === "table" ? 4 : kind === "studyDesk" ? 1 : undefined,
+  kind, at: [150 + (i % COLUMNS) * PITCH, 150 + Math.floor(i / COLUMNS) * PITCH], turn: 180 + (i % 3 - 1) * 30, count: kind === "roundTable" || kind === "table" ? 4 : kind === "studyDesk" ? 1 : kind === "stalls" || kind === "sinkCounter" ? 2 : undefined,
 }));
 const width = 300 + (COLUMNS - 1) * PITCH, depth = 300 + Math.ceil(pieces.length / COLUMNS) * PITCH;
 

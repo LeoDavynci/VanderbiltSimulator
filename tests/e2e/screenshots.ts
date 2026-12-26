@@ -2,8 +2,8 @@
 // Runs on the GPU (see browser.ts), but headless frame rates still say nothing about the laptop: these check layout and appearance.
 import { beginBatch, checkNames, finishBatch } from "./renderBatch";
 import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
-import { openGame, PORT } from "./openGame";
+import { basename, resolve } from "node:path";
+import { openGame } from "./openGame";
 import { readFileSync } from "node:fs";
 import { VIEWS as PRESET_VIEWS, type View } from "./views";
 
@@ -15,13 +15,14 @@ mkdirSync(OUT, { recursive: true });
 
 const args = process.argv.slice(2);
 const clean = args.includes("--clean");
-if (clean) beginBatch();
 const only = args.find(a => !a.startsWith("--"));
 const selected = VIEWS.filter(v => !only || v.name.startsWith(only));
 const names = selected.map(v => v.name);
 checkNames(names);
+const batch = viewsArg ? basename(viewsArg, ".json") : only ?? "all";
+if (clean) beginBatch(batch, names);
 // Clean shots are twice the size: the game's pixel look halves the detail, and at 1280 wide a window bar is under one pixel.
-const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { port: PORT, width: 2560, height: 1440, args: [] } : undefined);
+const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { width: 2560, height: 1440, capture: batch } : undefined);
 let failed = false;
 try {
   const suffix = clean ? "-clean" : "";
@@ -120,5 +121,5 @@ try {
 } finally {
   await close();
 }
-if (clean && !failed) finishBatch(names);
+if (clean && !failed) finishBatch(batch, names);
 process.exit(failed ? 1 : 0);

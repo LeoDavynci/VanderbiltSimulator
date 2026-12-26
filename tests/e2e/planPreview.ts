@@ -20,7 +20,7 @@ const C = CONFIG.planInterior.check;
 const problems = checkInterior(layout, {
   radius: CONFIG.student.radius, height: CONFIG.student.height, step: C.stepHeight, cell: C.cell,
   maxSlopeDeg: C.maxSlopeDeg, minStorey: C.minStorey, maxDoorGap: C.maxDoorGap,
-  slabThickness: CONFIG.planInterior.slab, roomLight: CONFIG.planInterior.roomLight, outside: fittedInteriorDoors(plan),
+  slabThickness: CONFIG.planInterior.slab, roomLight: C.roomLight, outside: fittedInteriorDoors(plan),
 });
 
 const FILL = { wall: "#222", sill: "#1e6fd9", glass: "#49c6e5", exteriorWindow: "#2468b4", door: "#d9481e", rail: "#8a5a2b" } as const;
@@ -59,7 +59,7 @@ function draw(floor: InteriorLayout["floors"][number], n: number, frame: PlanFra
     ...floor.pieces.filter((p) => p.y === 0).map((p) => rect(p, `fill="${FILL[p.kind]}"`)),
     ...floor.slanted.filter((p) => p.y === 0).map((p) => poly(p.points, `fill="${FILL[p.kind]}"`)),
     ...layout.exits.filter((e) => e.floor === n).map((e) => text(e.at, `EXIT ${e.name}`, "#d9481e")),
-    ...floor.rooms.map((r) => text(r.at, r.name, "#14532d")),
+    ...floor.rooms.map((r, i) => text(r.at, `${i + 1} ${r.name}`, "#14532d")), // the number is the one in the sheets: <floor>-room<n>,
   ].join("");
 }
 
@@ -110,7 +110,7 @@ try {
       ? svg(`${real}/>`) + svg(`${real} opacity="0.3"/>${draw(floor, n, frame)}`)
       : svg(draw(floor, n, frame));
     await page.setContent(`<style>body{margin:0;background:#fff;font-family:sans-serif;display:inline-flex;flex-direction:column}
-      div{display:flex;gap:8px}h1{font-size:14px;margin:4px}</style><h1>${plan.slug} floor ${floor.id}${input ? ": Ready conversion and game layout" : image ? ": real plan, then the trace over it" : " (no real plan saved)"}</h1><div>${panels}</div>`);
+      div{display:flex;gap:8px}h1{font-size:14px;margin:4px}</style><h1>${plan.slug} floor ${floor.id}${input ? ": Ready conversion and game layout" : image ? ": real plan, then the trace over it" : " (no real plan saved)"}, 1 m = ${(frame.pxPerM * zoom * width / (width + 40)).toFixed(1)} px</h1><div>${panels}</div>`);
     const file = `${OUT}/plan-${plan.slug}-${floor.id}.png`;
     await page.locator("body").screenshot({ path: file });
     console.log("wrote", file);
