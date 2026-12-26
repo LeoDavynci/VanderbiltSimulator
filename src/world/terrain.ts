@@ -87,7 +87,9 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
 }
 
 const CITY_WIDE = 160; // meters to each side of the road
-const CITY_FROM = 640; // east of here the road runs through downtown lots, west of it through the neighborhood by campus
+const CITY_FROM = 640; // east of here Broadway runs through downtown lots, west of it through the neighborhood by campus
+const CITY_NORTH = 384; // north of here, the edge of the campus ground, West End Avenue runs through lots too
+const CITY_EASE = 24; // meters the lawns take to give way to them
 
 function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Generator<void, Mesh> {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
@@ -107,7 +109,7 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
     const len = Math.hypot(nx, 2 * d, nz);
     const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
     const city = downtown(x) && ny > CONFIG.broadway.pavedSlope && !onLawn(x, z), bed = city && heights.heightAt(x, z) < CONFIG.broadway.waterLine; // no lawns downtown, only the river bank is green
-    const lots = !city && x > CITY_FROM ? Math.min(1, Math.max(0, (CITY_WIDE - fromRoad(x, z)) / 40)) * Math.min(1, Math.max(0, (ny - 0.82) / 0.1)) : 0; // no lawns between the lots along the road either
+    const lots = !city && (x > CITY_FROM || z > CITY_NORTH) ? (x > CITY_FROM ? 1 : Math.min(1, (z - CITY_NORTH) / CITY_EASE)) * Math.min(1, Math.max(0, (CITY_WIDE - fromRoad(x, z)) / 40)) * Math.min(1, Math.max(0, (ny - 0.82) / 0.1)) : 0; // no lawns between the lots along the two roads either
     const tint = city || cutPaved(x, z) ? (bed ? CONFIG.broadway.bedColor : CONFIG.terrain.pavedColor).map((c, i) => c / CONFIG.terrain.color[i]!) : lawnTint(x, z, ny, lawnDirtNoise(x, z)).map((v, i) => v + ((CONFIG.terrain.pavedColor[i]! / CONFIG.terrain.color[i]!) - v) * lots);
     colors.set([...tint, 1], vi * 4);
     normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);
