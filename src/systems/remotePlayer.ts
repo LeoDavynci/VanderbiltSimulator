@@ -52,6 +52,7 @@ export class RemotePlayer {
   private mountedAction: MountedAction | undefined;
   private avatar: Avatar;
   private buf: Snap[] = [];
+  private smoothedDelayMs: number | null = null;
   get tourSeat(): number | undefined { return this.buf.at(-1)?.pose.tourSeat; }
   private koT = -1; private punchT = -1; // seconds into a knockdown / a swing, -1 when not
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
@@ -132,7 +133,10 @@ export class RemotePlayer {
   get upright(): boolean { const s = this.shown; return !!s && !s.ride && !s.down && !s.squirrel && !s.seatHeight && !this.hidden && !this.anchor; }
 
   update(dt: number, now: number, delayMs: number, tourSeat?: (id: number) => FurnitureSeat | undefined): void {
-    const late = this.buf[this.buf.length - 1]?.pose.kart === undefined ? delayMs : Math.min(delayMs, CONFIG.kart.delayMs); // karts send often enough to be drawn nearer now
+    const targetLate = this.buf[this.buf.length - 1]?.pose.kart === undefined ? delayMs : Math.min(delayMs, CONFIG.kart.delayMs); // karts send often enough to be drawn nearer now
+    if (this.smoothedDelayMs === null || this.buf[this.buf.length - 1]?.pose.kart !== undefined) this.smoothedDelayMs = targetLate;
+    else this.smoothedDelayMs += (targetLate - this.smoothedDelayMs) * (1 - Math.exp(-Math.max(0, dt) * N.delayEaseRate));
+    const late = this.smoothedDelayMs;
     let s = sample(this.buf, now - late, N.teleportM, N.stallMs);
     if (!s) return;
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
