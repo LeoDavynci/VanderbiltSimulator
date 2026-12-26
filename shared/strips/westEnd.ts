@@ -117,12 +117,22 @@ const buttress = (x: number, w: number, h: number, out: number): Op[] => [box(x,
 const far = (x: number, y: number, w: number, h: number, wall: number, out: number, tone: "tan" | "trimCream"): Op => box(x, y, w, h, out - wall, tone, wall); // on a wall that stands behind the front one
 const gothic = (w: Partial<Win> & Pick<Win, "x" | "y" | "w" | "h">): Win => ({ panes: "slim", frame: "limestone", trim: 0.22, ...w });
 const saDoors = [{ x: 9.05, w: 2.2, h: 2.7, name: "West End United Methodist Church" }];
+// the long sides of the church, and the school block behind on all three open sides: tall traceried windows between buttresses, square ones in groups below
+const saK = shell("N", [-316.2, -298.1], -15.2), clK = shell("N", [-298.05, -279.95], -17.7);
+{
+  const tall = { panes: "slim", frame: "limestone", trim: 0.26, cols: 4, bar: 0.4, arch: 1.1, deep: 0.16 } as const, small = { panes: "slim", frame: "limestone", trim: 0.2, cols: 2, deep: 0.14 } as const;
+  for (const [up, low] of [[saK.left(2.3), saK.left()], [saK.right(15.9), saK.right(18.1)]] as const) for (const b of [4.4, 8.6, 12.8, 17, 21.4]) { up.win(b, 7.7, 2.3, 5.6, tall); up.op(b + 2.1, 6.8, 0.8, 7.2, 0.7, "tan"); for (const y of [1.1, 4]) low.win(b, y, 1.7, 1.7, small); }
+  for (const w of [saK.left(-3.4), saK.right(21.5)]) for (const b of [28.4, 34.4]) { w.win(b, 6.6, 2.3, 5.6, tall); w.win(b, 1.4, 1.9, 2.2, small); w.op(b + 3, 0, 0.9, 12, 0.7, "tan"); }
+  const l = clK.left(-7), r = clK.right(35.4), b = clK.back(68), rows = [1.4, 4.9, 8.6];
+  for (const y of rows) { l.win(48.6, y, 2, 2, { ...small, cols: 3 }); for (const p of [56.2, 58.4, 60.6, 62.8]) l.win(p, y, 1.8, 2, { ...small, cols: 3 }); for (const p of [48, 53, 58, 63]) r.win(p, y, 1.8, 2, small); for (const p of [-2, 4.6, 11.2, 17.8, 24.4, 31]) b.win(p, y, 2, 1.9, { ...small, cols: 3 }); }
+  for (const p of [46, 52.6, 66]) { l.op(p, 0, 1.2, 12.9, 0.6, "tan"); r.op(p, 0, 1.2, 12.9, 0.6, "tan"); } for (const p of [-6.2, 7.9, 21, 34.6]) b.op(p, 0, 1.2, 13, 0.6, "tan");
+}
 const sanctuary: Lot = {
   id: "strip/west-end-umc-sanctuary", name: "West End United Methodist Church", side: "N", u: [-316.2, -298.1], front: -15.2, depth: 47, frontDepth: 1.3, height: 6.0, wall: "tan", outline: [[-316.2, -15.2], [-298.1, -15.2], [-298.1, -53.2], [-300.3, -53.2], [-300.3, -61.8], [-313.9, -61.8], [-313.9, -53.2], [-319.6, -53.2], [-319.6, -40.2], [-316.2, -40.2]],
   blocks: [{ x: [0, 18.1], back: [1.3, 25], top: 6.9, wall: "tan" }, { x: [2.3, 15.9], back: [1.3, 38], top: 15.0, wall: "tan" }, { x: [-3.4, 21.5], back: [25, 38], top: 13.7, wall: "tan" }, { x: [2.3, 15.9], back: [38, 47], top: 12.0, wall: "tan" }],
   windows: [gothic({ x: 9.05, y: 7.3, w: 6.2, h: 7.0, arch: 2.3, cols: 6, bar: 0.45, trim: 0.36, deep: -1.3 }), gothic({ x: 5.6, y: 2.9, w: 0.5, h: 1.6, cols: 1 }), gothic({ x: 12.5, y: 2.9, w: 0.5, h: 1.6, cols: 1 }), ...[-1.6, 19.7].map((x) => gothic({ x, y: 7.6, w: 2.0, h: 4.6, arch: 1.1, cols: 3, bar: 0.4, deep: -25 }))],
   doors: saDoors,
-  ops: [...buttress(4.3, 1.5, 6.9, 0.7), ...buttress(13.8, 1.5, 6.9, 0.7), ...buttress(0.6, 1.1, 5.4, 0.45), ...buttress(17.5, 1.1, 5.4, 0.45), box(9.05, 0, 18.1, 0.7, 0.2, "tan"), box(9.05, 5.75, 18.3, 0.35, 0.3, "steel"),
+  ops: [...saK.ops, ...tree(-13, 32, -0.2, 11.5), ...tree(-9, 9, 0, 9.5), ...tree(-15, 43, -0.4, 10), ...tree(-6.6, 24, -0.2, 6), ...buttress(4.3, 1.5, 6.9, 0.7), ...buttress(13.8, 1.5, 6.9, 0.7), ...buttress(0.6, 1.1, 5.4, 0.45), ...buttress(17.5, 1.1, 5.4, 0.45), box(9.05, 0, 18.1, 0.7, 0.2, "tan"), box(9.05, 5.75, 18.3, 0.35, 0.3, "steel"),
     box(9.05, 2.86, 2.5, 1.3, 0.05, "maroon"), { k: "arch", x: 9.05, y: 2.9, w: 3.0, band: 0.4, out: 0.24, tone: "trimCream", flat: 2.9 }, { k: "arch", x: 9.05, y: 2.9, w: 4.1, band: 0.5, out: 0.4, tone: "tan", flat: 2.9 }, { k: "arch", x: 9.05, y: 2.9, w: 4.9, band: 0.24, out: 0.5, tone: "trimCream" },
     ...[[3.2, 1.5, 15.6], [14.9, 1.5, 15.6], [4.9, 0.9, 13.4], [13.2, 0.9, 13.4]].flatMap(([x, w, top]): Op[] => [far(x!, 6.0, w!, top! - 6.0, 1.3, 0.5, "tan"), far(x!, top!, w! + 0.16, 0.3, 1.3, 0.6, "trimCream"), far(x!, 10.2, w! + 0.1, 0.2, 1.3, 0.58, "trimCream")]), far(9.05, 6.9, 7.4, 0.3, 1.3, 0.3, "trimCream"),
     { k: "poly", pts: [[2.2, 14.9], [15.9, 14.9], [15.9, 15.9], [9.05, 18.5], [2.2, 15.9]], out: -1.1, thick: 0.7, tone: "tan" }, { k: "poly", pts: [[2.0, 15.85], [9.05, 18.45], [9.05, 18.75], [2.0, 16.15]], out: -1.0, thick: 0.9, tone: "trimCream" }, { k: "poly", pts: [[16.1, 15.85], [16.1, 16.15], [9.05, 18.75], [9.05, 18.45]], out: -1.0, thick: 0.9, tone: "trimCream" },
@@ -131,7 +141,8 @@ const sanctuary: Lot = {
     // beds along the walls, the canopy at the parking side
     unit(-1.6, -0.3, 13, 1.4, 1.3, 20, "moss"), unit(4, -0.3, -1.8, 5.4, 1, 1.1, "moss"), unit(14.4, -0.3, -1.8, 5.4, 1, 1.1, "moss"), unit(-6.4, 3.4, 52, 8, 0.6, 8, "slate"), ...[-9.8, -3].flatMap((x) => [48.6, 55.4].map((b) => unit(x, -0.5, b, 0.6, 3.9, 0.6, "tan")))],
   signs: [{ x: 4.3, y: 1.7, w: 1.25, h: 2.3, lines: ["WEST END", "UNITED", "METHODIST", "all welcome"], bg: "#17181b", ink: "#f0ead8", out: 0.76, neon: 0.4 }],
-  flank: { at: "left", windows: [5, 11, 17, 22].map((x) => gothic({ x, y: 1.6, w: 1.5, h: 3.6, arch: 0.8, cols: 2 })), ops: [2, 8, 14, 20, 24.4].map((x) => box(x, 0, 0.9, 6.4, 0.6, "tan")) },
+  flank: { at: "left", windows: [], ops: saK.side },
+  extra: { windows: saK.windows, doors: saK.doors },
 };
 const clArch = [1.85, 5.45, 12.65, 16.25], clDoors = [{ x: 9.05, w: 2.0, h: 2.5, name: "West End United Methodist Church cloister" }];
 const cloister: Lot = {
@@ -139,11 +150,13 @@ const cloister: Lot = {
   blocks: [{ x: [0, 18.1], back: [23, 44.2], top: 12.4, wall: "tan" }, { x: [-7, 35.4], back: [44.2, 68], top: 12.5, wall: "tan" }],
   windows: [...clArch.map((x) => gothic({ x, y: 0.5, w: 2.3, h: 3.0, arch: 1.15, cols: 1, panes: "pane", trim: 0.26 })), ...[5.2, 8.6].flatMap((y) => [...row(1.4, 7.2, 3, y, 1.0, 1.9, { cols: 2, panes: "slim", frame: "limestone", deep: -23 }), ...row(10.0, 17.2, 4, y, 1.1, 1.9, { cols: 2, panes: "slim", frame: "limestone", deep: -23 })])],
   doors: clDoors,
-  ops: [...[0.3, 3.65, 7.25, 10.85, 14.45, 17.8].flatMap((x): Op[] => [box(x, 0, 0.6, 3.9, 0.4, "tan"), box(x, 3.9, 0.7, 0.24, 0.46, "trimCream")]), box(9.05, 0, 18.1, 0.4, 0.2, "trimCream"), { k: "arch", x: 9.05, y: 2.65, w: 2.5, band: 0.32, out: 0.18, tone: "trimCream", flat: 2.6 }, box(9.05, 4.1, 18.1, 0.3, 0.3, "trimCream"), { k: "ridge", x0: 0, x1: 18.1, y: 4.35, from: -0.3, to: 5.0, h: 0.9, tone: "brown" },
+  ops: [...clK.ops, unit(3.4, -0.2, -2.6, 5.6, 0.32, 3.6, "turf"), unit(14.6, -0.2, -2.6, 5.6, 0.32, 3.6, "turf"), ...tree(3, 17, 0.6, 5), ...tree(15, 11, 0.6, 5.6), ...tree(-11, 50, -0.4, 6), ...tree(-11, 63, -0.6, 7), ...[0.3, 3.65, 7.25, 10.85, 14.45, 17.8].flatMap((x): Op[] => [box(x, 0, 0.6, 3.9, 0.4, "tan"), box(x, 3.9, 0.7, 0.24, 0.46, "trimCream")]), box(9.05, 0, 18.1, 0.4, 0.2, "trimCream"), { k: "arch", x: 9.05, y: 2.65, w: 2.5, band: 0.32, out: 0.18, tone: "trimCream", flat: 2.6 }, box(9.05, 4.1, 18.1, 0.3, 0.3, "trimCream"), { k: "ridge", x0: 0, x1: 18.1, y: 4.35, from: -0.3, to: 5.0, h: 0.9, tone: "brown" },
     { k: "ridge", x0: -0.5, x1: 18.6, y: 12.3, from: 22.7, to: 35.5, h: 2.2, tone: "steel" }, { k: "poly", pts: [[10.6, 12.2], [16.6, 12.2], [16.6, 13.2], [13.6, 14.5], [10.6, 13.2]], out: -22.8, thick: 0.6, tone: "tan" }, unit(6, 12, 41.4, 2.6, 10.2, 2.6, "tan"), unit(6, 22.2, 41.4, 2.9, 0.4, 2.9, "trimCream"), unit(8.6, 12.4, 28, 1.6, 3.4, 1.4, "tan"), hip(9.4, 14.4, 4.4, 1.6, 33, 4.4, "sky"), ...[24.6, 30.4].map((b) => unit(17.4, 12.3, b, 1, 2.4, 0.9, "tan")),
     unit(9, -0.2, 14, 17, 0.35, 17, "stone"), ...([[4, 9.4], [14, 9.4], [4, 18.6], [14, 18.6]] as const).flatMap(([x, b]) => [unit(x, 0, b, 5.4, 0.5, 5, "stone"), unit(x, 0.5, b, 5, 0.7, 4.6, "moss")]), unit(9, 0.1, 14, 2, 0.9, 2, "stone"), ...[[0, 50], [8, 62], [20, 48], [28, 60]].map(([x, b]) => unit(x!, 12.6, b!, 1.8, 1.1, 1.6, "roofTin")),
     unit(14.2, 12.5, 56.1, 42.0, 0.12, 23.4, "deckWood"), ...[44.4, 67.8].map((b) => unit(14.2, 12.4, b, 42.6, 0.9, 0.5, "tan")), ...[-6.8, 35.2].map((x) => unit(x, 12.4, 56.1, 0.5, 0.9, 23.8, "tan"))],
   signs: [],
+  flank: { at: "left", windows: [], ops: clK.side },
+  extra: { windows: clK.windows, doors: clK.doors },
 };
 const haDoors = [{ x: 6.45, w: 1.9, h: 2.6, name: "West End United Methodist Church hall" }];
 const lights = (y: number, h: number, more: Partial<Win> = {}): Win[] => [[3.55, 1.45, 2], [6.45, 2.4, 3], [9.35, 1.45, 2]].map(([x, w, cols]) => gothic({ x: x!, y, w: w!, h, cols: cols!, bar: 0.36, ...more }));
@@ -151,7 +164,7 @@ const hall: Lot = {
   id: "strip/west-end-umc-hall", name: "West End United Methodist Church hall", side: "N", u: [-279.85, -266.95], front: -17.4, depth: 44, height: 13.4, wall: "tan",
   blocks: [{ x: [12.9, 16.1], back: [5.4, 18.8], top: 13.2, wall: "tan" }, { x: [12.9, 15.8], back: [23, 44], top: 12.8, wall: "tan" }],
   windows: [...lights(5.5, 2.3), ...lights(9.0, 3.0).map((w, i) => ({ ...w, h: i === 1 ? 3.7 : 3.1, arch: i === 1 ? 0.7 : 0.5 }))], doors: haDoors,
-  ops: [...buttress(0.65, 1.2, 12.6, 0.5), ...buttress(12.25, 1.2, 12.6, 0.5), ...buttress(2.1, 0.9, 11.2, 0.35), ...buttress(10.8, 0.9, 11.2, 0.35), box(6.45, 4.5, 8.4, 0.3, 0.75, "trimCream"), box(3.2, 0, 1.0, 5.0, 0.8, "tan"), box(9.7, 0, 1.0, 5.0, 0.8, "tan"), box(6.45, 0, 12.9, 0.7, 0.16, "tan"),
+  ops: [...([[24, 4, 6], [27, 14, 10], [31, 25, 12], [25, 34, 9], [32, 42, 11], [26, 52, 10], [30, 62, 9]] as const).flatMap(([x, b, s]) => tree(x, b, -0.3, s)), ...buttress(0.65, 1.2, 12.6, 0.5), ...buttress(12.25, 1.2, 12.6, 0.5), ...buttress(2.1, 0.9, 11.2, 0.35), ...buttress(10.8, 0.9, 11.2, 0.35), box(6.45, 4.5, 8.4, 0.3, 0.75, "trimCream"), box(3.2, 0, 1.0, 5.0, 0.8, "tan"), box(9.7, 0, 1.0, 5.0, 0.8, "tan"), box(6.45, 0, 12.9, 0.7, 0.16, "tan"),
     { k: "arch", x: 6.45, y: 2.75, w: 2.7, band: 0.4, out: 0.3, tone: "trimCream", flat: 2.7 }, { k: "arch", x: 6.45, y: 2.75, w: 3.5, band: 0.36, out: 0.45, tone: "tan", flat: 2.7 }, ...[4.5, 8.4].map((x) => box(x, 1.2, 0.5, 2.0, 0.12, "trimCream")), box(6.45, 8.1, 8.0, 0.24, 0.14, "trimCream"), { k: "arch", x: 6.45, y: 11.3, w: 8.2, band: 0.34, out: 0.2, tone: "trimCream" },
     { k: "poly", pts: [[0, 13.2], [12.9, 13.2], [12.9, 14.0], [6.45, 16.4], [0, 14.0]], out: 0.08, thick: 0.7, tone: "tan" }, { k: "poly", pts: [[-0.2, 13.95], [6.45, 16.35], [6.45, 16.65], [-0.2, 14.25]], out: 0.18, thick: 0.9, tone: "trimCream" }, { k: "poly", pts: [[13.1, 13.95], [13.1, 14.25], [6.45, 16.65], [6.45, 16.35]], out: 0.18, thick: 0.9, tone: "trimCream" },
     roofBack(-0.4, 13.3, 13.3, 2.0, 0.4, 44, "steel"), { k: "ridge", x0: -0.3, x1: 16.2, y: 13.3, from: 5.2, to: 19.0, h: 2.0, tone: "steel" }, unit(16.0, 13.0, 12.1, 0.5, 1.5, 13.4, "tan"), unit(16.0, 13.0, 12.1, 0.5, 2.9, 5, "tan"), { k: "ridge", x0: 6.4, x1: 15.9, y: 12.8, from: 23, to: 42, h: 2.2, tone: "steel" }, unit(18.4, -0.3, 21, 2.6, 1.5, 38, "moss"), ...[1.8, 11].map((x) => unit(x, -0.3, -1.8, 3.4, 1.1, 1.3, "moss")), ...[27, 33, 39].map((b) => unit(16.3, 0, b, 0.9, 12.4, 0.8, "tan"))],
@@ -268,7 +281,7 @@ export const WEST_END: Strip = {
     { id: "shops-walk", kind: "plaza", ring: [[4.6, -13.8], [83, -13.8], [83, -8.2], [4.6, -8.2]] }, { id: "shops-lot", kind: "road", ring: [[8, -50.9], [84, -50.9], [84, -75.4], [8, -75.4]] }, { id: "west-end-2010-alley", kind: "road", ring: [[84, -66.7], [146, -66.7], [146, -79], [84, -79]] },
     { id: "little-rey-lot", kind: "road", ring: [[8.6, 16.6], [60.6, 16.6], [60.6, 64.6], [8.6, 64.6]] },
     { id: "west-end-2010-walk", kind: "plaza", ring: [[83.2, -16.4], [145.9, -16.4], [145.9, -8.6], [83.2, -8.6]] },
-    { id: "bank-lot", kind: "road", ring: [[-359, -60], [-393, -60], [-393, -92], [-359, -92]] }, { id: "chabad-lot", kind: "road", ring: [[-393, -70.6], [-436, -70.6], [-436, -104], [-393, -118]] }, { id: "chabad-lawn", kind: "lawn", ring: [[-397, -119], [-426, -105], [-428, -122], [-400, -130]] }, { id: "chabad-walk", kind: "plaza", ring: [[-362, -94], [-357, -94], [-357, -113], [-362, -113]] },
+    { id: "umc-front-walk", kind: "plaza", ring: [[-318, -9.4], [-262, -9.4], [-262, -11], [-318, -11]] }, { id: "bank-lot", kind: "road", ring: [[-359, -60], [-393, -60], [-393, -92], [-359, -92]] }, { id: "chabad-lot", kind: "road", ring: [[-393, -70.6], [-436, -70.6], [-436, -104], [-393, -118]] }, { id: "chabad-lawn", kind: "lawn", ring: [[-397, -119], [-426, -105], [-428, -122], [-400, -130]] }, { id: "chabad-walk", kind: "plaza", ring: [[-362, -94], [-357, -94], [-357, -113], [-362, -113]] },
     { id: "strip-mall-parking", kind: "road", ring: [[-471.6, -14.2], [-377, -14.2], [-377, -28.8], [-471.6, -28.8]] },
     { id: "strip-mall-walk", kind: "plaza", ring: [[-471.6, -28.8], [-377, -28.8], [-377, -31.6], [-471.6, -31.6]] },
     { id: "strip-mall-verge", kind: "lawn", ring: [[-470, -13.3], [-378, -13.3], [-378, -14.2], [-470, -14.2]] },
