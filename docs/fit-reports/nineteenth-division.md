@@ -59,7 +59,7 @@ Sheets D, rendered 2000 wide. Rubric-only. Only the changed items were judged ag
 
 Site parts at the third look (2.5 each): pool and deck 2, amenity terrace 1.75, module strip 2, dog run 2, planted strips 2, east terraces 1.5, south canopy 1.5, north-west steps 1.75, east service entries 1.25 (lower than before, the doors no longer show), west sidewalk 2.5. Sum 18.25, entered as 18.
 
-## Fourth look (final score so far: 86/100)
+## Fourth look (86/100)
 
 Sheets E, rendered 2000 wide. Rubric-only. Only the changed items were judged again.
 
@@ -76,17 +76,30 @@ Sheets E, rendered 2000 wide. Rubric-only. Only the changed items were judged ag
 
 Site parts at the fourth look (2.5 each): pool and deck 2, amenity terrace 2, module strip 2, dog run 2.25, planted strips 2.25, east terraces 2.25, south canopy 1.5, north-west steps 2, east service entries 2.25, west sidewalk 2.5. Sum 21.
 
+## Fifth look (final score so far: 89/100)
+
+Sheets F, rendered 2000 wide. Rubric-only. Only the changed items were judged again.
+
+| Item | Points | First | Now | Second | Third | Fourth | Fifth | Note on the fifth look |
+|---|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | 16 | 17 | 17 | 18 | 18 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 15 | 15 | 15 | 15 | 15 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 3 | 7 | 7.5 | 7.5 | 8.5 | 8.5 | CLOSE. The west deck still reads as a striped surface from above. |
+| Facade | 15 | 5 | 8 | 11 | 12.5 | 12.5 | 13 | CLOSE. West front is dark glass again, north slot reads as recessed, pier openings wind but are sparser than the photo. Tower glass moved toward green. |
+| Site parts | 25 | 6 | 10.5 | 17 | 18 | 21 | 22 | CLOSE. South canopy and terrace roof blocks improved. |
+| Colors and materials | 10 | 4 | 6.5 | 7 | 8 | 8.5 | 8.5 | CLOSE. West front now samples #2b3d49 against #2e4861. Tower glass samples #2e4248 to #344b50 against #3a5669 to #3e5b6f, more teal than the photo. |
+| No visible defects | 5 | 4 | 3.5 | 3.5 | 4 | 2.5 | 4 | CLOSE. The pale breakthrough is gone. A faint wedge pattern still shows in the west glazing when zoomed. |
+| Total | 100 | 49 | 66.5 | 78 | 82 | 86 | 89 | Below the 90 pass bar. Denominator 100. |
+
+Site parts at the fifth look (2.5 each): pool and deck 2, amenity terrace 2.25, module strip 2, dog run 2.25, planted strips 2.25, east terraces 2.25, south canopy 2.25, north-west steps 2, east service entries 2.25, west sidewalk 2.5. Sum 22.
+
 ## Still open
 
-1. West glazing, the 19th Avenue face above the storefronts, u 252 to 327: a pale surface still breaks through the glass. Keep one surface only, or set the backing at least 0.3 m behind, with a flat dark glass near #2e4861. About 4 points.
-2. South canopy, w 612.5 to 619, u 250.5 to 254.5: a white slatted canopy in place of the pale gray square. About 0.5 point.
-3. South tower west deck, w 619 to 627, u 252 to 299: wider gaps (slat 0.2 m, gap 0.5 m) so the planting shows from above. About 0.5 point.
-4. Terrace roof blocks, w 613 to 621, u 303 to 321: dark gray instead of near black, with a parapet edge and a few units. About 0.5 point.
-5. White pier, w 611 to 620: group the openings into an irregular vine band with sizes from 0.2 to 0.8 m, not evenly scattered squares. About 0.5 point.
-6. North blade screen slot at about w 639: recess it 0.3 m with darker glass so it does not read as a bar on the face. About 0.5 point.
-7. Tower glass, shaded faces: a little bluer and lighter, about #3a5669. About 0.5 point.
-
-Fix 1 alone would bring the score to about 90; it has to be confirmed on new sheets.
+1. Tower glass, both towers, 24.4 to 68 m: less green and a little bluer, to about #3a5669 on shaded faces. About 1 point.
+2. West glazing, u 252 to 327: faint wedge pattern remains, so two dark surfaces still seem to share a depth. Remove one or set it 0.3 m back. About 0.5 to 1 point.
+3. White pier, w 611 to 620, 0 to 24 m: denser openings, about half of the face covered. About 0.5 point.
+4. South tower west deck, w 619 to 627, u 252 to 299: fewer slats (about 1.2 m apart) so dark planting dominates from above. About 0.5 point.
+5. Amenity terrace, w 611 to 628, u 300 to 328: the smaller dark courtyard pieces around the two roof blocks. About 0.5 point.
 
 ## Could not judge
 

@@ -7,7 +7,7 @@ import { frontOf, lotPoint, LOTS, sideSign } from "./lots";
 import { levelOf } from "./slope";
 import { STRIPS } from "../strips";
 
-export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : ["slate", "wood", "stone", "concrete", "glass", "indigo", "blush", "sedum", "black", "mural", "purple", "white", "pink", "cream", "redPaint", "sky"].includes(w) ? `plain_bw_${w}` : `brick_bw_${w}`);
+export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : ["slate", "wood", "stone", "concrete", "glass", "indigo", "ash", "blush", "sedum", "black", "mural", "purple", "white", "pink", "cream", "redPaint", "sky"].includes(w) ? `plain_bw_${w}` : `brick_bw_${w}`);
 const round = (v: number): number => +v.toFixed(3);
 type P = [number, number];
 
