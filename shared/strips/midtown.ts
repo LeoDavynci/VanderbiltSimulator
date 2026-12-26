@@ -505,8 +505,8 @@ export const MIDTOWN: readonly Strip[] = [
   {
     id: "MidtownBroadway", name: "Broadway", frame: { grid: 42, x: 500.4, z: 239, curb: () => 6.4 }, lots: [broadviewFront, broadviewCorner, driveIn, wedgeTavern, wedgeMural, wedgeBar, pizzaBar, victorian, cookhouse, canes],
     replaces: ["way/1153297093", "way/450607582", "way/683936784"],
-    ground: [rect("broadview-broadway-walk", "plaza", -97, -4, -9.4, -5.2), rect("broadview-corner-walk", "plaza", -97, -89, -24, -9.4), rect("broadway-1917-lot", "road", -86.5, -60.4, 10, 30), rect("broadway-1915-lot", "road", -42.6, -32, 10, 34), rect("broadway-1909-lawn", "lawn", 4, 17, 9.8, 15.7), rect("broadway-1909-drive", "road", 18.4, 26, 9.8, 34)],
-    cars: [cars([-84, 13], [-63, 13], 90, [2, 3, 5]), cars([-84, 26.5], [-63, 26.5], 90, [0, 4]), cars([-34.6, 14], [-34.6, 30], 0, [1, 3])],
+    ground: [rect("broadview-broadway-walk", "plaza", -97, -4, -9.4, -5.2), rect("broadview-corner-walk", "plaza", -97, -89, -24, -9.4), rect("broadway-1917-lot", "road", -100, -59.4, 9.8, 45), rect("broadway-1915-lot", "road", -43.2, -16, 9.8, 42), rect("broadway-1909-lawn", "lawn", 4, 17, 9.8, 15.7), rect("broadway-1909-drive", "road", 18.4, 26, 9.8, 34)],
+    cars: [cars([-84, 13], [-63, 13], 90, [2, 3, 5]), cars([-84, 26.5], [-63, 26.5], 90, [0, 4]), cars([-39.6, 14], [-39.6, 38], 0, [1, 3, 6]), cars([-84, 40], [-63, 40], 90, [1, 5])],
   },
   {
     id: "MidtownHotels", name: "Lyle Avenue and 19th", frame: { grid: 59, x: 640, z: 258, curb: () => 5, paved: false }, lots: [broadviewLyle, doubleHouse, lyleHouse, roka, rokaSide, embassy],
@@ -516,8 +516,8 @@ export const MIDTOWN: readonly Strip[] = [
   },
   {
     id: "MidtownDivision", name: "Division Street", frame: { grid: 55.5, x: 612.5, z: 238.3, curb: () => 4.2, paved: false }, lots: [happyDoes, odies, golfBar, heartbreakers, redDoor, flats], replaces: ["way/683962458"],
-    ground: [rect("happy-does-lawn", "lawn", -190, -165, 10.2, 26.2), rect("happy-does-walk", "plaza", -190, -165, 26.2, 28.8), rect("odies-lawn", "lawn", -156, -142.6, 30.8, 43), rect("odies-walk", "plaza", -149.6, -136, 7.8, 9), rect("division-1907-walk", "plaza", -65, -43, 7.8, 15.2), rect("division-1903-walk", "plaza", -26.4, -15.6, 7.6, 13.3), rect("division-1903-lot", "road", -41.6, -27.4, 9.8, 46), rect("division-corner-lot", "road", -14.4, -3, 10, 24), rect("odies-lot", "road", -135, -121, 10, 40), rect("division-flats-lawn", "lawn", -78, -63, -13.1, -7.4)],
-    cars: [cars([-39, 13], [-39, 43], 0, [2, 3, 6]), cars([-30, 13], [-30, 43], 0, [0, 1, 4, 7, 8]), cars([-12, 14], [-5, 14], 90, [1]), cars([-132, 13], [-132, 38], 0, [1, 5, 6]), cars([-123.6, 13], [-123.6, 34], 0, [3, 4])],
+    ground: [rect("happy-does-lawn", "lawn", -190, -165, 10.2, 26.2), rect("happy-does-walk", "plaza", -190, -165, 26.2, 28.8), rect("odies-lawn", "lawn", -156, -142.6, 30.8, 43), rect("odies-walk", "plaza", -149.6, -136, 7.8, 9), rect("division-1907-walk", "plaza", -65, -43, 7.8, 15.2), rect("division-1903-walk", "plaza", -26.4, -15.6, 7.6, 13.3), rect("division-1903-lot", "road", -41.6, -27.4, 9.8, 46), rect("division-corner-lot", "road", -14.4, -3, 10, 24), rect("odies-lot", "road", -135, -66, 9.4, 55), rect("division-alley", "road", -66, -3, 46.2, 56), rect("division-flats-lawn", "lawn", -78, -63, -13.1, -7.4)],
+    cars: [cars([-39, 13], [-39, 43], 0, [2, 3, 6]), cars([-30, 13], [-30, 43], 0, [0, 1, 4, 7, 8]), cars([-12, 14], [-5, 14], 90, [1]), cars([-132, 13], [-132, 38], 0, [1, 5, 6]), cars([-123.6, 13], [-123.6, 34], 0, [3, 4]), cars([-116, 50], [-70, 50], 90, [1, 4, 5, 9, 12]), cars([-60, 52.6], [-8, 52.6], 90, [0, 2, 3, 6, 8, 11, 14, 15])],
   },
   {
     id: "MidtownNineteenth", name: "19th Avenue South", frame: { grid: 7.7, x: 617, z: 95, curb: () => 4.6 }, lots: [offices, moore, americana, morris, division], replaces: [],
