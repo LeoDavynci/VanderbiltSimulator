@@ -34,6 +34,13 @@ describe("Lower Broadway on the map", () => {
       expect(specs.get(l.id)?.massing, `${l.name}: run npm run build:broadway and build:specs`).toEqual(JSON.parse(JSON.stringify(BROADWAY_FITS[l.id]!.massing)));
     }
   });
+  it("keeps the Legends rear return on the Fifth Avenue half and both Broadway entrances open", () => {
+    const lot = LOTS.find(l => l.id === "way/464661822")!;
+    expect(lot.frontDepth).toBe(34);
+    expect(lot.blocks).toContainEqual(expect.objectContaining({ x: [0, 10.38], back: [34, 39.2], top: 4.6 }));
+    expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
+    expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
+  });
   it("keeps neighbours apart", () => {
     for (const a of LOTS) for (const b of LOTS) if (a !== b && a.side === b.side && Math.abs((a.front ?? 0) - (b.front ?? 0)) < 5) expect(a.u[1] <= b.u[0] + 0.02 || b.u[1] <= a.u[0] + 0.02, `${a.name} and ${b.name}`).toBe(true);
   });

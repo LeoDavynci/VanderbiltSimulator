@@ -11,11 +11,26 @@ const plant = (x: number, y: number, back: number, w = 1.8, h = 1.1, d = 1.4): O
 const legendsDoors = [{ x: 4.5, w: 1.5, h: 2.4, name: "Legends Corner" }, { x: 14.6, w: 1.6, h: 2.4, name: "Legends Gifts" }];
 const TEES: readonly Tone[] = ["awningRed", "navy", "trimWhite", "gold", "teal", "ink", "rose", "orangePaint"];
 const shirts = (x: number, y: number, n: number, k: number): Op[] => Array.from({ length: n }, (_, i): Op[] => { const c = TEES[(i * 3 + k) % TEES.length]!, at = x + i * 0.56; return [box(at, y, 0.34, 0.5, 0.2, c, -0.08), box(at, y + 0.34, 0.5, 0.16, 0.2, c, -0.08)]; }).flat();
-const redPanels = (a: number, b: number): Op[] => [box((a + b) / 2, 0, b - a, 1.25, 0.12, "awningRed"), box((a + b) / 2, 2.72, b - a, 0.4, 0.14, "awningRed"), ...[a + 0.1, b - 0.1].map((x) => box(x, 0, 0.2, 3.1, 0.18, "awningRed")), ...Array.from({ length: Math.round((b - a) / 0.9) }, (_, i, l = Math.round((b - a) / 0.9)) => box(a + ((i + 0.5) * (b - a)) / l, 0.25, 0.55, 0.75, 0.16, "maroon"))];
+const redPanels = (a: number, b: number): Op[] => [
+  box((a + b) / 2, 0, b - a, 0.46, 0.14, "red"),
+  box((a + b) / 2, 0.43, b - a, 0.07, 0.19, "maroon"),
+  box((a + b) / 2, 2.72, b - a, 0.4, 0.14, "maroon"),
+  ...[a + 0.1, b - 0.1].map(x => box(x, 0, 0.2, 3.1, 0.18, "maroon")),
+  box((a + b) / 2, 2.25, b - a, 0.075, 0.045, "ink"),
+];
 const legends: Lot = {
-  id: "way/464661822", name: "Legends Corner", side: "N", u: [-119.2, -98.3], depth: 34, height: 4.6, wall: "red", cover: 0,
-  windows: [{ x: 2.1, y: 1.36, w: 2.6, h: 1.3, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }, { x: 6.95, y: 1.36, w: 2.6, h: 1.3, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }, { x: 12.2, y: 0.6, w: 2.2, h: 2.1, cols: 2, panes: "pane", frame: "iron" }, { x: 17.0, y: 0.6, w: 2.2, h: 2.1, cols: 2, panes: "pane", frame: "iron" }],
-  ops: [box(10.45, 4.35, 20.9, 0.35, 0.16, "trimCream"), box(10.45, 3.2, 20.9, 0.1, 0.1, "brown"), ...redPanels(0.5, 3.6), ...redPanels(5.4, 8.5), box(4.5, 2.55, 1.6, 0.55, 0.1, "ink"),
+  id: "way/464661822", name: "Legends Corner", side: "N", u: [-119.2, -98.3], depth: 39.2, frontDepth: 34, blocks: [{ x: [0, 10.38], back: [34, 39.2], top: 4.6, wall: "red" }], height: 4.6, wall: "red", cover: 0,
+  windows: [{ x: 2.1, y: 0.56, w: 2.6, h: 2.1, cols: 4, panes: "pane", frame: "iron", trim: 0.08 }, { x: 6.95, y: 0.56, w: 2.6, h: 2.1, cols: 4, panes: "pane", frame: "iron", trim: 0.08 }, { x: 12.2, y: 0.6, w: 2.2, h: 2.1, cols: 2, panes: "pane", frame: "iron" }, { x: 17.0, y: 0.6, w: 2.2, h: 2.1, cols: 2, panes: "pane", frame: "iron" }],
+  ops: [box(10.45, 4.53, 20.9, 0.14, 0.16, "maroon"),
+    box(4.5, 2.43, 1.8, 0.28, 0.25, "ink"),
+    ...[8.85, 20.42].flatMap((x): Op[] => [
+      box(x, 4.13, 0.05, 0.05, 0.59, "ink"),
+      { k: "tank", x, y: 3.96, back: -0.56, r: 0.21, top: 0.045, h: 0.18, tone: "ink" },
+      { k: "tank", x, y: 3.935, back: -0.56, r: 0.15, h: 0.03, tone: "trimCream" },
+    ]),
+    box(14.6, 2.95, 7.86, 1.2, 0.23, "ink"),
+    box(13.31, 0.01, 0.06, 2.35, 2.65, "steel", -2.64),
+    box(13.31, 2.28, 0.45, 0.56, 2.68, "trimWhite", -2.66), ...redPanels(0.5, 3.6), ...redPanels(5.4, 8.5), box(4.5, 2.55, 1.6, 0.55, 0.1, "ink"),
     ...[9.35, 10.4, 13.6, 15.65, 18.55, 20.4].map((x) => box(x, 0, 0.24, 2.85, 0.16, "ink")), box(14.9, 2.72, 11.6, 0.2, 0.2, "ink"), box(12.2, 0, 2.4, 0.5, 0.14, "ink"), box(17.0, 0, 2.4, 0.5, 0.14, "ink"),
     // shirts on rails either side of the glass, a rack of hats and a bin of magnets on the sidewalk
     ...shirts(9.62, 1.95, 1, 1), ...shirts(9.88, 1.2, 1, 4), ...shirts(9.88, 0.5, 1, 6), ...shirts(18.85, 1.95, 3, 2), ...shirts(18.85, 1.2, 3, 5), ...shirts(18.85, 0.5, 3, 0),
@@ -23,12 +38,18 @@ const legends: Lot = {
     plant(5, 4.6, 24, 2.2, 1.0, 1.8), plant(7, 4.6, 18, 2.0), plant(13, 4.6, 14, 1.6, 0.7), plant(16, 4.6, 26, 1.8)],
   doors: legendsDoors,
   signs: [
-    { x: 14.6, y: 2.98, w: 7.6, h: 1.1, lines: ["LEGENDS GIFTS"], font: "west", bg: "#141212", ink: "#e23a2c", out: 0.24, neon: 0.9 },
-    { x: 2.1, y: 1.7, w: 1.15, h: 0.5, lines: ["COLD BEER"], font: "script", bg: "#160d0d", ink: "#ff8a4c", tube: "#ff5a2e", out: 0.06, neon: 1.3 }, { x: 6.95, y: 1.7, w: 1.2, h: 0.5, lines: ["LIVE MUSIC"], font: "tall", bg: "#0f1418", ink: "#8fd0ff", tube: "#4aa3ff", out: 0.06, neon: 1.3 },
+    { x: 4.5, y: 2.7, w: 1.86, h: 3.5, blade: 0.19, shape: "guitar", art: "legendsBlade",
+      body: [0.07, 0.75, 0.1, 0.84], lines: ["LEGENDS", "CORNER"], bg: "transparent", ink: "#ffda7d", neon: 1.2 },
+    ...[1, 2.45, 3.42, 5.72, 7.35].map((x, i): Sign => ({ x, y: 3.03 + i % 2 * 0.37, w: 0.95, h: 0.84,
+      lines: [i % 2 ? "♫" : "♪"], font: "sans", bg: "transparent", ink: "#ffdc87", tube: "#ffa939", out: 0.16, neon: 1.1 })),
+    { x: 4.5, y: 2.45, w: 1.6, h: 0.24, lines: ["LEGENDS CORNER"], font: "west", bg: "#fff1c5", ink: "#391f15", out: 0.28 },
+    { x: 10.4, y: 4.37, w: 20.7, h: 0.08, lines: [], bg: "#ed4924", ink: "#ee4021", neon: 1.1, out: 0.19 },
+    { x: 14.6, y: 2.98, w: 7.6, h: 1.62, lines: ["LEGENDS GIFTS"], art: "legendsGifts", bg: "#141212", ink: "#e23a2c", bulbs: true, out: 0.27, neon: 0.9 },
+    { x: 2.1, y: 1.7, w: 1.15, h: 0.5, lines: ["COLD BEER"], font: "script", bg: "#160d0d", ink: "#ff8a4c", tube: "#ff5a2e", out: 0.21, neon: 1.3 }, { x: 6.95, y: 1.7, w: 1.2, h: 0.5, lines: ["LIVE MUSIC"], font: "tall", bg: "#0f1418", ink: "#8fd0ff", tube: "#4aa3ff", out: 0.21, neon: 1.3 },
     { x: 17.0, y: 1.3, w: 1.1, h: 0.6, lines: ["3 SHIRTS", "1 REGRET"], font: "slab", bg: "#f3e23c", ink: "#17120e", out: 0.06, neon: 0 },
   ],
-  flank: { at: "left", windows: [{ x: 2.7, y: 1.36, w: 3.0, h: 1.3, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }], ops: [...redPanels(0.7, 4.7), box(17, 4.35, 34, 0.35, 0.14, "trimCream"), box(13.2, 0.72, 14.6, 3.3, 0.12, "awningRed"), box(29, 0.8, 0.8, 2.2, 0.1, "steel"), box(29, 3.1, 1.0, 0.3, 0.3, "ink")],
-    signs: [{ x: 13.2, y: 0.87, w: 13.9, h: 3.0, lines: ["LEGENDS CORNER", "the legends are on break"], art: "legendsMural", bg: "#b58a5e", ink: "#2a1510", out: 0.2, neon: 0.5 }, { x: 2.7, y: 3.0, w: 3.7, h: 1.95, lines: ["LEGENDS", "CORNER"], art: "legendsSign", bg: "#f3e4bd", ink: "#c8281c", tube: "#ff5a3c", out: 0.3, neon: 1 }] },
+  flank: { at: "left", windows: [{ x: 2.7, y: 0.56, w: 3.0, h: 2.1, cols: 4, panes: "pane", frame: "iron", trim: 0.08 }], ops: [...redPanels(0.7, 4.7), box(19.6, 4.53, 39.2, 0.14, 0.14, "maroon"), box(13.2, 0.64, 14.6, 3.37, 0.12, "ink"), box(29, 0.8, 0.8, 2.2, 0.1, "steel"), box(29, 3.1, 1.0, 0.3, 0.3, "ink")],
+    signs: [{ x: 13.2, y: 0.71, w: 14.45, h: 3.21, lines: ["LEGENDS CORNER"], art: "legendsMural", bg: "#b58a5e", ink: "#2a1510", out: 0.2, neon: 0.5 }, { x: 2.7, y: 3.0, w: 3.7, h: 1.95, lines: ["LEGENDS", "CORNER"], art: "legendsSign", bg: "#f3e4bd", ink: "#c8281c", tube: "#ff5a3c", out: 0.3, neon: 1 }] },
 };
 
 const tootsWin = row(0.35, 7.95, 4, 4.75, 1.0, 2.5, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "white" });

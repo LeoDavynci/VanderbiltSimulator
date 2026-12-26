@@ -163,15 +163,62 @@ function legendsSign(b: Brush): void {
   b.text("where legends pay full price", 0.5, 0.16, 0.085, 0.62, "script", "#7a2a1a"); b.text("LEGENDS", 0.5, 0.42, 0.4, 0.86, "west", "#c8281c", { glow: "#ff5a30", edge: "#f0b63a" });
   b.line([[0.18, 0.64], [0.82, 0.64], [0.88, 0.74], [0.82, 0.84], [0.18, 0.84], [0.12, 0.74]], true); b.fill("#1b1614", 0.6); b.text("CORNER", 0.5, 0.745, 0.17, 0.5, "slab", "#fff6e0", { glow: "#ffe2a8" });
 }
-/** The mural on the 5th Avenue wall: a red frame, a tan wall, and a bench full of hats and guitars. Everybody stepped out. */
+function legendsGifts(b: Brush): void {
+  b.line([[0, 0.31], [1, 0.31], [1, 1], [0, 1]], true); b.fill("#171212", 0.42);
+  b.bulbs([[0.01, 0.35], [0.99, 0.35], [0.99, 0.96], [0.01, 0.96], [0.01, 0.35]], 0.018, 0.0045);
+  b.text("LEGENDS", 0.31, 0.66, 0.51, 0.54, "west", "#f55427", { glow: "#fd4a23" });
+  b.text("GIFTS", 0.815, 0.66, 0.51, 0.31, "west", "#f55427", { glow: "#fd4a23" });
+  guitar(b, 0.62, 0.68, 0.81, 0.39, "#e99431", "#f4d299", "#ffa632");
+}
+
+function legendsBlade(b: Brush): void {
+  b.line([[0.04, 0.16], [0.8, 0.16], [0.8, 0.94], [0.04, 0.94]], true);
+  b.fill("#a51e12", 0.65); b.tube("#ff782d", 0.026);
+  b.bulbs([[0.06, 0.18], [0.06, 0.9], [0.78, 0.9]], 0.045, 0.011);
+  for (const y of [0.18, 0.2, 0.89, 0.92]) {
+    b.line([[0.05, y], [0.8, y]], false); b.tube("#ffc64e", 0.015);
+  }
+  for (const [i, letter] of [..."LEGENDS"].entries()) {
+    b.text(letter, 0.21, 0.245 + i * 0.08, 0.093, 0.24, "west", "#fff1c4", { edge: "#161417", glow: "#ffd039" });
+  }
+  b.text("CORNER", 0.42, 0.815, 0.082, 0.7, "west", "#fff09a", { glow: "#ffb620" });
+  guitar(b, 0.63, 0.56, 0.67, 0.22, "#fff3d2", "#211d24", "#ffe8ac");
+}
+
+/** A stylized group portrait with original, anonymous figures on two levels. */
 function legendsMural(b: Brush): void {
-  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#b3201b", 0.25); b.line([[0.014, 0.06], [0.986, 0.06], [0.986, 0.94], [0.014, 0.94]], true); b.fill("#b58a5e", 0.22); b.line([[0.014, 0.72], [0.986, 0.72], [0.986, 0.94], [0.014, 0.94]], true); b.fill("#5a3a26", 0.22);
-  for (let i = 0; i < 26; i++) { b.line([[0.03 + i * 0.037, 0.08], [0.03 + i * 0.037, 0.72]], false); b.g.save(); b.g.globalAlpha *= b.night ? 0.05 : 0.16; b.g.strokeStyle = "#4a2c18"; b.g.lineWidth = 2; b.g.stroke(); b.g.restore(); }
-  const hat = (x: number, y: number, c: string): void => { b.line([[x - 0.034, y + 0.02], [x - 0.018, y], [x - 0.014, y - 0.1], [x, y - 0.08], [x + 0.014, y - 0.1], [x + 0.018, y], [x + 0.034, y + 0.02], [x, y + 0.05]], true, true); b.fill(c, 0.3); };
-  for (let i = 0; i < 13; i++) { const x = 0.055 + i * 0.074, c = ["#6b3f24", "#8f2f24", "#2f4a63", "#d8c39a"][i % 4]!; // chairs with something left on each
-    b.line([[x - 0.022, 0.42], [x + 0.022, 0.42], [x + 0.022, 0.66], [x - 0.022, 0.66]], true); b.fill(["#7a4a2a", "#4f3322"][i % 2]!, 0.26); b.line([[x - 0.026, 0.66], [x + 0.026, 0.66], [x + 0.026, 0.7], [x - 0.026, 0.7]], true); b.fill("#2f1d12", 0.3); for (const e of [-0.022, 0.022]) { b.line([[x + e, 0.7], [x + e, 0.86]], false); b.tube("#2f1d12", b.night ? 0.002 : 0.012); }
-    if (i % 3 === 1) guitar(b, x, 0.56, 0.42, 0.08, ["#c98434", "#a3261c", "#d9b45a"][i % 3]!, "#3a2416", "#e8b45a"); else hat(x, i % 2 ? 0.4 : 0.63, c); }
-  b.text("LEGENDS CORNER", 0.5, 0.17, 0.15, 0.36, "west", "#2a1510", { edge: "#f3e4bd" }); b.text("the legends are on break", 0.5, 0.29, 0.07, 0.24, "script", "#2a1510");
+  const panel = (x: number, y: number, w: number, h: number, color: string): void => {
+    b.line([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true); b.fill(color, 0.28);
+  };
+  panel(0, 0, 1, 1, "#193e38");
+  panel(0, 0.77, 1, 0.23, "#80512e");
+  b.text("LEGENDS CORNER", 0.5, 0.108, 0.16, 0.58, "slab", "#fff4db");
+  const coats = ["#251f21", "#ab4434", "#25435a", "#d8c198", "#4d2d28", "#191c23", "#614656"];
+  for (let i = 0; i < 14; i++) {
+    const seated = i >= 7, x = 0.067 + (i % 7) * 0.14 + (seated ? 0.025 : 0);
+    const y = (seated ? 0.45 : 0.26) + Math.sin(i * 2) * 0.036;
+    const coat = coats[(i * 3 + Number(seated)) % coats.length]!;
+    const skin = ["#e9b182", "#bb7751", "#995134", "#f0c096"][i % 4]!;
+    if (seated) {
+      panel(x - 0.051, y + 0.11, 0.102, 0.24, "#bc8547");
+      for (const side of [-1, 1]) {
+        panel(x + side * 0.041, y + 0.34, 0.008, 0.16, "#392519");
+        panel(x + side * 0.017 - 0.012, y + 0.28, 0.024, 0.19, "#202328");
+      }
+    }
+    b.line([[x - 0.063, y + 0.32], [x - 0.047, y + 0.09], [x, y + 0.052], [x + 0.048, y + 0.1], [x + 0.06, y + 0.32]], true);
+    b.fill(coat, 0.34);
+    b.line([[x - 0.02, y + 0.07], [x, y + 0.23], [x + 0.018, y + 0.07]], true); b.fill("#eee3cf");
+    panel(x - 0.022, y - 0.05, 0.044, 0.115, "#392520");
+    b.line([[x - 0.018, y - 0.028], [x + 0.019, y - 0.035], [x + 0.015, y + 0.06], [x, y + 0.093], [x - 0.016, y + 0.06]], true, true);
+    b.fill(skin, 0.36);
+    if (i % 3 !== 1) {
+      const felt = i % 2 ? "#141619" : "#f6dfad";
+      panel(x - 0.021, y - 0.078, 0.042, 0.06, felt);
+      panel(x - 0.043, y - 0.025, 0.086, 0.017, felt);
+    }
+    if (seated && i % 3 === 2) guitar(b, x, y + 0.29, 0.31, 0.77, "#b66d2a", "#22160b", "#d09753");
+  }
 }
 /** Nudie's: a black blade in a loop of yellow rope, letters one over another. */
 function nudiesBlade(b: Brush): void {
@@ -233,5 +280,5 @@ function oleRed(b: Brush): void {
 /** The big red guitar that turns in front of the Hard Rock. */
 function redGuitar(b: Brush): void { guitar(b, 0.5, 0.7, 0.92, 0, "#c8201c", "#e8dcc0", "#ff3a2e"); b.text("HARD ROCK", 0.5, 0.845, 0.05, 0.42, "slab", "#ffe9b0", { glow: "#ffd35a" }); }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

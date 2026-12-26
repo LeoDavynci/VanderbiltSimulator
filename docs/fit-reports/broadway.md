@@ -43,3 +43,22 @@ Rubric-only pass. The exposed west wall gained painted lettering, a flag, vents 
 ## Still open
 
 The alley, far rear window and lower roof height could not be judged. The service view shows a partial canopy. The deck boards still look uniform, the center seating is sparse and the wall lacks the orchid motif and fine brick texture. The terrace opening remains decorative.
+
+## Legends Corner and Legends Gifts, 428 Broadway
+
+2026-12-26. The Broadway review queue now uses the requested 80/100 cutoff. The original building-fit rubric still uses 90. Each review covers a single mapped building.
+
+The independent reviewer compared the [Broadway facade](https://www.eventective.com/nashville-tn/legends-corner-715453.html), [Fifth Avenue mural](https://nashvillego.com/eat-and-drink/bars/legends) and [gift shop beside Tootsies](https://static.neighborhoods.com/blog/media/tootsis_shutterstock_1528964213_inline-a2e1e554e5947f6eb628000d84b8e4a5.jpg) with street, corner, roof and side renders. OSM 464661822 in the street frame measures 20.9 × 34 m, extending 5.2 m farther north across the western 10.38 m. The model now follows that outline at the 4.6 m lidar height.
+
+| Criterion | Before | Revised | Final |
+|---|---:|---:|---:|
+| Plan | 17 | 20 | 20 |
+| Height | 15 | 15 | 15 |
+| Roof | 8 | 9 | 9 |
+| Facade | 5 | 12 | 14 |
+| Site | 14 | 21 | 22 |
+| Materials | 6 | 8 | 8 |
+| Visible defects | 5 | 5 | 5 |
+| Total | 70 | 90 | 93 |
+
+The first change added the rear extension, grouped glazing, guitar blade, musical notes, two-row mural with original anonymous figures, bin and downlights. The second added the gift shop guitar, marquee bulbs, transoms, continuous low sills and a repositioned curb sign. Street furniture placement is approximate. The glass remains opaque, the mural and neon simplified, and the bollards and lamp differ from the photos. Closeups resolve the storefront behind the traffic signal. The alley wall was not judged. Rubric-only score.

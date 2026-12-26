@@ -60,7 +60,7 @@ function settled(p: Piece): Piece {
 
 export const PIECES: readonly Piece[] = ([
   // On the sidewalks
-  { kind: "hotdogCart", u: -112, w: near(-112, "N", 1.0), turn: -90, tone: "awningRed", sign: board(["HOT DOGS", "ask about the onions"], "#b3201b", "#fff3d6", 1.7, 0.5) },
+  { kind: "trash", u: -110, w: near(-110, "N", 1.0), turn: 90 },
   { kind: "hotdogCart", u: 13, w: near(13, "S", 0.95), turn: 90, tone: "yellow", sign: board(["HOT DOGS", "legally food"], "#f3b71b", "#4a1610", 1.7, 0.5) },
   { kind: "busker", u: -57, w: near(-57, "N", 1.2), turn: -90, sign: board(["REQUESTS $20", "that one song $100"], "#efe4c8", "#2b2018", 0.9, 0.6) },
   { kind: "busker", u: 62, w: near(62, "N", 1.2), turn: -90, sign: board(["WE KNOW", "that one, yes"], "#efe4c8", "#2b2018", 0.9, 0.6) },

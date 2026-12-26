@@ -107,10 +107,12 @@
       "buildings": [
         "way/464661822"
       ],
-      "score": null,
+      "score": 93,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 26: corner, rear return, signs and mural, independent review 70 to 90 to 93"
+      ],
+      "done": true
     },
     {
       "name": "Tootsies Orchid Lounge",
