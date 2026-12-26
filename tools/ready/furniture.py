@@ -29,14 +29,13 @@ SOFA_INK = 1.5  # a sofa has cushions and arms drawn in it: this many times the 
 ROUND_MISS_M = 0.015
 SEAT_STROKE_M = 0.9  # chairs are drawn with strokes narrower than this
 SWING_M = 0.65  # a quarter circle this wide is a door
-WET_USES = ("X",)  # restrooms: their fixtures are not furniture
+WET_USES = ("X", "919")  # restrooms, and toilets inside dorm suites: restrooms.py reads their fixtures
 
 
-def strokes(drawing, scale):
+def strokes(drawing, scale, words=("FURN", "CASE")):
     """The furniture strokes as point runs in meters, with their length. Equipment layers are left alone: a kitchen's
     sinks and racks look like chairs and desks."""
     names = {k: v for k, v in (drawing.get("cad") or {}).items()}
-    words = ("FURN", "CASE")
     lines, arcs = ([s for s in drawing[key] if any(word in names.get(str(s[-1]), "") for word in words)] for key in ("lines", "arcs"))
     out = []
     for x, y, u, v, *_ in lines:
@@ -165,6 +164,12 @@ def on_edge(points, tops):
     return False
 
 
+def room_at(rooms, at):
+    """The smallest room whose box a point is in."""
+    around = [r for r in rooms if r["bbox"][0] <= at[0] <= r["bbox"][2] and r["bbox"][1] <= at[1] <= r["bbox"][3]]
+    return min(around, key=lambda r: (r["bbox"][2] - r["bbox"][0]) * (r["bbox"][3] - r["bbox"][1]), default=None)
+
+
 def pieces(drawing, plan):
     scale = plan["metersPerSheetUnit"]
     runs = strokes(drawing, scale)
@@ -231,9 +236,7 @@ def pieces(drawing, plan):
     kept = []
     rooms = [r for r in plan["rooms"] if r.get("bbox")]
     for piece in out:
-        x, y = piece["at"]
-        around = [r for r in rooms if r["bbox"][0] <= x <= r["bbox"][2] and r["bbox"][1] <= y <= r["bbox"][3]]
-        room = min(around, key=lambda r: (r["bbox"][2] - r["bbox"][0]) * (r["bbox"][3] - r["bbox"][1]), default=None)
+        room = room_at(rooms, piece["at"])
         if room and not str(room["use"]).startswith(WET_USES):
             kept.append({**piece, "room": room["id"]})
     return kept
@@ -242,14 +245,16 @@ def pieces(drawing, plan):
 def main(argv):
     if len(argv) != 2:
         raise SystemExit(__doc__)
+    from restrooms import fixtures  # it builds on this module
+
     source, target = map(Path, argv)
-    plan = json.loads(target.read_text())
-    plan["furniture"] = pieces(json.loads(source.read_text()), plan)
+    plan, drawing = json.loads(target.read_text()), json.loads(source.read_text())
+    plan["furniture"] = pieces(drawing, plan) + fixtures(drawing, plan)
     target.write_text(json.dumps(plan, separators=(",", ":")))
     kinds = {}
     for piece in plan["furniture"]:
         kinds[piece["kind"]] = kinds.get(piece["kind"], 0) + 1
-    print(f"furniture drawn: {kinds or 'none, the drawing has no furniture layer'}")
+    print(f"furniture drawn: {kinds or 'none, the drawing has no furniture layer or restroom symbols'}")
 
 
 if __name__ == "__main__":

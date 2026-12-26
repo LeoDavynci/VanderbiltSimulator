@@ -44,7 +44,7 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - `slabs`: rectangles `[x0, x1, y0, y1]` covering the floor outline. Use convex prisms with `walkable: true` for polygon extensions at the floor datum. Straight and switchback stair wells are cut automatically. For atriums and galleries, leave the void out of the upper floor and use `openAbove`, `canopy` and `guards` as needed.
 - `rooms`: `{ name, at: [x, y] }`, a point clear of walls inside each room.
 - `lights`: `[x, y]` points. Default is one per room; add more in long corridors. `[x, y, h]` hangs one lower than the ceiling, h meters above the floor, for a suspended ceiling or to light the underside of a stair. Keep to 8 per floor: one surface takes ten lights and the sky uses two.
-- `hideLamps: true` when the fixtures already draw the lamps.
+- `hideLamps: true` when the fixtures already draw the lamps. A finished ceiling with its own `lights` hides them by itself.
 
 ## Walls
 `{ dir: "x", at: 90, from: 0, to: 200, t: 3, openings: [...] }`
@@ -128,6 +128,16 @@ Use floor `fixtures` for rectangular pieces and `prisms` for convex footprints. 
 
 ## Finishes
 Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. `glass: { tint: [r, g, b], alpha }` replaces the default blue pane, for clear modern storefronts. `lightRange` (meters) sets how far the lamps reach, for a building that needs more than the shared value. Sizes shared by all plan interiors are in `CONFIG.planInterior`.
+
+On a floor, `finish` and `areas` ask for ready-made surfaces, and `columns` for columns. When to use which, with sizes: [finishes.md](finishes.md). Types: `shared/interiorFinishes.ts`.
+- `finish: { floor, ceiling, wall, base, bands }`, every field optional. What is left out looks as it did before.
+  - `floor: { kind, color, size }`. Kinds: `carpet`, `carpetTile`, `tile`, `wood`, `concrete`, `terrazzo`. `size` is the side of a `tile` in meters.
+  - `ceiling: { kind, height, color, long, lights }`. Kinds: `tile`, `plain`. `height` is meters above the floor. `lights: { kind: "can" | "panel", every: [across, down] }` in meters.
+  - `wall: { kind, color, size }`. Kinds: `paint`, `brick`, `block`, `tile`.
+  - `base: { color, height }` and `bands: [{ color, from, to }]`, in meters above the floor.
+- `areas: [{ rect, ...the same fields }]` changes a room or part of one. `false` takes a part away.
+- `columns: [{ at, size, round, turn, color, base }]`. `size` is meters, one number or `[across, down]`. They block the way and the checks know them.
+- Finishes cover `slabs` and `walkable` prisms, and the walls, not `prisms`, stairs or fixtures.
 
 ## Raked stands (`arena`)
 For a gym, theater or stadium bowl. `arena` on the plan is an `ArenaSpec` (`shared/arena.ts`); `shared/interiors/memorialArena.ts` is the full example and the test house has a small one.

@@ -9,6 +9,7 @@ from scipy.ndimage import label as components
 import furniture
 import image_labels
 import regions
+import restrooms
 import slanted
 import stairs
 
@@ -215,6 +216,39 @@ class Furniture(unittest.TestCase):
     def test_leaves_restrooms_and_floors_without_a_furniture_layer_alone(self):
         self.assertNotIn("roundTable", [p["kind"] for p in furniture.pieces(self.drawing, self.plan)])
         self.assertEqual(furniture.pieces({**self.drawing, "cad": {"2": "A-FLOR-EQPM"}}, self.plan), [])
+
+
+class Restrooms(unittest.TestCase):
+    """A restroom at 1 m per sheet unit: two stalls and a urinal on the south wall, a counter with three faucets on the
+    north wall, and another counter on the far side of that wall."""
+
+    def setUp(self):
+        box = lambda x0, y0, x1, y1: [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]
+        mark = lambda x, y, away: [[x - 0.02, y, x + 0.02, y], [x - 0.09, y, x - 0.07, y], [x + 0.07, y, x + 0.09, y], [x, y + away, x + 0.02, y + away]]
+        bowl = lambda x, y: [[x, y, a, a + np.pi, r, 0, 0, 2] for a in (0, np.pi) for r in (0.19, 0.14)]
+        self.walls = box(0, 0, 5, 4) + [[0, 4.2, 5, 4.2], [0, 3.4, 3, 3.4], [0, 4.8, 3, 4.8]] + [[x, 0, x, 1.5] for x in (1, 2)] + [[x + 0.2, 1.5, x + 0.8, 1.35] for x in (0, 1)]
+        fixtures = [k for x in (0.5, 1.5) for k in ([x - 0.08, 0, x + 0.08, 0], [x - 0.08, 0, x - 0.19, 0.55], [x + 0.08, 0, x + 0.19, 0.55])]
+        urinal = [[2.8, 0, 3.26, 0], [2.8, 0, 2.8, 0.15], [3.26, 0, 3.26, 0.15], [2.8, 0.15, 2.95, 0.35], [2.95, 0.35, 3.11, 0.35], [3.11, 0.35, 3.26, 0.15]] + box(2.84, 0.03, 3.22, 0.14)
+        fixtures += urinal + [k for x in (0.5, 1.3, 2.1) for k in mark(x, 3.85, -0.2) + mark(x, 4.35, 0.2)]
+        self.drawing = {"cad": {"1": "A-WALL-INTR", "2": "A-FLOR-EQPM"}, "lines": [[*k, 0, 0, 1] for k in self.walls] + [[*k, 0, 0, 2] for k in fixtures], "arcs": bowl(0.5, 0.55) + bowl(1.5, 0.55)}
+        self.plan = {"metersPerSheetUnit": 1, "rooms": [{"id": "L1", "use": "XXM", "bbox": [0, 0, 5, 4]}, {"id": "L2", "use": "XXF", "bbox": [0, 4.2, 5, 8]}]}
+
+    def test_reads_fixtures_with_their_backs_to_the_wall(self):
+        got = {}
+        for f in restrooms.fixtures(self.drawing, self.plan):
+            got.setdefault((f["room"], f["kind"]), []).append(f)
+        self.assertEqual({k: len(v) for k, v in got.items()}, {("L1", "toilet"): 2, ("L1", "urinal"): 1, ("L1", "stalls"): 1, ("L1", "sinkCounter"): 1, ("L2", "sinkCounter"): 1})
+        self.assertEqual([f["turn"] for f in got["L1", "toilet"] + got["L1", "urinal"]], [0, 0, 0])
+        (north,), (other,), (row,) = got["L1", "sinkCounter"], got["L2", "sinkCounter"], got["L1", "stalls"]
+        self.assertEqual((north["turn"], north["count"], other["turn"], other["count"], row["count"]), (180, 3, 0, 3, 2))
+        np.testing.assert_allclose(north["at"], (1.3, 3.7), atol=0.03)
+        np.testing.assert_allclose(north["size"], (2.4, 0.6), atol=0.03)
+        np.testing.assert_allclose(row["size"], (2, 1.45), atol=0.1)
+
+    def test_leaves_other_rooms_and_open_floors_alone(self):
+        self.assertEqual(restrooms.fixtures(self.drawing, {**self.plan, "rooms": [{"id": "1", "use": "310", "bbox": [0, 0, 5, 4]}]}), [])
+        loose = {**self.drawing, "lines": [k for k in self.drawing["lines"] if k[-1] == 2]}  # no walls, partitions or counters
+        self.assertEqual(restrooms.fixtures(loose, self.plan), [])
 
 
 class Stairs(unittest.TestCase):

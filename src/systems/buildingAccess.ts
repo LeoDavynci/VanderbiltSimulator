@@ -44,6 +44,7 @@ import { runLiveScreen } from "../world/liveScreen";
 import { buildK1Hall, type K1Boards } from "../world/k1Hall";
 import { K1_HALL } from "../../shared/k1Track";
 import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior";
+import { applyFinishes } from "../world/finishMaterial";
 import { tagSurface } from "../world/hyperMaterial";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
@@ -590,6 +591,7 @@ export class BuildingAccess implements System {
       labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
       meshes.push(labels);
     }
+    if (built.finishes) applyFinishes(this.scene, this.material, source.name, built.finishes, partMeshes.flat().filter((m) => /(Solid|Detail)$/.test(m.name)));
     for (const screen of built.screens ?? []) {
       const mesh = buildMesh(source.name + screen.id, screen.mesh, this.glowMaterial, this.scene, y, false)!;
       runLiveScreen(this.scene, mesh, screen);

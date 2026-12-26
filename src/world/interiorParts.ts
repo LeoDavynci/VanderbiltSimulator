@@ -4,6 +4,7 @@ import type { BuildingEntrance } from "./buildingEntrances";
 import { tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
 import type { ElevatorCabin } from "./elevatorPart";
+import type { FinishSheet } from "./finishSheet";
 import type { LiveScreen } from "./liveScreen";
 
 const RAD = Math.PI / 180;
@@ -51,6 +52,7 @@ export interface InteriorBuild extends InteriorLayer {
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
   decals?: { /** Light the walls and floors with the sheet too; "all" does the furniture as well. */ surfaceFinish?: boolean | "all"; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  finishes?: FinishSheet; // patterns of the shared floors, ceilings and walls, lit on the solid and detail meshes
   screens?: LiveScreen[]; // lit boards that move
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }
