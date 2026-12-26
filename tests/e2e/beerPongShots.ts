@@ -1,6 +1,6 @@
-// Plays beer pong with the real keys and mouse in headless Chromium and photographs it: the table, a throw, a drink, the win and Cook Out.
+// Plays beer pong with the real keys and mouse in headless Chromium and photographs it: the table, a throw, a drink, the end, and Cook Out after a loss.
 // Run: ./node_modules/.bin/tsx tests/e2e/beerPongShots.ts <out dir> [table 0..4]
-// CUPS=1 leaves the other side so many cups, for a short game, and JUMP=1 passes out without one. CALM=1 turns on Reduce camera motion, FIRST=1 first person.
+// CUPS=1 leaves the other side so many cups, for a short game, LOSE=1 leaves us one and stops throwing at the cups, and JUMP=1 passes out without one. CALM=1 turns on Reduce camera motion, FIRST=1 first person.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
@@ -82,13 +82,21 @@ async function main(): Promise<void> {
     await until(page, "window.beerPong.state.sunk?.side === 0 && window.beerPong.state.t > 1.4", 120_000);
     await shot("6-we-drink");
   }
+  if (process.env.LOSE) await page.evaluate(() => {
+    const w = window as any, g = w.beerPong.state;
+    g.cups[0].filter((c: { up: boolean }) => c.up).slice(1).forEach((c: { up: boolean }) => { c.up = false; });
+    w.robot.on = false;
+    w.game.add({ update: () => { if (g.winner === null && g.phase === "ready" && g.turn === 0 && g.t > 0.3) g.throwAt({ x: 0, z: 0.9 }, 1); } });
+  });
   await until(page, "window.beerPong.state.winner !== null", 300_000);
   console.log(await page.evaluate("[window.beerPong.state.winner, window.beerPong.state.made, window.beerPong.state.throws]"));
   await page.waitForTimeout(900);
   await shot("7-over");
   if (await page.evaluate("window.beerPong.state.winner") === 0) {
-    await until(page, "window.beerPong.finish && window.beerPong.endT > 3.9");
-    await shot("8-finish");
+    await page.waitForTimeout(6000);
+    await shot("8-still-here");
+    console.log("the winner stays:", await page.evaluate("[window.beerPong.playing, window.passOut.busy, window.walker.indoors]"));
+  } else {
     await passOut();
     const p = await page.evaluate("({ ...window.walker.pose, indoors: window.walker.indoors, ground: window.heightAt(window.walker.pose.x, window.walker.pose.z) })") as { x: number; y: number; z: number; indoors: boolean };
     console.log("arrived", p, "meters from the front door spot", Math.hypot(p.x - COOK_OUT.outside.x, p.z - COOK_OUT.outside.z).toFixed(2));

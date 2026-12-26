@@ -5,6 +5,7 @@ import { EmoteRelease, type PlayingEmote } from "../player/emotes";
 import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { speechBeats } from "./voiceMath";
+import type { LightCar } from "../world/carLightMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
@@ -19,7 +20,7 @@ import { movingPitch } from "../vehicles/airtime";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { kartLead } from "../vehicles/kartContact";
-import { buildCarMesh, buildRide, turnPedals } from "../world/vehicleMeshes";
+import { buildCarMesh, buildRide, CAR_LAMPS, turnPedals } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
@@ -114,6 +115,13 @@ export class RemotePlayer {
     }
     for (const m of rig.root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
     this.ride = { what, ...rig };
+  }
+
+  /** The lamps of the car they drive. The FSAE car is lit by Traffic. */
+  lights(light: LightCar): void {
+    if (this.ride?.what !== "car") return;
+    const { position: p, rotation: { x: pitch, y: yaw } } = this.ride.root, back = BODY_BACK * Math.cos(pitch), L = CONFIG.carLights;
+    light(CAR_LAMPS.sedan, p.x - Math.sin(yaw) * back, p.y + Math.sin(pitch) * BODY_BACK, p.z - Math.cos(yaw) * back, yaw, pitch, this.gait.accel < -L.brakeAcc || this.gait.speed < L.stopped);
   }
 
   /** Inside the shared helicopter: not drawn, no name tag. */

@@ -89,7 +89,7 @@ export class TrackDash implements System {
   update(dt: number): void {
     const w = this.walker, p = w.pose;
     if (this.phase === "off") {
-      const free = this.host.allowed() && !this.host.talking() && w.canSit;
+      const free = this.host.allowed() && !this.host.talking() && w.canSit && !w.inGame();
       const dist = free ? DASHES.find((d) => { const at = dashSpot(d); return Math.hypot(p.x - at.x, p.z - at.z) <= D.ring.radius; }) : undefined;
       const top = dist && this.records[DASHES.indexOf(dist)];
       this.prompt(dist ? `${dist} m dash, lane ${laneOf(trackFromWorld(p.x, p.z).off)}${top ? `, record ${top.name} ${dashTime(top.sec)}` : ""}` : "");

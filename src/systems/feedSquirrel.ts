@@ -58,7 +58,7 @@ export class FeedSquirrel implements System {
     }
     this.showNut();
     const p = w.pose;
-    const who = !feed && !this.busy.size && w.canSit && !w.sitting && !w.indoors && !w.emoteKind && !w.disguised ? this.life.feedable(p) : -1;
+    const who = !feed && !this.busy.size && !w.inGame() && w.canSit && !w.sitting && !w.indoors && !w.emoteKind && !w.disguised ? this.life.feedable(p) : -1;
     if (who >= 0 !== this.prompted) { this.prompted = who >= 0; this.events.emit("feedPrompt", { text: this.prompted ? "Feed the squirrel" : "" }); }
     if (who < 0 || !this.input.pressed("KeyE")) return;
     const started = this.life.startFeeding(who);

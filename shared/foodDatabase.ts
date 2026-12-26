@@ -1,10 +1,10 @@
-// The food database: every food and drink the player can buy, in one place. The cafe menu, prices and boosts all read it.
-// The order matters: an item's position is its number key, its 3D model (src/props/cafeModels.ts) and its picture
+// The food database: every food and drink the player can buy, in one place. The menus of the Alumni cafe and Cook Out, prices and boosts all read it.
+// The order matters: an item's position is its 3D model (src/props/cafeModels.ts) and its picture
 // (public/cafe/<position>.png). Add new items at the end, with a model.
 
 export interface Food {
   name: string;
-  kind: "coffee" | "cold" | "boba" | "food"; // food is bitten from a plate, the rest are drunk
+  kind: "coffee" | "cold" | "boba" | "food" | "shake"; // food is bitten from a plate, the rest are drunk. Shakes are sold at Cook Out, everything else at Alumni
   price: number; // Commodore Cash
   speed: number; // running speed multiplier, 1 for none
   jump: number; // jump strength multiplier, 1 for none
@@ -23,4 +23,8 @@ export const FOODS: readonly Food[] = [
   { name: "Emotional Support Bagel", kind: "food", price: 5, speed: 1.2, jump: 1, sec: 60, line: "Toasted. It believes in you." },
   { name: "Third-Lunch Burrito", kind: "food", price: 9, speed: 1.25, jump: 1.25, sec: 90, line: "I'm not judging. I'm counting." },
   { name: "The Original Cookie", kind: "food", price: 50, speed: 1.7, jump: 1.9, sec: 90, line: "We found one in the back. Don't ask how far back." },
+  { name: "Chocolate Shake of Defeat", kind: "shake", price: 4, speed: 1.2, jump: 1, sec: 60, line: "Rough night? The chocolate doesn't judge. I might." },
+  { name: "Strawberry Alibi Shake", kind: "shake", price: 4, speed: 1, jump: 1.4, sec: 60, line: "If anyone asks, you were here the whole time." },
+  { name: "Cookie Dough Rematch Shake", kind: "shake", price: 5, speed: 1.3, jump: 1.2, sec: 60, line: "Thick enough to stand a paddle in. Please don't try." },
+  { name: "Banana Pudding Apology Shake", kind: "shake", price: 5, speed: 1.15, jump: 1.5, sec: 60, line: "Say sorry to your liver. Extra wafer on me." },
 ];

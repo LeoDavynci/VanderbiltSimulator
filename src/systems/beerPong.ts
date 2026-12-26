@@ -1,5 +1,5 @@
 // Beer pong at the fraternity houses' tables (shared/pongTables.ts): someone is always waiting at one end with two people watching, and E at the table plays them.
-// The rules and the ball are src/sim/beerPong.ts, the bodies src/player/pongPose.ts, the props src/world/beerPongProps.ts. The winner is sent to Cook Out. Local only: nothing here is networked.
+// The rules and the ball are src/sim/beerPong.ts, the bodies src/player/pongPose.ts, the props src/world/beerPongProps.ts. The loser is sent to Cook Out. Local only: nothing here is networked.
 import type { Scene, TransformNode } from "@babylonjs/core";
 import { PONG_TABLES, pongPlace, type PongTable } from "../../shared/pongTables";
 import { CONFIG } from "../core/config";
@@ -68,7 +68,6 @@ export class BeerPong implements System {
   private endT = 0; // seconds since the game ended
   private card = false;
   private sent = false; // on the way to Cook Out
-  private finish: { x: number; z: number } | null = null; // the last cup, for the winner to drink
   private empties: Empty[] = [];
   private gulps = 0;
   private prompt = "";
@@ -245,7 +244,7 @@ export class BeerPong implements System {
     this.game.manualSide1 = this.opponentId > 0;
     this.aimSendT = 0;
     this.charge = -1;
-    this.said = this.finish = null;
+    this.said = null;
     this.empties = [];
     this.outT = [Infinity, Infinity];
     this.mine = { mood: null, sad: 0 };
@@ -281,7 +280,8 @@ export class BeerPong implements System {
 
   private play(dt: number): void {
     const w = this.walker, I = this.input, g = this.game!, p = w.pose;
-    if (I.pressed(P.leaveKey) || w.indoors || w.riding || w.seated || w.flying || w.squirrel || w.down || !w.enabled) {
+    const lost = g.winner === 1 && !this.sent; // no walking away between the last cup and the floor
+    if ((I.pressed(P.leaveKey) && !lost) || w.indoors || w.riding || w.seated || w.flying || w.squirrel || w.down || !w.enabled) {
       const over = g.winner !== null;
       this.leave();
       if (!over) this.events.emit("toast", { title: "You left the table", body: `${this.name} is calling that a win.` });
@@ -416,7 +416,7 @@ export class BeerPong implements System {
     while (this.gulps < SUNK_GULPS.length && t > SUNK_GULPS[this.gulps]!) {
       this.gulps++;
       this.sound("gulp", 1, { x: 0, y: 1.5, z: side ? P.standM : -P.standM });
-      if (!side) this.host.tipsy.set(this.finish ? 1 : this.game!.drunk[0] / 10);
+      if (!side) this.host.tipsy.set(this.game!.drunk[0] / 10);
     }
   }
 
@@ -427,21 +427,17 @@ export class BeerPong implements System {
     this.feel(1, "clap", 2.4); this.feel(2, winner ? "laugh" : "cheer", 2.4);
     (winner ? this.mine : this.people[0]!).sad = 1;
     const g = this.game!;
-    if (!winner) this.setCard({ won: true, body: "House rules: the winner finishes the table.", stats: this.stats(g) });
+    this.setCard({ won: !winner, body: winner ? `${this.name} got all ten of yours, and you drank every one. The ground is starting to look comfortable.` : `${this.name} would like it known that the sun was in their eyes.`, stats: this.stats(g) });
   }
 
   private stats(g: Rules): (readonly [string, string])[] {
     return [["Cups sunk", String(g.made[0])], ["Accuracy", `${Math.round((100 * g.made[0]) / Math.max(1, g.throws[0]))}%`], ["Cups drunk", String(g.drunk[0])]];
   }
 
-  /** After the last cup: the loser may try again, the winner finishes the table and wakes up at Cook Out. */
+  /** After the last cup: the winner may play again, the loser, who drank it, passes out and wakes up at Cook Out. */
   private ending(dt: number): void {
-    const g = this.game!;
     this.endT += dt;
-    if (g.winner === 1) {
-      this.mine.sad = 1;
-      if (this.endT < P.sec.over) return;
-      if (!this.card) this.setCard({ won: false, body: `${this.name} got all ten of yours. The table is still warm.`, stats: this.stats(g) });
+    if (this.game!.winner === 0) {
       if (!this.input.pressed(P.joinKey)) return;
       this.host.tipsy.set(0);
       const s = this.host.net?.matchOf("pong", this.joinedTable);
@@ -449,17 +445,10 @@ export class BeerPong implements System {
       if (this.opponentId > 0) this.host.net?.sendMatchEvent("pong", this.joinedTable, { k: "rematch" });
       return;
     }
-    if (this.endT < P.sec.over) return;
-    if (!this.finish) {
-      this.setCard(null);
-      const cup = g.standing(0)[0] ?? { x: 0, z: -C.mid };
-      if ("up" in cup) cup.up = false;
-      this.finish = { x: cup.x, z: cup.z };
-      this.gulps = 0;
-    }
-    this.drinks((this.endT - P.sec.over) / P.sec.finish, 0);
-    if (this.sent || this.endT < P.sec.over + P.sec.finish) return;
+    this.mine.sad = 1;
+    if (this.sent || this.endT < P.sec.over) return;
     this.sent = true;
+    this.setCard(null);
     this.host.cookOut();
   }
 
@@ -468,7 +457,7 @@ export class BeerPong implements System {
   /** What someone's arms are doing. */
   private act(side: Side): PongAct {
     const g = this.game!, ready = g.phase === "ready" && g.turn === side && this.gather < 0, wind = side ? g.wind : this.charge < 0 ? 0 : Math.min(1, this.charge / 0.25) * (0.55 + 0.45 * meterAt(this.charge));
-    const drink = side === 0 && this.finish ? Math.min(1, (this.endT - P.sec.over) / P.sec.finish) : g.sunk?.side === side && g.phase === "drink" ? g.t / P.sec.drink : -1;
+    const drink = g.sunk?.side === side && g.phase === "drink" ? g.t / P.sec.drink : -1;
     return { ...PONG_REST, ball: (ready && g.t > 0.12) || (g.phase === "release" && g.turn === side), wind, out: this.outT[side], drink, tipsy: side ? g.drunk[1] / 10 : this.host.tipsy.level };
   }
 
@@ -481,7 +470,7 @@ export class BeerPong implements System {
 
   /** The cup someone drinks from: its foot on the table, in the world. */
   private cupOf(side: Side): V3 | null {
-    const g = this.game!, c = side === 0 && this.finish ? this.finish : g.sunk?.side === side ? g.sunk.cup : null;
+    const g = this.game!, c = g.sunk?.side === side ? g.sunk.cup : null;
     return c && toWorld(this.frame, { x: c.x, y: g.top, z: c.z });
   }
 
@@ -571,7 +560,7 @@ export class BeerPong implements System {
     const g = this.game!;
     this.events.emit("volleyView", { view: pongView({
       phase: g.phase, turn: g.turn, shot: g.shot, throws: P.perTurn, touch: isTouchDevice(), name: this.name, charge: this.charge < 0 ? -1 : meterAt(this.charge), zone: this.zone, made: g.made,
-      left: [g.standing(0).length, g.standing(1).length], drinking: g.sunk?.side ?? null, gathering: this.gather >= 0, finishing: !!this.finish, winner: g.winner, said: this.said,
+      left: [g.standing(0).length, g.standing(1).length], drinking: g.sunk?.side ?? null, gathering: this.gather >= 0, winner: g.winner, said: this.said,
     }) });
   }
 

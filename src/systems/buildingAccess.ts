@@ -14,6 +14,7 @@ import { courtDoors } from "./courtDoors";
 import { ELLISTON_ENTRY } from "../../shared/warrenCourtFit";
 import { gridPoint } from "../../shared/grid";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
+import type { RoomLayout } from "./roomStrollers";
 import { DoorTransition } from "./doorTransition";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import type { MeshData } from "../world/buildingGeometry";
@@ -124,6 +125,8 @@ interface LiftSession {
 
 interface Lobby {
   floor?: FloorIndex; // built on the first step inside
+  /** The same room for the people who walk about in it. */
+  layout: RoomLayout;
   seats: FurnitureSeat[];
   meshes: Mesh[];
   shutter?: { target: BuildingEntrance; panel: Mesh; lift: number; seconds: number; open: boolean; progress: number };
@@ -259,6 +262,9 @@ export class BuildingAccess implements System {
 
   get doors(): readonly BuildingEntrance[] { return this.entrances; }
 
+  /** The room the player is in, for the people who walk about in it, or null outdoors. */
+  get layout(): RoomLayout | null { return this.room?.layout ?? null; }
+
   /** The spot outside the door the player came in by, while they are indoors. A saved visit starts here rather than in the room. */
   get doorstep(): Position | null { return this.room?.returnTo ?? null; }
 
@@ -332,7 +338,8 @@ export class BuildingAccess implements System {
     }
     if (this.room?.doors.length && this.elevator(this.room, pose, dt)) return;
     if (this.room && this.roomDoors(this.room, pose, dt)) return;
-    const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel;
+    const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel
+      && (!!this.room || !this.walker.inGame()); // nobody goes in during a game, but a round of tag never shuts anyone inside
     if (walking && this.room && this.currentBuilding === CONFIG.aldean.buildingId && atAldeanLanding(pose)) {
       const exit = this.room.exits[1]!;
       this.setPrompt("");
@@ -532,7 +539,18 @@ export class BuildingAccess implements System {
     this.enterFitted(INTERIORS[door.building]!, door, approach);
   }
 
+  /** Told on the way in, while the campus still shows, with the doors that lead inside. */
+  onGoingIn: (doors: readonly BuildingEntrance[]) => void = () => {};
+
+  /** The campus door a way out of this room leads to, given as it is drawn (roomDoor.ts may have moved it). */
+  outsideOf(way: BuildingEntrance): BuildingEntrance | undefined {
+    const room = this.room, far = (e: BuildingEntrance): number => Math.hypot(e.x - way.x, e.y - way.y, e.z - way.z);
+    const exit = room?.exits.length ? room.exits.reduce((a, b) => (far(b) < far(a) ? b : a)) : undefined;
+    return exit && room?.outsideFor?.(exit, room.outsideDoors ?? []);
+  }
+
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
+    this.onGoingIn(this.doorsTo(door.building));
     const built = source.build(door, this.kartBoards);
     const y = source.elevation;
     const parts = [{ id: "", ...built }, ...(built.storeys ?? [])];
@@ -671,7 +689,8 @@ export class BuildingAccess implements System {
     const arrival = built.spawn(door);
     const outsideDoors = this.doorsTo(door.building);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
-    this.room = { hinged, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
+    const leaves = new Set(hinged.flatMap((h) => h.panels));
+    this.room = { layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true, room: source.networkRoom });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
@@ -688,12 +707,12 @@ export class BuildingAccess implements System {
   /** On the way through a door or a fade, until the other side is drawn. */
   get moving(): boolean { return this.through.busy; }
 
-  /** Through the fade to a building somewhere else on the map: to a spot inside it when it has an interior, else to its doorstep. land sets us down there. */
-  sendTo(to: { building: string; inside: { x: number; z: number; yaw: number } }, land: () => void): void {
+  /** Through the fade to somewhere else on the map: to a spot inside a building when it has an interior, else to its doorstep, or just outdoors with null. land sets us down there. */
+  sendTo(to: { building: string; inside: { x: number; z: number; yaw: number } } | null, land: () => void): void {
     if (this.room || this.through.busy) return;
     this.through.start(() => {
       land();
-      if (INTERIORS[to.building]) try {
+      if (to && INTERIORS[to.building]) try {
         const step = this.doorHere(to.building);
         this.enter({ ...step, nx: -step.nx, nz: -step.nz }, step); // we land facing the door, and come back out of it
         const { inside } = to, room = this.room as Lobby | undefined;

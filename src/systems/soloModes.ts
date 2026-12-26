@@ -25,6 +25,9 @@ export class SoloModes implements System {
     events.on("modeStarted", ({ kind }) => { if (kind !== "solo" && this.run) this.stop(); });
   }
 
+  /** A speedrun is on. The hunt is just walking about, so it does not count as a game. */
+  get racing(): boolean { return this.run?.kind === "speed"; }
+
   private center(id: string): Pt {
     return centroid(this.discovery.targets.get(id)! as [number, number][]);
   }

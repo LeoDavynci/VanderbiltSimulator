@@ -7,8 +7,9 @@ import { hillPitch } from "../player/rideFit";
 import { bodyMiddle } from "../vehicles/carPhysics";
 import { movingPitch } from "../vehicles/airtime";
 import type { System } from "../core/game";
-import { buildCarBodyMesh, buildCarWheelMesh, type CarKind } from "../world/vehicleMeshes";
-import { buildFsaeMeshes } from "../world/fsaeMesh";
+import type { CarLamps, LightCar } from "../world/carLightMath";
+import { buildCarBodyMesh, buildCarWheelMesh, CAR_LAMPS, type CarKind } from "../world/vehicleMeshes";
+import { buildFsaeMeshes, FSAE_LAMPS } from "../world/fsaeMesh";
 import { buildFsaeDecals } from "../world/fsaeDecals";
 import type { Crossing } from "../props/junctions";
 import type { Circle } from "../props/colliders";
@@ -21,17 +22,19 @@ interface Layout { axleF: number; axleR: number; wheelX: number; wheelR: number;
 type HeightAt = (x: number, z: number, y?: number) => number;
 type Visit = (source: (c: Circle) => void) => void;
 export type Car = SimCar;
-export interface CarDriveFx { steer?: number; pitch?: number; roll?: number; vLong?: number; dt?: number; slope?: number; squat?: number } // slope: the whole car's nose angle
+export interface CarDriveFx { steer?: number; pitch?: number; roll?: number; vLong?: number; dt?: number; slope?: number; squat?: number; braking?: boolean } // slope: the whole car's nose angle
 
 interface CarVis {
   root: TransformNode;
   body: InstancedMesh;
   layout: Layout;
+  lamps: CarLamps;
   wheels: Array<{ hub: TransformNode; spinMesh: InstancedMesh; front: boolean; side: -1 | 1 }>;
   spin: number;
   steer: number;
   pitch: number;
   roll: number;
+  rolling: boolean; // its wheels are drawn: near enough to see them
   slope: number | null; // nose angle handed in by whoever drives it, else from the ground
   squat: number;
 }
@@ -46,6 +49,10 @@ export class Traffic implements System {
   /** A stopped car leans on its horn. */
   /** Cruising speed multiplier, 1 on dry roads. */
   set speedMul(v: number) { this.sim.speedMul = v; }
+  /** How many cars cruise at once, of all that were built. */
+  fleet: () => number = () => Infinity;
+  /** How long a stuck driver holds off the horn, as a share of the usual patience. */
+  temper: () => number = () => 1;
   onHonk: (x: number, y: number, z: number) => void = () => {};
   private clock = 0;
   private nextHonk = new Map<Car, number>(); // clock time each car may honk again
@@ -61,7 +68,7 @@ export class Traffic implements System {
     for (const { bus } of STOPS) if (bus) this.sim.park(bus.x, bus.z, bus.yaw).fixed = true;
     this.cars = this.sim.cars;
     this.mat = vertexColorMaterial(scene, "car");
-    this.cars.forEach((car, i) => this.addBody(car, car.bus || car.fixed ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length));
+    this.cars.forEach((car, i) => this.addBody(car, car.bus || car.fixed ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor((i % T.count) / T.kinds.length)) % T.colors.length));
   }
 
   private mat: StandardMaterial;
@@ -76,7 +83,7 @@ export class Traffic implements System {
     if (!body) this.bodies.set(key, (body = buildCarBodyMesh(scene, kind === "shuttle" ? T.shuttle.color : T.colors[paint]!, this.mat, kind)));
     let wheel = this.wheelSrc.get(kind);
     if (!wheel) this.wheelSrc.set(kind, (wheel = buildCarWheelMesh(scene, this.mat, T.models[kind].wheelR)));
-    this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH });
+    this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH }, CAR_LAMPS[kind]);
   }
 
   /** Admin: put a parked car of this body at (x, z). Asking again moves the same one. False while someone is in it. */
@@ -99,7 +106,7 @@ export class Traffic implements System {
     return true;
   }
 
-  private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout): void {
+  private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout, lamps: CarLamps): void {
     const scene = bodySrc.getScene(), root = new TransformNode("trafficCar", scene);
     const body = bodySrc.createInstance(bodySrc.name);
     body.parent = root;
@@ -118,13 +125,13 @@ export class Traffic implements System {
       wheels.push({ hub, spinMesh, front: z > 0, side });
     }
     root.setEnabled(false);
-    this.vis.set(car, { root, body, layout, wheels, spin: 0, steer: 0, pitch: 0, roll: 0, slope: null, squat: 0 });
+    this.vis.set(car, { root, body, layout, lamps, wheels, spin: 0, steer: 0, pitch: 0, roll: 0, slope: null, squat: 0, rolling: true });
   }
 
   /** The Formula SAE car, parked at (x, z) facing yaw until someone takes it for a spin. */
   parkFsae(x: number, z: number, yaw: number): Car {
     const F = CONFIG.fsae, car = this.sim.park(x, z, yaw, F.label, "fsae"), scene = this.mat.getScene(), m = buildFsaeMeshes(scene, this.mat);
-    this.addVis(car, m.body, m.wheel, buildFsaeDecals(scene), F);
+    this.addVis(car, m.body, m.wheel, buildFsaeDecals(scene), F, FSAE_LAMPS);
     this.place(car);
     return (this.fsae = car);
   }
@@ -136,6 +143,7 @@ export class Traffic implements System {
     this.sim.follow(car, p && { ...p, ...bodyMiddle(p.x, p.z, p.yaw) });
     if (p && car.away) {
       const v = this.vis.get(car)!;
+      car.braking = p.speed < CONFIG.carLights.stopped;
       v.spin += (p.speed * dt) / v.layout.wheelR;
       v.slope = movingPitch(p.vy, p.speed, !p.grounded);
       this.place(car);
@@ -156,6 +164,15 @@ export class Traffic implements System {
     }
   };
 
+  /** The lamps of every car with somebody at the wheel. Parked ones are dark, but for the shuttle waiting at its stop. */
+  lights = (light: LightCar): void => {
+    for (const [c, v] of this.vis) {
+      if (!c.active || !(c.spot || c.driven || c.fixed)) continue;
+      const at = v.root.position, turn = v.root.rotation;
+      light(v.lamps, at.x, at.y - v.squat, at.z, turn.y, turn.x + v.pitch, c.fixed || !!c.braking);
+    }
+  };
+
   nearest(x: number, z: number, range: number, y?: number): Car | null { return this.sim.nearest(x, z, range, y); }
 
   /** The shuttle pulled up at a stop or is leaving it: (x, z) is the ground outside its door. */
@@ -167,6 +184,7 @@ export class Traffic implements System {
   set onEject(f: TrafficSim["onEject"]) { this.sim.onEject = f; }
 
   door(c: Car): Pt | null { return this.sim.door(c); }
+  set hidden(f: TrafficSim["hidden"]) { this.sim.hidden = f; }
   set streetNear(f: TrafficSim["streetNear"]) { this.sim.streetNear = f; }
   resume(car: Car): void { this.sim.resume(car); }
   roadNear(x: number, z: number, range: number, y?: number): boolean { return this.sim.laneNear(x, z, range, y) !== null; }
@@ -187,6 +205,7 @@ export class Traffic implements System {
       v.roll = fx.roll ?? 0;
       v.slope = fx.slope ?? null;
       v.squat = fx.squat ?? 0;
+      car.braking = fx.braking;
       if (fx.dt) v.spin += ((fx.vLong ?? 0) * fx.dt) / v.layout.wheelR;
     }
     this.place(car);
@@ -195,6 +214,7 @@ export class Traffic implements System {
   update(dt: number): void {
     const obstacles: Pt[] = [];
     this.people((c) => obstacles.push({ x: c.x, z: c.z, y: c.y0 }));
+    this.sim.fleet = this.fleet();
     this.sim.update(dt, [this.player()], obstacles);
     for (const car of this.cars) {
       if (!car.driven && car.active) {
@@ -206,10 +226,10 @@ export class Traffic implements System {
       this.place(car);
     }
     this.clock += dt;
-    const me = this.player(), H = T.honk;
+    const me = this.player(), H = T.honk, temper = this.temper();
     for (const car of this.cars) {
-      if (!car.active || car.driven || car.stopped < H.afterSec || this.clock < (this.nextHonk.get(car) ?? 0) || Math.hypot(car.x - me.x, car.z - me.z) > H.range) continue;
-      this.nextHonk.set(car, this.clock + H.gapSec * (1 + Math.random()));
+      if (!car.active || car.driven || car.stopped < H.afterSec * temper || this.clock < (this.nextHonk.get(car) ?? 0) || Math.hypot(car.x - me.x, car.z - me.z) > H.range) continue;
+      this.nextHonk.set(car, this.clock + H.gapSec * temper * (1 + Math.random()));
       this.onHonk(car.x, car.y, car.z);
     }
   }
@@ -218,11 +238,14 @@ export class Traffic implements System {
     const v = this.vis.get(c)!;
     if (v.root.isEnabled() !== c.active) v.root.setEnabled(c.active);
     if (!c.active) return;
+    const me = this.player(), rolling = Math.hypot(c.x - me.x, c.z - me.z) < T.wheelsFar, at = v.root.position;
+    if (rolling !== v.rolling) { v.rolling = rolling; for (const w of v.wheels) w.hub.setEnabled(rolling); }
+    else if (c.spot && at.x === c.x && at.y === c.y && at.z === c.z && Math.abs(v.root.rotation.y - c.yaw) < 1e-4) return; // stuck in traffic: nothing to redo
     v.root.position.set(c.x, c.y, c.z);
     v.root.rotation.set(v.slope ?? hillPitch(c.x, c.z, c.yaw, v.layout.axleF, v.layout.axleR, (x, z) => this.heightAt(x, z, c.y)), c.yaw, 0);
     v.body.rotation.set(v.pitch, 0, v.roll);
     v.body.position.y = -v.squat;
-    for (const w of v.wheels) {
+    if (rolling) for (const w of v.wheels) {
       w.hub.rotation.y = (w.side < 0 ? Math.PI : 0) + (w.front ? v.steer : 0);
       w.spinMesh.rotation.x = w.side * v.spin;
     }

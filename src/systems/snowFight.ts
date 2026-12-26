@@ -33,6 +33,8 @@ export class SnowFight implements System {
     events.on("modeStarted", ({ kind }) => { if (kind !== "snow" && this.active) this.end(false); });
   }
 
+  get playing(): boolean { return this.active; }
+
   private start(): void {
     this.events.emit("modeStarted", { kind: "snow" });
     this.active = true;

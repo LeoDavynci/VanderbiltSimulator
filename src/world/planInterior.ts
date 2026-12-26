@@ -397,8 +397,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     storeys,
     outsideFor: (exit, doors) => nearest(exit, doors),
     spawn: (outside) => {
-      const exit = nearest(outside, exits)!;
-      return { x: exit.x + exit.nx * P.spawnStep, y: exit.y, z: exit.z + exit.nz * P.spawnStep, yaw: Math.atan2(exit.nx, exit.nz) };
+      const exit = nearest(outside, exits)!, step = plan.spawnStep ?? P.spawnStep;
+      return { x: exit.x + exit.nx * step, y: exit.y, z: exit.z + exit.nz * step, yaw: Math.atan2(exit.nx, exit.nz) };
     },
   };
 }

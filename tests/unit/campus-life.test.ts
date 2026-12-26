@@ -112,7 +112,7 @@ describe("the shuttle", () => {
   it("is one car that stops, waits and leaves again", () => {
     const sim = new TrafficSim([{ width: 10, points: [[0, 0], [0, 4000]] }], () => 0, () => true, [], () => 0, 12, [], true), calls: boolean[] = [];
     sim.onStop = (_c, leaving) => calls.push(leaving);
-    for (let t = 0; t < 400; t += 0.1) sim.update(0.1, [{ x: 0, z: 2000 }]);
+    for (let t = 0; t < 400; t += 0.1) sim.update(0.1, [{ x: 20, z: 2000 }]);
     expect(sim.cars.filter((c) => c.bus).length).toBe(1);
     expect(calls.slice(0, 2)).toEqual([false, true]);
   });
