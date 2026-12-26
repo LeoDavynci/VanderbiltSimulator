@@ -3,6 +3,7 @@ import { CONFIG } from "../core/config";
 import type { MeshData } from "./buildingGeometry";
 import { vertexColorMaterial } from "../player/avatar";
 import { axles, type BikeModel, isBike, isScooter, pedalAt, type RideModel, type ScooterModel } from "../player/rideFit";
+import type { CarLamps } from "./carLightMath";
 import { add, deg, Geo, mix, type RGB, shift, type V } from "./meshGeo";
 
 const T = CONFIG.traffic;
@@ -314,6 +315,17 @@ const at = (k: Keys, z: number): number => {
   return k[k.length - 1]![1];
 };
 
+const bumperWidth = (B: Body): number => 2 * (at(B.hw, B.base[0]![0] - 0.15) - 0.04);
+
+/** Where each body's lamps are: the painted ones here, and the glow of systems/carLights.ts on them. */
+export const CAR_LAMPS = Object.fromEntries((Object.keys(BODIES) as CarKind[]).map((kind) => {
+  const B = BODIES[kind], fw = bumperWidth(B), tall = kind === "van" || kind === "suv";
+  return [kind, {
+    head: { x: fw * 0.33, y: B.lampY, z: B.base[0]![0] + 0.01, w: fw * 0.2, h: 0.09 },
+    tail: { x: fw * 0.36, y: B.tailY, z: B.base[B.base.length - 1]![0] - 0.06, w: tall ? 0.12 : fw * 0.2, h: tall ? 0.4 : 0.1 },
+  }];
+})) as Record<CarKind, CarLamps>;
+
 /** Tire as a closed (radius, x) loop scaled from the original 0.34 m car tire. */
 const carTire = (r: number): [number, number][] => ([[0.2, -0.12], [0.29, -0.125], [0.34, -0.08], [0.34, 0.08], [0.29, 0.125], [0.2, 0.12]] as const).map(([a, x]): [number, number] => [(a * r) / 0.34, x * Math.min(1.15, r / 0.34)]);
 
@@ -344,14 +356,14 @@ function buildCarGeo(g: Geo, kind: CarKind, color: RGB, withWheels: boolean): vo
     return color;
   }, { caps: true });
   // Bumpers, grille, lights, a blank plate and mirrors.
-  const fw = 2 * (at(B.hw, front - 0.15) - 0.04), fy = at(B.base, front) - 0.02, by = at(B.base, back);
+  const { head, tail } = CAR_LAMPS[kind], fw = bumperWidth(B), fy = at(B.base, front) - 0.02, by = at(B.base, back);
   g.box([0, fy, front - 0.05], fw, 0.16, 0.16, TRIM);
   g.box([0, by, back + 0.05], fw, 0.18, 0.16, kind === "pickup" ? CHROME : TRIM);
   g.box([0, (fy + B.lampY) / 2 + 0.03, front - 0.02], fw * 0.45, B.lampY - fy - 0.02, 0.06, UNDER);
   g.box([0, by + 0.22, back - 0.04], 0.34, 0.12, 0.04, CHROME);
   for (const s of [-1, 1]) {
-    g.box([s * fw * 0.33, B.lampY, front - 0.02], fw * 0.2, 0.09, 0.06, LAMP);
-    g.box([s * fw * 0.36, B.tailY, back - 0.03], kind === "van" || kind === "suv" ? 0.12 : fw * 0.2, kind === "van" || kind === "suv" ? 0.4 : 0.1, 0.06, TAIL);
+    g.box([s * head.x, head.y, head.z - 0.03], head.w, head.h, 0.06, LAMP);
+    g.box([s * tail.x, tail.y, tail.z + 0.03], tail.w, tail.h, 0.06, TAIL);
     g.box([s * (B.mirror[0] - 0.05), B.mirror[1] - 0.01, B.mirror[2] + 0.02], 0.06, 0.04, 0.06, TRIM);
     g.box([s * B.mirror[0], B.mirror[1], B.mirror[2]], 0.08, 0.1, 0.16, color);
   }

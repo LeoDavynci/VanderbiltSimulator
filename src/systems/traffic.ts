@@ -7,8 +7,9 @@ import { hillPitch } from "../player/rideFit";
 import { bodyMiddle } from "../vehicles/carPhysics";
 import { movingPitch } from "../vehicles/airtime";
 import type { System } from "../core/game";
-import { buildCarBodyMesh, buildCarWheelMesh, type CarKind } from "../world/vehicleMeshes";
-import { buildFsaeMeshes } from "../world/fsaeMesh";
+import type { CarLamps, LightCar } from "../world/carLightMath";
+import { buildCarBodyMesh, buildCarWheelMesh, CAR_LAMPS, type CarKind } from "../world/vehicleMeshes";
+import { buildFsaeMeshes, FSAE_LAMPS } from "../world/fsaeMesh";
 import { buildFsaeDecals } from "../world/fsaeDecals";
 import type { Crossing } from "../props/junctions";
 import type { Circle } from "../props/colliders";
@@ -21,12 +22,13 @@ interface Layout { axleF: number; axleR: number; wheelX: number; wheelR: number;
 type HeightAt = (x: number, z: number, y?: number) => number;
 type Visit = (source: (c: Circle) => void) => void;
 export type Car = SimCar;
-export interface CarDriveFx { steer?: number; pitch?: number; roll?: number; vLong?: number; dt?: number; slope?: number; squat?: number } // slope: the whole car's nose angle
+export interface CarDriveFx { steer?: number; pitch?: number; roll?: number; vLong?: number; dt?: number; slope?: number; squat?: number; braking?: boolean } // slope: the whole car's nose angle
 
 interface CarVis {
   root: TransformNode;
   body: InstancedMesh;
   layout: Layout;
+  lamps: CarLamps;
   wheels: Array<{ hub: TransformNode; spinMesh: InstancedMesh; front: boolean; side: -1 | 1 }>;
   spin: number;
   steer: number;
@@ -81,7 +83,7 @@ export class Traffic implements System {
     if (!body) this.bodies.set(key, (body = buildCarBodyMesh(scene, kind === "shuttle" ? T.shuttle.color : T.colors[paint]!, this.mat, kind)));
     let wheel = this.wheelSrc.get(kind);
     if (!wheel) this.wheelSrc.set(kind, (wheel = buildCarWheelMesh(scene, this.mat, T.models[kind].wheelR)));
-    this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH });
+    this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH }, CAR_LAMPS[kind]);
   }
 
   /** Admin: put a parked car of this body at (x, z). Asking again moves the same one. False while someone is in it. */
@@ -104,7 +106,7 @@ export class Traffic implements System {
     return true;
   }
 
-  private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout): void {
+  private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout, lamps: CarLamps): void {
     const scene = bodySrc.getScene(), root = new TransformNode("trafficCar", scene);
     const body = bodySrc.createInstance(bodySrc.name);
     body.parent = root;
@@ -123,13 +125,13 @@ export class Traffic implements System {
       wheels.push({ hub, spinMesh, front: z > 0, side });
     }
     root.setEnabled(false);
-    this.vis.set(car, { root, body, layout, wheels, spin: 0, steer: 0, pitch: 0, roll: 0, slope: null, squat: 0, rolling: true });
+    this.vis.set(car, { root, body, layout, lamps, wheels, spin: 0, steer: 0, pitch: 0, roll: 0, slope: null, squat: 0, rolling: true });
   }
 
   /** The Formula SAE car, parked at (x, z) facing yaw until someone takes it for a spin. */
   parkFsae(x: number, z: number, yaw: number): Car {
     const F = CONFIG.fsae, car = this.sim.park(x, z, yaw, F.label, "fsae"), scene = this.mat.getScene(), m = buildFsaeMeshes(scene, this.mat);
-    this.addVis(car, m.body, m.wheel, buildFsaeDecals(scene), F);
+    this.addVis(car, m.body, m.wheel, buildFsaeDecals(scene), F, FSAE_LAMPS);
     this.place(car);
     return (this.fsae = car);
   }
@@ -141,6 +143,7 @@ export class Traffic implements System {
     this.sim.follow(car, p && { ...p, ...bodyMiddle(p.x, p.z, p.yaw) });
     if (p && car.away) {
       const v = this.vis.get(car)!;
+      car.braking = p.speed < CONFIG.carLights.stopped;
       v.spin += (p.speed * dt) / v.layout.wheelR;
       v.slope = movingPitch(p.vy, p.speed, !p.grounded);
       this.place(car);
@@ -158,6 +161,15 @@ export class Traffic implements System {
       if (c.driven || !c.active) continue;
       const L = this.vis.get(c)!.layout;
       for (const k of [L.axleR, L.axleF]) visit({ x: c.x + Math.sin(c.yaw) * k, z: c.z + Math.cos(c.yaw) * k, r: L.colliderR, y0: c.y, h: L.colliderH });
+    }
+  };
+
+  /** The lamps of every car with somebody at the wheel. Parked ones are dark, but for the shuttle waiting at its stop. */
+  lights = (light: LightCar): void => {
+    for (const [c, v] of this.vis) {
+      if (!c.active || !(c.spot || c.driven || c.fixed)) continue;
+      const at = v.root.position, turn = v.root.rotation;
+      light(v.lamps, at.x, at.y - v.squat, at.z, turn.y, turn.x + v.pitch, c.fixed || !!c.braking);
     }
   };
 
@@ -193,6 +205,7 @@ export class Traffic implements System {
       v.roll = fx.roll ?? 0;
       v.slope = fx.slope ?? null;
       v.squat = fx.squat ?? 0;
+      car.braking = fx.braking;
       if (fx.dt) v.spin += ((fx.vLong ?? 0) * fx.dt) / v.layout.wheelR;
     }
     this.place(car);

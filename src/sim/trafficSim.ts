@@ -20,6 +20,7 @@ export interface SimCar {
   spot: Spot | null; // null: parked or driven by a player
   driven: boolean; waited: number; passed: Crossing | null; speed: number; next?: Spot | null; // where it goes at the end of this road, settled as it turns in
   stopped: number; offX: number; offZ: number;
+  braking?: boolean; // slowing down or held at a stop: its brake lights are on
   pinned?: boolean; // a parked special: never recycled or sent into traffic, stays where it was last left
   fixed?: boolean; // a shuttle waiting at its stop: nobody drives it off
   label?: string; // what E says beside it, instead of the usual car prompt
@@ -270,6 +271,7 @@ export class TrafficSim {
     // Two cars can block each other at a junction, so after a while a car noses through.
     const queued = car.stopped < T.patienceSec && this.cars.some((o) => o !== car && o.active && close(o) && sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf));
     const target = this.atStop(car, dt) || person || queued || this.mustStop(car, brake, dt) ? 0 : this.limit(car.spot!) * this.speedMul;
+    car.braking = target < car.speed || car.speed < 0.1;
     car.speed += Math.max(-T.brake * dt, Math.min(T.accel * dt, target - car.speed));
     car.stopped = car.speed < 0.1 ? car.stopped + dt : car.stopped > T.patienceSec ? car.stopped - dt : 0;
     const before = car.spot!, after = advance(this.net, before, car.speed * dt, this.rng, car.next);

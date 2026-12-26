@@ -3020,6 +3020,13 @@ export const CONFIG = {
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
     shuttle: { color: [0.93, 0.92, 0.88] as const, everyM: 170, dwellSec: 8, clearM: 26, doorSide: 1.9, doorZ: 2.2, boardM: 16, board: 3, off: 2, missM: 30, missSec: 2.6 }, // the campus shuttle: meters between stops, seconds at one, and who gets on, off or misses it
   },
+  // Lamps of every car that drives (src/systems/carLights.ts). day: their strength in daylight, 1 at night. head and tail: light color, past 1 so it blooms like the street lamps; brake: how much
+  // brighter the tail lights get. halo: m of glow around a lamp's face, less on a small lamp (haloShare of its longer side), ahead: m it floats off it; core and falloff: how wide the hot middle is and how fast the glow fades. texture: px of the two drawn shapes.
+  // pool: the light on the road from start m ahead of the lamps; apart, spread (near, far), rise and fade are shares of its width and length. step: m the ground may differ from the car's own slope before it is left out. over: m of bumps in the road mesh the light still lies over. resample, resampleYaw: m and radians a car moves before the ground under its pool is read again.
+  carLights: {
+    day: 0.4, head: [2.6, 2.35, 1.9] as const, tail: [1.1, 0.06, 0.035] as const, brake: 1.7, halo: 0.22, haloShare: 1.2, ahead: 0.06, core: 1.5, falloff: 2, texture: 64, brakeAcc: 2, stopped: 0.3, // brakeAcc: m/s^2 of slowing down that counts as braking, stopped: m/s under which a car stands on the brake
+    pool: { start: 0.3, length: 16, width: 7, lift: 0.04, over: 0.3, shrinkMost: 0.15, step: 1.2, resample: 0.75, resampleYaw: 0.06, apart: 0.11, spread: [0.08, 0.27] as const, rise: 0.12, fade: 1.5, color: [0.5, 0.46, 0.37] as const },
+  },
   // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
   // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
   parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.1, clearWall: 0.5, clearRoad: 0.4 },
