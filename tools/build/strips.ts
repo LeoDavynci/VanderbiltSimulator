@@ -34,7 +34,7 @@ if (process.argv[1]?.endsWith("build/strips.ts")) {
   gradeToPaths(h, paths.filter((p) => p.points[0]![0] < 1700), { ...CONFIG.terrain.pathGrade, skip: () => false });
   const ground = (x: number, z: number): number => terrainSurfaceAt((a, b) => h.heightAt(a, b), x, z), r = (v: number): number => +v.toFixed(2), step = 2;
   const rows = STRIPS.flatMap((s) => s.lots.map((l) => {
-    const at = (x: number, back: number): number => { const [u, w] = lotPoint(l, x, back); return ground(...onFrame(l.frame, u, w)); }, w = width(l), mid = at(w / 2, -0.7), base = Math.min(...lotRing(l).map(([x, z]) => ground(x, z)));
+    const at = (x: number, back: number): number => { const [u, w] = lotPoint(l, x, back); return ground(...onFrame(l.frame, u, w)); }, w = width(l), mid = at(w / 2, -0.7), base = Math.min(...lotRing(l).map(([x, z]) => ground(x, z)).filter(Number.isFinite)); // a corner on the seam of two terrain tiles has no height
     const line = (n: number, f: (d: number) => number): number[] => Array.from({ length: Math.ceil(n / step) + 1 }, (_, i) => r(f(i * step) - mid)).map((v, i, all) => (Number.isFinite(v) ? v : [...all.slice(0, i)].reverse().find(Number.isFinite) ?? all.find(Number.isFinite) ?? 0)), side = l.flank?.at;
     return `  ${JSON.stringify(l.id)}: ${JSON.stringify({ floor: r(mid - base), step, front: line(w, (d) => at(d, -0.7)), ...(side ? { [side]: line(l.depth, (d) => at(side === "left" ? -0.7 : w + 0.7, d)) } : {}) })},`;
   }));

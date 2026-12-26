@@ -1,3 +1,4 @@
+import { noRoofKit, shell, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
 import { awning, box, cornice, row, shopfront, sills, type Lot, type Op, type Win } from "../broadway/kit";
 
@@ -5,6 +6,8 @@ import { awning, box, cornice, row, shopfront, sills, type Lot, type Op, type Wi
 // Outlines are from the map, heights from the lidar scan, looks from Google Earth of October 2025. Tenants were looked up in December 2026.
 const join = (...parts: { windows?: readonly Win[]; ops?: readonly Op[] }[]): { windows: Win[]; ops: Op[] } => ({ windows: parts.flatMap((p) => [...(p.windows ?? [])]), ops: parts.flatMap((p) => [...(p.ops ?? [])]) });
 const unit = (x: number, y: number, back: number, w: number, h: number, d: number, tone: Extract<Op, { k: "unit" }>["tone"] = "roofTin"): Op => ({ k: "unit", x, y, back, w, h, d, tone });
+/** Evenly spaced positions. */
+const steps = (from: number, count: number, by: number): number[] => Array.from({ length: count }, (_, i) => +(from + i * by).toFixed(2));
 /** A gable roof with its ridge running back from the street: a slab with a pointed face. from: meters behind the front. */
 const roofBack = (x0: number, x1: number, y: number, h: number, from: number, to: number, tone: Extract<Op, { k: "poly" }>["tone"]): Op => ({ k: "poly", pts: [[x0, y], [x1, y], [(x0 + x1) / 2, y + h]], out: -from, thick: to - from, tone });
 const hip = (x: number, y: number, w: number, h: number, back: number, depth: number, tone: Extract<Op, { k: "gable" }>["tone"] = "steel"): Op => ({ k: "gable", x, y, w, h, depth, back, tone });
@@ -166,15 +169,46 @@ const shop2028 = shop("strip/2028-west-end", "2028 West End Avenue", [24, 42], "
 const shop2022 = shop("strip/2022-west-end", "2022 West End Avenue (for lease)", [42, 58.4], "tan", "trimWhite", "2022 FOR LEASE", "great view of finals week", 8.2, 5, true);
 const shop2014 = shop("strip/2014-west-end", "2014 West End Avenue", [58.4, 78.6], "red", "navy", "WEST END SHOPS", "2014 to 2020", 8.42, 6, false);
 
-// 2010 West End: 25 storeys of apartments from 2021 over a parking base with shops on the street.
-const twDoors = [{ x: 25, w: 2.8, h: 2.9, name: "2010 West End" }, { x: 9.5, w: 1.9, h: 2.6, name: "2006 West End Avenue (closed)" }];
+// 2010 West End, from the aerial of 2026 and Google Earth: a slim tower of dark glass in a white grid, four floors to a frame, over a base of brick frames
+// with big shop windows. The base's roof is planted on both sides of the tower, with a garage deck behind; a pool lies beside the machines on top.
+const TW = { w: 62.7, d: 50, base: 21.6, x: [12, 38.4], b: [1.5, 51.5], glass: 25, top: 84 } as const, twFl = steps(25.5, 17, 3.3), twK = shell("N", [83.2, 145.9], -16.5);
+const twDoors = [{ x: 24.6, w: 2.8, h: 2.9, y: 0.12, name: "2010 West End" }, { x: 47, w: 1.9, h: 2.6, y: 0.12, name: "2006 West End Avenue (closed)" }];
+const TG = { panes: "pane", frame: "iron", trim: 0.04, deep: 0.2, glass: "stripGlassDark" } as const;
+/** One side of the tower: glass floor by floor, white posts at ps and a white beam every fourth floor from a to b. */
+const twSide = (w: Wallside, from: number, to: number, ps: readonly number[]): void => {
+  const n = Math.round((to - from) / 4.4), l = (to - from) / n, a = Math.min(...ps), b = Math.max(...ps);
+  for (const y of twFl) { for (let i = 0; i < n; i++) w.win(from + (i + 0.5) * l, y, +(l - 0.1).toFixed(2), 2.75, { ...TG, cols: 4 }); w.op((from + to) / 2, y - 0.4, to - from, 0.3, 0.26, "steel"); }
+  for (const p of ps) w.op(p, TW.glass, 0.95, TW.top - TW.glass - 2.4, 0.6, "trimWhite"); for (const y of [25, 38.3, 51.5, 64.7, 77.9]) w.op((a + b) / 2, y - 0.4, b - a, 0.95, 0.6, "trimWhite");
+  w.op((from + to) / 2, TW.top - 2.4, to - from, 2.4, 0.3, "slate"); for (let i = 1; i < n * 2; i++) w.op(from + (i * l) / 2, TW.top - 2.2, 0.12, 2, 0.36, "steel");
+};
+twSide(twK.front(TW.b[0]), 12, 38.4, [19.6, 28.6, 37.9]); twSide(twK.back(TW.b[1]), 12, 38.4, [12.5, 21.4, 30.6]); twSide(twK.left(TW.x[0]), 1.5, 51.5, [9.6, 20, 30.4, 40.8, 51]); twSide(twK.right(TW.x[1]), 1.5, 51.5, [2, 12.4, 22.8, 33.2]);
+{ // the base: brick frames in three pieces on West End, dark glass between them, brick panels to the west, plain gray to the east and behind
+  const f = twK.front(), l = twK.left(), r = twK.right(TW.w), b = twK.back(TW.d);
+  for (const [a, e, n] of [[0, 15, 3], [21.2, 32, 3], [36.2, 62.7, 7]] as const) { f.op((a + e) / 2, 5.6, e - a, 16, 0.4, "red"); const c = (e - a - 1.2) / n; for (let i = 0; i < n; i++) for (const y of [6.8, 13.8]) { const p = a + 0.6 + (i + 0.5) * c; f.op(p, y - 0.2, c - 0.7, 6.5, 0.46, "trimWhite"); f.win(p, y, c - 1, 6.1, { ...TG, deep: 0.62, cols: 3, bar: 0.5, glass: "stripGlassTeal" }); } f.op((a + e) / 2, 21.2, e - a, 0.6, 0.55, "trimWhite"); }
+  for (const [a, e] of [[15, 21.2], [32, 36.2]] as const) { for (const y of [5.8, 11, 16.2]) f.win((a + e) / 2, y, e - a - 0.2, 5, { ...TG, cols: 4 }); f.op((a + e) / 2, 20.8, e - a, 0.8, 0.2, "steel"); }
+  for (const p of [4, 11, 17.4, 31, 38.4, 44, 50.6, 57]) f.win(p, 0.4, 5.2, 4.4, { ...TG, cols: 4, bar: 0.72 }); f.op(31.3, 4.9, 62.7, 0.7, 0.3, "ink"); f.op(24.6, 3.5, 7, 0.35, 2.2, "steel");
+  l.op(7, 1, 13.4, 20.4, 0.2, "red"); l.win(2.2, 6.8, 3, 13, { ...TG, deep: 0.35, cols: 2, bar: 0.5 }); for (const p of [6.6, 11.2]) for (const y of [6.6, 13.6]) l.op(p, y, 3.6, 6, 0.26, "slate"); l.op(28.6, 3, 28.6, 18.4, 0.2, "orange"); for (let i = 0; i <= 6; i++) l.op(14.5 + i * 4.7, 3, 0.2, 18.4, 0.28, "tan"); for (const y of [7.4, 12, 16.6]) l.op(28.6, y, 28.6, 0.2, 0.28, "tan");
+  for (const [w, a, e] of [[b, 0, 62.7], [r, 24, 50], [l, 43.5, 50]] as const) for (const y of [4, 7.4, 10.8, 14.2, 17.6]) w.op((a + e) / 2, y, e - a, 1.5, 0.04, "ink"); r.op(12, 0, 23.6, 21.2, 0.1, "roofTin"); r.op(4.4, 12, 5, 6, 0.16, "trimWhite"); r.op(4.4, 13, 3, 1, 0.2, "ink");
+}
+const twBed = (x: number, b: number, w: number, d: number, tone: "moss" | "turf" | "sedum" = "moss"): Op[] => [unit(x, TW.base, b, w, 0.55, d, "stone"), unit(x, TW.base + 0.55, b, w - 0.4, tone === "turf" ? 0.08 : 0.55, d - 0.4, tone)];
 const tower: Lot = {
-  id: "way/1390779602", name: "2010 West End", side: "N", u: [91.4, 141.6], front: -13.3, depth: 43.8, height: 19.5, wall: "concrete",
-  blocks: [{ x: [5, 45], back: [5, 31], y0: 19.5, top: 84, wall: "tower" }, { x: [15, 35], back: [11, 25], y0: 84, top: 88.5, wall: "concrete" }],
-  ...join(shopfront(50.2, 5.0, "ink", 10, twDoors, { base: 0.3 }), { windows: [6.9, 10.1, 13.3, 16.2].flatMap((y) => row(1, 49.2, 8, y, 5.0, 1.35, { cols: 5, panes: "pane", frame: "iron", trim: 0.08 })), ops: [box(25.1, 5.0, 50.2, 0.7, 0.4, "steel"), awning(25, 3.7, 7, "steel", 2.2, 0.35), ...[0.4, 12.9, 25.1, 37.3, 49.8].map((x) => box(x, 5.7, 0.8, 13.8, 0.3, "trimWhite")), box(25.1, 18.9, 50.2, 0.9, 0.36, "trimWhite")] }),
-  flank: { at: "left", windows: [3.6, 6.9, 10.1, 13.3, 16.2].flatMap((y) => row(1, 43, 6, y, 5.6, 1.35, { cols: 5, panes: "pane", frame: "iron", trim: 0.08 })), ops: [...[0.6, 8, 15, 22, 29, 36, 43.2].map((x) => box(x, 0, 0.7, 19.5, 0.25, "trimWhite")), box(21.9, 18.9, 43.8, 0.9, 0.3, "trimWhite")] },
-  doors: twDoors, signs: [{ x: 25, y: 4.35, w: 5.4, h: 0.62, lines: ["2010 WEST END"], bg: "#17191c", ink: "#ffffff", tube: "#ffffff", out: 0.36, neon: 0.8 }, { x: 9.5, y: 4.35, w: 6.4, h: 0.62, lines: ["BEER HALL, CLOSED"], bg: "#2a2320", ink: "#c9b48a", out: 0.36, neon: 0.1 }],
-  note: "Twenty-five storeys and the year are from the listings; one photo shows the pale parking levels with long dark slots, the shop fronts and the glass above are a guess",
+  id: "way/1390779602", name: "2010 West End", side: "N", u: [83.2, 145.9], front: -16.5, depth: TW.d, height: TW.base, tall: 88.4, wall: "ash",
+  blocks: [{ x: TW.x, back: TW.b, y0: TW.base, top: TW.top, wall: "glass" }, { x: [13.2, 34.6], back: [9.4, 50.4], y0: TW.top, top: 88, wall: "chalk" }],
+  windows: [], doors: twDoors,
+  ops: [noRoofKit, ...twK.ops, unit(25.2, TW.base, 26.5, 26.8, 3.4, 50.4, "roofTin"), ...steps(4, 8, 6.4).flatMap((b) => [12, 38.4].map((x) => unit(x, TW.base, b, 0.7, 3.4, 0.7, "slate"))),
+    // terraces: pavers, long beds, a lawn on the west side, tables and grills on the east
+    unit(6, TW.base, 21, 11.6, 0.08, 42, "stone"), unit(50.6, TW.base, 11, 23.6, 0.08, 21.6, "stone"), ...twBed(5.6, 30, 8.6, 13, "turf"), ...twBed(6, 20.6, 9, 3), ...twBed(6, 38.6, 9, 3), ...twBed(3, 13.4, 3.6, 8, "sedum"), ...twBed(8.6, 13.6, 4, 5), ...twBed(1, 5.6, 1.2, 6), ...[[4.6, 4], [8.4, 6], [5, 9]].flatMap(([x, b]) => [unit(x!, TW.base, b!, 1.6, 0.75, 1.2, "plank")]),
+    ...twBed(51.4, 13.6, 17, 3, "sedum"), ...twBed(56, 18.6, 9, 5), ...twBed(44.6, 19, 5, 4), ...twBed(60.6, 8, 2, 4), ...steps(43, 5, 4).flatMap((x, i) => [unit(x, TW.base, 6 + (i % 2) * 2.4, 2.2, 0.75, 1.1, "plank"), unit(x, TW.base, 7.6 + (i % 2) * 2.4, 2, 0.45, 0.5, "slate")]), unit(42, TW.base, 14, 1.4, 1.1, 9, "steel"), unit(48.8, TW.base, 20.6, 3, 2.8, 4, "trimWhite"), ...[0.3, 62.4].map((x) => unit(x, TW.base, 21, 0.14, 1.1, 42, "sky")), unit(31.3, TW.base, 0.2, 62, 1.1, 0.14, "sky"),
+    // the garage deck behind, sunk a floor below the terraces' rail
+    unit(51, TW.base, 37, 23, 0.1, 25.6, "tan"), ...steps(41, 8, 2.7).map((x) => unit(x, TW.base + 0.1, 45, 0.12, 0.03, 5, "trimWhite")), unit(51, TW.base, 23.4, 23, 1, 0.3, "ash"), unit(62.4, TW.base, 37, 0.3, 1, 26, "ash"), unit(46, TW.base, 33, 0.3, 1, 8, "ash"),
+    // on top: a terrace to the street, the pool and loungers down the west side, white roof with machines and a big fan
+    unit(25.2, TW.top, 26.5, 26, 0.1, 49.6, "stone"), unit(6.4 + 9.6, TW.top + 0.1, 25, 4.4, 0.08, 10, "sky"), ...steps(32, 9, 1.7).map((b) => unit(13.4, TW.top + 0.1, b, 1.8, 0.4, 0.7, "slate")), unit(23.9, 88, 30, 21.6, 0.2, 41.2, "trimWhite"), ...[[18, 14], [29, 14], [22, 20], [30, 26], [18, 28], [24, 36], [31, 38], [19, 42]].map(([x, b]) => unit(x!, 88.2, b!, 2.4, 1.5, 2, "roofTin")), unit(31, 88.2, 46, 4.4, 1.2, 4.4, "steel"), { k: "tank", x: 31, y: 89.4, back: 46, r: 1.9, h: 0.3, tone: "slate" },
+    ...[[12.2, 26.5, 0.12, 49.6], [38.2, 26.5, 0.12, 49.6], [25.2, 1.7, 26, 0.12]].map(([x, b, w, d]) => unit(x!, TW.top, b!, w!, 1.2, d!, "sky")), ...[17, 22, 28, 33].map((x) => unit(x, TW.top + 0.1, 5.4, 1.8, 0.8, 1.8, "slate")),
+    // young trees' beds and bike racks on the walk
+    ...steps(4, 7, 8.8).map((x) => unit(x, -0.3, -4.6, 3.4, 0.75, 1.4, "moss")), ...steps(34, 4, 1).map((x) => unit(x, -0.1, -3, 0.08, 0.95, 1.4, "steel"))],
+  signs: [{ x: 24.6, y: 4.3, w: 5.4, h: 0.62, lines: ["2010 WEST END"], bg: "#17191c", ink: "#ffffff", tube: "#ffffff", out: 0.42, neon: 0.8 }, { x: 47, y: 4.95, w: 6.4, h: 0.6, lines: ["BEER HALL, CLOSED"], bg: "#2a2320", ink: "#c9b48a", out: 0.36, neon: 0.1 }],
+  flank: { at: "left", windows: [], ops: twK.side }, extra: { windows: twK.windows, doors: twK.doors },
+  note: "Newer than the laser scan: the heights are read from the photos and the listings, 25 storeys",
 };
 
 // Behind the strip mall on 23rd Avenue: the white center with a stair bay in the middle, newer than the lidar scan.
@@ -192,6 +226,7 @@ export const WEST_END: Strip = {
   lots: [chilisWing, chilis, house2318, house2316, officeDepot, fedex, vacant, pinnacle, sanctuary, cloister, hall, dgx, shop2028, shop2022, shop2014, tower, chabad],
   replaces: ["way/764482820", "relation/10691845", "way/544658956"],
   ground: [
+    { id: "west-end-2010-walk", kind: "plaza", ring: [[83.2, -16.4], [145.9, -16.4], [145.9, -8.6], [83.2, -8.6]] },
     { id: "strip-mall-parking", kind: "road", ring: [[-471.6, -14.2], [-377, -14.2], [-377, -28.8], [-471.6, -28.8]] },
     { id: "strip-mall-walk", kind: "plaza", ring: [[-471.6, -28.8], [-377, -28.8], [-377, -31.6], [-471.6, -31.6]] },
     { id: "strip-mall-verge", kind: "lawn", ring: [[-470, -13.3], [-378, -13.3], [-378, -14.2], [-470, -14.2]] },

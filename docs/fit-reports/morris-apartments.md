@@ -28,7 +28,7 @@ Site parts (25 points split across nine, about 2.8 each):
 
 ## Scores
 
-The third look (last section below) is the final score so far. The east garage door is hidden behind the neighbor in every usable render, so its share of Site parts (2.8 points) is removed from the denominator in the second look. The first look scored it 0.6 and is left as written.
+The fourth look (last section below) is the final score so far. The east garage door is hidden behind the neighbor in every usable render, so its share of Site parts (2.8 points) is removed from the denominator in the second look. The first look scored it 0.6 and is left as written.
 
 | Item | Points | First | Second (final) | Note on second |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@ The third look (last section below) is the final score so far. The east garage d
 
 Nothing was seen to get worse.
 
-## Third look (final so far)
+## Third look
 
 | Item | Points | First | Second | Third (final) | Note on third |
 |---|---|---|---|---|---|
@@ -86,20 +86,35 @@ Facade zones: south brick podium CLOSE, near MATCH. East parking podium CLOSE. T
 
 Site parts of 2.8: courtyard terrace 2.3, pool deck 2.5, upper terrace 2.4, south podium roof 2.2, south frontage 2.5, west frontage 2.3, north yard 1.8, east planting bed 2.3. East garage door still hidden, not judged.
 
+## Fourth look (final so far)
+
+| Item | Points | First | Second | Third | Fourth (final) | Note on fourth |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18.5 | 19 | 19 | 19 | Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | 14 | Unchanged. |
+| Roof shapes and colors | 10 | 7 | 8.5 | 8.5 | 9 | CLOSE, near MATCH. Darker rims read and the unit arrays are close to the photo's density. |
+| Facade | 15 | 9.5 | 11 | 12.5 | 13 | CLOSE. Small square crown windows are in, the north slot reads as dark glass. |
+| Site parts | 25 (22.2 judged since second) | 10.5 of 25 | 17.7 of 22.2 | 18.3 of 22.2 | 18.6 of 22.2 | CLOSE. South podium deck is grey and the umbrella has a pole. |
+| Colors and materials | 10 | 7 | 7.5 | 8.5 | 9 | CLOSE. Slot fixed, crown band pale. Shaded walls and cornice still greyer than the photo. |
+| No visible defects | 5 | 3.5 | 3.5 | 3.5 | 4 | CLOSE. Grass on the west walk is gone but for one small patch, with faint patchy shading in its place. Dotted lines on the south roof are unchanged in the top render. |
+| **Total** | **100** | **70** | **83.5** (81.2 of 97.2) | **86.7** (84.3 of 97.2) | **89.1** (86.6 of 97.2) | Pass bar 90. Not passed. |
+
+Site parts of 2.8: courtyard terrace 2.3, pool deck 2.5, upper terrace 2.4, south podium roof 2.5, south frontage 2.5, west frontage 2.3, north yard 1.8, east planting bed 2.3. East garage door still hidden, not judged. The north yard looks the same in the top render as at the third look: no paler paving or steps can be made out.
+
+Nothing was seen to get clearly worse.
+
 ## Still open
 
-Points are on the 100 scale and approximate. About 3.3 are needed to pass.
+Points are on the 100 scale and approximate. About 0.9 is needed to pass.
 
-1. West walk grass shards and dotted south roof lines, still visible in the top render: check whether walls or grass poke through the new paving and roof plate at distance (lift by 0.05 to 0.1 m or stop walls under the plate). About +1.5.
-2. North yard (w 610 to 649, u 237.5 to 242.4): paving lighter than now, 12 steps with treads that read from above at w 625 to 640, u 238 to 240, ramp and lawn at w 645 to 651. About +0.8.
-3. Roof: parapet rims in a slightly darker grey, denser unit arrays, rust post at the courtyard wall top. About +0.8.
-4. Crown (63 to 66 m, north wing): cornice near white, top floor windows as small squares about 1.2 m. About +0.6.
-5. North slot: dark blue glass with visible floor lines instead of solid black. About +0.5.
-6. South podium roof (u 153 to 157, 24 m): grey deck instead of brown, umbrella on a pole at w 643, u 154.5. About +0.5.
-7. East podium screens sloped, with a deeper shadow above each (w 649, u 154 to 236). About +0.5.
-8. Courtyard zigzag paving (w 638 to 648, u 183 to 213). About +0.4.
-9. East planting bed (w 648 to 651, u 152 to 175): loose gravel and uneven shrubs. About +0.4.
-10. South balconies in straight stacks instead of alternating. About +0.3.
+1. South roof dotted lines (u 152 to 182, w 610 to 640, 66 m) in the top view: they follow edges under or beside the plate, so check for coplanar or near coplanar faces there. About +0.5.
+2. North yard (w 610 to 649, u 237.5 to 242.4): paving reads olive, make it a neutral light grey, and steps with a clear riser contrast at w 625 to 640, u 238 to 240. About +0.8.
+3. West walk (w 606 to 615, u 170 to 240): remaining small green patch and patchy shading, likely ground still close under the slab. About +0.5.
+4. East podium screens sloped with a shadow above each (w 649, u 154 to 236). About +0.5.
+5. Courtyard zigzag paving (w 638 to 648, u 183 to 213). About +0.4.
+6. East planting bed (w 648 to 651, u 152 to 175): loose gravel, uneven shrubs. About +0.4.
+7. South balconies in straight stacks instead of alternating. About +0.3.
+8. Crown cornice slab near white on the north wing (66 m). About +0.3.
 
 ## Could not judge and unusable angles
 
@@ -111,4 +126,4 @@ Points are on the 100 scale and approximate. About 3.3 are needed to pass.
 - Storefront, entry doors, lettering and street furniture at ground level are too small or dark in the aerial views.
 - Would unblock: street photos of the west face and main entry on 19th Avenue South, one of the north yard, one of the east garage door, and new u0 and u1 cameras set above or beyond the neighbors.
 
-The first look removed nothing from the denominator. The second look removed the east garage door (2.8 points). Counted at its first score of 0.6, the second total would be 81.8 of 100 and the third 84.9 of 100. This score is rubric-only. No code was edited and no renders, tests or builds were run.
+The first look removed nothing from the denominator. The second look removed the east garage door (2.8 points). Counted at its first score of 0.6, the second total would be 81.8 of 100, the third 84.9 and the fourth 87.2. This score is rubric-only. No code was edited and no renders, tests or builds were run.

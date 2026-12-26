@@ -16,7 +16,7 @@ const FRAMED: Readonly<Record<string, FitSpot>> = {
   "university-square": { grid: 53.204, u: 500.88, w: 374.55, reach: 65.80, height: 15.85 },
   "broadview": { grid: 58.999, u: 515.05, w: 23.20, reach: 112.44, height: 26.4 },
   "eighteenth-deck": { grid: 8.202, u: 104.64, w: 739.16, reach: 78.50, height: 8.4 },
-  "2010-west-end": { grid: 58.903, u: 368.59, w: -176.28, reach: 50.21, height: 19.5 },
+  "2010-west-end": { grid: 58.903, u: 368.59, w: -186, reach: 125, height: 84 },
   "west-end-row": { grid: 58.900, u: 295.05, w: -135.47, reach: 112.17, height: 6.6 },
   "west-end-umc": { grid: 58.892, u: -71.43, w: -191.51, reach: 121.81, height: 13.4 },
   "cathedral": { grid: 59.001, u: 378.68, w: -104.13, reach: 123.30, height: 15.8 },
