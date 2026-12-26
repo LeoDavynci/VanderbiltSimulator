@@ -13,6 +13,13 @@ const HEAD = 6; // m: a trunk or crown stands in anything that starts lower than
 const STEP = 0.6; // m: a fitted slab taller than this is a wall or deck, a lower one is paving
 const SOFT = new Set(["lawn", "mulch", "groundcover", "leafLitter", "planterSoil", "sedgeLawn", "pineStraw", "ivy"]); // fitted ground that is planted
 const CELL = 16;
+const RING8 = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)] as const);
+
+/** Center and left/right seat ends of a bench (~1.8 m wide), for clearance tests. */
+export function benchPoints(b: { x: number; z: number; yaw: number }, halfSpan = 0.75): [number, number][] {
+  const c = Math.cos(b.yaw) * halfSpan, s = Math.sin(b.yaw) * halfSpan;
+  return [[b.x, b.z], [b.x + c, b.z - s], [b.x - c, b.z + s]];
+}
 
 type Ring = readonly Pt[];
 /** True inside any of the rings, by a grid of their boxes. */
@@ -54,12 +61,23 @@ export function groundUse({ buildings, fits, ways }: Site): (x: number, z: numbe
   const lines = (list: readonly PathLike[], kinds: readonly string[]) => buildSegIndex(list.filter((p) => !p.area && kinds.includes(p.kind)).map((p) => ({ points: p.points, half: p.width / 2 })));
   const inSolid = areaTest(solid), inWater = areas("water"), inLot = areas("road"), onPlaza = areas("plaza"), onWalk = areas("walk"), onPaved = areaTest(paved), inWall = areaTest(walls), onSoft = areaTest(soft);
   const roads = lines(ways, ["road"]), walks = lines([...ways, ...fitWalks], ["sidewalk", "steps"]);
+  const ringHits = (fn: (px: number, pz: number) => boolean, x: number, z: number, r: number): boolean => {
+    if (fn(x, z)) return true;
+    if (r <= 0) return false;
+    for (let i = 0; i < RING8.length; i++) {
+      const off = RING8[i]!;
+      if (fn(x + off[0] * r, z + off[1] * r)) return true;
+    }
+    return false;
+  };
+  const onHardPaving = (px: number, pz: number): boolean => !onSoft(px, pz) && (onPlaza(px, pz) || onPaved(px, pz));
   return (x, z, r = 0) => {
     if (inSolid(x, z)) return "building";
     if (inWater(x, z)) return "water";
-    if (clearance(roads, x, z) < r || inLot(x, z)) return "road";
-    if (clearance(walks, x, z) < r || onWalk(x, z) || (r > 0 && [[r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => onWalk(x + dx!, z + dz!)))) return "path";
+    if (clearance(roads, x, z) < r || ringHits(inLot, x, z, r)) return "road";
+    if (clearance(walks, x, z) < r || ringHits(onWalk, x, z, r)) return "path";
+    if (ringHits(onHardPaving, x, z, r)) return "paving";
     if (onSoft(x, z)) return null; // before the slabs: a planter is a bed of soil in a box
-    return inWall(x, z) ? "wall" : onPlaza(x, z) || onPaved(x, z) ? "paving" : null;
+    return inWall(x, z) ? "wall" : null;
   };
 }

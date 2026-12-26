@@ -1,19 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { groundUse } from "../../src/props/placement";
+import { benchPoints, groundUse } from "../../src/props/placement";
+import { CONFIG } from "../../src/core/config";
 import { plantedBenches, plantedTrees } from "../../src/props/treeClearings";
 import { drawnBenches, drawnTrees, type TreesJson } from "../../src/world/trees";
-import { settle, worldSite } from "../../tools/build/settle";
+import { settle, settleProps, worldSite } from "../../tools/build/settle";
 
-type P = { x: number; z: number };
+type P = { x: number; z: number; yaw?: number; crownRadius?: number };
 const site = worldSite(), data = JSON.parse(readFileSync("public/world/trees.json", "utf8")) as TreesJson;
 const trees = drawnTrees(data.trees, site.buildings, site.paths), benches = drawnBenches(data.benches, site.paths);
 const key = ({ x, z }: P): string => `${x},${z}`, hand = new Set([...plantedTrees(), ...plantedBenches()].map(key));
-/** Paving is fine for a bench or a tree in a well; a planter's walls are fine for what was planted by hand from a photo. */
-const bad = (list: readonly (P & { genus?: string })[], bench = false): string[] => list.flatMap((t) => {
-  const use = site.use(t.x, t.z), byHand = hand.has(key(t));
-  if (use === null || (use === "paving" && (bench || byHand || t.genus)) || (use === "wall" && byHand)) return [];
-  return [`${use} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`];
+const trunkR = (r: number): number => Math.max(CONFIG.trees.settle.edge, Math.min(CONFIG.colliders.trunkMax, Math.max(CONFIG.colliders.trunkMin, r * CONFIG.trees.sizeMul * CONFIG.colliders.trunkFrac)));
+/** Non-hand-planted trees and benches must stay strictly on grass (not roads, walks, plazas, paving, buildings, walls or water). */
+const bad = (list: readonly P[], bench = false): string[] => list.flatMap((t) => {
+  if (hand.has(key(t))) return [];
+  const points = bench ? benchPoints({ x: t.x, z: t.z, yaw: t.yaw ?? 0 }) : [[t.x, t.z] as const];
+  const r = bench ? 0.35 : trunkR(t.crownRadius ?? 0);
+  const hit = points.map(([x, z]) => site.use(x, z) ?? site.use(x, z, r)).find((u) => u !== null);
+  return hit ? [`${hit} at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`] : [];
 });
 
 describe("trees and benches on the whole map", () => {
@@ -51,5 +55,23 @@ describe("groundUse", () => {
     expect(use(20, 30.5)).toBe("path");
     expect(use(20, 31.2)).toBeNull();
     expect(use(20, 31.2, 0.5)).toBe("path");
+  });
+  it("counts radius against plazas, paving, and road areas", () => {
+    expect(use(19.7, 10)).toBeNull();
+    expect(use(19.7, 10, 0.4)).toBe("paving");
+    const lotUse = groundUse({ buildings: [], fits: [], ways: [{ kind: "road", width: 0, area: true, points: box(0, 0, 10, 10) }] });
+    expect(lotUse(-0.3, 5)).toBeNull();
+    expect(lotUse(-0.3, 5, 0.4)).toBe("road");
+  });
+  it("drops bike racks that cannot fit on grass and cuts fences out of roads", () => {
+    const roadUse = groundUse({ buildings: [], fits: [], ways: [{ kind: "road", width: 100, points: [[-100, 0], [100, 0]] }] });
+    const out = settleProps({
+      props: [{ kind: "rack", x: 0, z: 0, yaw: 0.7, n: 6 }],
+      fences: [{ kind: "chain", points: [[0, -60], [0, 60]] }],
+    }, { use: roadUse });
+    expect(out.props).toEqual([]);
+    expect(out.dropped).toBe(1);
+    expect(out.fences.length).toBe(2);
+    expect(out.fences.every((f) => f.points.every(([x, z]) => roadUse(x, z) !== "road"))).toBe(true);
   });
 });

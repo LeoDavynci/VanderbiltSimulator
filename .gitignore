@@ -40,3 +40,4 @@ tests/e2e/out
 tools/python/.venv
 .claude/worktrees/
 .orchestration/
+graphify-out/

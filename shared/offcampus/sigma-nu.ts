@@ -452,10 +452,10 @@ for (let i = 0; i < 9; i++) {
   const u = -420.51 + i * 1.48,
     y = 0.87 + i * 0.012;
   for (const d of [-0.36, 0.36])
-    box(u, -59.85 + d, 0.14, 0.055, 0.055, y - 0.14, "towerConcrete");
+    box(u, -58.45 + d, 0.14, 0.055, 0.055, y - 0.14, "towerConcrete");
   const point = (a: number): [number, number, number] => [
     u,
-    -59.85 + 0.36 * Math.cos(a),
+    -58.45 + 0.36 * Math.cos(a),
     y + 0.36 * Math.sin(a),
   ];
   for (let j = 0; j < 8; j++)
