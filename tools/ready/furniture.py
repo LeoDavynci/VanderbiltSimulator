@@ -29,7 +29,7 @@ SOFA_INK = 1.5  # a sofa has cushions and arms drawn in it: this many times the 
 ROUND_MISS_M = 0.015
 SEAT_STROKE_M = 0.9  # chairs are drawn with strokes narrower than this
 SWING_M = 0.65  # a quarter circle this wide is a door
-WET_USES = ("X",)  # restrooms: restrooms.py reads their fixtures
+WET_USES = ("X", "919")  # restrooms, and toilets inside dorm suites: restrooms.py reads their fixtures
 
 
 def strokes(drawing, scale, words=("FURN", "CASE")):
