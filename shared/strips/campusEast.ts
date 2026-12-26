@@ -161,7 +161,7 @@ function whiteOffices(): Lot {
 
 // University Square: two arms of white concrete at a right angle, shafts and strips of glass, stepping down at both ends, a pool at the south one.
 function universitySquare(): Lot {
-  const u: P2 = [-34.2, 11], front = 14.1, W = 45.2, D = 20, F = 3.05, T = F * 15 + 0.6, A = F * 10 + 0.6, B = F * 11 + 0.6, C = F * 5 + 0.6, E = -45.8, k = shell("S", u, front);
+  const u: P2 = [-34.2, 11], front = 14.1, W = 45.2, D = 20, F = 3.05, T = F * 12 + 0.8, A = F * 8 + 1.9, B = F * 8 + 1.9, C = F * 5 + 0.6, E = -45.8, k = shell("S", u, front);
   const strip = (w: Wallside, p: number, top: number, wide = 1.9, bal = false): void => { for (let y = 0.7; y < top - 1.5; y += F) { w.win(p, y, wide, 2.3, { ...dark, cols: 2 }); if (bal && y > 1) { w.op(p, y - 0.25, wide + 0.5, 0.2, 1.0, "white"); w.op(p, y, wide + 0.5, 0.85, 1.0, "concrete", 0.92); } } };
   const shaft = (w: Wallside, p: number, top: number, wide = 2.2, out = 0.9): void => w.op(p, 0, wide, top + 1.0, out, "white");
   const f = k.front(), out = k.back(D), end = k.right(W), inner = k.right(0), outer = k.left(-20), nose = k.front(E);
@@ -169,17 +169,17 @@ function universitySquare(): Lot {
   for (const p of [13.6, 17.2, 22.6, 26.2]) strip(f, p, T, 2.2, true); shaft(f, 19.9, T); shaft(f, 28.8, T); for (const p of [31.4, 34]) strip(f, p, B, 1.9, true); shaft(f, 36, B); for (const p of [39, 42.6]) strip(f, p, C, 2.2, true);
   for (const p of [3, 9.6, 12.4, 22.6]) strip(out, p, T, 1.6); shaft(out, 6.3, T); shaft(out, 17, T, 5.6, 1.2); shaft(out, 26, T); strip(out, 31, B); strip(out, 40, C, 2.4, true); for (const p of [5, 10, 15]) strip(end, p, C, 2.4, true); for (const p of [4, 16]) strip(k.right(35.2), p, B, 1.6); strip(k.right(25.2), 10, T, 1.6);
   // north arm: court side, street end, outside
-  for (const p of [-15.4, -19.2, -24.6, -28.4]) strip(inner, p, T, 2.2, true); shaft(inner, -21.9, T); shaft(inner, -31.2, T); for (const p of [-34.4, -38.4, -42.6]) strip(inner, p, A, 2.2, true);
-  for (const p of [-16.6, -9.4, -4]) strip(nose, p, A, 2.2, true); shaft(nose, -13, A); shaft(nose, -6.7, A, 1.4);
-  for (const p of [-12, -20, -28]) strip(outer, p, T, 1.6); shaft(outer, -16, T, 4, 1.2); shaft(outer, -24, T, 4, 1.2); strip(outer, -38, A); strip(k.left(-12.6), -4.4, T, 1.6); strip(k.left(-7), 3, T, 1.6);
-  const step = k.front(-35.6); for (const p of [-16.6, -10, -3.6]) for (let y = 0.7 + F * 10; y < T - 1.5; y += F) step.win(p, y, 1.9, 2.3, { ...dark, cols: 2 });
+  for (const p of [-15.4, -19.2, -24.6]) strip(inner, p, T, 2.2, true); shaft(inner, -21.9, T); shaft(inner, -27.4, T); for (const p of [-30.4, -34.4]) strip(inner, p, A, 2.2, true); for (const p of [-39.2, -43]) strip(inner, p, C, 2.2, true);
+  for (const p of [-16.6, -9.4, -4]) strip(nose, p, C, 2.2, true); shaft(nose, -13, C); shaft(nose, -6.7, C, 1.4);
+  for (const p of [-12, -20, -26.6]) strip(outer, p, T, 1.6); shaft(outer, -16, T, 4, 1.2); shaft(outer, -24, T, 4, 1.2); strip(outer, -32.6, A); strip(outer, -41, C); strip(k.left(-12.6), -4.4, T, 1.6); strip(k.left(-7), 3, T, 1.6);
+  for (const [at, from, to] of [[-28, A, T], [-37, C, A]] as const) for (const p of [-16.6, -10, -3.6]) for (let y = from + 0.9; y < to - 2.4; y += F) k.front(at).win(p, y, 1.9, 2.3, { ...dark, cols: 2 });
   // the way in, at the foot of the shaft where the arms meet
   const hall = k.front(-11.4); strip(hall, 6.1, T + 1, 1.6); for (const p of [2.6, 9.6]) shaft(hall, p, T + 1, 1.8, 0.5); hall.op(6.1, 3.0, 9.2, 0.4, 3.4, "white"); for (const p of [2.2, 10]) hall.op(p, 0, 0.4, 3.0, 3.2, "white", 2.8); hall.door(4.2, 1.8, 2.3, "University Square");
   const roof = (x0: number, x1: number, b0: number, b1: number, y: number): Op => unit((x0 + x1) / 2, y + 0.05, (b0 + b1) / 2, x1 - x0 - 1, 0.12, b1 - b0 - 1, "brown");
-  return { id: "way/592153812", name: "University Square Condos", side: "S", u, front, depth: D, height: C, wall: "white", cover: 2,
-    blocks: [{ x: [0, 25.2], back: [0, D], y0: C, top: T, wall: "white" }, { x: [25.2, 35.2], back: [0, D], y0: C, top: B, wall: "white" }, { x: [-20, 0], back: [-35.6, -8.8], top: T, wall: "white" }, { x: [-20, 0], back: [E, -35.6], top: A, wall: "white" }, { x: [-12.6, 0], back: [-8.8, 0], top: T, wall: "white" }, { x: [-7, 0], back: [0, 6], top: T, wall: "white" }, { x: [1.4, 11], back: [-11.4, 0], top: T + 2.4, wall: "white" }],
+  return { id: "way/592153812", name: "University Square Condos", side: "S", u, front, depth: D, height: C, wall: "chalk", cover: 2,
+    blocks: [{ x: [0, 25.2], back: [0, D], y0: C, top: T, wall: "chalk" }, { x: [25.2, 35.2], back: [0, D], y0: C, top: B, wall: "chalk" }, { x: [-20, 0], back: [-28, -8.8], top: T, wall: "chalk" }, { x: [-20, 0], back: [-37, -28], top: A, wall: "chalk" }, { x: [-20, 0], back: [E, -37], top: C, wall: "chalk" }, { x: [-12.6, 0], back: [-8.8, 0], top: T, wall: "chalk" }, { x: [-7, 0], back: [0, 6], top: T, wall: "chalk" }, { x: [1.4, 11], back: [-11.4, 0], top: T + 2.4, wall: "chalk" }],
     outline: ring("S", u, front, [[-20, E], [0, E], [0, -11.4], [11, -11.4], [11, 0], [W, 0], [W, D], [0, D], [0, 6], [-7, 6], [-7, 0], [-12.6, 0], [-12.6, -8.8], [-20, -8.8]]), windows: [], doors: [],
-    ops: [...k.ops, roof(0, 25.2, 0, D, T), roof(25.2, 35.2, 0, D, B), roof(-20, 0, -35.6, -8.8, T), roof(-20, 0, E, -35.6, A), roof(35.2, W, 0, D, C), unit(8, T, 12, 6, 2.6, 6, "white"), unit(-10, T, -20, 6, 2.6, 7, "white"), ...[[38, 5], [42, 12], [39, 16]].map(([x, z]) => unit(x!, C, z!, 1.6, 0.9, 1.6, "green")),
+    ops: [noRoofKit, ...k.ops, unit(-10, -0.3, 2.4, 14, 1, 3, "moss"), ...[-40, -30, -20].map((b) => unit(1.6, -0.3, b, 1.6, 1.1, 7, "moss")), unit(24, -0.3, -1.6, 36, 1, 1.4, "moss"), unit(20, -0.3, 21.2, 40, 0.9, 1.2, "moss"), roof(0, 25.2, 0, D, T), roof(25.2, 35.2, 0, D, B), roof(-20, 0, -28, -8.8, T), roof(-20, 0, -37, -28, A), roof(-20, 0, E, -37, C), roof(35.2, W, 0, D, C), unit(8, T, 12, 6, 2.6, 6, "white"), unit(-10, T, -20, 6, 2.6, 7, "white"), ...[[38, 5], [42, 12], [39, 16]].map(([x, z]) => unit(x!, C, z!, 1.6, 0.9, 1.6, "green")),
       unit(W + 3.3, -2.2, 15.5, 5.2, 2.5, 13, "concrete"), unit(W + 3.3, 0.3, 15.5, 3.2, 0.06, 10.4, "blue"), ...[9.1, 21.9].map((z) => unit(W + 3.3, 0.3, z, 5.2, 1.1, 0.08, "ink")), unit(W + 5.8, 0.3, 15.5, 0.08, 1.1, 12.8, "ink")],
     signs: [{ x: 6.1, y: 3.02, w: 6.4, h: 0.36, lines: ["UNIVERSITY SQUARE"], font: "tall", bg: "#e9e7e0", ink: "#2b2f33", out: 14.86, neon: 0.5 }], ...walls(k), note: "Its height is read off the pictures against its neighbours: fifteen floors, give or take one." };
 }
@@ -201,6 +201,8 @@ export const CAMPUS_EAST: readonly Strip[] = [
     ground: [...houses.map(walk), g("lot-market", "road", 47.6, 60, -34, -7), g("lot-wax", "road", 28, 47, -54, -32.4)], cars: [{ from: [55.5, -14], to: [55.5, -31], turn: 0, every: 2.9, skip: [1, 4] }, { from: [31, -44], to: [44, -44], turn: 90, every: 2.9, skip: [1, 2] }] },
   { id: "AlleyFlats", name: "The alley west of 18th", frame: ALLEY, lots: [alleyFlats(), stairTower()], replaces: [] },
   { id: "Eighteenth18Chet", name: "18th Avenue South at Chet Atkins Place", frame: EIGHTEENTH, lots: [artison(), whiteOffices()], replaces: [], ground: [g("artison-walk", "plaza", -198.2, -114.9, -10.4, -5.6), g("artison-corner", "plaza", -204, -198.2, -10.4, -5.6), g("artison-apron", "plaza", -208, -198.3, -44, -36.2), g("artison-south", "plaza", -205.6, -198.3, -36.2, -10.4), g("artison-alley", "plaza", -198.2, -114.9, -50, -48), g("chet-lane", "plaza", -200.5, -158.4, 51.2, 57.4), g("chet-lane-north", "plaza", -158.4, -126, 51.2, 53), g("chet-apron", "plaza", -126, -113, 51.2, 57.4), g("chet-front", "plaza", -200.5, -112.4, 6.4, 12), g("chet-corner", "plaza", -204.4, -200.5, 6.4, 56.4)] },
-  { id: "UniversitySquare", name: "University Square", frame: SQUARE, lots: [universitySquare()], replaces: [] },
+  { id: "UniversitySquare", name: "University Square", frame: SQUARE, lots: [universitySquare()], replaces: [],
+    ground: [g("square-lot-east", "road", -35, 6, 36, 55), g("square-lot-north", "road", 33, 54, -23.6, 13.6), g("square-court", "lawn", -34, 10, -30, 13), g("square-walk", "plaza", 8.6, 10.8, -30, 13), g("square-drive", "plaza", -8, 8.6, -4, 2.6)],
+    cars: [{ from: [3, 39], to: [-32, 39], turn: 90, every: 2.9, skip: [1, 4, 8] }, { from: [0, 52], to: [-30, 52], turn: 90, every: 2.9, skip: [0, 3, 5, 9] }, { from: [50, -20], to: [50, 10], turn: 0, every: 2.9, skip: [2, 5, 7] }, { from: [37, -18], to: [37, 8], turn: 0, every: 2.9, skip: [1, 4] }] },
   { id: "BarSheds", name: "Behind the bars of 19th", frame: SHEDS, lots: [lowShed(), tallShed()], replaces: [] },
 ];

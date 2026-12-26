@@ -1,0 +1,86 @@
+# West End row, 2014 to 2034 West End Avenue (west-end-row) fit report
+
+Independent check, 2026-12-26. First look at the rebuilt model. Rubric-only score.
+
+Buildings: strip/dgx, strip/2028-west-end, strip/2022-west-end, strip/2014-west-end (scored as one place) and Little Rey, way/544053310 (scored separately).
+
+## Parts seen in the references
+
+Front zones along West End Avenue (u positions estimated from data/reference/2010-west-end/ge-w1.jpg, plus or minus 2 m):
+
+1. u 260 to 264: DGX canted corner, tan stone, black canopy, large white DGX.
+2. u 264 to 278: DGX front, dark glass, two black sign panels.
+3. u 278 to 293: white stucco shop, dark navy awning, oval sign.
+4. u 293 to 296: narrow red arched entry with a sign.
+5. u 296 to 310: tan brick with a wavy white capped parapet and one wide dark window band.
+6. u 312 to 322: red brick with a red awning and a teal awning.
+7. u 322 to 330: red brick end pavilion, white arched portal, red sign band with white letters.
+
+Also: the cross street face at u 260 (tan framed DGX banner, three tall dark bays), the plain dark red rear wall, a black roof with units, conduits and a V shaped billboard at the north end.
+
+Site parts (25 points, five equal shares of 5):
+
+1. Rear parking lot, w -216 to -197: one row of angled stalls, hatched areas.
+2. West End sidewalk, u 258 to 332, w -160 to -155: paved from curb to wall.
+3. South side: cross street sidewalk and the low red wall and service area toward the alley.
+4. North service drive between the row and the tower, u 330 to 336.
+5. Alley behind the lot, w -222 to -216, and the lot edge.
+
+## Scores, West End row
+
+| Item | Points | Score | Note |
+|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | CLOSE. The 70 by 36 m block, canted corner and curved front parapets match. The low wall extension at the south end toward the alley is missing. |
+| Heights within 10 percent | 15 | 14 | MATCH to CLOSE. Roof line and parapets line up in the matched cameras. Billboard top and width are only approximate. |
+| Roof shapes and colors | 10 | 6.5 | CLOSE. Flat roof and unit layout are right. Color is a mid slate where the photo is near black navy, conduits and many small units are missing, the billboard is one blank panel about 13 m long where the photo has a lettered V shaped board on a truss, about 17 m. |
+| Facade | 15 | 8.5 | CLOSE, only just. Seven zones are distinct. Corner and wavy gable are red brick where they are tan, the gable is a plain arch, the end pavilion is cream with two red strokes, lettering is mostly unreadable. |
+| Site parts | 25 | 12 | OFF. Rear lot 2.5, West End sidewalk 2, south side 3, north drive 3.5, alley 1. |
+| Colors and materials | 10 | 6 | CLOSE. Red brick and white stucco are right. Tan stone, end pavilion, navy awning and roof are wrong. A tan middle panel on the rear wall is not in the photo. |
+| No visible defects | 5 | 3.5 | CLOSE. Three dotted seam lines across the roof, ragged grass lapping the rear wall at the south end. In the straight down view only: grass showing through the West End paving and patchy flicker on the rear lot (not deducted much for this). |
+| **Total** | **100** | **68.5** | Pass bar 90. Does not pass. |
+
+Zone by zone: corner OFF (color), DGX front CLOSE, white shop CLOSE, arched entry CLOSE to OFF, wavy gable CLOSE to OFF, awning shop MATCH, end pavilion OFF, cross street face CLOSE, rear wall CLOSE.
+
+## Ranked fixes, West End row
+
+1. Rear lot and alley, u 265 to 335, w -222 to -196 (+6). The photo shows an open lot with one row of angled stalls along w -213 and a paved alley. The model has a walled deck with a railing and a door, two rows of yellow stalls and grass around it. Lay it at grade (no walls or door seen in any photo), pave w -222 to -216, add the low red wall and service area at u 260 to 266, w -212 to -196. Remove the flickering ground patches near u 305 to 330.
+2. West End sidewalk, u 258 to 332, w -160 to -155 (+3). Remove the green strip and pave from curb to wall.
+3. End pavilion, u 322 to 330, about 9 m high (+3). Red brick, white cornice, a white arched portal about 5 m wide and 5 m tall with a window inside, red sign band with white letters above.
+4. Tan masonry (+3) at the corner u 260 to 264, the banner frame on the cross street face, and the gable shop u 296 to 310.
+5. Roof (+2). Darken to near black navy (about RGB 55, 64, 78), add the conduit lines and about 10 small units, including the row of vents.
+6. Shop front shapes (+2). Wavy white capped parapet and one continuous dark window band about 10 m wide at u 296 to 310, red arched head with sign at u 293 to 296, navy awning at u 278 to 293.
+7. Billboard, u 320 to 328, w -180 to -163, top 14.8 m (+1.5). Two faces in a V on an open truss, about 17 m long, blue with white lettering.
+8. Seams and rear wall (+1.5). Close the dotted roof lines (about u 277, 294 and 311), make the rear wall one dark red brick (drop the tan middle panel), clean the grass edge at the south end.
+
+All eight together would give about 90.5, which leaves almost no margin.
+
+## Little Rey (separate short score)
+
+| Item | Points | Score | Note |
+|---|---|---|---|
+| Plan and silhouette from above | 20 | 13 | CLOSE. Angled main block and front canopy read. The rear kitchen wing is about 11 by 8 m where the plan shows about 17 by 11 m with a stepped outline. |
+| Heights within 10 percent | 15 | 13 | CLOSE. Looks right in the matched views; small in the pictures. |
+| Roof shapes and colors | 10 | 6 | CLOSE. Grey roof and white canopy match. Ducts and rooftop plant missing. |
+| Facade | 15 | 8 | CLOSE. Curved front parapet and glazing are there. The red LITTLE REY sign is an unreadable mark. Colored blocks by the side door are not seen in the photos. |
+| Site parts | 25 | 3 | OFF. Only the patio tables. No parking lot, stalls, planter wall, paved apron, dumpster enclosure or rear tables. A winding road loop and a mulch bed stand where the lot should be. |
+| Colors and materials | 10 | 6.5 | CLOSE. Building colors are near. The ground is grass where it is asphalt. |
+| No visible defects | 5 | 2.5 | CLOSE. Road loop and mulch run around and up to the building. |
+| **Total** | **100** | **52** | Pass bar 90. Does not pass. |
+
+## Ranked fixes, Little Rey
+
+1. Parking lot, u 260 to 312, w -130 to -82 (+18). Asphalt with white stalls (rows along w -128, along u 262 and along w -84, and the north group at u 297 to 303), hatched aisles, sidewalk at the street. Remove the road loop, mulch bed and grass there.
+2. Rear wing, u 280 to 297, w -98 to -79 (+8). Stepped outline from the map footprint, silver ducts, HVAC unit near u 301, w -88, rear tables near u 300, w -102.
+3. Sign and front parapet (+4). Readable red LITTLE REY on the white curved parapet, about 6 m wide.
+4. Patio surround, u 271 to 291, w -119 to -105 (+4). Paved apron, low planter wall, dumpster enclosure at u 280 to 286, w -87 to -82.
+
+All four would give about 86.
+
+## Could not judge and unusable angles
+
+- ge-ne and ge-u1: the tower and neighbors hide nearly all of the row. ge-w1 hides both the row and Little Rey.
+- The north end wall of the row (u 330) is not clearly seen in any picture.
+- Ground floor detail (doors, lettering, window divisions) is smeared in Google Earth. Would unblock: straight on street photos of the row from West End Avenue, one of the rear lot, and two of Little Rey.
+- The level of the rear lot relative to the ground around it is not certain from these pictures. Heights do not cover bare ground.
+
+Nothing was removed from the denominator. This score is rubric-only. No code was edited and no renders, tests or builds were run.

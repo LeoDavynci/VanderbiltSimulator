@@ -158,7 +158,7 @@ const hall: Lot = {
 // the T-Mobile corner in white. A two-sided billboard stands on the roof at the east end.
 const wrRoof = 6.7;
 /** The black roof of one shop with the machines standing on it, x from the west end of that shop. */
-const wrTop = (from: number, w: number): Op[] => [unit(w / 2, wrRoof, 18.6, w, 0.08, 36, "slate"), unit(w / 2, wrRoof, 36.5, w, 0.5, 0.4, "ink"),
+const wrTop = (from: number, w: number): Op[] => [unit(w / 2, wrRoof, 18.4, w + 0.3, 0.12, 36.4, "indigo"), unit(w / 2, wrRoof, 36.5, w + 0.2, 0.5, 0.4, "ink"), ...steps(2.6, Math.floor((w - 3) / 3.4), 3.4).flatMap((x, i) => [unit(x, wrRoof + 0.12, 6 + ((i * 7) % 24), 0.6, 0.5, 0.6, i % 2 ? "steel" : "trimWhite"), unit(x + 1, wrRoof + 0.12, 30 - ((i * 5) % 20), 0.5, 0.35, 0.5, "steel")]), unit(w / 2, wrRoof + 0.12, 21, w - 2, 0.08, 0.1, "steel"), unit(w * 0.35, wrRoof + 0.12, 12, 0.1, 0.08, 16, "steel"),
   ...([[14, 27.4, 3.4, 2.4], [11, 17, 2.6, 2], [13.5, 14.4, 2.2, 2], [31, 19, 1.9, 1.7], [28.4, 17, 1.7, 1.7], [26, 19, 1.9, 1.7], [28.5, 23.4, 1.8, 1.6], [24.6, 24, 1.8, 1.6], [23, 27, 2, 1.6], [23, 8, 1.4, 4], [30.4, 4, 1.8, 1.6], [36.4, 31, 2, 1.7], [41, 19, 2, 1.7], [42.8, 32, 2, 1.7], [56, 13, 2.2, 1.9], [58.6, 16, 2.8, 2], [54, 5.5, 1.8, 2], [52.4, 18, 2, 1.7], [47, 9, 1.4, 1.2], [20, 14, 1.2, 1.2], [6, 22, 1.2, 1.2]] as const).filter(([x]) => x > from + 1 && x < from + w - 1).flatMap(([x, b, a, d], n) => [unit(x - from, wrRoof, b, a, 1.25, d, n % 3 ? "trimWhite" : "roofTin"), unit(x - from, wrRoof + 1.25, b, a * 0.5, 0.14, d * 0.6, "steel")])];
 /** A front wall with a curved top: from x0 to x1, y at the sides, rise in the middle. */
 const wrCurve = (x0: number, x1: number, y: number, rise: number, out: number, thick: number, tone: Tone): Op => ({ k: "poly", pts: [[x0, y - 1.2], [x1, y - 1.2], [x1, y], ...Array.from({ length: 11 }, (_, n): [number, number] => { const s = 0.92 - n * 0.184; return [+((x0 + x1) / 2 + (s * (x1 - x0)) / 2).toFixed(2), +(y + rise * Math.sqrt(Math.max(0, 1 - s * s))).toFixed(2)]; }), [x0, y]], out, thick, tone });
@@ -166,59 +166,60 @@ const dgDoors = [{ x: 2.2, w: 2.0, h: 2.5, name: "DGX" }];
 const dgx: Lot = {
   id: "strip/dgx", name: "DGX", side: "N", u: [7.3, 24], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
   windows: [{ x: 7.4, y: 0.5, w: 5.4, h: 3, cols: 4, panes: "pane", frame: "iron", deep: 0.5 }, { x: 13.4, y: 0.5, w: 5.4, h: 3, cols: 4, panes: "pane", frame: "iron", deep: 0.5 }], doors: dgDoors,
-  ops: [noRoofKit, ...wrTop(0, 16.7), box(2.2, 0, 4.4, 7, 0.3, "orange"), box(2.2, 6.8, 4.7, 0.4, 0.45, "trimCream"), awning(2.2, 2.75, 3.4, "ink", 1.3, 0.9), box(10.5, 0, 12.4, 6.3, 0.3, "ink"), box(10.5, 6.3, 12.4, 0.4, 0.42, "slate"), ...[4.5, 10.4, 16.5].map((x) => box(x, 0, 0.5, 6.3, 0.42, "red")), ...[7.4, 13.4].map((x) => box(x, 5.95, 5.2, 0.1, 0.4, "steel"))],
+  ops: [noRoofKit, ...wrTop(0, 16.7), box(2.2, 0, 4.4, 7, 0.3, "tan"), box(2.2, 6.8, 4.7, 0.4, 0.45, "trimCream"), awning(2.2, 2.75, 3.4, "ink", 1.3, 0.9), box(10.5, 0, 12.4, 6.3, 0.3, "ink"), box(10.5, 6.3, 12.4, 0.4, 0.42, "slate"), ...[4.5, 10.4, 16.5].map((x) => box(x, 0, 0.5, 6.3, 0.42, "red")), ...[7.4, 13.4].map((x) => box(x, 5.95, 5.2, 0.1, 0.4, "steel")), unit(1.5, -0.2, 44, 0.4, 1.4, 16, "red")],
   signs: [{ x: 2.2, y: 4.4, w: 3.8, h: 1.7, lines: ["DGX"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ffe45c", out: 0.36, neon: 1 }, { x: 7.4, y: 4.1, w: 4.6, h: 1.5, lines: ["DGX"], bg: "#17181b", ink: "#ffffff", tube: "#ffe45c", out: 0.38, neon: 0.9 }, { x: 13.4, y: 4.1, w: 4.6, h: 1.5, lines: ["GRAB AND GO", "SNACKS, CHARGERS"], bg: "#17181b", ink: "#f2b632", out: 0.38, neon: 0.6 }],
   flank: { at: "left", windows: [6.4, 10.6, 14.8].map((x): Win => ({ x, y: 0.5, w: 3.4, h: 4.6, cols: 2, panes: "pane", frame: "iron", deep: 0.4, bar: 0.4 })),
-    ops: [box(1.8, 0, 3.6, 7, 0.3, "orange"), box(1.8, 6.8, 3.8, 0.4, 0.45, "trimCream"), box(10.6, 0, 13.4, 6.4, 0.24, "ink"), ...[4.1, 8.5, 12.7, 17].map((x) => box(x, 0, 0.6, 6.4, 0.36, "red")), box(20, 0, 5.4, 7, 0.3, "orange"), box(20, 6.8, 5.6, 0.4, 0.45, "trimCream"), box(20, 1.4, 3.8, 4.4, 0.36, "ink"), box(30, 6.3, 13.6, 0.4, 0.3, "trimCream"), box(28.6, 0, 3, 2.6, 0.1, "steel")], signs: [{ x: 20, y: 2.6, w: 3.4, h: 1.8, lines: ["DGX"], bg: "#1b1c1f", ink: "#ffffff", tube: "#ffe45c", out: 0.42, neon: 0.9 }] },
+    ops: [box(1.8, 0, 3.6, 7, 0.3, "tan"), box(1.8, 6.8, 3.8, 0.4, 0.45, "trimCream"), box(10.6, 0, 13.4, 6.4, 0.24, "ink"), ...[4.1, 8.5, 12.7, 17].map((x) => box(x, 0, 0.6, 6.4, 0.36, "red")), box(20, 0, 5.4, 7, 0.3, "tan"), box(20, 6.8, 5.6, 0.4, 0.45, "trimCream"), box(20, 1.4, 3.8, 4.4, 0.36, "ink"), box(30, 6.3, 13.6, 0.4, 0.3, "trimCream"), box(28.6, 0, 3, 2.6, 0.1, "steel"), box(12.7, 2.6, 4, 1.2, 0.5, "ink")], signs: [{ x: 20, y: 2.6, w: 3.4, h: 1.8, lines: ["DGX"], bg: "#1b1c1f", ink: "#ffffff", tube: "#ffe45c", out: 0.42, neon: 0.9 }] },
 };
 const shop2028: Lot = {
   id: "strip/2028-west-end", name: "2028 West End Avenue", side: "N", u: [24, 42], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
   ...join({ windows: [...row(1.6, 14.4, 5, 0.6, 2.3, 2.7, { cols: 2, panes: "pane", frame: "iron", deep: 0.5 }), { x: 16.8, y: 0.3, w: 1.6, h: 2.4, cols: 1, panes: "pane", frame: "iron", deep: 0.4 }] }), doors: [{ x: 8, w: 1.8, h: 2.5, name: "2028 West End Avenue" }],
-  ops: [noRoofKit, ...wrTop(16.7, 18), box(7.9, 0, 15.6, 0.6, 0.36, "brown"), box(7.9, 3.4, 15.6, 3.3, 0.34, "trimWhite"), wrCurve(0.3, 15.6, 6.9, 0.8, 0.4, 0.5, "trimWhite"), ...[0.4, 15.4].map((x) => box(x, 0, 0.7, 7.1, 0.42, "trimWhite")), awning(7.9, 3.35, 14, "brown", 1.5, 1.2), box(16.8, 0, 2.4, 6.9, 0.3, "red"), { k: "arch", x: 16.8, y: 2.8, w: 1.8, band: 0.3, out: 0.4, tone: "trimCream", flat: 0.9 }],
+  ops: [noRoofKit, ...wrTop(16.7, 18), box(7.9, 0, 15.6, 0.6, 0.36, "brown"), box(7.9, 3.4, 15.6, 3.3, 0.34, "trimWhite"), wrCurve(0.3, 15.6, 6.9, 0.8, 0.4, 0.5, "trimWhite"), ...[0.4, 15.4].map((x) => box(x, 0, 0.7, 7.1, 0.42, "trimWhite")), awning(7.9, 3.35, 14, "navy", 1.5, 1.2), box(16.8, 0, 2.4, 6.9, 0.3, "red"), { k: "arch", x: 16.8, y: 2.8, w: 1.8, band: 0.3, out: 0.4, tone: "trimCream", flat: 0.9 }],
   signs: [{ x: 7.9, y: 5.3, w: 7.4, h: 1.5, lines: ["2028", "WEST END"], bg: "#e9e2d2", ink: "#7a4a2a", out: 0.5, neon: 0.4 }], note: "The name on its white sign wall cannot be read in the pictures",
 };
 const shop2022: Lot = {
   id: "strip/2022-west-end", name: "2022 West End Avenue (for lease)", closed: true, side: "N", u: [42, 58.4], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
   windows: row(2.6, 13.6, 4, 0.7, 2.5, 3.5, { cols: 3, panes: "pane", frame: "iron", deep: 0.5, bar: 0.7 }), doors: [{ x: 8.1, w: 1.8, h: 2.5, name: "2022 West End Avenue (for lease)" }],
-  ops: [noRoofKit, ...wrTop(34.7, 16.4), box(8.1, 0, 14.8, 6.6, 0.3, "orange"), wrCurve(0.7, 15.5, 6.8, 1.7, 0.4, 0.5, "orange"), wrCurve(0.5, 15.7, 7.1, 1.7, 0.3, 0.7, "trimCream"), box(8.1, 4.6, 12.6, 0.3, 0.42, "trimCream"), ...[1.5, 14.7].map((x) => box(x, 0, 1.2, 6.8, 0.42, "orange")), box(8.1, 0, 12, 0.7, 0.4, "trimCream"), ...[3, 13.2].map((x) => box(x, 5.2, 0.3, 0.8, 0.6, "ink")), box(8.1, 7.3, 0.9, 0.9, 0.5, "trimCream")],
+  ops: [noRoofKit, ...wrTop(34.7, 16.4), box(8.1, 0, 14.8, 6.6, 0.3, "tan"), wrCurve(0.7, 15.5, 6.8, 1.7, 0.4, 0.5, "tan"), wrCurve(0.5, 15.7, 7.1, 1.7, 0.3, 0.7, "trimCream"), box(8.1, 4.6, 12.6, 0.3, 0.42, "trimCream"), ...[1.5, 14.7].map((x) => box(x, 0, 1.2, 6.8, 0.42, "tan")), box(8.1, 0, 12, 0.7, 0.4, "trimCream"), ...[3, 13.2].map((x) => box(x, 5.2, 0.3, 0.8, 0.6, "ink")), box(8.1, 7.3, 0.9, 0.9, 0.5, "trimCream")],
   signs: [{ x: 8.1, y: 5.2, w: 5.4, h: 1.1, lines: ["FOR LEASE", "great view of finals week"], bg: "#ece8de", ink: "#20324a", out: 0.5, neon: 0.1 }], note: "Its large windows were covered by a mural in October 2025",
 };
 const shop2014: Lot = {
   id: "strip/2014-west-end", name: "2014 West End Avenue", side: "N", u: [58.4, 78.6], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
   windows: [{ x: 4.1, y: 0.5, w: 2.8, h: 2.5, cols: 2, panes: "pane", frame: "iron", deep: 0.4 }, { x: 8.9, y: 0.5, w: 2.8, h: 2.5, cols: 2, panes: "pane", frame: "iron", deep: 0.4 }, { x: 16.2, y: 0.2, w: 4.6, h: 4, arch: 1.8, round: true, cols: 4, panes: "pane", frame: "white", deep: 0.5, bar: 0.6 }], doors: [{ x: 6.5, w: 1.6, h: 2.5, name: "2014 West End Avenue" }, { x: 16.2, w: 1.7, h: 2.4, name: "T-Mobile" }],
-  ops: [noRoofKit, ...wrTop(51.1, 20.2), box(1.1, 0, 1.4, 6.4, 0.5, "red"), box(6.7, 6.1, 10.4, 0.5, 0.3, "trimCream"), awning(4.1, 5.4, 3.6, "awningRed", 1.6, 2.3), awning(8.9, 4.8, 3.4, "sage", 1.6, 1.8), box(16.2, 0, 8, 7.6, 0.4, "trimWhite"), box(16.2, 7.6, 8.5, 0.5, 0.7, "trimWhite"), ...[12.5, 19.9].map((x) => box(x, 0, 0.9, 7.6, 0.55, "trimCream")), box(16.2, 0, 8, 0.8, 0.5, "stone"),
+  ops: [noRoofKit, ...wrTop(51.1, 20.2), box(1.1, 0, 1.4, 6.4, 0.5, "red"), box(6.7, 6.1, 10.4, 0.5, 0.3, "trimCream"), awning(4.1, 5.4, 3.6, "awningRed", 1.6, 2.3), awning(8.9, 4.8, 3.4, "sage", 1.6, 1.8), box(16.2, 0, 8, 8.4, 0.4, "red"), box(16.2, 8.3, 8.6, 0.8, 0.75, "trimWhite"), box(16.2, 0, 5.8, 3.4, 0.46, "trimWhite"), { k: "arch", x: 16.2, y: 3.2, w: 4.6, band: 0.7, out: 0.5, tone: "trimWhite" }, box(16.2, 6.3, 7.4, 1.5, 0.5, "fireRed"),
     // the billboard: two panels in a V on a steel frame
-    { k: "ramp", pts: [[13.6, -8], [14.1, -8], [17.4, -21], [16.9, -21]], tops: [14.6, 14.6, 14.6, 14.6], deep: 5, tone: "sky" }, { k: "ramp", pts: [[14.6, -7.6], [15.1, -7.6], [18.8, -19.6], [18.3, -19.6]], tops: [14.6, 14.6, 14.6, 14.6], deep: 5, tone: "steel" }, ...[[14.4, 9], [15.4, 13], [16.6, 17], [17.8, 20]].map(([x, b]) => unit(x!, wrRoof, b!, 0.3, 7.6, 0.3, "steel")), unit(15.6, 9, 14, 3.4, 0.16, 12, "steel")],
-  signs: [{ x: 16.2, y: 5.7, w: 4.8, h: 1, lines: ["T-Mobile"], shape: "letters", bg: "transparent", ink: "#d6246e", tube: "#ff6aa8", out: 0.5, neon: 0.9 }, { x: 8.9, y: 5.4, w: 3.6, h: 0.6, lines: ["WEST END SHOPS"], bg: "#1f4a3a", ink: "#f3eee0", out: 0.4, neon: 0.4 }],
-  flank: { at: "right", windows: [{ x: 3.2, y: 0.6, w: 3.4, h: 3, cols: 3, panes: "pane", frame: "white", deep: 0.4 }], ops: [box(3.4, 0, 6.8, 7.6, 0.3, "trimWhite"), box(3.4, 7.6, 7, 0.5, 0.5, "trimWhite"), box(21.8, 6.2, 29.8, 0.5, 0.2, "trimCream"), box(26, 0, 2.4, 2.8, 0.1, "steel")], signs: [{ x: 3.4, y: 5.6, w: 4, h: 0.9, lines: ["T-Mobile"], shape: "letters", bg: "transparent", ink: "#d6246e", tube: "#ff6aa8", out: 0.4, neon: 0.8 }] },
+    { k: "ramp", pts: [[17.6, -2.8], [18, -2.8], [17, -19.4], [16.6, -19.4]], tops: [14.8, 14.8, 14.8, 14.8], deep: 4.8, tone: "navy" }, { k: "ramp", pts: [[17.2, -2.8], [17.5, -2.8], [11.4, -18.4], [11, -18.4]], tops: [14.8, 14.8, 14.8, 14.8], deep: 4.8, tone: "navy" }, { k: "ramp", pts: [[18, -5], [18.05, -5], [17.2, -17.4], [17.15, -17.4]], tops: [13, 13, 13, 13], deep: 1.2, tone: "trimWhite" }, { k: "ramp", pts: [[16.35, -4.6], [16.4, -4.6], [11.75, -16.6], [11.7, -16.6]], tops: [13, 13, 13, 13], deep: 1.2, tone: "trimWhite" }, ...[[17.4, 4], [17, 9], [16.8, 14], [16.6, 19], [15.4, 7], [13.4, 12], [11.6, 17]].map(([x, b]) => unit(x!, wrRoof, b!, 0.25, 7.8, 0.25, "steel")), ...[7.6, 9].map((y) => unit(14.6, y, 12, 0.16, 0.16, 14, "steel"))],
+  signs: [{ x: 16.2, y: 6.5, w: 5.2, h: 1.1, lines: ["T-Mobile"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ff6aa8", out: 0.62, neon: 0.9 }, { x: 8.9, y: 5.4, w: 3.6, h: 0.6, lines: ["WEST END SHOPS"], bg: "#1f4a3a", ink: "#f3eee0", out: 0.4, neon: 0.4 }],
+  flank: { at: "right", windows: [{ x: 3.2, y: 0.6, w: 3.4, h: 3, cols: 3, panes: "pane", frame: "white", deep: 0.4 }], ops: [box(3.4, 0, 6.8, 8.4, 0.3, "red"), box(3.4, 8.3, 7, 0.8, 0.6, "trimWhite"), box(21.8, 6.2, 29.8, 0.5, 0.2, "trimCream"), box(26, 0, 2.4, 2.8, 0.1, "steel")], signs: [{ x: 3.4, y: 5.6, w: 4, h: 0.9, lines: ["T-Mobile"], shape: "letters", bg: "transparent", ink: "#d6246e", tube: "#ff6aa8", out: 0.4, neon: 0.8 }] },
   note: "The shop between the two awnings is not known",
 };
 
 // 2010 West End, from the aerial of 2026 and Google Earth: a slim tower of dark glass in a white grid, four floors to a frame, over a base of brick frames
 // with big shop windows. The base's roof is planted on both sides of the tower, with a garage deck behind; a pool lies beside the machines on top.
-const TW = { w: 62.7, d: 50, base: 21.6, x: [12, 38.4], b: [1.5, 51.5], glass: 25, top: 84 } as const, twFl = steps(25.5, 17, 3.3), twK = shell("N", [83.2, 145.9], -16.5);
+const TW = { w: 62.7, d: 50, base: 21.6, x: [12, 38.4], b: [1.5, 51.5], glass: 25, top: 81 } as const, twFl = steps(25.4, 19, 2.9), twK = shell("N", [83.2, 145.9], -16.5);
 const twDoors = [{ x: 24.6, w: 2.8, h: 2.9, y: 0.12, name: "2010 West End" }, { x: 47, w: 1.9, h: 2.6, y: 0.12, name: "2006 West End Avenue (closed)" }];
 const TG = { panes: "pane", frame: "iron", trim: 0.04, deep: 0.2, glass: "stripGlassDark" } as const;
 /** One side of the tower: glass floor by floor, white posts at ps and a white beam every fourth floor from a to b. */
 const twSide = (w: Wallside, from: number, to: number, ps: readonly number[]): void => {
   const n = Math.round((to - from) / 4.4), l = (to - from) / n, a = Math.min(...ps), b = Math.max(...ps);
-  for (const y of twFl) { for (let i = 0; i < n; i++) w.win(from + (i + 0.5) * l, y, +(l - 0.1).toFixed(2), 2.75, { ...TG, cols: 4 }); w.op((from + to) / 2, y - 0.4, to - from, 0.3, 0.26, "steel"); }
-  for (const p of ps) w.op(p, TW.glass, 0.95, TW.top - TW.glass - 2.4, 0.6, "trimWhite"); for (const y of [25, 38.3, 51.5, 64.7, 77.9]) w.op((a + b) / 2, y - 0.4, b - a, 0.95, 0.6, "trimWhite");
-  w.op((from + to) / 2, TW.top - 2.4, to - from, 2.4, 0.3, "slate"); for (let i = 1; i < n * 2; i++) w.op(from + (i * l) / 2, TW.top - 2.2, 0.12, 2, 0.36, "steel");
+  for (const y of twFl) { for (let i = 0; i < n; i++) w.win(from + (i + 0.5) * l, y, +(l - 0.1).toFixed(2), 2.45, { ...TG, cols: 4 }); w.op((from + to) / 2, y - 0.4, to - from, 0.3, 0.26, "steel"); }
+  for (const p of ps) w.op(p, TW.glass, 0.95, 47, 0.6, "trimWhite"); for (const y of [25, 36.6, 48.2, 59.9, 71.5]) w.op((a + b) / 2, y - 0.4, b - a, 0.95, 0.6, "trimWhite");
+  w.op((from + to) / 2, TW.top - 0.8, to - from, 0.8, 0.3, "slate"); for (let i = 1; i < n * 2; i++) w.op(from + (i * l) / 2, TW.top - 0.7, 0.12, 0.6, 0.36, "steel");
 };
 twSide(twK.front(TW.b[0]), 12, 38.4, [19.6, 28.6, 37.9]); twSide(twK.back(TW.b[1]), 12, 38.4, [12.5, 21.4, 30.6]); twSide(twK.left(TW.x[0]), 1.5, 51.5, [9.6, 20, 30.4, 40.8, 51]); twSide(twK.right(TW.x[1]), 1.5, 51.5, [2, 12.4, 22.8, 33.2]);
 { // the base: brick frames in three pieces on West End, dark glass between them, brick panels to the west, plain gray to the east and behind
   const f = twK.front(), l = twK.left(), r = twK.right(TW.w), b = twK.back(TW.d);
-  for (const [a, e, n] of [[0, 15, 3], [21.2, 32, 3], [36.2, 62.7, 7]] as const) { f.op((a + e) / 2, 5.6, e - a, 16, 0.4, "red"); const c = (e - a - 1.2) / n; for (let i = 0; i < n; i++) for (const y of [6.8, 13.8]) { const p = a + 0.6 + (i + 0.5) * c; f.op(p, y - 0.2, c - 0.7, 6.5, 0.46, "trimWhite"); f.win(p, y, c - 1, 6.1, { ...TG, deep: 0.62, cols: 3, bar: 0.5, glass: "stripGlassDark" }); } f.op((a + e) / 2, 21.2, e - a, 0.6, 0.55, "trimWhite"); }
+  const big = (p: number, w: number): void => { for (const y of [6.8, 13.8]) { f.op(p, y - 0.2, w + 0.3, 6.5, 0.46, "trimWhite"); f.win(p, y, w, 6.1, { ...TG, deep: 0.62, cols: Math.max(2, Math.round(w / 1.3)), bar: 0.5 }); } };
+  for (const [a, e] of [[0, 15], [21.2, 32], [36.2, 62.7]] as const) { f.op((a + e) / 2, 5.6, e - a, 16, 0.4, "red"); f.op((a + e) / 2, 21.2, e - a, 0.6, 0.55, "trimWhite"); } big(3.9, 6.4); for (const p of [9.4, 13]) big(p, 2.6); for (const p of [24.2, 29]) big(p, 3); for (const p of [38.6, 42.4, 46.2, 50, 53.8]) big(p, 2.6); big(59.1, 6);
   for (const [a, e] of [[15, 21.2], [32, 36.2]] as const) { for (const y of [5.8, 11, 16.2]) f.win((a + e) / 2, y, e - a - 0.2, 5, { ...TG, cols: 4 }); f.op((a + e) / 2, 20.8, e - a, 0.8, 0.2, "steel"); }
   for (const p of [4, 11, 17.4, 31, 38.4, 44, 50.6, 57]) f.win(p, 0.4, 5.2, 4.4, { ...TG, cols: 4, bar: 0.72 }); f.op(31.3, 4.9, 62.7, 0.7, 0.3, "ink"); f.op(24.6, 3.5, 7, 0.35, 2.2, "steel");
-  l.op(7, 1, 13.4, 20.4, 0.2, "red"); l.win(2.2, 6.8, 3, 13, { ...TG, deep: 0.35, cols: 2, bar: 0.5 }); for (const p of [6.6, 11.2]) for (const y of [6.6, 13.6]) l.op(p, y, 3.6, 6, 0.26, "slate"); l.op(28.6, 3, 28.6, 18.4, 0.2, "orange"); for (let i = 0; i <= 6; i++) l.op(14.5 + i * 4.7, 3, 0.2, 18.4, 0.28, "tan"); for (const y of [7.4, 12, 16.6]) l.op(28.6, y, 28.6, 0.2, 0.28, "tan");
-  for (const [w, a, e] of [[b, 0, 62.7], [r, 24, 50], [l, 43.5, 50]] as const) for (const y of [4, 7.4, 10.8, 14.2, 17.6]) w.op((a + e) / 2, y, e - a, 1.5, 0.04, "ink"); r.op(12, 0, 23.6, 21.2, 0.1, "roofTin"); r.op(4.4, 12, 5, 6, 0.16, "trimWhite"); r.op(4.4, 13, 3, 1, 0.2, "ink");
+  l.op(7, 1, 13.4, 20.4, 0.2, "red"); l.op(17.4, 5, 5, 16.6, 0.36, "ink"); l.op(17.4, 5, 0.3, 16.6, 0.42, "slate"); l.win(2.2, 6.8, 3, 13, { ...TG, deep: 0.35, cols: 2, bar: 0.5 }); for (const p of [6.6, 11.2]) for (const y of [6.6, 13.6]) l.op(p, y, 3.6, 6, 0.26, "slate"); l.op(28.6, 3, 28.6, 18.4, 0.2, "orange"); for (let i = 0; i <= 6; i++) l.op(14.5 + i * 4.7, 3, 0.2, 18.4, 0.28, "tan"); for (const y of [7.4, 12, 16.6]) l.op(28.6, y, 28.6, 0.2, 0.28, "tan");
+  for (const [w, a, e] of [[b, 0, 62.7], [r, 24, 50], [l, 43.5, 50]] as const) for (const y of [4, 7.4, 10.8, 14.2, 17.6]) w.op((a + e) / 2, y, e - a, 1.5, 0.12, "slate"); r.op(12, 0, 23.6, 21.2, 0.1, "roofTin"); r.op(4.4, 12, 5, 6, 0.16, "trimWhite"); r.op(4.4, 13, 3, 1, 0.2, "ink");
 }
 const twBed = (x: number, b: number, w: number, d: number, tone: "moss" | "turf" | "sedum" = "moss"): Op[] => [unit(x, TW.base, b, w, 0.55, d, "stone"), unit(x, TW.base + 0.55, b, w - 0.4, tone === "turf" ? 0.08 : 0.55, d - 0.4, tone)];
 const tower: Lot = {
-  id: "way/1390779602", name: "2010 West End", side: "N", u: [83.2, 145.9], front: -16.5, depth: TW.d, height: TW.base, tall: 88.4, wall: "ash",
-  blocks: [{ x: TW.x, back: TW.b, y0: TW.base, top: TW.top, wall: "glass" }, { x: [13.2, 34.6], back: [9.4, 50.4], y0: TW.top, top: 88, wall: "chalk" }],
+  id: "way/1390779602", name: "2010 West End", side: "N", u: [83.2, 145.9], front: -16.5, depth: TW.d, height: TW.base, tall: 87, wall: "ash",
+  blocks: [{ x: TW.x, back: TW.b, y0: TW.base, top: TW.top, wall: "glass" }, { x: [19.5, 38], back: [10, 41], y0: TW.top, top: 86.4, wall: "chalk" }, { x: [19.5, 28.5], back: [41, 50], y0: TW.top, top: 86.4, wall: "chalk" }],
   windows: [], doors: twDoors,
   ops: [noRoofKit, ...twK.ops, unit(25.2, TW.base, 26.5, 26.8, 3.4, 50.4, "roofTin"), ...steps(4, 8, 6.4).flatMap((b) => [12, 38.4].map((x) => unit(x, TW.base, b, 0.7, 3.4, 0.7, "slate"))),
     // terraces: pavers, long beds, a lawn on the west side, tables and grills on the east
@@ -227,10 +228,13 @@ const tower: Lot = {
     // the garage deck behind, sunk a floor below the terraces' rail
     unit(51, TW.base, 37, 23, 0.1, 25.6, "tan"), ...steps(41, 8, 2.7).map((x) => unit(x, TW.base + 0.1, 45, 0.12, 0.03, 5, "trimWhite")), unit(51, TW.base, 23.4, 23, 1, 0.3, "ash"), unit(62.4, TW.base, 37, 0.3, 1, 26, "ash"), unit(46, TW.base, 33, 0.3, 1, 8, "ash"),
     // on top: a terrace to the street, the pool and loungers down the west side, white roof with machines and a big fan
-    unit(25.2, TW.top, 26.5, 26, 0.1, 49.6, "stone"), unit(6.4 + 9.6, TW.top + 0.1, 25, 4.4, 0.08, 10, "sky"), ...steps(32, 9, 1.7).map((b) => unit(13.4, TW.top + 0.1, b, 1.8, 0.4, 0.7, "slate")), unit(23.9, 88, 30, 21.6, 0.2, 41.2, "trimWhite"), ...[[18, 14], [29, 14], [22, 20], [30, 26], [18, 28], [24, 36], [31, 38], [19, 42]].map(([x, b]) => unit(x!, 88.2, b!, 2.4, 1.5, 2, "roofTin")), unit(31, 88.2, 46, 4.4, 1.2, 4.4, "steel"), { k: "tank", x: 31, y: 89.4, back: 46, r: 1.9, h: 0.3, tone: "slate" },
-    ...[[12.2, 26.5, 0.12, 49.6], [38.2, 26.5, 0.12, 49.6], [25.2, 1.7, 26, 0.12]].map(([x, b, w, d]) => unit(x!, TW.top, b!, w!, 1.2, d!, "sky")), ...[17, 22, 28, 33].map((x) => unit(x, TW.top + 0.1, 5.4, 1.8, 0.8, 1.8, "slate")),
+    unit(25.2, TW.top, 26.5, 26, 0.1, 49.6, "stone"), unit(15.6, TW.top + 0.1, 26, 3.2, 0.1, 10, "sky"), unit(16.2, TW.top + 0.1, 7, 3.4, 0.5, 4, "stone"), unit(16.2, TW.top + 0.55, 7, 2.4, 0.1, 3, "sky"), ...steps(33.4, 9, 1.8).map((b) => unit(14.4, TW.top + 0.1, b, 1.9, 0.45, 0.7, "slate")), ...steps(33.4, 5, 3.4).map((b) => unit(17.6, TW.top + 0.1, b, 1.5, 0.7, 1.4, "slate")),
+    unit(28.7, 86.4, 25.5, 18.7, 0.2, 31.2, "trimWhite"), unit(24, 86.4, 45.5, 9.2, 0.2, 9.2, "trimWhite"), ...[[23, 14], [33, 14], [28, 19], [34, 24], [23, 25], [29, 31], [35, 36], [23, 37], [24, 45]].map(([x, b]) => unit(x!, 86.6, b!, 2.4, 1.4, 2, "roofTin")), unit(33.3, TW.top + 0.1, 45.6, 9, 0.1, 8.8, "ink"), unit(33.3, TW.top + 0.2, 45.6, 5, 2.4, 5, "steel"), { k: "tank", x: 33.3, y: TW.top + 2.6, back: 45.6, r: 2.1, h: 0.3, tone: "slate" }, unit(28.6, TW.top, 46, 0.2, 5, 8.6, "chalk"),
+    ...[[12.2, 26.5, 0.12, 49.6], [38.2, 26.5, 0.12, 49.6], [25.2, 1.7, 26, 0.12]].map(([x, b, w, d]) => unit(x!, TW.top, b!, w!, 1.2, d!, "sky")), ...[21, 25, 29, 33, 36.4].flatMap((x, i) => [unit(x, TW.top + 0.1, 3.6, 2, 0.45, 0.8, "slate"), unit(x, TW.top + 0.1, 5.4, 1.1, 0.7, 1.1, "plank"), unit(x, TW.top + 0.1, 8, i % 2 ? 2.2 : 0.8, 0.45, 0.8, "trimWhite")]),
+    // planters across the west terrace, its shrubs, turf on the far side of the tower
+    ...[41, 28, 6].flatMap((b) => twBed(6.4, b, 10, 2)), ...twBed(3, 34.5, 4.6, 10), ...twBed(3, 17, 4.6, 6), { k: "ramp", pts: [[6.6, -21.6], [11, -21.6], [8.8, -17]], tops: [TW.base + 0.9, TW.base + 0.9, TW.base + 0.9], deep: 0.9, tone: "sedum" }, unit(40.4, TW.base, 36, 2.6, 0.14, 30, "turf"),
     // young trees' beds and bike racks on the walk
-    ...steps(4, 7, 8.8).map((x) => unit(x, -0.3, -4.6, 3.4, 0.75, 1.4, "moss")), ...steps(34, 4, 1).map((x) => unit(x, -0.1, -3, 0.08, 0.95, 1.4, "steel"))],
+    ...steps(4, 7, 8.8).map((x) => unit(x, -0.3, -4.6, 1.5, 0.5, 1.5, "slate")), ...steps(34, 4, 1).map((x) => unit(x, -0.1, -3, 0.08, 0.95, 1.4, "steel"))],
   signs: [{ x: 24.6, y: 4.3, w: 5.4, h: 0.62, lines: ["2010 WEST END"], bg: "#17191c", ink: "#ffffff", tube: "#ffffff", out: 0.42, neon: 0.8 }, { x: 47, y: 4.95, w: 6.4, h: 0.6, lines: ["BEER HALL, CLOSED"], bg: "#2a2320", ink: "#c9b48a", out: 0.36, neon: 0.1 }],
   flank: { at: "left", windows: [], ops: twK.side }, extra: { windows: twK.windows, doors: twK.doors },
   note: "Newer than the laser scan: the heights are read from the photos and the listings, 25 storeys",
@@ -249,8 +253,10 @@ const chabad: Lot = {
 export const WEST_END: Strip = {
   id: "WestEnd", name: "West End Avenue", frame: { grid: 58.9, x: 143, z: 251, curb: () => 10 },
   lots: [chilisWing, chilis, house2318, house2316, officeDepot, fedex, vacant, pinnacle, sanctuary, cloister, hall, dgx, shop2028, shop2022, shop2014, tower, chabad],
-  replaces: ["way/764482820", "relation/10691845", "way/544658956"],
+  replaces: ["way/764482820", "relation/10691845", "way/544658956", "way/682961621"],
   ground: [
+    { id: "shops-walk", kind: "plaza", ring: [[4.6, -13.8], [83, -13.8], [83, -8.2], [4.6, -8.2]] }, { id: "shops-lot", kind: "road", ring: [[8, -50.9], [84, -50.9], [84, -75.4], [8, -75.4]] }, { id: "west-end-2010-alley", kind: "road", ring: [[84, -66.7], [146, -66.7], [146, -79], [84, -79]] },
+    { id: "little-rey-lot", kind: "road", ring: [[8.6, 16.6], [60.6, 16.6], [60.6, 64.6], [8.6, 64.6]] },
     { id: "west-end-2010-walk", kind: "plaza", ring: [[83.2, -16.4], [145.9, -16.4], [145.9, -8.6], [83.2, -8.6]] },
     { id: "strip-mall-parking", kind: "road", ring: [[-471.6, -14.2], [-377, -14.2], [-377, -28.8], [-471.6, -28.8]] },
     { id: "strip-mall-walk", kind: "plaza", ring: [[-471.6, -28.8], [-377, -28.8], [-377, -31.6], [-471.6, -31.6]] },
@@ -267,7 +273,7 @@ export const WEST_END: Strip = {
     { id: "church-side-lot", kind: "road", ring: [[-342, -60], [-320.4, -60], [-320.4, -106], [-342, -106]] },
     { id: "church-lot", kind: "road", ring: [[-318, -92], [-268, -92], [-268, -124], [-318, -124]] },
   ],
-  cars: [
+  cars: [{ from: [16, -66.4], to: [80, -66.4], every: 2.9, turn: 90, skip: [2, 5, 6, 10, 14, 15, 19] }, { from: [14, 22], to: [14, 46], every: 2.9, turn: 0, skip: [1, 4, 6] }, { from: [40, 60.6], to: [58, 60.6], every: 2.9, turn: 90, skip: [2, 4] }, 
     { from: [-461, -25.8], to: [-380, -25.8], every: 2.8, turn: 90, skip: [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 13, 14, 16, 17, 18, 20, 21, 23, 24, 26, 27] },
     { from: [-468, -17.2], to: [-380, -17.2], every: 2.8, turn: 90, skip: [1, 2, 3, 5, 7, 8, 9, 10, 12, 13, 15, 16, 17, 19, 20, 22, 23, 25, 27, 28, 30] },
     { from: [-393.5, -80], to: [-393.5, -100], every: 3.2, turn: 0, skip: [2, 5] },
