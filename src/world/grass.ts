@@ -1,4 +1,5 @@
 import { worldJson } from "../core/worldJson";
+import { fetchSpecSummary } from "./specRegionStore";
 import { inGreekRow } from "../props/greekRow";
 import { Color3, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -10,7 +11,6 @@ import { grassCell } from "../props/grassField";
 import { writeMatrix } from "../props/instanceLod";
 import { onCommonsPaving } from "../props/commonsClear";
 import { clearance, makeGroundTest, pointInPolygon, type PropPoint } from "../props/streetProps";
-import type { Massing } from "../../shared/buildingSpecs";
 import { inPlayZone } from "../../shared/playZone";
 import { tileNoise } from "./foliageMaterial";
 import { dirtAmount, lawnDirtNoise, lawnTint } from "./terrainMath";
@@ -86,8 +86,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     [paths, buildings] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<typeof buildings>("buildings.json")]);
   } catch { return null; } // optional data, no grass tufts without it
   const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS); // their outlines come with pavementClearance
-  let specs: { id: string; massing?: Massing }[] = [];
-  try { specs = await worldJson("building-specs.json"); } catch { /* grass still avoids OSM paths and plazas */ }
+  const specs = await fetchSpecSummary();
   let ground: GroundArea[] = [];
   try { ground = (await worldJson<GroundArea[]>("ground.json")).filter((a) => !a.rings[0] || !isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)).concat(parkGround()); } catch { /* optional, tufts then grow over the beds */ }
   const areaBoxes = ground.map((a) => { const xs = a.rings[0]!.map((q) => q[0]), zs = a.rings[0]!.map((q) => q[1]); return { a, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
