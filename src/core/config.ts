@@ -169,6 +169,7 @@ export const CONFIG = {
       plain_bw_silver: { base: [0.87, 0.87, 0.9], line: [0.77, 0.77, 0.8] },
       plain_bw_sedum: { base: [0.44, 0.44, 0.26], line: [0.4, 0.4, 0.23] }, // planted roof
       plain_bw_blush: { base: [0.82, 0.75, 0.69], line: [0.75, 0.67, 0.61] }, // warm pinkish concrete
+      plain_bw_frost: { base: [0.65, 0.8, 0.86], line: [0.56, 0.71, 0.78] }, // pale blue siding of the Sportsplex tennis halls
       plain_bw_latte: { base: [0.87, 0.76, 0.62], line: [0.78, 0.68, 0.55] }, // smooth tan stucco of the Hampton on West End
       plain_bw_indigo: { base: [0.2, 0.265, 0.36], line: [0.17, 0.226, 0.31] }, // dark blue metal panels
       plain_bw_slate: { base: [0.33, 0.39, 0.43], line: [0.29, 0.343, 0.378] },
