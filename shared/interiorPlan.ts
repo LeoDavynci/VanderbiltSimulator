@@ -2,6 +2,7 @@
 // A plan is written in pixels of the floor plan screenshot; layoutInterior turns it into (u, w) grid meters.
 // Guide: .claude/skills/interior-fit/format.md
 import type { ArenaSpec } from "./arena";
+import { ceilingAt, columnPrisms, type FinishArea, type PlanColumn, type RoomFinish } from "./interiorFinishes";
 import { furnitureOnPlan, type FurniturePart, type PlanFurniture } from "./interiorFurniture";
 import { snapWalls, type WallLine } from "./snapWalls";
 
@@ -143,6 +144,11 @@ export interface PlanFloor {
   fixtures?: readonly PlanFixture[];
   /** Ready-made pieces by name, at any angle. */
   furniture?: readonly PlanFurniture[];
+  /** Ready-made floor covering, ceiling, wall finish, baseboard and bands, and the areas that differ (shared/interiorFinishes.ts). */
+  finish?: RoomFinish;
+  areas?: readonly FinishArea[];
+  /** Round or square columns. They block the way. */
+  columns?: readonly PlanColumn[];
   /** "1" to "9" or "B": the key that picks it in the elevator menu. */
   id: string;
   /** Height of this floor above the ground floor, meters. One floor must be 0. */
@@ -309,7 +315,7 @@ export interface LayoutFloor {
   /** Named door gaps get movable leaves. Unnamed gaps remain open. */
   hinged: { name: string; centre: Uw; /** Unit direction of the wall. */ along: Uw; width: number; height: number }[];
   /** Lamps, with a height above the floor where one is given. */
-  lights: { at: Uw; height?: number }[];
+  lights: { at: Uw; height?: number; /** The ceiling already draws its lamps. */ unseen?: boolean }[];
 }
 
 /** `open` says which of the two sides in `across` have no wall. */
@@ -810,17 +816,22 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
     const frame = f.frame ?? plan.frame;
     const furniture = (f.furniture ?? []).flatMap((piece) => furnitureOnPlan(piece, frame.pxPerM));
     const onGrid = (points: readonly PlanPoint[]): Uw[] => points.map((point) => toUw(frame, point));
-    const right = dirOf(frame, "right"), down = dirOf(frame, "bottom");
+    const right = dirOf(frame, "right"), down = dirOf(frame, "bottom"), height = sorted[i + 1] ? sorted[i + 1]!.y - f.y : plan.storey;
+    // A lamp hangs from the ceiling that is drawn over it, or it would light the room from above that ceiling.
+    const lamp = (x: number, y: number, h?: number): LayoutFloor["lights"][number] => {
+      const ceiling = ceilingAt(f, [x, y]);
+      return { at: toUw(frame, [x, y]), height: h ?? ceiling?.height, unseen: ceiling?.lights !== undefined };
+    };
     const rooms = (f.rooms ?? []).map((r) => ({ name: r.name, at: toUw(frame, r.at) }));
     return {
       id: f.id,
       y: f.y,
-      height: sorted[i + 1] ? sorted[i + 1]!.y - f.y : plan.storey,
+      height,
       frame,
       slabs: f.slabs.map((r) => rectUw(frame, r)),
       slabPolygons: (f.prisms ?? []).filter((p) => p.walkable).map((p) => onGrid(p.points)),
       slanted: [],
-      solids: [...(f.prisms ?? []).filter((p) => (p.solid || p.glass) && !p.walkable && !p.tier), ...furniture.filter((p) => p.solid)]
+      solids: [...[...(f.prisms ?? []), ...columnPrisms(f.columns, frame.pxPerM, height)].filter((p) => (p.solid || p.glass) && !p.walkable && !p.tier), ...furniture.filter((p) => p.solid)]
         .map((p) => ({ points: onGrid(p.points), y: p.y, h: p.h })),
       furniture: furniture.map(({ points, y, h, color, solid }) => ({ points: onGrid(points), y, h, color, solid })),
       seats: furniture.flatMap(({ points, y, h, seat }) => {
@@ -837,7 +848,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       })),
       rooms,
       doors: [], hinged: [],
-      lights: f.lights ? f.lights.map((p) => ({ at: toUw(frame, [p[0], p[1]]), height: p[2] })) : rooms.map((r) => ({ at: r.at })),
+      lights: f.lights ? f.lights.map((p) => lamp(p[0], p[1], p[2])) : (f.rooms ?? []).map((r) => lamp(r.at[0], r.at[1])),
     };
   });
 
