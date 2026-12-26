@@ -4,6 +4,7 @@ import { balcony, dark, g, grid, light, parts, ring, unit, walls } from "./belco
 import { house, noRoofKit, shell, walk, type House, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
 import { beside, pitched } from "./kitParts";
+import { universitySquare } from "./universitySquare";
 
 // 18th Avenue South between Division Street and Chet Atkins Place: the corner market, the old houses turned into offices, the brick townhouses,
 // the flats behind them. Sources: the mapped outlines, heights from the lidar scan and Google Earth of October 2025. u runs north, w is east.
@@ -159,30 +160,6 @@ function whiteOffices(): Lot {
     signs: [{ x: 84, y: 9.4, w: 3.6, h: 2.4, lines: ["EY"], shape: "letters", bg: "transparent", ink: "#ffffff", out: 0.34, neon: 0.8 }, { x: 8.4, y: 30.4, w: 6.4, h: 1.5, lines: ["WeWork"], shape: "letters", bg: "transparent", ink: "#ffffff", out: -3.3, neon: 0.8 }, { x: 81, y: 3.36, w: 6.4, h: 0.6, lines: ["OFFICES, MOSTLY MEETINGS"], font: "sans", bg: "#1b2a31", ink: "#d9f2f0", out: 0.24, neon: 0.6 }, { x: 50.5, y: 3.24, w: 3.4, h: 0.34, lines: ["PARKING"], bg: "#1f4a7a", ink: "#ffffff", out: 0.56, neon: 0.5 }], ...walls(k), note: "The name is ours: nothing on the map says who is in it. The street floor on 18th stands in shadow in the pictures." };
 }
 
-// University Square: two arms of white concrete at a right angle, shafts and strips of glass, stepping down at both ends, a pool at the south one.
-function universitySquare(): Lot {
-  const u: P2 = [-34.2, 11], front = 14.1, W = 45.2, D = 20, F = 3.05, T = F * 12 + 0.8, A = F * 8 + 1.9, B = F * 8 + 1.9, C = F * 5 + 0.6, E = -45.8, k = shell("S", u, front);
-  const strip = (w: Wallside, p: number, top: number, wide = 1.9, bal = false): void => { for (let y = 0.7; y < top - 1.5; y += F) { w.win(p, y, wide, 2.3, { ...dark, cols: 2 }); if (bal && y > 1) { w.op(p, y - 0.25, wide + 0.5, 0.2, 1.0, "white"); w.op(p, y, wide + 0.5, 0.85, 1.0, "concrete", 0.92); } } };
-  const shaft = (w: Wallside, p: number, top: number, wide = 2.2, out = 0.9): void => w.op(p, 0, wide, top + 1.0, out, "white");
-  const f = k.front(), out = k.back(D), end = k.right(W), inner = k.right(0), outer = k.left(-20), nose = k.front(E);
-  // south arm: court side, outside, end
-  for (const p of [13.6, 17.2, 22.6, 26.2]) strip(f, p, T, 2.2, true); shaft(f, 19.9, T); shaft(f, 28.8, T); for (const p of [31.4, 34]) strip(f, p, B, 1.9, true); shaft(f, 36, B); for (const p of [39, 42.6]) strip(f, p, C, 2.2, true);
-  for (const p of [3, 9.6, 12.4, 22.6]) strip(out, p, T, 1.6); shaft(out, 6.3, T); shaft(out, 17, T, 5.6, 1.2); shaft(out, 26, T); strip(out, 31, B); strip(out, 40, C, 2.4, true); for (const p of [5, 10, 15]) strip(end, p, C, 2.4, true); for (const p of [4, 16]) strip(k.right(35.2), p, B, 1.6); strip(k.right(25.2), 10, T, 1.6);
-  // north arm: court side, street end, outside
-  for (const p of [-15.4, -19.2, -24.6]) strip(inner, p, T, 2.2, true); shaft(inner, -21.9, T); shaft(inner, -27.4, T); for (const p of [-30.4, -34.4]) strip(inner, p, A, 2.2, true); for (const p of [-39.2, -43]) strip(inner, p, C, 2.2, true);
-  for (const p of [-16.6, -9.4, -4]) strip(nose, p, C, 2.2, true); shaft(nose, -13, C); shaft(nose, -6.7, C, 1.4);
-  for (const p of [-12, -20, -26.6]) strip(outer, p, T, 1.6); shaft(outer, -16, T, 4, 1.2); shaft(outer, -24, T, 4, 1.2); strip(outer, -32.6, A); strip(outer, -41, C); strip(k.left(-12.6), -4.4, T, 1.6); strip(k.left(-7), 3, T, 1.6);
-  for (const [at, from, to] of [[-28, A, T], [-37, C, A]] as const) for (const p of [-16.6, -10, -3.6]) for (let y = from + 0.9; y < to - 2.4; y += F) k.front(at).win(p, y, 1.9, 2.3, { ...dark, cols: 2 });
-  // the way in, at the foot of the shaft where the arms meet
-  const hall = k.front(-11.4); strip(hall, 6.1, T + 1, 1.6); for (const p of [2.6, 9.6]) shaft(hall, p, T + 1, 1.8, 0.5); hall.op(6.1, 3.0, 9.2, 0.4, 3.4, "white"); for (const p of [2.2, 10]) hall.op(p, 0, 0.4, 3.0, 3.2, "white", 2.8); hall.door(4.2, 1.8, 2.3, "University Square");
-  const roof = (x0: number, x1: number, b0: number, b1: number, y: number): Op => unit((x0 + x1) / 2, y + 0.05, (b0 + b1) / 2, x1 - x0 - 1, 0.12, b1 - b0 - 1, "brown");
-  return { id: "way/592153812", name: "University Square Condos", side: "S", u, front, depth: D, height: C, wall: "chalk", cover: 2,
-    blocks: [{ x: [0, 25.2], back: [0, D], y0: C, top: T, wall: "chalk" }, { x: [25.2, 35.2], back: [0, D], y0: C, top: B, wall: "chalk" }, { x: [-20, 0], back: [-28, -8.8], top: T, wall: "chalk" }, { x: [-20, 0], back: [-37, -28], top: A, wall: "chalk" }, { x: [-20, 0], back: [E, -37], top: C, wall: "chalk" }, { x: [-12.6, 0], back: [-8.8, 0], top: T, wall: "chalk" }, { x: [-7, 0], back: [0, 6], top: T, wall: "chalk" }, { x: [1.4, 11], back: [-11.4, 0], top: T + 2.4, wall: "chalk" }],
-    outline: ring("S", u, front, [[-20, E], [0, E], [0, -11.4], [11, -11.4], [11, 0], [W, 0], [W, D], [0, D], [0, 6], [-7, 6], [-7, 0], [-12.6, 0], [-12.6, -8.8], [-20, -8.8]]), windows: [], doors: [],
-    ops: [noRoofKit, ...k.ops, unit(-10, -0.3, 2.4, 14, 1, 3, "moss"), ...[-40, -30, -20].map((b) => unit(1.6, -0.3, b, 1.6, 1.1, 7, "moss")), unit(24, -0.3, -1.6, 36, 1, 1.4, "moss"), unit(20, -0.3, 21.2, 40, 0.9, 1.2, "moss"), roof(0, 25.2, 0, D, T), roof(25.2, 35.2, 0, D, B), roof(-20, 0, -28, -8.8, T), roof(-20, 0, -37, -28, A), roof(-20, 0, E, -37, C), roof(35.2, W, 0, D, C), unit(8, T, 12, 6, 2.6, 6, "white"), unit(-10, T, -20, 6, 2.6, 7, "white"), ...[[38, 5], [42, 12], [39, 16]].map(([x, z]) => unit(x!, C, z!, 1.6, 0.9, 1.6, "green")),
-      unit(W + 3.3, -2.2, 15.5, 5.2, 2.5, 13, "concrete"), unit(W + 3.3, 0.3, 15.5, 3.2, 0.06, 10.4, "blue"), ...[9.1, 21.9].map((z) => unit(W + 3.3, 0.3, z, 5.2, 1.1, 0.08, "ink")), unit(W + 5.8, 0.3, 15.5, 0.08, 1.1, 12.8, "ink")],
-    signs: [{ x: 6.1, y: 3.02, w: 6.4, h: 0.36, lines: ["UNIVERSITY SQUARE"], font: "tall", bg: "#e9e7e0", ink: "#2b2f33", out: 14.86, neon: 0.5 }], ...walls(k), note: "Its height is read off the pictures against its neighbours: fifteen floors, give or take one." };
-}
 
 // Two sheds behind the bars at Division and 19th: a long lean-to and a tall narrow store of white sheet.
 function lowShed(): Lot {
