@@ -417,6 +417,34 @@ describe("plan frames and checks", () => {
     scene.dispose();
   });
 
+  it("walks both ways through automatic single and double leaves, named doors and cased gaps", () => {
+    const source = TEST_PLAN.floors.find((f) => f.y === 0)!;
+    const plan: InteriorPlan = { ...TEST_PLAN, elevation: 0, stairs: [], elevators: [], floors: [{
+      id: "1", y: 0, slabs: source.slabs,
+      walls: [{ dir: "x", at: 55, from: 0, to: 200, t: 2, openings: [
+        { kind: "door", a: 20, b: 30, hinge: "b", into: "top" },
+        { kind: "door", a: 45, b: 65, hinge: "both", into: "bottom" },
+        { kind: "door", a: 80, b: 90, name: "office" },
+        { kind: "door", a: 105, b: 115 },
+        { kind: "open", a: 135, b: 145 },
+        { kind: "shut", a: 165, b: 175 },
+      ] }],
+    }] };
+    const [floor] = layoutInterior(plan, PLAN_DIMS).floors;
+    expect(floor!.swings.map(({ hang }) => hang)).toEqual([1, 0]);
+    expect(buildPlanInterior(plan).swingDoors).toHaveLength(2);
+    const scene = world(plan);
+    try {
+      for (const x of [25, 55, 85, 110, 140, 170]) {
+        const route = [toUw(plan.frame, [x, 40]), toUw(plan.frame, [x, 70])];
+        expect(Boolean(scene.walk(0, route).stuck), `x=${x} forward`).toBe(x === 170);
+        expect(Boolean(scene.walk(0, [...route].reverse()).stuck), `x=${x} backward`).toBe(x === 170);
+      }
+    } finally {
+      scene.dispose();
+    }
+  });
+
   it("joins a slanted wall to the walls its ends nearly touch, in both directions", () => {
     const first = TEST_PLAN.floors.find((f) => f.y === 0)!;
     const floor = (points: [number, number][], walls = first.walls) =>

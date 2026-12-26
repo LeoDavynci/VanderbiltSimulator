@@ -359,14 +359,14 @@ def merge_collinear(segs, tol=0.02):
     return keep
 
 
-def find_doors(arcs, mpu, lo=0.65, hi=1.25):
+def find_doors(arcs, mpu, lo=0.65, hi=1.25, turn=(1.4, 1.75)):
     """Door swings are quarter circles of door width radius (layer 4 on EBI, shared with text, but text
     arcs are far smaller). Returns hinge, radius, span in meters."""
     out = []
     for cx, cy, a0, a1, rad, layer, *_ in arcs:
         r = rad * mpu
         span = (a1 - a0) % (2 * math.pi)  # a swing can cross the zero angle
-        if lo <= r <= hi and 1.4 <= span <= 1.75:
+        if lo <= r <= hi and turn[0] <= span <= turn[1]:
             out.append({"hinge": [round(cx * mpu, 3), round(cy * mpu, 3)], "radius": round(r, 3),
                         "from": round(a0, 4), "to": round(a1, 4), "layer": layer})
     return out
@@ -2136,7 +2136,7 @@ def main(argv):
     slant_px = lambda w_: [w_[0] * px_m_, SHEET_H * PX_PER_UNIT - w_[1] * px_m_, w_[2] * px_m_, SHEET_H * PX_PER_UNIT - w_[3] * px_m_]
     slants, placed_ = slanted_kit["slanted_walls"](faces, [slant_px(w_) for w_ in walls_out if not flat_(w_)], slant_doors,
                                                    [slant_px(w_["line"]) for w_ in windows if w_["axis"] == "d"],
-                                                   shaped[6] if shaped else labels != outside, px_m_)
+                                                   shaped[6] if shaped else ~out_mask, px_m_)
     paths = [{"points": [[round(x_ / px_m_, 3), round(SHEET_H * mpu - y_ / px_m_, 3)] for x_, y_ in p_["line"]], "t": round(p_["t"] / px_m_, 3),
               "openings": [{**o_, "a": round(o_["a"] / px_m_, 3), "b": round(o_["b"] / px_m_, 3)} for o_ in p_["openings"]]} for p_ in slants]
     on_path_ = [((x0_ + x1_) / 2, (y0_ + y1_) / 2) for (x0_, y0_, x1_, y1_), ok_ in zip(slant_doors, placed_) if ok_]
@@ -2353,7 +2353,7 @@ def main(argv):
         "openings": [list(o_) for o_ in openings],  # cased openings found between collinear wall ends: axis, line, from, to, thickness
         "roomWallPolys": room_wall_polys,  # outlines of all wall, meters, every edge at 0, 45 or 90 degrees; outer rings counter clockwise, holes clockwise; doors and openings cut out; rooms closed by construction
         "boundaries": [[round(v, 3) for v in s[:4]] + [s[4]] for s in merged],  # room boundary lines, viewer layers 1, 2, 11
-        "doorSwings": doors,
+        "doorSwings": drop_curved_seats(find_doors(d["arcs"], mpu, *LEAF_M, turn=(LEAF_TURN, LEAF_TURN_MAX))),  # every leaf, also those drawn half open
         "windows": windows,
         "doorSymbols": door_like,
         "doorLines": door_lines,
@@ -2551,6 +2551,8 @@ def selftest():
     assert drop_open_leaves([leaf, beside], [(0.5, 2, 0.9, 0, math.pi / 2)], [("h", 2, 0.5, 1.4)]) == [beside]
     swing = lambda r, start=0.0: [1, 1, start, (start + math.pi / 2) % (2 * math.pi), r, 0]
     assert len(find_doors([swing(0.9, 6.0)], 1)) == 1, "a swing across the zero angle"
+    half = [(0, 0, 1, 1.8, 0.9, 4)]
+    assert not find_doors(half, 1) and len(find_doors(half, 1, *LEAF_M, turn=(LEAF_TURN, LEAF_TURN_MAX))) == 1, "a leaf drawn half open"
     assert len(drop_curved_seats(find_doors([swing(0.7), swing(0.8), swing(0.9)], 1))) == 0
     print("selftest ok")
 

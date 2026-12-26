@@ -20,6 +20,7 @@ export interface InteriorLayer {
   glow: MeshData;
   lights: InteriorLight[];
   seats?: FurnitureSeat[];
+  swingDoors?: SwingDoor[];
 }
 
 /** Meshes, lights and doors of one generated interior, in world x/z at floor height 0. */
@@ -31,8 +32,13 @@ export interface RoomDoor {
   leaves: { data: MeshData; side: number }[];
 }
 
+/** A door that opens by itself. x and z are the middle of the doorway, t runs along its wall, n is the way the leaves swing. */
+export interface SwingDoor { x: number; z: number; tx: number; tz: number; nx: number; nz: number; /** The end along t the leaf hangs from, 0 for a pair. */ hang: -1 | 0 | 1; width: number; height: number }
+
 export interface InteriorBuild extends InteriorLayer {
   roomDoors?: RoomDoor[];
+  /** The leaf of the swing doors, one meter wide and high from its hinge. */
+  swingLeaf?: MeshData;
   exits: BuildingEntrance[];
   /** Which of the building's outside doors an inside exit comes out of. Without it you return the way you came. */
   outsideFor?: (exit: BuildingEntrance, doors: readonly BuildingEntrance[]) => BuildingEntrance | undefined;
@@ -51,6 +57,7 @@ export interface InteriorBuild extends InteriorLayer {
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
   decals?: { /** Light the walls and floors with the sheet too; "all" does the furniture as well. */ surfaceFinish?: boolean | "all"; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  signs?: { mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void }; // room number plaques, on a sheet of their own
   screens?: LiveScreen[]; // lit boards that move
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }

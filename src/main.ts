@@ -1244,6 +1244,7 @@ async function prepareWorld(): Promise<void> {
     swing: (name, open) => buildingAccess.swingDoor(name, open),
     door: (exit) => exitDoor(exit, buildingAccess.layout?.meshes ?? []),
   }, Math.min(1, tierCfg.crowdMul)));
+  buildingAccess.passersby = () => strollers.where;
   const streetPictures = new StreetPictures(scene, (way) => buildingAccess.outsideOf(way), (mesh) => walker.isMe(mesh));
   buildingAccess.onGoingIn = (doors) => { streetPictures.take(doors).catch((e: unknown) => console.warn("No pictures of the street", e)); };
   game.add(new Doorways(scene, () => strollers.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg), { cut: (door) => roomDoor(door, buildingAccess.layout?.meshes ?? []), material: "buildingLobby", day: CONFIG.roomPeople.stroll.day, night: () => CONFIG.roomPeople.stroll.night, layer: CONFIG.render.interiorLayerMask, doors: () => strollers.ways, pictures: streetPictures }, () => walker.body.position));

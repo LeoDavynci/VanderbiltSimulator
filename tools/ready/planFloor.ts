@@ -1,6 +1,6 @@
 // Turns one floor from tools/python/ready_floor_to_plan.py into walls and rooms in the plan format (shared/interiorPlan.ts).
 // Its input is meters on the drawing sheet (x east, y north). Plan pixels are 20 per meter from the sheet's top left.
-import { inRect, layoutInterior, toUw, nearPolygon, type PlanFrame, type PlanOpening, type PlanPathWall, type PlanPoint, type PlanRect, type PlanRoom, type PlanWall, type StairRun } from "../../shared/interiorPlan";
+import { inRect, layoutInterior, toUw, nearPolygon, type PlanFrame, type PlanOpening, type PlanPathWall, type PlanPoint, type PlanRect, type PlanRoom, type PlanWall, type Side, type StairRun } from "../../shared/interiorPlan";
 import type { FurnitureKind, PlanFurniture } from "../../shared/interiorFurniture";
 import { CONFIG } from "../../src/core/config";
 import { PLAN_DIMS } from "../../src/world/planInterior";
@@ -9,6 +9,13 @@ export const PX_PER_M = 20;
 export const LEGACY_SHEET_HEIGHT = 8.5;
 /** How far a door or window may sit from the wall line it belongs to, and how near along it, meters. */
 const OFF_LINE = 0.45, REACH = 0.6;
+/** A drawn leaf belongs to a doorway when its hinge is this near a jamb, its shut end this parallel to the wall, and its length this much
+ * shorter or longer than the gap (lettering can hide part of one). `pair`: the same for two leaves together. Meters. */
+const LEAF = { jamb: 0.27, straight: 0.95, short: 0.25, long: 0.35, pair: 0.4 };
+/** Use codes of the spaces people pass through: lobbies, corridors, private circulation, vestibules and elevators. Their numbers get no sign. */
+const PASSAGES: ReadonlySet<string> = new Set(["W05", "W06", "940", "360", "WWV", "W02"]);
+/** How far the straight stand-in for a slanted doorway may be from it, meters. */
+const STAND_IN = 1.2;
 /** Wall pieces this close across are the same wall. */
 const SAME_LINE = 0.1;
 const SF_TO_M2 = 0.09290304;
@@ -34,7 +41,9 @@ export interface ReadyPlan {
   /** ["h" | "v", at, from, to] */
   doorLines: [string, number, number, number][];
   /** slanted: the opening is in `paths`, and the door line only approximates it. */
-  doorLinks?: { i: number; added: boolean; slanted?: true }[];
+  doorLinks?: { i: number; /** The spaces it joins: north or west first. */ a?: string | null; b?: string | null; added: boolean; slanted?: true }[];
+  /** Drawn swings of door leaves, angles in radians counterclockwise from east. */
+  doorSwings?: { hinge: PlanPoint; radius: number; from: number; to: number }[];
   /** Diagonal and curved walls in sheet meters. Openings are counted along the wall from its first point. */
   paths?: { points: PlanPoint[]; t: number; openings: { kind: "door" | "window"; a: number; b: number }[] }[];
   /** axis "x" runs along x with at = y, "y" the other way, "d" diagonal. */
@@ -60,7 +69,7 @@ export interface ReadyFloor {
   skipped: { angledWalls: number; angledWindows: number; looseDoors: number; looseWindows: number; inferredDoors: number };
 }
 
-interface Gap { kind: PlanOpening["kind"]; a: number; b: number }
+type Gap = PlanOpening;
 /** A straight wall in sheet meters; dir "x" runs east to west at y = at. */
 interface Line { dir: "x" | "y"; at: number; lo: number; hi: number; t: number; gaps: Gap[] }
 
@@ -89,6 +98,51 @@ function pointAlong(points: readonly PlanPoint[], distance: number): PlanPoint {
     left -= length;
   }
   return points[points.length - 1]!;
+}
+
+/** The side of the sheet nearest to a direction in sheet meters. */
+const sheetSide = (x: number, y: number): Side => (Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "top" : "bottom");
+
+/** The leaf drawn in the doorway from a to b: its swing starts at a jamb and runs along the wall when shut. Nothing when no swing fits. */
+function drawnLeaf(plan: ReadyPlan, a: PlanPoint, b: PlanPoint): Pick<PlanOpening, "hinge" | "into"> {
+  const width = Math.hypot(b[0] - a[0], b[1] - a[1]), way = [(b[0] - a[0]) / width, (b[1] - a[1]) / width] as const;
+  const along = (x: number, y: number): number => x * way[0] + y * way[1], across = (x: number, y: number): number => y * way[0] - x * way[1];
+  const leaves = (plan.doorSwings ?? []).flatMap(({ hinge: [x, y], radius, from, to }) => ([["a", a, 1], ["b", b, -1]] as const).flatMap(([hinge, jamb, sign]) => {
+    const past = Math.abs(along(x - jamb[0], y - jamb[1])), off = Math.abs(across(x - jamb[0], y - jamb[1]));
+    if (past > LEAF.jamb || off > OFF_LINE) return [];
+    return [[from, to], [to, from]].filter(([shut]) => along(Math.cos(shut!), Math.sin(shut!)) * sign > LEAF.straight)
+      .map(([, open]) => ({ hinge, radius, off: past + off, side: Math.sign(across(Math.cos(open!), Math.sin(open!))) }));
+  }));
+  const fits = [
+    ...leaves.filter((l) => l.radius > width - LEAF.short && l.radius < width + LEAF.long).map((l) => ({ hinge: l.hinge as "a" | "b" | "both", side: l.side, miss: l.off + Math.abs(l.radius - width) })),
+    ...leaves.flatMap((p) => leaves.filter((q) => p.hinge === "a" && q.hinge === "b" && Math.abs(p.radius + q.radius - width) < LEAF.pair)
+      .map((q) => ({ hinge: "both" as const, side: p.side, miss: (p.off + q.off) / 2 + Math.abs(p.radius + q.radius - width) }))),
+  ].sort((p, q) => p.miss - q.miss);
+  const best = fits[0];
+  return best ? { hinge: best.hinge, into: sheetSide(-best.side * way[1], best.side * way[0]) } : {};
+}
+
+/** Room numbers for the doorways, by index into doorLines. A door carries the number of the room deeper in the building, on the side
+ * you come from. Between two rooms equally far from the hallways the longer number (212C off 212) is the inner one, else there is no sign. */
+function doorSigns(plan: ReadyPlan, approved: ReadonlySet<number>): Map<number, NonNullable<PlanOpening["sign"]>> {
+  const use = new Map(plan.rooms.map((r) => [r.id, r.use]));
+  const passage = (id: string): boolean => id === "HALL" || PASSAGES.has(use.get(id) ?? "");
+  const links = (plan.doorLinks ?? []).filter((l): l is typeof l & { a: string; b: string } => !!l.a && !!l.b && l.a !== l.b && (!l.added || approved.has(l.i)));
+  const depth = new Map(links.flatMap((l) => [l.a, l.b]).filter(passage).map((id) => [id, 0]));
+  for (const [id, far] of depth) for (const l of links) { // the map grows while it is walked
+    const next = l.a === id ? l.b : l.b === id ? l.a : undefined;
+    if (next !== undefined && !depth.has(next)) depth.set(next, far + 1);
+  }
+  const out = new Map<number, NonNullable<PlanOpening["sign"]>>();
+  for (const { i, a, b } of links) {
+    const p = depth.get(a) ?? Infinity, q = depth.get(b) ?? Infinity;
+    const inner = p > q ? a : q > p ? b : a.startsWith(b) ? a : b.startsWith(a) ? b : undefined;
+    if (inner === undefined || !use.has(inner) || passage(inner)) continue;
+    // Space a is north of a level door line and west of an upright one.
+    const north = plan.doorLines[i]![0] === "h";
+    out.set(i, { text: inner, on: inner === a ? (north ? "bottom" : "right") : north ? "top" : "left" });
+  }
+  return out;
 }
 
 /** Searches the closed CAD space containing the original point, with a bounding box as a leak check. */
@@ -199,6 +253,11 @@ export function readyFloor(plan: ReadyPlan, hallways = false, approvedDoors: Rea
   const community = new Set((plan.communityRooms ?? []).map((r) => r.code));
   const shutDoors = (plan.hallDoors ?? []).filter((d) => d.kind === "room" && !community.has(d.code));
   const isShut = ([x, y]: PlanPoint): boolean => hallways && shutDoors.some((d) => Math.hypot(d.at[0] - x, d.at[1] - y) <= REACH);
+  const signs = doorSigns(plan, approvedDoors);
+  const door = (a: PlanPoint, b: PlanPoint, index: number | undefined): Omit<Gap, "a" | "b"> => {
+    const sign = index === undefined ? undefined : signs.get(index);
+    return { ...(isShut([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) ? { kind: "shut" as const } : { kind: "door" as const, ...drawnLeaf(plan, a, b) }), ...(sign ? { sign } : {}) };
+  };
   const onPath = new Set(plan.doorLinks?.filter((link) => link.slanted).map((link) => link.i));
   const inferred = new Set(plan.doorLinks?.filter((link) => link.added).map((link) => link.i));
   for (const [index, [axis, at, a, b]] of plan.doorLines.entries()) {
@@ -207,9 +266,8 @@ export function readyFloor(plan: ReadyPlan, hallways = false, approvedDoors: Rea
       skipped.inferredDoors++;
       continue;
     }
-    const mid: [number, number] = axis === "h" ? [(a + b) / 2, at] : [at, (a + b) / 2];
-    const shut = isShut(mid);
-    if (!place(lines, axis === "h" ? "x" : "y", at, { kind: shut ? "shut" : "door", a, b })) skipped.looseDoors++;
+    const ends: [PlanPoint, PlanPoint] = axis === "h" ? [[a, at], [b, at]] : [[at, b], [at, a]];
+    if (!place(lines, axis === "h" ? "x" : "y", at, { ...door(...ends, index), a, b })) skipped.looseDoors++;
   }
   for (const w of plan.windows) {
     if (w.axis === "d") {
@@ -223,7 +281,7 @@ export function readyFloor(plan: ReadyPlan, hallways = false, approvedDoors: Rea
   const py = (y: number): number => px(height - y);
   const walls = lines.map((l): PlanWall => {
     const flat = l.dir === "x";
-    const openings = l.gaps.map((g) => (flat ? { kind: g.kind, a: px(g.a), b: px(g.b) } : { kind: g.kind, a: py(g.b), b: py(g.a) }))
+    const openings = l.gaps.map((g) => (flat ? { ...g, a: px(g.a), b: px(g.b) } : { ...g, a: py(g.b), b: py(g.a) }))
       .sort((p, q) => p.a - q.a);
     return {
       dir: l.dir, at: flat ? py(l.at) : px(l.at), from: flat ? px(l.lo) : py(l.hi), to: flat ? px(l.hi) : py(l.lo), t: px(l.t),
@@ -231,9 +289,18 @@ export function readyFloor(plan: ReadyPlan, hallways = false, approvedDoors: Rea
     };
   });
 
+  /** The straight door line that stands in for a slanted doorway, for its room numbers. */
+  const standIn = ([x, y]: PlanPoint): number | undefined => {
+    const far = (i: number): number => { const [axis, at, a, b] = plan.doorLines[i]!, m = (a + b) / 2; return Math.hypot(x - (axis === "h" ? m : at), y - (axis === "h" ? at : m)); };
+    const near = [...onPath].sort((p, q) => far(p) - far(q))[0];
+    return near !== undefined && far(near) < STAND_IN ? near : undefined;
+  };
   const paths = (plan.paths ?? []).map((p): PlanPathWall => ({
     points: p.points.map(([x, y]): PlanPoint => [px(x), py(y)]), t: px(p.t),
-    ...(p.openings.length ? { openings: p.openings.map((o) => ({ kind: o.kind === "door" && isShut(pointAlong(p.points, (o.a + o.b) / 2)) ? "shut" : o.kind, a: px(o.a), b: px(o.b) })) } : {}),
+    ...(p.openings.length ? { openings: p.openings.map((o) => {
+      const a = pointAlong(p.points, o.a), b = pointAlong(p.points, o.b);
+      return { ...(o.kind === "door" ? door(a, b, standIn([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) : { kind: o.kind }), a: px(o.a), b: px(o.b) };
+    }) } : {}),
   }));
 
   const corners = paths.flatMap((p) => p.points);

@@ -54,6 +54,24 @@ describe("floor plan data to plan walls", () => {
     expect(check(withExit(floor.walls), floor)).toEqual([]);
   });
 
+  it("uses drawn hinges for single and paired leaves, leaving cased gaps open", () => {
+    const q = Math.PI / 2;
+    const plan: ReadyPlan = {
+      ...PLAN,
+      doorLines: [["h", 2, 2, 2.9], ["h", 2, 7, 8.8], ["v", 5, 3, 3.9], ["h", 2, 4, 5]],
+      doorSwings: [
+        { hinge: [2, 2], radius: 0.9, from: 0, to: q },
+        { hinge: [7, 2], radius: 0.9, from: 3 * q, to: 4 * q },
+        { hinge: [8.8, 2], radius: 0.9, from: 2 * q, to: 3 * q },
+        { hinge: [5, 3], radius: 0.9, from: 0, to: q },
+      ],
+    };
+    const gaps = readyFloor(plan).walls.flatMap((wall) => wall.openings ?? []).filter((o) => o.kind === "door");
+    expect(gaps.map(({ hinge, into }) => [hinge, into])).toEqual([
+      ["b", "right"], ["a", "top"], [undefined, undefined], ["both", "bottom"],
+    ]);
+  });
+
   it("carries diagonal and curved walls with their doors, and skips the straight stand-in for such a door", () => {
     const paths: ReadyPlan["paths"] = [{ points: [[5, 3.5], [7.5, 6]], t: 0.1, openings: [{ kind: "door", a: 0.6, b: 1.5 }] }];
     const plan: ReadyPlan = { ...PLAN, paths, doorLines: [...PLAN.doorLines, ["h", 2.05, 3.5, 4.3]],
