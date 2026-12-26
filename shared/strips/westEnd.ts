@@ -199,11 +199,13 @@ const shop2028: Lot = {
   ops: [noRoofKit, ...wrTop(16.7, 18), ...stalls(16.7, 6), box(16.8, 4.6, 2.5, 1.5, 0.5, "fireRed"), wrCurve(15.6, 18, 6.8, 0.9, 0.5, 0.6, "red"), box(7.9, 0, 15.6, 0.6, 0.36, "brown"), box(7.9, 3.4, 15.6, 3.3, 0.34, "trimWhite"), wrCurve(0.3, 15.6, 6.9, 0.8, 0.4, 0.5, "trimWhite"), ...[0.4, 15.4].map((x) => box(x, 0, 0.7, 7.1, 0.42, "trimWhite")), awning(7.9, 3.35, 14, "navy", 1.5, 1.2), box(16.8, 0, 2.4, 6.9, 0.3, "red"), { k: "arch", x: 16.8, y: 2.8, w: 1.8, band: 0.3, out: 0.4, tone: "trimCream", flat: 0.9 }],
   signs: [{ x: 7.9, y: 5.3, w: 7.4, h: 1.5, lines: ["2028", "WEST END"], bg: "#e9e2d2", ink: "#7a4a2a", out: 0.5, neon: 0.4 }], note: "The name on its white sign wall cannot be read in the pictures",
 };
+const s22K = shell("N", [42, 58.4], -13.8); for (const p of [2.4, 5.6, 10.8, 14]) s22K.back(36.7).win(p, 1.6, 1.5, 1.3, { cols: 2, panes: "pane", frame: "iron", deep: 0.1 });
 const shop2022: Lot = {
   id: "strip/2022-west-end", name: "2022 West End Avenue (for lease)", closed: true, side: "N", u: [42, 58.4], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
   windows: [3.6, 6.6, 9.6, 12.6].map((x): Win => ({ x, y: 0.7, w: 2.96, h: 3.7, cols: 3, panes: "pane", frame: "iron", deep: 0.5, bar: 0.72 })), doors: [{ x: 8.1, w: 1.8, h: 2.5, name: "2022 West End Avenue (for lease)" }],
-  ops: [noRoofKit, ...wrTop(34.7, 16.4), ...stalls(34.7, 6), box(8.1, 0, 14.8, 6.6, 0.3, "tan"), wrCurve(0.7, 15.5, 6.8, 1.9, 0.5, 0.5, "tan"), wrCurve(0.3, 15.9, 7.2, 1.9, 0.5, 0.8, "trimWhite"), box(8.1, 4.6, 12.6, 0.3, 0.42, "trimCream"), ...[1.5, 14.7].map((x) => box(x, 0, 1.2, 6.8, 0.42, "tan")), box(8.1, 0, 12, 0.7, 0.4, "trimCream"), ...[3, 13.2].map((x) => box(x, 5.2, 0.3, 0.8, 0.6, "ink")), box(8.1, 7.3, 0.9, 0.9, 0.5, "trimCream")],
+  ops: [noRoofKit, ...s22K.ops, ...wrTop(34.7, 16.4), ...stalls(34.7, 6), box(8.1, 0, 14.8, 6.6, 0.3, "tan"), wrCurve(0.7, 15.5, 6.8, 1.9, 0.5, 0.5, "tan"), wrCurve(0.3, 15.9, 7.2, 1.9, 0.5, 0.8, "trimWhite"), box(8.1, 4.6, 12.6, 0.3, 0.42, "trimCream"), ...[1.5, 14.7].map((x) => box(x, 0, 1.2, 6.8, 0.42, "tan")), box(8.1, 0, 12, 0.7, 0.4, "trimCream"), ...[3, 13.2].map((x) => box(x, 5.2, 0.3, 0.8, 0.6, "ink")), box(8.1, 7.3, 0.9, 0.9, 0.5, "trimCream")],
   signs: [{ x: 8.1, y: 5.2, w: 5.4, h: 1.1, lines: ["FOR LEASE", "great view of finals week"], bg: "#ece8de", ink: "#20324a", out: 0.5, neon: 0.1 }], note: "Its large windows were covered by a mural in October 2025",
+  extra: { windows: s22K.windows },
 };
 const shop2014: Lot = {
   id: "strip/2014-west-end", name: "2014 West End Avenue", side: "N", u: [58.4, 78.6], front: -13.8, depth: 36.7, height: wrRoof, wall: "red", cover: 0,
