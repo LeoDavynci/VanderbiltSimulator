@@ -51,11 +51,19 @@ export function demo(days: number, room: string): Report {
   });
   const pairs = (labels: string[], vals: number[]): Pair[] =>
     labels.map((l, i) => [l, Math.round((vals[i] * count) / 86)]);
+  const hourly = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago", month: "short", day: "2-digit", hour: "numeric",
+  });
   const trend: Pair[] =
     days === 1
       ? [8, 6, 5, 4, 2, 2, 3, 5, 8, 12, 10, 11, 17, 23, 19, 32, 28, 22, 17].map((v, i) => [
           i === 0 ? "12 AM" : i < 12 ? i + " AM" : (i % 12 || 12) + " PM",
           Math.round((v * live) / 12),
+        ])
+      : days === 7
+      ? Array.from({ length: 168 }, (_, i): Pair => [
+          hourly.format(new Date(iso((167 - i) * 60))),
+          Math.round(((18 + ((i * 17) % 22)) * live) / 12),
         ])
       : Array.from({ length: days }, (_, i) => [
           iso((days - i - 1) * 1440).slice(5, 10),
