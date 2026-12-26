@@ -7,7 +7,7 @@ import { house, noRoofKit, shell } from "./commonsEdge";
 import { pitched, steps, tree } from "./kitParts";
 import type { Strip } from "./index";
 
-const TILE: Tone = "clay", EAVE: Tone = "brown", TRIM: Tone = "trimCream";
+const TILE: Tone = "rooftile", EAVE: Tone = "brown", TRIM: Tone = "trimCream";
 const disc = (x: number, y: number, w: number, out: number, tone: Tone): Op => ({ k: "arch", x, y, w, band: 0.3, out, tone });
 
 // ------------------------------------------------------------------------------------------------------------------------- the cathedral itself
@@ -106,7 +106,7 @@ function hampton(): Lot {
   /** Columns of windows between tan piers, a deep white band over them that steps down at each pier. */
   const bays = (w: ReturnType<typeof k.front>, a: number, b: number): void => {
     const n = Math.max(1, Math.round((b - a) / 4.1)), every = (b - a) / n;
-    for (const p of parts(a, b, n)) { for (const y of F) w.win(p, y, 1.9, 1.75, { ...dark, cols: 2, deep: 0.14 }); w.op(p, 0.6, 2.1, 12.8, 0.08, "ink"); }
+    for (const p of parts(a, b, n)) { for (const y of F) w.win(p, y, 1.9, 1.75, { ...dark, cols: 2, deep: 0.14 }); w.op(p, 0.6, 2.1, 12.8, 0.08, "gray"); }
     for (let i = 0; i <= n; i++) { const p = Math.min(b - 0.5, Math.max(a + 0.5, a + i * every)); w.op(p, 0, 1.0, 13.2, 0.18, "buff"); w.op(p, 12.0, 1.4, 1.6, 0.3, WHITE); }
     w.op((a + b) / 2, 13.5, b - a, 1.7, 0.3, WHITE); w.op((a + b) / 2, 15.2, b - a + 0.6, 0.35, 0.55, WHITE); w.op((a + b) / 2, H, b - a + 0.6, P - H, 0.4, WHITE, -0.5); w.op((a + b) / 2, H, b - a - 0.8, P - H - 0.3, -0.5, "steel", -0.62); w.op((a + b) / 2, P - 0.2, b - a + 0.9, 0.3, 0.6, WHITE, -0.6);
   };
@@ -126,7 +126,7 @@ function hampton(): Lot {
       // the pool in the elbow
       unit(17.1, -1.2, 45.6, 19, 1.3, 13.2, "trimCream"), { k: "tank", x: 13.6, y: 0.02, back: 46.4, r: 3.5, h: 0.12, tone: "sky" }, { k: "tank", x: 20.6, y: 0.02, back: 46.2, r: 3.6, h: 0.12, tone: "sky" }, unit(17.1, 0.02, 47, 6.4, 0.12, 5, "sky"), unit(26.6, 0.1, 45.6, 0.1, 1.2, 13.2, "ink"), unit(17.1, 0.1, 52.2, 19, 1.2, 0.1, "ink"), ...[9.4, 24.6].map((x): Op => ({ k: "umbrella", x, y: 0.1, back: x > 10 ? 42 : 50.6, r: 1.3, tone: "maroon" })), ...steps(11, 2.4, 6).map((x) => unit(x, 0.1, 51, 0.8, 0.4, 1.8, WHITE)),
       // cut corners over the pool and at the elbow, the sign on its pole, beds between the parking rows
-      { k: "ramp", pts: [[X1 - 0.1, -(D - 0.1)], [X1 + 3.5, -(D - 0.1)], [X1 - 0.1, -(D + 3.5)]], tops: [P, P, P], deep: P + 2, tone: "buff" }, cut(-0.1, 1.1, 0.3, P + 0.1, 4.8, WHITE), cut(0.24, 0.76, 0.12, 15.2, 14, "ink"), ...F.map((y) => cut(0.24, 0.76, 0.2, y + 2.6, 0.6, "buff")), unit(-30.6, 0, -4, 0.7, 7.6, 0.7, WHITE), unit(-30.6, 7.6, -4, 4.2, 2.6, 0.7, "navy"), unit(-2, -0.6, 15, 2.6, 1.3, 27, "moss"), unit(-26, -4, 16, 1.4, 1.1, 31, "moss"), unit(-19, -1.8, -2.7, 13, 1, 1.4, "stone"), ...[[-6.5, 3.3, 0, 5.6], [-5.5, 13, 0, 6.4], [-44, 3, -3.9, 8], [-44, 13, -3.8, 7.4], [-44, 24, -3.8, 8], [-10, -13, 0, 7.6], [-26, -3, -1.6, 7], [-26, 32, -3.6, 6.6], [24, 6, 0.2, 5.4], [23.6, 17, 0.2, 5], [24, 31, 0, 5.4], [-6, 64, -2.8, 8], [-26, 65, -3.6, 8.4], [32, 60, -0.8, 7]].flatMap(([x, b, y, s]) => tree(x!, b!, y!, s!)), unit(21.2, -0.4, 18, 1.2, 1, 34, "moss"), unit(-20, -1.6, 54, 26, 1.2, 1.4, "moss")],
+      { k: "ramp", pts: [[X1 - 0.1, -(D - 0.1)], [X1 + 3.5, -(D - 0.1)], [X1 - 0.1, -(D + 3.5)]], tops: [P, P, P], deep: P + 2, tone: "buff" }, cut(-0.1, 1.1, 0.3, P + 0.1, 4.8, WHITE), cut(0.24, 0.76, 0.12, 15.2, 14, "slate"), ...F.map((y) => cut(0.24, 0.76, 0.2, y + 2.6, 0.6, "buff")), unit(-30.6, 0, -4, 0.7, 7.6, 0.7, WHITE), unit(-30.6, 7.6, -4, 4.2, 2.6, 0.7, "navy"), unit(-2, -0.6, 15, 2.6, 1.3, 27, "moss"), unit(-26, -4, 16, 1.4, 1.1, 31, "moss"), unit(-19, -1.8, -2.7, 13, 1, 1.4, "stone"), ...[[-6.5, 3.3, 0, 5.6], [-5.5, 13, 0, 6.4], [-44, 3, -3.9, 8], [-44, 13, -3.8, 7.4], [-44, 24, -3.8, 8], [-10, -13, 0, 7.6], [-26, -3, -1.6, 7], [-26, 32, -3.6, 6.6], [24, 6, 0.2, 5.4], [23.6, 17, 0.2, 5], [24, 31, 0, 5.4], [-6, 64, -2.8, 8], [-26, 65, -3.6, 8.4], [32, 60, -0.8, 7]].flatMap(([x, b, y, s]) => tree(x!, b!, y!, s!)), unit(21.2, -0.4, 18, 1.2, 1, 34, "moss"), unit(-20, -1.6, 54, 26, 1.2, 1.4, "moss")],
     signs: [letters(9.6, 3.95, 5.4, 0.62, "HAMPTON", "#23406e", { out: 13.75, neon: 0.8 }), { x: 9.6, y: 2.75, w: 4.6, h: 0.42, lines: ["WAFFLES UNTIL TEN, REGRETS UNTIL NOON"], bg: "#23406e", ink: "#f4f1e8", out: 0.16, neon: 0.3 }], ...walls(k),
   };
 }
