@@ -44,9 +44,9 @@ function panel(a: Pt, b: Pt, s: number, t: number, y0: number, y1: number, out: 
 }
 const centers = BAYS.map((b) => inset(b.ring, 1)[0]!), nearest = (a: Pt, b: Pt): Pt => { const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return centers.reduce((best, c) => (Math.hypot(c[0] - m[0], c[1] - m[1]) < Math.hypot(best[0] - m[0], best[1] - m[1]) ? c : best)); };
 /** A stack of balconies: a dark opening the height of the wall, a white slab and a pale rail on every floor. */
-const loggia = ([a, b, y0, y1, sun]: (typeof LOGGIAS)[number]): Op[] => { const c = nearest(a, b), n = Math.floor((y1 - y0 - 0.4) / FLOOR), from = y1 - n * FLOOR; return [panel(a, b, 0.14, 0.86, from, y1 - 0.3, 0.1, c, "ink"), ...steps(from, n, FLOOR).flatMap((y) => [panel(a, b, 0.13, 0.87, y - 0.3, y + 0.25, 0.3, c, "chalk"), panel(a, b, 0.14, 0.86, y + 0.25, y + 1.1, 0.2, c, sun ? "plank" : "slate")])]; };
+const loggia = ([a, b, y0, y1, sun]: (typeof LOGGIAS)[number]): Op[] => { const c = nearest(a, b), n = Math.floor((y1 - y0 - 0.4) / FLOOR), from = y1 - n * FLOOR; return [panel(a, b, 0.14, 0.86, from, y1 - 0.3, 0.1, c, "ink"), ...steps(from, FLOOR, n).flatMap((y) => [panel(a, b, 0.13, 0.87, y - 0.3, y + 0.25, 0.3, c, "chalk"), panel(a, b, 0.14, 0.86, y + 0.25, y + 1.1, 0.2, c, sun ? "plank" : "slate")])]; };
 /** Glass from top to bottom in two panes a floor, on a slanting wall. */
-const glazed = (a: Pt, b: Pt, s: number, t: number, y0: number, y1: number, c: Pt): Op[] => { const n = Math.floor((y1 - y0) / FLOOR), m = (s + t) / 2; return [panel(a, b, s, t, y0, y1, 0.16, c, "ink"), ...steps(y0, n + 1, FLOOR).map((y) => panel(a, b, s, t, y - 0.12, y + 0.22, 0.24, c, "chalk")), panel(a, b, m - 0.02, m + 0.02, y0, y1, 0.24, c, "chalk")]; };
+const glazed = (a: Pt, b: Pt, s: number, t: number, y0: number, y1: number, c: Pt): Op[] => { const n = Math.floor((y1 - y0) / FLOOR), m = (s + t) / 2; return [panel(a, b, s, t, y0, y1, 0.16, c, "ink"), ...steps(y0, FLOOR, n + 1).map((y) => panel(a, b, s, t, y - 0.12, y + 0.22, 0.24, c, "chalk")), panel(a, b, m - 0.02, m + 0.02, y0, y1, 0.24, c, "chalk")]; };
 
 export function universitySquare(): Lot {
   const u: P2 = [-34.2, 11], front = 14.1, W = 45.2, D = 20, E = -45.8, k = shell("S", u, front), dark = { panes: "pane", frame: "iron", trim: 0.05, deep: 0.16, cols: 2, bar: 0.5 } as const, y = (h: number): number => +(h - BASE).toFixed(2);
@@ -60,7 +60,7 @@ export function universitySquare(): Lot {
   }
   // the two long car decks at the foot, white with rows of slots
   const south = k.back(D), north = k.left(-20), nose = k.front(E), inner = k.front(0), court = k.right(0), end = k.right(W);
-  for (const [w, a, b, ys] of [[south, 14, 44.6, [4.6, 6.2]], [end, 1, 19, [5.6]], [inner, 12, 44, [5.4]], [north, -45, -10, [1.2, 3]], [nose, -19, -1, [1.6]], [court, -45, -13, [1.4, 3]]] as const) for (const h of ys) for (const q of steps(a + 1.6, Math.floor((b - a) / 5), 5)) w.op(q + 1, y(h), 4, 0.75, 0.12, "ink");
+  for (const [w, a, b, ys] of [[south, 14, 44.6, [4.6, 6.2]], [end, 1, 19, [5.6]], [inner, 12, 44, [5.4]], [north, -45, -10, [1.2, 3]], [nose, -19, -1, [1.6]], [court, -45, -13, [1.4, 3]]] as const) for (const h of ys) for (const q of steps(a + 1.6, 5, Math.floor((b - a) / 5))) w.op(q + 1, y(h), 4, 0.75, 0.12, "ink");
   // the low hall in the corner with the front door under a white canopy
   const hall = k.front(-11.6); for (const p of [2.2, 5.6, 9]) hall.win(p, 0.4, 2.8, 2.7, { ...dark, cols: 3 }); hall.op(5.6, 3.3, 10.6, 0.5, 0.4, "chalk"); hall.op(4.6, 3.1, 7.4, 0.35, 4.4, "chalk"); for (const p of [1.4, 7.8]) hall.op(p, 0, 0.35, 3.1, 4.2, "chalk"); hall.door(4.2, 1.8, 2.3, "University Square");
   const lift: readonly Pt[] = [[-0.95, -3.37], [-4.45, 0.44], [-2.54, 2.54], [1.59, -1.59]], mid: readonly Pt[] = [[-11.45, 1.27], [-12.9, 3.0], [-5.3, 10.9], [-3.18, 8.89]], seg = (r: readonly Pt[], i: number): [Pt, Pt] => [r[i]!, r[(i + 1) % r.length]!], inside: Pt = [-2, 0];
@@ -84,10 +84,10 @@ export function universitySquare(): Lot {
       ...[[18, 3], [23.6, 5.4], [24, 11.4], [20, 14.6]].flatMap(([x, b]) => [unit(x!, y(35.1), b!, 1.6, 0.9, 1.2, "moss")]), ...[[-13.6, -22], [-7, -17], [-8, -21], [-12.4, -26]].flatMap(([x, b]) => [unit(x!, y(35.1), b!, 1.4, 0.8, 1.4, "plank")]), ...[[9, 1.6], [9, 16], [-17, -9], [-3.4, -10], [-2, 7]].map(([x, b]) => unit(x!, y(38.2), b!, 1.2, 1, 1.2, "trimWhite")),
       // the pool in its bend with tan paving behind a dark slat fence
       { k: "ramp", pts: [[44.6, -14], [53, -10], [58, -15.6], [46, -30], [40, -30], [40, -20.4]], tops: [-0.1, -0.1, -0.1, -0.1, -0.1, -0.1], deep: 1.2, tone: "tan" }, prism([[41.4, 21.6], [41, 26.4], [43.6, 27], [47.4, 22.6]], BASE - 0.3, BASE + 0.02, "sky"), prism([[43.4, 21.4], [46.2, 25], [52.8, 18.8], [52, 16], [47, 16.6]], BASE - 0.3, BASE + 0.02, "sky"),
-      ...([[[38.6, 21.4], [38.6, 30.6]], [[38.6, 30.6], [46.6, 30.6]], [[46.6, 30.6], [58.6, 16]], [[58.6, 16], [54, 9.6]], [[54, 9.6], [46, 13]]] as const).flatMap(([a, b]) => [panel(a, b, 0, 1, BASE - 0.6, BASE + 1.7, 0.12, [48, 20], "ink")]),
+      ...([[[38.6, 21.4], [38.6, 30.6]], [[38.6, 30.6], [46.6, 30.6]], [[46.6, 30.6], [58.6, 16]], [[58.6, 16], [54, 9.6]], [[54, 9.6], [46, 13]]] as const).flatMap(([a, b]) => [panel(a, b, 0, 1, BASE - 0.6, BASE + 1.3, 0.08, [48, 20], "slate")]),
       // planted edges, the walled bend of the drive, trees on the court
       unit(-10, -5, -48, 14, 1, 2.2, "moss"), unit(3.4, -3, -30, 1.6, 2, 9, "moss"), unit(26, -1, -2.6, 24, 1.3, 1.4, "moss"), ...arc(-29, -36, 9, 0.4, Math.PI * 0.55, Math.PI * 1.4, -4, 1.3, "chalk", 12), ...tree(14, -22, -1.6, 10), ...tree(20, -26, -1, 6), ...tree(-24, -44, -4.8, 6), ...tree(50, 4, -0.6, 6),
       // stall lines in both car parks
-      ...steps(4, 12, 2.8).flatMap((x) => [unit(x, -0.75, 25.4, 0.14, 0.5, 5, "trimWhite"), unit(x, -0.75, 37, 0.14, 0.5, 5, "trimWhite")])],
+      ...steps(4, 2.8, 12).flatMap((x) => [unit(x, -0.75, 25.4, 0.14, 0.5, 5, "trimWhite"), unit(x, -0.75, 37, 0.14, 0.5, 5, "trimWhite")])],
     signs: [{ x: 4.6, y: 3.16, w: 6.4, h: 0.36, lines: ["UNIVERSITY SQUARE"], font: "tall", bg: "#e9e7e0", ink: "#2b2f33", out: 16.1, neon: 0.5 }], ...walls(k), note: "Its corner entry is hidden by a tree in every view" };
 }
