@@ -68,7 +68,11 @@ function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
     }
     case "poly": {
       const pts = op.pts.map(([x, h]) => [X(x), h] as const), tone = toneOf(op.tone);
-      for (let i = 2; i < pts.length; i++) for (const [z, from] of [[op.out, -9], [op.out - op.thick, 9]] as const) s.face([pts[0]!, pts[i - 1]!, pts[i]!].map(([x, h]): V => [x, h, z]), [pts[0]![0], pts[0]![1], from], tone);
+      // The reference point must be inside the extrusion, even on walls set far behind the storefront.
+      const middle = op.out - op.thick / 2;
+      for (let i = 2; i < pts.length; i++) for (const z of [op.out, op.out - op.thick]) {
+        s.face([pts[0]!, pts[i - 1]!, pts[i]!].map(([x, h]): V => [x, h, z]), [pts[0]![0], pts[0]![1], middle], tone);
+      }
       pts.forEach(([ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]!, cx = pts.reduce((q, p) => q + p[0], 0) / pts.length, cy = Math.min(...pts.map((p) => p[1])) - 1; if (Math.abs(ay - by) + Math.abs(ax - bx) > 1e-6) s.face([[ax, ay, op.out], [bx, by, op.out], [bx, by, op.out - op.thick], [ax, ay, op.out - op.thick]], [cx, cy, op.out - op.thick / 2], tone); });
       return;
     }

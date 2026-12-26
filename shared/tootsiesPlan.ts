@@ -1,8 +1,10 @@
 // Tootsies Orchid Lounge at 422 Broadway as a floor plan. What is known and what is guessed is in docs/honky-tonk-insides.md. Outside:
-// shared/broadway/north.ts. The front half of the house has two floors under the roof deck, the back half three.
+// shared/broadway/north.ts. The street end has two floors under the roof deck, the rear three.
 import type { BarOpening, BarPlan } from "./barPlan";
 
-const W = 8.3, D = 40, SPLIT = 19, F2 = 4.4, F3 = 9.2;
+// Estimate from the 2026 Metro aerial, measured back from Broadway.
+export const TOOTSIES_SPLIT = 12.5;
+const W = 8.3, D = 40, SPLIT = TOOTSIES_SPLIT, F2 = 4.4, F3 = 9.2;
 /** The door to the roof deck: an exit as soon as the outside has one of this name, a door that stays shut until then. */
 export const TOOTSIES_DECK_DOOR = "Tootsies roof deck";
 export const TOOTSIES_LOT = "way/464661786";
@@ -57,6 +59,6 @@ export const tootsiesPlan = (deck: boolean): BarPlan => ({
     { floor: 1, name: "Front door", x: 3.75, b: 1.4 }, { floor: 1, name: "In front of the first stage", x: 1.8, b: 4.5 }, { floor: 1, name: "Along the bar", x: 4.0, b: 10 }, { floor: 1, name: "End of the bar", x: 5.2, b: 17.8 }, { floor: 1, name: "Stair hall", x: 7.3, b: 1.4 },
     { floor: 1, name: "Back room", x: 4.2, b: 25 }, { floor: 1, name: "Back room tables", x: 5.8, b: 31 }, { floor: 1, name: "Alley hall", x: 2.4, b: 38 }, { floor: 1, name: "Orchids", x: 6.6, b: 35.4 }, { floor: 1, name: "Onions", x: 6.6, b: 38.2 },
     { floor: 2, name: "Upstairs stage", x: 3.6, b: 4.6 }, { floor: 2, name: "Upstairs bar", x: 4.4, b: 10 }, { floor: 2, name: "Top of the stair", x: 7.3, b: 11 }, { floor: 2, name: "Wall of almost famous", x: 5.4, b: 21 }, { floor: 2, name: "Pool table", x: 5.4, b: 26.5 }, { floor: 2, name: "Restroom", x: 1.9, b: 36 }, { floor: 2, name: "Dressing room", x: 6.0, b: 37 },
-    { floor: 3, name: "Deck door", x: 4.15, b: 20.6 }, { floor: 3, name: "Orchid Room bar", x: 4.2, b: 27 }, { floor: 3, name: "Orchid Room stage", x: 4.4, b: 34.6 }, { floor: 3, name: "Top landing", x: 7.3, b: 31.2 },
+    { floor: 3, name: "Deck door", x: 4.15, b: SPLIT + 1.6 }, { floor: 3, name: "Orchid Room bar", x: 4.2, b: 27 }, { floor: 3, name: "Orchid Room stage", x: 4.4, b: 34.6 }, { floor: 3, name: "Top landing", x: 7.3, b: 31.2 },
   ],
 });

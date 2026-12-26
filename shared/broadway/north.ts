@@ -1,3 +1,4 @@
+import { TOOTSIES_SPLIT } from "../tootsiesPlan";
 import { awning, bothWays, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Sign, type Tone, type Win } from "./kit";
 
 // North side of Broadway, from Rep. John Lewis Way (5th) down to 1st. Widths are the mapped lot lines, heights the 2022 lidar, window counts,
@@ -32,26 +33,71 @@ const legends: Lot = {
 
 const tootsWin = row(0.35, 7.95, 4, 4.75, 1.0, 2.5, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "white" });
 const tootsDoors = [{ x: 3.75, w: 1.3, h: 2.45, name: "Tootsies Orchid Lounge" }, { x: 7.2, w: 1.1, h: 2.4, name: "Tootsies Orchid Lounge" }];
-const poster = (x: number, lines: readonly string[], ink: string): Sign => ({ x, y: 0.55, w: 1.35, h: 1.95, lines, bg: "#2d1230", ink, tube: "#e7b8ff", out: 0.12, neon: 0.5 });
+// Thin details at an offset from Broadway, including the bar wall behind the terrace.
+const tootsTrim = (x: number, y: number, w: number, h: number, out: number, tone: Tone, depth = 0.04): Op =>
+  box(x, y, w, h, out, tone, depth - out - 0.06);
+const portraits = (cx: number, y: number, back: number): Op[] => [
+  tootsTrim(cx, y, 5.2, 0.84, 0.12 - back, "ink", 0.14),
+  ...Array.from({ length: 8 }, (_, i): Op[] => {
+    const x = cx + (i - 3.5) * 0.63, head = x + (i % 3 - 1) * 0.045, hat = i % 3 === 1;
+    const cut = (pts: [number, number][], tone: Tone, out: number): Op => ({
+      k: "poly", pts: pts.map(([u, v]) => [head + u, y + v]), tone, out: out - back, thick: 0.018,
+    });
+    return [
+      tootsTrim(x, y + 0.09, 0.61, 0.66, 0.14 - back, i % 2 ? "steel" : "gray"),
+      cut([[-0.25, 0.08], [-0.19, 0.21], [0, 0.31], [0.18, 0.22], [0.25, 0.08]], "ink", 0.16),
+      cut([[-0.16, 0.44], [-0.11, 0.62], [0.08, 0.65], [0.16, 0.48], [0.1, 0.29], [0, 0.22], [-0.12, 0.3]], "trimWhite", 0.18),
+      cut([[-0.17, 0.42], [-0.15, 0.62], [0, 0.72], [0.15, 0.65], [0.17, hat ? 0.54 : 0.45], [0.02, 0.57]], "ink", 0.2),
+      tootsTrim(head, y + 0.42, 0.19, 0.04, 0.21 - back, "ink"),
+      ...(hat ? [tootsTrim(head, y + 0.53, 0.49, 0.06, 0.23 - back, "ink")] : []),
+    ];
+  }).flat(),
+];
+const tootsTables = (back: number): Op[] => [1.65, 6.65].flatMap((x): Op[] => [
+  { k: "tank", x, y: 10.24, back, r: 0.48, h: 0.06, tone: "steel" },
+  tootsTrim(x, 9.32, 0.09, 0.93, 0.045 - back, "ink", 0.09),
+  ...[-0.75, 0.75].flatMap((offset) => [
+    tootsTrim(x + offset, 9.32, 0.07, 0.65, 0.035 - back, "ink", 0.07),
+    tootsTrim(x + offset, 9.97, 0.39, 0.07, 0.2 - back, "ink", 0.4),
+    tootsTrim(x + offset + Math.sign(offset) * 0.18, 10.04, 0.04, 0.39, 0.18 - back, "ink", 0.36),
+  ]),
+]);
 const tootsies: Lot = {
-  id: "way/464661786", name: "Tootsies Orchid Lounge", side: "N", u: [-98.3, -90], depth: 40, frontDepth: 19, height: 9.2, wall: "purple",
-  blocks: [{ x: [0, 8.3], back: [19, 40], top: 13.7, wall: "purple" }],
+  id: "way/464661786", name: "Tootsies Orchid Lounge", side: "N", u: [-98.3, -90], depth: 40, frontDepth: TOOTSIES_SPLIT, height: 9.2, wall: "purple",
+  cover: 1, blocks: [{ x: [0, 8.3], back: [TOOTSIES_SPLIT, 40], top: 13.7, wall: "purple" }],
   ...join({ windows: [...tootsWin] },
     { ops: [...hoods(tootsWin, "plum", 0.2, 0.18), ...sills(tootsWin, "plum", 0.1, 0.14),
       // two thin cornices with brackets at the ends
       box(4.15, 3.92, 7.9, 0.12, 0.3, "plum"), box(4.15, 4.04, 8.0, 0.16, 0.36, "purple"), box(4.15, 8.2, 8.0, 0.1, 0.12, "plum"), box(4.15, 8.5, 8.1, 0.14, 0.34, "plum"), box(4.15, 8.64, 8.2, 0.2, 0.42, "purple"), ...row(0.6, 7.7, 22, 8.34, 0.14, 0.16).map((w) => box(w.x, 8.34, 0.14, 0.16, 0.22, "plum")),
       ...[0.2, 8.1].map((x) => box(x, 7.95, 0.3, 1.05, 0.46, "plum")), ...[5.95, 8.1].map((x) => box(x, 3.45, 0.26, 0.75, 0.4, "plum")),
-      // the strip of pictures over the door
-      box(3.35, 2.82, 5.3, 0.86, 0.14, "ink"), ...Array.from({ length: 8 }, (_, i): Op => box(1.12 + i * 0.638, 2.92, 0.5, 0.64, 0.19, i % 3 === 1 ? "gray" : "trimWhite")),
-      ...[1.95, 5.35].map((x) => box(x, 0.35, 1.6, 2.3, 0.08, "plum")), { k: "arch", x: 7.2, y: 2.5, w: 1.5, band: 0.2, out: 0.2, tone: "plum" },
-      { k: "deck", x0: 0.3, x1: 8, from: 1, to: 18, y: 9.2, tone: "deckWood", rail: "ink", umbrellas: { tone: "purple", n: 3, rows: 2 }, tables: 3 }, plant(4, 13.7, 30)] }),
+      ...tootsWin.flatMap(({ x }) => [5.8, 6.73].map((y) => box(x, y, 1, 0.055, 0.07, "plum"))),
+      ...[2.25, 4.15, 6.05].flatMap((x) => [
+        box(x, 4.2, 0.06, 0.4, 0.46, "steel"),
+        ...[-0.13, 0.13].flatMap((d) => [tootsTrim(x + d, 4.51, 0.25, 0.19, 0.55, "steel", 0.24), tootsTrim(x + d, 4.54, 0.19, 0.13, 0.57, "trimCream")]),
+      ]),
+      ...portraits(3.2, 2.82, 0),
+      ...[2.04, 5.35].flatMap((x) => [
+        box(x, 0.68, 1.66, 1.99, 0.09, "maroon"),
+        ...[-0.69, 0.69].flatMap((d) => [0.89, 1.36, 1.83, 2.3].map((y, i) => box(x + d, y, 0.2, 0.26, 0.12, i % 2 ? "steel" : "trimCream"))),
+      ]),
+      { k: "poly", pts: Array.from({ length: 13 }, (_, i) => [7.2 + 0.67 * Math.cos(i * Math.PI / 12), 2.4 + 0.67 * Math.sin(i * Math.PI / 12)]), out: 0.09, thick: 0.11, tone: "ink" },
+      { k: "arch", x: 7.2, y: 2.4, w: 1.5, band: 0.2, out: 0.2, tone: "plum" },
+      ...tootsDoors.map(({ x, w, h }) => box(x, h, w + 0.22, 0.17, 0.48, "steel")),
+      { k: "deck", x0: 0.35, x1: 7.95, from: 0.7, to: TOOTSIES_SPLIT, y: 9.2, tone: "deckWood", rail: "ink" },
+      ...Array.from({ length: 37 }, (_, i) => tootsTrim(0.55 + i * 0.2, 9.32, 0.03, 0.95, -0.685, "ink", 0.03)),
+      ...[0.35, 7.95].flatMap((x) => Array.from({ length: Math.floor((TOOTSIES_SPLIT - 0.7) * 4) }, (_, i) => tootsTrim(x, 9.32, 0.03, 0.95, -0.935 - i * 0.25, "ink", 0.03))),
+      ...[2.3, 5.6, 9].flatMap(tootsTables),
+      ...[2.3, 5.6, 9].flatMap((back) => [1.65, 6.65].map((x): Op => ({ k: "umbrella", x, back, y: 9.32, r: 1.29, tone: "awningRed" }))),
+      tootsTrim(4.15, 9.32, 7.1, 2.56, 0.07 - TOOTSIES_SPLIT, "ink", 0.1), ...portraits(4.15, 12.24, TOOTSIES_SPLIT),
+      ...[21, 24, 27, 30, 34, 37].map((back) => plant(6.4, 13.7, back, 1.95, 0.95, 1.7))] }),
   doors: tootsDoors,
   signs: [
-    poster(1.95, ["WORLD", "FAMOUS", "TOOTSIES", "LOUNGE"], "#f4d35e"), poster(5.35, ["LIVE", "MUSIC", "10 AM", "TO 3 AM"], "#f3eef7"),
-    ...tootsWin.map((w): Sign => ({ x: w.x, y: w.y + 0.9, w: 0.72, h: 0.42, lines: ["COLD", "BEER"], bg: "#10131c", ink: "#dfe8ff", tube: "#7fb2ff", out: 0.06, neon: 1.1 })),
-    { x: 4.15, y: 4.5, w: 1.3, h: 3.6, lines: ["TOOTSIES", "ORCHID", "LOUNGE"], blade: 0.35, shape: "guitar", bg: "#5a2a5c", ink: "#ffffff", tube: "#d49bff", neon: 1.2 },
-    { x: 4.15, y: 12.2, w: 5.6, h: 1.1, lines: ["TOOTSIES"], bg: "#c4abd6", ink: "#3a1d3c", out: -18.86, neon: 0.6 },
+    ...[2.04, 5.35].map((x): Sign => ({ x, y: 1, w: 1.12, h: 1.6, lines: ["WORLD FAMOUS", "Tootsies", "ORCHID", "LOUNGE"], fonts: ["tall", "script", "sans", "sans"], inks: ["#ebbe63", "#ffffff", "#f789b8", "#ffffff"], sizes: [1, 2, 1, 1], bg: "#190f1b", ink: "#ffffff", out: 0.16, neon: 0.5 })),
+    ...tootsWin.map((w): Sign => ({ x: w.x, y: w.y + 1.27, w: 0.72, h: 0.42, shape: "oval", lines: ["COLD", "BEER"], bg: "#10131c", ink: "#dfe8ff", tube: "#7fb2ff", out: 0.08, neon: 1.1 })),
   ],
+  flank: { at: "left", windows: [], signs: [
+    { x: 3.95, y: 5.35, w: 5.8, h: 3.3, shape: "letters", lines: ["Tootsies", "ORCHID", "LOUNGE"], fonts: ["script", "sans", "slab"], sizes: [2.4, 1, 1], bg: "#512951", ink: "#fff8ee", out: 0.13, neon: 0.8 },
+  ] },
 };
 
 // The Second Fiddle, closed: two upstairs windows boarded black, a white one between them, a wide navy board with its badge still up.

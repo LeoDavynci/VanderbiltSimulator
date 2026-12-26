@@ -34,7 +34,7 @@ rests on search summaries of them.
 | Robert's | Balcony, 4.9 m | Window tables, bar, shuffleboard, rail round the opening over the dance floor, boot hospital |
 
 The door to Tootsies' roof deck stays shut until the outside has a door called "Tootsies roof deck" (an `extra` door on the lot at x 4.15,
-19 m back, on the deck). `TOOTSIES_DECK_DOOR` finds it and opens the inside one.
+12.5 m back, on the deck). `TOOTSIES_DECK_DOOR` finds it and opens the inside one.
 
 ## How it is built
 

@@ -1,7 +1,7 @@
 // The inside of Tootsies: a stage the size of a door mat by the front door, a bar as long as the room, walls nobody has seen since 1961, two more
 // stages upstairs and a flight of stairs between each. The plan is shared/tootsiesPlan.ts, the parts are in src/world/bars.
 import { LOTS } from "../../shared/broadway/lots";
-import { TOOTSIES_DECK_DOOR, TOOTSIES_LOT, tootsiesPlan } from "../../shared/tootsiesPlan";
+import { TOOTSIES_DECK_DOOR, TOOTSIES_LOT, TOOTSIES_SPLIT, tootsiesPlan } from "../../shared/tootsiesPlan";
 import { CONFIG } from "../core/config";
 import { booths, drinkRail, fairy, fan, hang, hash, highTable, honkyStage, neonBoard, pendant, saloonBar, stool, type BarLook } from "./bars/fittings";
 import { barBuild } from "./bars/house";
@@ -86,7 +86,10 @@ function upstairs(kit: Kit): void {
 
 function orchidRoom(kit: Kit): void {
   const top = TOOTSIES.ceiling[3] - TOOTSIES.level[3];
-  const door = kit.at(3, 4.15, 19.3, "back"); hang(kit, door, hasDeckDoor ? "deck" : "deckShut", 0, 2.72, hasDeckDoor ? 1.5 : 1.35, hasDeckDoor ? 0.58 : 0.65, C.brass, true); for (const e of [-2.6, 2.6]) hang(kit, door, e < 0 ? "guitarPrint" : "bootPrint", e, 1.5, 0.85, 1.1, C.brass);
+  const door = kit.at(3, 4.15, TOOTSIES_SPLIT + 0.3, "back"); hang(kit, door, hasDeckDoor ? "deck" : "deckShut", 0, 2.72, hasDeckDoor ? 1.5 : 1.35, hasDeckDoor ? 0.58 : 0.65, C.brass, true); for (const e of [-2.6, 2.6]) hang(kit, door, e < 0 ? "guitarPrint" : "bootPrint", e, 1.5, 0.85, 1.1, C.brass);
+  // Leave the central approach to the roof door clear between the tables.
+  for (const [i, x] of [1.6, 6.7].entries()) highTable(kit, 3, x, TOOTSIES_SPLIT + 3.5, i, 3, C.oak, C.pink);
+  for (const b of [14.1, 16.2, 18.3]) fairy(kit, kit.at(3, 4.15, b, "front"), [-3.8, top - 0.2, 0.05], [3.8, top - 0.2, 0.05], BULBS, 0.1);
   saloonBar(kit, 3, kit.at(3, 0.25, 26.4, "right"), 8.6, { ...BAR, top: C.oak, seat: [C.pink, C.orchid], glow: [1, 0.45, 0.85], sign: "orchidRoom", signSize: [2.6, 0.78] }, top);
   honkyStage(kit, { floor: 3, x: [2.1, 6.7], b: [36.4, 39.6], h: 0.45, face: "front", boards: "stage", rug: "rug", skirt: C.orchidDeep, glow: C.violet, ceiling: top - 0.15, lamps: LAMPS }); neonBoard(kit, kit.at(3, 4.4, 39.7, "front"), "orchid", 0, 1.35, 2.3, 2.3, 0.05);
   booths(kit, 3, kit.at(3, 8.05, 22.3, "left"), 2, 2.3, C.orchid); for (const [i, [x, b]] of ([[4.3, 22.6], [2.0, 33.2], [4.4, 33.0], [5.2, 29.6]] as const).entries()) highTable(kit, 3, x, b, i, 3, C.oak, C.pink); booths(kit, 3, kit.at(3, 0.25, 35.8, "right"), 1, 2.2, C.oxblood);

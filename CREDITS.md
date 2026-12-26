@@ -255,3 +255,6 @@ Original low poly models in src/props/cafeModels.ts, and public/cafe/*.png rende
 ## Cook Out on West End
 
 Original procedural geometry, signs and materials for shared/fitCookOut.ts and shared/interiors/cookOut.ts, under the project license. Outline, drives and roof units were read from the 2026 Metro Nashville aerial, roof height from the USGS 3DEP lidar (TN Davidson County 2022, public domain). Photos on [swmichigandining.com](https://swmichigandining.com/2026/04/23/cook-out-west-end/) and [restaurantguru.com](https://restaurantguru.com/Cook-Out-Nashville) were looked at for shapes, colors and layout only; none of their pixels are used or shipped. The Cook Out name belongs to its owner.
+
+The Tootsies exterior uses original procedural details. The [building review](docs/fit-reports/broadway.md)
+lists the street, venue, roof and Metro Nashville aerial photographs used for reference only.
