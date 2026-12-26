@@ -1,5 +1,5 @@
 // A showroom of the shared floors, ceilings, wall finishes and columns, one kind to a bay. It is never registered in the game.
-// Run: npx tsx tests/e2e/interiorShots.ts tests/fixtures/finishRoom.ts
+// Run: npx tsx tests/e2e/interiorShots.ts tests/fixtures/finishRoom.ts   (the "b" views look into the bays)
 import type { FinishArea } from "../../shared/interiorFinishes";
 import type { InteriorPlan } from "../../shared/interiorPlan";
 
@@ -22,9 +22,10 @@ export const FINISH_SHOWROOM: InteriorPlan = {
     id: "1", y: 0, slabs: [[0, width, 0, depth]], areas: LOOKS.map((look, i) => ({ rect: [i * BAY, (i + 1) * BAY, 0, DEPTH], ...look })),
     walls: [
       { dir: "x", at: 0, from: 0, to: width, t: 6 }, { dir: "x", at: depth, from: 0, to: width, t: 6, openings: [{ kind: "exit", name: "Door", a: 100, b: 160 }] },
+      { dir: "x", at: DEPTH, from: 0, to: width, t: 6, openings: LOOKS.map((_, i) => ({ kind: "open" as const, a: i * BAY + 15, b: (i + 1) * BAY - 15 })) },
       ...LOOKS.map((_, i) => ({ dir: "y" as const, at: i * BAY, from: 0, to: i ? DEPTH : depth, t: 6 })), { dir: "y", at: width, from: 0, to: depth, t: 6 },
     ],
     columns: [{ at: [BAY / 2, 60], size: 0.45, color: WHITE, base: DARK }, { at: [1.5 * BAY, 60], size: 0.5, round: true, color: WHITE, base: OAK }],
-    rooms: LOOKS.map((look, i) => ({ name: look.floor ? look.floor.kind : "bay", at: [(i + 0.5) * BAY, DEPTH + 60] })),
+    rooms: LOOKS.map((look, i) => ({ name: look.floor ? look.floor.kind : "bay", at: [(i + 0.5) * BAY, DEPTH - 30] })),
   }],
 };

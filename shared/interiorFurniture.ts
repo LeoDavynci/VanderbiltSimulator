@@ -235,7 +235,7 @@ export function fridge(width: number, depth: number, handles: "left" | "right", 
   ];
 }
 
-const PORCELAIN: Color = [0.93, 0.93, 0.92, 1], BASIN: Color = [0.72, 0.76, 0.78, 1], CHROME: Color = [0.74, 0.76, 0.78, 1], PARTITION: Color = [0.7, 0.71, 0.7, 1];
+const PORCELAIN: Color = [0.93, 0.93, 0.92, 1], BASIN: Color = [0.72, 0.76, 0.78, 1], CHROME: Color = [0.74, 0.76, 0.78, 1], PARTITION: Color = [0.8, 0.79, 0.75, 1];
 const oval = (x: number, y: number, rx: number, ry: number, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid"> = {}): FurniturePart =>
   ({ ...disc(0, 0, 1, z, h, color, extra), points: disc(0, 0, 1, 0, 0, color).points.map(([a, b]): PlanPoint => [x + a * rx, y + b * ry]) });
 
@@ -290,7 +290,7 @@ function stalls(width: number, depth: number, height: number, count: number, col
       const from = i * pitch - x;
       return [
         ...[from, from + pitch - post].flatMap((a) => [box([a, a + post], [y - t, y], low, height - low, color, solid), box([a + post / 2 - 0.02, a + post / 2 + 0.02], [y - t, y], 0, low, metal)]),
-        ...placed([box([0.01, door - 0.01], [-t, 0], low, height - low - 0.05, darker(color, 0.93)), box([door - 0.09, door - 0.05], [-t - 0.02, 0.02], 1, 0.08, metal)], from + post, y, 22),
+        ...placed([box([0.01, door - 0.01], [-t, 0], low, height - low - 0.05, color), box([door - 0.09, door - 0.05], [-t - 0.02, 0.02], 1, 0.08, metal)], from + post, y, 22),
       ];
     }).flat(),
     box([-x, x], [y - t - 0.005, y + 0.005], height, 0.03, metal),
