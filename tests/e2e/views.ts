@@ -39,6 +39,7 @@ import { BAKER_BUILDING_VIEWS } from "./viewsBakerBuilding";
 import { COOK_OUT_VIEWS } from "./viewsCookOut";
 import { CATERPILLAR_VIEWS } from "./viewsCaterpillar";
 import { WEST_END_NORTH_VIEWS } from "./viewsWestEndNorth";
+import { CAMPUS_STREETS_VIEWS } from "./viewsCampusStreets";
 import { WESLEY_PLACE_VIEWS } from "./viewsWesleyPlace";
 import { AERTSON_MIDTOWN_VIEWS } from "./viewsAertsonMidtown";
 import { KIMPTON_AERTSON_VIEWS } from "./viewsKimptonAertson";
@@ -868,7 +869,7 @@ export const VIEWS: View[] = [
   ...BAKER_BUILDING_VIEWS,
   ...COOK_OUT_VIEWS,
   ...CATERPILLAR_VIEWS,
-  ...WEST_END_NORTH_VIEWS,
+  ...WEST_END_NORTH_VIEWS, ...CAMPUS_STREETS_VIEWS,
   ...WESLEY_PLACE_VIEWS,
   ...AERTSON_MIDTOWN_VIEWS,
   ...KIMPTON_AERTSON_VIEWS,

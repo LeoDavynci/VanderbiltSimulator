@@ -25,7 +25,7 @@
     "report:roads": "tsx tools/validate/roadReport.ts",
     "build:curbside": "tsx tools/build/curbside.ts",
     "build:parking": "tsx tools/build/parking.ts",
-    "build:corners": "tsx tools/build/corners.ts",
+    "build:corners": "tsx tools/build/walkGaps.ts && tsx tools/build/corners.ts",
     "build:broadway": "tsx tools/build/broadway.ts && npm run -s build:strips",
     "build:road": "tsx tools/build/road.ts && npm run -s build:specs",
     "build:strips": "tsx tools/build/strips.ts",

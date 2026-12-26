@@ -814,7 +814,7 @@ export const CONFIG = {
   // levelM: how far the campus edge's height takes to flatten out. cells: ground squares per chunk side near campus. campus: where the
   // game has its own buildings. fog: replaces the close fog while this is drawn, so it can be seen.
   skyline: {
-    reachM: 3600, levelM: 500, skirtM: 8, hillM: 170, treeM: 34, cells: 8, roadPieceM: 12, roadM: [8, 10, 14, 24] as const, fog: { start: 300, end: 5600 },
+    reachM: 3600, levelM: 500, skirtM: 8, hillM: 170, treeM: 34, cells: 8, roadPieceM: 12, roadEdgeM: 1, roadM: [8, 10, 14, 24] as const, fog: { start: 300, end: 5600 },
     smallM: 20, smallBeyondM: 2000, // narrower mapped buildings farther than this from the origin are left out
     campus: { minX: -1454, maxX: 790, minZ: -1689, maxZ: 756 },
     water: [0.3, 0.45, 0.55] as const, road: [0.33, 0.33, 0.34] as const, hill: [0.22, 0.34, 0.24] as const, tree: [0.2, 0.33, 0.16] as const,
@@ -2233,6 +2233,9 @@ export const CONFIG = {
     curbside: { gap: 0.15, most: 3.2, reach: 4, step: 4, along: 0.94, middle: 0.25 },
     // paved street corners (src/props/cornerPads.ts), m: how far beside a street a corner reaches, how far past the curb a crosswalk's landing does, how much of each arm is looked at, the widest strip of
     // grass that is filled, and the thinnest and smallest piece kept. pitM: side of the open square round a tree. Arms that turn less or more than this (rad) make no corner.
+    // sidewalks beside a street that the GIS outlines leave out (tools/build/walkGaps.ts), m: step along them, how near counts as drawn, how far from a street,
+    // and the shortest stretch put back
+    walkGaps: { step: 1, near: 1, beside: 7, least: 4 },
     joint: { most: 0.6, lap: 0.15 }, // pieces of a street that meet at a bend up to this (rad) reach on to each other, with this much overlap (m)
     corners: { zoneM: 6.5, landM: 4, pitM: 1.6, armM: 34, gapM: 6.5, sliverM: 0.2, lapM: 0.12, leastM2: 1.2, minTurn: 0.5, maxTurn: 2.7 },
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline

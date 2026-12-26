@@ -47,6 +47,7 @@ describe("skylineGeometry", () => {
     const road = at(far.solid, new Set(["0,0"])).filter((p) => Math.abs(p.z - 64) < 9);
     expect(road.some((p) => p.x === 400)).toBe(true);
     expect(Math.min(...road.map((p) => p.x))).toBeGreaterThan(110);
+    expect(Math.min(...road.map((p) => p.x))).toBeLessThan(130); // and none is missing where the real one ends
   });
 
   it("leaves campus trees to the game", () => {

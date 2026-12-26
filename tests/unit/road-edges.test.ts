@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { cornerPads, type CornerWay } from "../../src/props/cornerPads";
-import { walksToCurb, type CurbWay } from "../../src/props/curbside";
+import { missingWalks, walksToCurb, type CurbWay } from "../../src/props/curbside";
 import { layStalls, stallLines } from "../../src/props/parkingLot";
 import { pointInPolygon } from "../../src/props/streetProps";
 import { roadTest } from "../../src/props/roadSurface";
@@ -86,4 +86,10 @@ describe("street corners", () => {
   it("are paved in the world, at every traffic light of campus", () => {
     const pads = (JSON.parse(readFileSync("public/world/paths.json", "utf8")) as { id: string; area?: boolean; kind: string }[]).filter((p) => p.id.startsWith("corner/")); expect(pads.length).toBeGreaterThan(150); expect(pads.every((p) => p.area && p.kind === "sidewalk")).toBe(true);
   });
+});
+
+describe("a sidewalk that is drawn only in parts", () => {
+  const G = CONFIG.pathStyle.walkGaps, line: [number, number][] = [[0, 0], [40, 0]], kept: [number, number][][] = [[[0, 0], [10, 0]], [[30, 0], [40, 0]]];
+  it("gets the rest back, joined to what is there", () => { const [gap, ...more] = missingWalks(line, kept, () => true, G); expect(more).toEqual([]); expect(gap![0]![0]).toBeLessThanOrEqual(11); expect(gap!.at(-1)![0]).toBeGreaterThanOrEqual(29); });
+  it("but not where something else lies, nor in bits", () => { expect(missingWalks(line, kept, () => false, G)).toEqual([]); expect(missingWalks(line, kept, (x) => x > 18 && x < 20, G)).toEqual([]); });
 });

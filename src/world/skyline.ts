@@ -85,7 +85,7 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
       for (let i = 0; i < n; i++) {
         const t = i / n, u = (i + 1) / n, a = at(ax + (bx - ax) * t, az + (bz - az) * t), b = at(ax + (bx - ax) * u, az + (bz - az) * u);
         const low = (p: V3): V3 => [p[0], p[1] - K.skirtM, p[2]];
-        tri(grass, key, a, b, low(b), lawn); tri(grass, key, a, low(b), low(a), lawn);
+        for (const [p, q] of [[a, b], [b, a]] as const) { tri(grass, key, p, q, low(q), lawn); tri(grass, key, p, low(q), low(p), lawn); } // seen from both sides, or the sky shows where the real ground lies lower
       }
     }
   }
@@ -113,8 +113,12 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
       const next = all[i + 1], n = next && (isBaked(x, z) || isBaked(...next)) ? Math.ceil(Math.hypot(next[0] - x, next[1] - z) / K.roadPieceM) : 1;
       return Array.from({ length: Math.max(1, n) }, (_, k) => (k ? [x + ((next![0] - x) * k) / n, z + ((next![1] - z) * k) / n] : [x, z]));
     });
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1]!, [bx, bz] = line[i]!;
+    const fine = line.flatMap(([x, z], i): [number, number][] => { // finer still across the edge, since a piece half on campus goes with it
+      const next = line[i + 1], n = next && isBaked(x, z) !== isBaked(...next) ? Math.ceil(Math.hypot(next[0] - x, next[1] - z) / K.roadEdgeM) : 1;
+      return Array.from({ length: Math.max(1, n) }, (_, k) => [x + (((next?.[0] ?? x) - x) * k) / n, z + (((next?.[1] ?? z) - z) * k) / n]);
+    });
+    for (let i = 1; i < fine.length; i++) {
+      const [ax, az] = fine[i - 1]!, [bx, bz] = fine[i]!;
       if (!near(ax, az)) continue;
       const len = Math.hypot(bx - ax, bz - az) || 1, ox = (-(bz - az) / len) * half, oz = ((bx - ax) / len) * half;
       const c = (x: number, z: number): V3 => [x, ground(x, z) + 0.4, z], key = group((ax + bx) / 2, (az + bz) / 2);
