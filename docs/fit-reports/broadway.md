@@ -448,3 +448,21 @@ Independent rubric-only result **69 to 91/100**. The reference and game camera a
 | Visible defects | 5 | 5 |
 
 The historic exterior photo shows The Valentine. Current projecting sign shape, entry position, alley windows and roof equipment are unverified. The deck lacks the parquet pattern and night glazing is uniformly lit.
+
+## Savannah’s Candy Kitchen
+
+2026-12-27. [Street photo](https://www.newbootslinedancing.com/blog/spring-time-in-nashville-tn), [entry](https://savannahs-candy-kitchen-3.wheree.com/), [kettle sign](https://www.postcard.inc/places/miranda-lamberts-casa-rosa-nashville-tpC5pN4IV_g), [neighboring facade](https://mikissh.com/diary/nashville-travel-spots/). OSM 465276098, 8.6 × 33.1 m, lidar 14.5 m.
+
+Independent rubric-only result **71 to 90/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 9 | 9 |
+| Facade | 5 | 13 |
+| Site | 13 | 20 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 5 |
+
+The display glass looks opaque, upper windows glow uniformly at night and the fascia lettering is heavier than photographed. Kettle flames are approximate. Alley, roof finish and terrace furnishings remain unverified.

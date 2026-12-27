@@ -548,6 +548,21 @@ function nudiesTerrace(lot: Lot, solid: Sculpt, detail: Sculpt): void {
 
 /** Looking out from the music room, the booths run along the right wall. */
 function casaTerrace(lot: Lot, solid: Sculpt, detail: Sculpt): void {
+  // Low guards below the pink transoms, visible from the street.
+  for (const w of lot.windows.filter(w => w.y === 5 && !w.deep)) {
+    detail.box(-w.x, w.y + 0.67, 0.24, w.w, 0.055, 0.06, toneOf("ink"));
+    for (let i = -6; i <= 6; i++)
+      detail.box(-w.x + i * 0.15, w.y, 0.24, 0.025, 0.67, 0.025, toneOf("ink"));
+  }
+  // The edge of the projecting kettle sign is visible head-on from Broadway.
+  const ring = lot.signs.find(sign => sign.art === "candyBlade");
+  if (ring && ring.blade !== undefined) {
+    const radius = ring.w * 0.47, center = ring.blade + ring.w / 2;
+    solid.limb(Array.from({ length: 33 }, (_, i): [number, number, number, number] => {
+      const a = i * Math.PI / 16;
+      return [-ring.x, ring.y + ring.h / 2 + radius * Math.sin(a), center + radius * Math.cos(a), 0.06];
+    }), 6, toneOf("steel"));
+  }
   const s = solid.part([0,9.72,0]), f = detail.part([0,9.72,0]);
   const navy: Rgb = [0.13,0.2,0.31], piping: Rgb = [0.32,0.44,0.58], iron = toneOf("ink"), wood = toneOf("deckWood");
   for (const z of [-4.25,-6.98]) {

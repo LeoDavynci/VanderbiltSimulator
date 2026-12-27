@@ -292,10 +292,12 @@
       "buildings": [
         "way/465276098"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Centered the recessed entry, rebuilt the shopfront, added the round kettle sign, pink transoms and iron guards, and moved a busker clear of the alley. Independent review 71 to 90."
+      ],
+      "done": true
     },
     {
       "name": "Miranda Lambert's Casa Rosa",

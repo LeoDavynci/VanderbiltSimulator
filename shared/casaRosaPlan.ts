@@ -58,7 +58,7 @@ export const WALLS: readonly Wall[] = [
   { floor: 1, dir: "b", at: 13.6, from: 21.4, to: DEPTH - 0.3, t: 0.14, low: "tile", high: "roses", openings: [{ kind: "door", from: 23.2, to: 24.3, head: 2.2, name: "Vaqueros" }, { kind: "door", from: 28.4, to: 29.5, head: 2.2, name: "Vaqueras" }] },
   { floor: 1, dir: "x", at: 26.9, from: PARTY + 0.2, to: 13.53, t: 0.14, low: "tile", high: "tile" },
   // ---- dining floor: both lots
-  { floor: 2, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "plaster", openings: [...window3([1.767, 4.3, 6.833], 1.9, 0.4, 2.5), ...window3([10.317, 12.85, 15.383], 1.15, 0.4, 3.1)] },
+  { floor: 2, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "plaster", openings: [...window3([1.767, 4.3, 6.833], 1.9, 0.4, 3.25), ...window3([10.317, 12.85, 15.383], 1.15, 0.4, 3.1)] },
   { floor: 2, dir: "b", at: IN / 2, from: 0, to: DEPTH, t: IN, low: "dark", high: "roses" },
   { floor: 2, dir: "b", at: WIDTH - IN / 2, from: 0, to: DEPTH, t: IN, low: "brick", high: "dark" },
   { floor: 2, dir: "x", at: DEPTH - 0.15, from: 0, to: WIDTH, t: 0.3, low: "roses", high: "dark" },

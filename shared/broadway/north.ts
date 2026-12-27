@@ -614,16 +614,49 @@ export const CASA_DECK_DOOR = "Casa Rosa upstairs";
 // Keep the upstairs exit and the view from the Broadway rail clear down the middle.
 const casaParasols: Op[] = CASA_UMBRELLAS.map(([x, back]): Op =>
   ({ k: "umbrella", x, back, y: 9.72, r: 1.39, tone: "rose", tone2: "redPaint" }));
-const candyWin = row(0.5, 8.1, 3, 5.0, 1.9, 2.1, { cols: 2, panes: "pane", frame: "iron" });
-const candyDoors = [{ x: 2.4, w: 1.5, h: 2.4, name: "Savannah's Candy Kitchen" }, { x: 7.7, w: 1.05, h: 2.35, name: "Miranda Lambert's Casa Rosa" }];
+// 310 Broadway. The shop occupies the first three bays. The right-hand
+// stair door, upper openings and terrace belong to Casa Rosa next door.
+const candyWin = row(0.5, 8.1, 3, 5, 1.9, 2.85, { cols: 1, panes: "pane", frame: "iron", trim: 0.08 });
+const candyDoors = [
+  { x: 3.53, w: 1.77, h: 2.57, back: 0.5, name: "Savannah's Candy Kitchen" },
+  { x: 7.7, w: 1.05, h: 2.35, name: "Miranda Lambert's Casa Rosa" },
+];
 const candy: Lot = {
-  id: "way/465276098", name: "Savannah's Candy Kitchen", side: "N", u: [64.1, 72.7], depth: 33, frontDepth: 9.5, height: 9.6, wall: "orange",
-  blocks: [{ x: [0, 8.6], back: [9.5, 33], top: 14.7, wall: "red" }],
-  ...join(shopfront(8.6, 3.3, "maroon", 3, candyDoors, { base: 0.5, frame: "commonsRed" }), { windows: [...candyWin, ...[1.8, 6.8].map((x): Win => ({ x, y: 9.91, w: 2.86, h: 2.17, cols: 2, panes: "pane", deep: -9.5, frame: "iron" }))],
-    ops: [...sills(candyWin, "brown"), awning(4.3, 2.75, 8.2, "awningRed", 1.4, 1.15), box(4.3, 3.9, 8.5, 0.75, 0.3, "awningRed"), cornice(8.9, "trimWhite", 0.22, 0.2), cornice(9.12, "orange", 0.5, 0.26, 10), { k: "deck", x0: 0.3, x1: 8.3, from: 0.7, to: 9.2, y: 9.6, tone: "concrete", rail: "ink" }, ...casaParasols] }),
+  id: "way/465276098", name: "Savannah's Candy Kitchen", side: "N", u: [64.1, 72.7], depth: 33, frontDepth: 9.5, height: 9.6, wall: "red",
+  blocks: [{ x: [0, 8.6], back: [9.5, 33], top: 14.5, wall: "red" }],
+  notch: { x: [2.58, 4.48], back: 0.5, h: 2.66 },
+  windows: [
+    ...[1.45, 5.61].map((x): Win => ({ x, y: 0.36, w: 1.77, h: 2.59, bar: 0.83, panes: "pane", frame: "door", trim: 0.09 })),
+    { x: 3.53, y: 2.71, w: 1.76, h: 0.29, panes: "pane", frame: "door", trim: 0.06 },
+    ...candyWin,
+    ...[1.8, 6.8].map((x): Win => ({ x, y: 9.91, w: 2.86, h: 2.17, cols: 2, panes: "pane", deep: -9.5, frame: "iron" })),
+  ],
+  ops: [
+    ...[0.44, 2.46, 4.6, 6.62].flatMap(x => [
+      box(x, 0, 0.18, 3.12, 0.17, "plank"), box(x, 2.89, 0.29, 0.17, 0.24, "trimCream"),
+    ]),
+    ...[1.45, 5.61].map(x => box(x, 0, 1.95, 0.28, 0.15, "brown")),
+    awning(4.3, 2.98, 8, "awningRed", 0.88, 0.48),
+    box(4.3, 3.46, 8.02, 0.99, 0.22, "maroon"),
+    cornice(4.44, "maroon", 0.23, 0.36, 0, 0.22, 8.38),
+    ...sills(candyWin, "trimCream", 0.11, 0.12),
+    ...candyWin.flatMap(({ x }) => [
+      ...[-0.94, 0, 0.94].map(dx => box(x + dx, 6.89, 0.08, 0.98, 0.19, "rose")),
+      ...[6.85, 7.83].map(y => box(x, y, 1.98, 0.09, 0.2, "rose")),
+      cornice(8.21, "red", 0.2, 0.19, 8, x - 1.04, x + 1.04),
+    ]),
+    ...[0.46, 3.035, 5.565, 8.14].map(x => box(x, 4.67, 0.44, 3.75, 0.14, "red")),
+    box(4.3, 9.5, 8.6, 0.1, 0.11, "steel"),
+    { k: "deck", x0: 0.3, x1: 8.3, from: 0.7, to: 9.2, y: 9.6, tone: "concrete", rail: "ink" }, ...casaParasols,
+  ],
   doors: candyDoors,
-  extra: { doors: [{ u: 68.4, at: -25.6, face: "S", x: 0, y: 9.7, w: 1.5, h: 2.3, name: CASA_DECK_DOOR }] }, // from the deck into the bar's top floor
-  signs: [{ x: 4.3, y: 3.94, w: 6.4, h: 0.66, lines: ["CANDY KITCHEN"], font: "script", bg: "#9d211c", ink: "#fff3df", out: 0.34, neon: 0.6 }, { x: 4.3, y: 12.24, w: 5.55, h: 1.94, lines: ["Casa Rosa", "MIRANDA LAMBERT’S"], art: "casaPatio", bg: "transparent", ink: "#ff72b7", out: -9.39, neon: 1.2 }],
+  extra: { doors: [{ u: 68.4, at: -25.6, face: "S", x: 0, y: 9.7, w: 1.5, h: 2.3, name: CASA_DECK_DOOR }] },
+  signs: [
+    { x: 4.3, y: 3.55, w: 5.36, h: 0.8, lines: ["CANDY KITCHEN"], font: "slab", bg: "transparent", ink: "#fff3df", out: 0.26, neon: 0.45, px: 48 },
+    { x: 3.035, y: 5.33, w: 2.25, h: 2.25, blade: 0.27, shape: "oval", art: "candyBlade", lines: ["SAVANNAH'S", "CANDY KITCHEN"], bg: "transparent", ink: "#ffefc4", tube: "#ff5242", neon: 1.15, px: 64 },
+    ...[1.45, 5.61].map((x): Sign => ({ x, y: 1.12, w: 1.58, h: 0.58, lines: ["Savannah’s", "CANDY KITCHEN"], fonts: ["script", "slab"], bg: "transparent", ink: "#ffd492", out: 0.21, px: 48 })),
+    { x: 4.3, y: 12.24, w: 5.55, h: 1.94, lines: ["Casa Rosa", "MIRANDA LAMBERT’S"], art: "casaPatio", bg: "transparent", ink: "#ff72b7", out: -9.39, neon: 1.2 },
+  ],
 };
 
 /** The three matching brick fronts of 304 to 308: stepped cream hoods, a corbelled cornice. */

@@ -42,6 +42,14 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("centers the candy shop door between its displays without moving the Casa Rosa entry", () => {
+    const lot = LOTS.find(l => l.id === "way/465276098")!;
+    const [left, right] = lot.windows.filter(w => w.y < 1);
+    expect(lot.doors[0]!.x).toBeCloseTo((left!.x + right!.x) / 2);
+    expect(lot.doors[0]!.back).toBe(lot.notch?.back);
+    expect(lot.doors[1]!.x).toBe(7.7);
+    expect(lot.signs.find(s => s.art === "candyBlade")).toMatchObject({ shape: "oval", w: 2.25, h: 2.25 });
+  });
   it("keeps Kane Brown’s paired sash windows and covered rooftop bar", () => {
     const lot = LOTS.find(l => l.id === "way/465276072")!;
     for (const y of [4.85, 8.58]) {

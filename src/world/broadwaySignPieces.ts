@@ -781,5 +781,47 @@ function tinRoofBlade(b: Brush): void {
   b.line([[0.287, 0.456], [0.345, 0.461], [0.391, 0.452]], false); b.tube(blue, 0.008);
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** Savannah's: two runs of neon letters around an open ring with a copper kettle suspended inside. */
+function candyBlade(b: Brush): void {
+  const { g, w, h } = b, pink = "#ff6471";
+  g.beginPath();
+  g.ellipse(w / 2, h / 2, w * 0.49, h * 0.49, 0, 0, Math.PI * 2);
+  g.moveTo(w * 0.795, h / 2);
+  g.ellipse(w / 2, h / 2, w * 0.295, h * 0.295, 0, 0, Math.PI * 2, true);
+  b.fill("#edcfaa", 0.36); b.tube(pink, 0.009);
+
+  // Keep each arc legible from either direction, including the apostrophe and word space.
+  const letters = (text: string, top: boolean, color: string, glow: string) => {
+    const widths = [...text].map(c => c === "’" || c === "I" || c === " " ? 0.5 : 1);
+    const span = top ? 2.62 : 2.96, step = span / widths.reduce((sum, n) => sum + n, 0);
+    let angle = -span / 2;
+    [...text].forEach((c, i) => {
+      const arc = widths[i]! * step, a = angle + arc / 2;
+      angle += arc;
+      if (c === " ") return;
+      const x = 0.5 + 0.394 * Math.sin(a), y = 0.5 + (top ? -1 : 1) * 0.394 * Math.cos(a);
+      b.text(c, b.flip ? 1 - x : x, y, top ? 0.18 : 0.16, arc * 0.35, "tall", color,
+        { slant: top ? a : -a, glow, edge: "#251b20" });
+    });
+  };
+  letters("SAVANNAH’S", true, "#238448", "#3bff63");
+  letters("CANDY KITCHEN", false, "#b51d2f", "#ff202e");
+  for (const x of [0.075, 0.925]) {
+    b.line([[x - 0.031, 0.5], [x + 0.031, 0.5]], false); b.tube("#653529", 0.012);
+  }
+
+  b.line([[0.235, 0.429], [0.29, 0.469], [0.71, 0.469], [0.765, 0.429],
+    [0.706, 0.515], [0.7, 0.663], [0.625, 0.74], [0.5, 0.756], [0.375, 0.74],
+    [0.3, 0.663], [0.294, 0.515]], true, true);
+  b.fill("#773e2b", 0.55); b.tube(pink, 0.012);
+  b.line([[0.28, 0.491], [0.72, 0.491]], false); b.tube("#ffa879", 0.013);
+  for (let i = 0; i < 5; i++) {
+    const x = 0.36 + i * 0.07, base = 0.716 - Math.abs(i - 2) * 0.021;
+    b.line([[x, base], [x - 0.065, base - 0.064], [x, 0.579], [x - 0.016, 0.51],
+      [x + 0.06, 0.594], [x + 0.036, base - 0.022]], true, true);
+    b.fill("#da5520", 0.72); b.tube("#ffc430", 0.011);
+  }
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

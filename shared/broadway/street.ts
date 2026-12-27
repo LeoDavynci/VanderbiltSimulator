@@ -63,7 +63,7 @@ export const PIECES: readonly Piece[] = ([
   { kind: "trash", u: -110, w: near(-110, "N", 1.0), turn: 90 },
   { kind: "hotdogCart", u: 13, w: near(13, "S", 0.95), turn: 90, tone: "yellow", sign: board(["HOT DOGS", "legally food"], "#f3b71b", "#4a1610", 1.7, 0.5) },
   { kind: "busker", u: -57, w: near(-57, "N", 1.2), turn: -90, sign: board(["REQUESTS $20", "that one song $100"], "#efe4c8", "#2b2018", 0.9, 0.6) },
-  { kind: "busker", u: 62, w: near(62, "N", 1.2), turn: -90, sign: board(["WE KNOW", "that one, yes"], "#efe4c8", "#2b2018", 0.9, 0.6) },
+  { kind: "busker", u: 51, w: near(51, "N", 1.2), turn: -90, sign: board(["WE KNOW", "that one, yes"], "#efe4c8", "#2b2018", 0.9, 0.6) },
   { kind: "busker", u: 209 + 8, w: near(217, "S", 1.0), turn: 90, sign: board(["TIPS", "for the drummer's therapy"], "#efe4c8", "#2b2018", 0.9, 0.6) },
   ...([[-104, "S"], [-73, "N"], [-30, "S"], [-14, "N"], [31, "N"], [48, "S"], [96, "N"], [112, "S"], [152, "S"], [186, "N"], [226, "S"], [262, "N"], [-190, "N"], [-240, "S"], [-310, "N"]] as const).map(([u, side]): Piece => ({ kind: "trash", u, w: near(u, side, 1.0), turn: side === "N" ? 90 : -90 })),
   ...([[-128 + 10.5, "S"], [-11, "S"], [129 + 4, "N"]] as const).map(([u, side]): Piece => ({ kind: "newsBoxes", u, w: near(u, side, 1.0), turn: side === "N" ? 90 : -90 })),
