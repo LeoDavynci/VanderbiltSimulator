@@ -42,6 +42,17 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("preserves the Whiskey Row rear cutout and entries on both streets", () => {
+    const lot = LOTS.find(l => l.id === "way/464661811")!;
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 4, 22), footprint)).toBe(false);
+    expect(pointInPolygon(...lotAt(lot, 11, 22), footprint)).toBe(true);
+    const doors = site(lot.id).doors;
+    for (const [x, back] of [[7.4, 0], [14, 0], [15.3, 1.38], [15.3, 16]] as const) {
+      const [a, b] = lotAt(lot, x, back);
+      expect(doors.some(d => Math.hypot(d.x - a, d.z - b) < 0.2)).toBe(true);
+    }
+  });
   it("keeps the Lookout entry on Third and the three Ole Red steps on Broadway", () => {
     const lot = LOTS.find(l => l.id === "way/465276096")!;
     const building = buildings.find(b => b.id === lot.id)!;

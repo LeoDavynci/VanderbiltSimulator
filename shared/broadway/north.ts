@@ -397,21 +397,64 @@ const luckyEast: Lot = {
   signs: [{ x: 3.0, y: 4.5, w: 1.03, h: 4.8, lines: ["LUCKY BASTARD"], font: "slab", blade: 0.4, stacked: true, bg: "#131313", ink: "#f4efe0", tube: "#ffd98a", bulbs: true, neon: 1.2 }],
 };
 
-const drFar = [4.6, 8.6, 12.6].flatMap((y) => row(0.7, 7.1, 2, y, 2.3, 2.6, { cols: 2, panes: "grid", trim: 0.1, frame: "iron" }));
-const drNear = [4.9, 8.9, 12.7].flatMap((y) => row(7.9, 14.6, 3, y, 1.15, 2.5, { arch: 0.6, round: true, cols: 1, panes: "sash", frame: "iron", trim: 0.12 }));
-const drDoors = [{ x: 7.4, w: 2.0, h: 2.6, name: "Dierks Bentley's Whiskey Row" }];
+// The two storefronts have different upper windows. The square steel grids stop at the Whiskey Row blade.
+const drFar = [4.78, 8.68, 12.58].flatMap(y => row(0.35, 7.23, 2, y, 2.68, 2.89, { cols: 4, panes: "grid", trim: 0.1, frame: "iron" }));
+const drArch = (xs: number[]): Win[] => [4.72, 8.62, 12.52].flatMap(y => xs.map((x): Win => ({
+  x, y, w: 1.24, h: 2.99, arch: 0.62, round: true, cols: 2, panes: "sash", frame: "iron", trim: 0.09,
+})));
+const drNear = drArch([9, 11.39, 13.78]), drFourth = drArch([9.65, 14.94, 20.52]);
+const drTrim = (wins: Win[]): Op[] => [...hoods(wins, "red", 0.25, 0.15), ...hoods(wins, "brass", 0.095, 0.2), ...sills(wins, "trimCream", 0.15, 0.21)];
+const drDoors = [7.4, 14].map(x => ({ x, w: 2, h: 2.6, name: "Dierks Bentley's Whiskey Row" }));
+const drSideDoors = [1.38, 16].map(x => ({ x, w: 1.7, h: 2.45, name: "Dierks Bentley's Whiskey Row" }));
+// Ochre panels set within the iron stiles, with the transom rail and cornice wrapping the corner.
+function drShop(x0: number, x1: number, posts: number[], panels: number[]): Op[] {
+  const mid = (x0 + x1) / 2, w = x1 - x0;
+  return [
+    box(mid, 3.57, w, 0.19, 0.35, "ink"), box(mid, 3.76, w, 0.28, 0.26, "brass"),
+    cornice(4.04, "ink", 0.21, 0.52, 0, x0, x1),
+    box(mid, 2.68, w, 0.1, 0.26, "ink", -0.16),
+    ...posts.flatMap(x => [box(x, 0, 0.29, 3.56, 0.23, "ink"), box(x, 0.18, 0.16, 2.44, 0.27, "gold")]),
+    ...panels.map(x => box(x, 0.15, 1.91, 0.31, 0.2, "gold")),
+  ];
+}
+const drFourthShop = shopfront(10.8, 3.92, "ink", 4, drSideDoors, { base: 0.57, beam: 0.37, transom: 0.72, cols: 0.83 });
 const whiskeyRow: Lot = {
   id: "way/464661811", name: "Dierks Bentley's Whiskey Row", side: "N", u: [-24.2, -8.9], depth: 23.5, height: 17, wall: "red",
-  blocks: [{ x: [2.4, 9.8], back: [8.5, 21], y0: 17, top: 21.2, wall: "white" }],
-  ...join(shopfront(15.3, 3.6, "ink", 5, drDoors, { base: 0.55 }), { windows: [...drFar, ...drNear],
-    ops: [...hoods(drNear, "red", 0.26, 0.14), ...sills(drNear, "trimCream"), ...[10.1, 12.4].map((x) => box(x, 4.4, 0.42, 12, 0.2, "red")), ...drNear.map((w) => box(w.x, w.y + w.h - 0.06, 0.22, 0.34, 0.2, "trimCream")), ...[8.3, 12.2].map((y) => box(11.2, y, 7.6, 0.16, 0.14, "trimCream")), ...drFar.map((w) => box(w.x, w.y - 0.16, w.w + 0.3, 0.16, 0.12, "trimCream")), box(7.65, 3.6, 15.3, 0.4, 0.26, "ink"), box(7.65, 3.96, 15.5, 0.14, 0.6, "ink"), ...[1.6, 4.6, 10.7, 13.8].map((x) => box(x, 0, 0.12, 3.05, 0.2, "gold")), box(7.65, 3.02, 15.2, 0.07, 0.24, "gold"), box(7.35, 4.4, 0.45, 12.2, 0.2, "red"), box(0.22, 4.4, 0.45, 12.2, 0.2, "red"), box(15.08, 4.4, 0.45, 12.2, 0.2, "red"), cornice(16.4, "trimWhite", 0.6, 0.4, 0),
-      { k: "deck", x0: 0.4, x1: 14.9, from: 0.8, to: 8.2, y: 17, tone: "turf", rail: "ink", turf: true, tables: 6 }, { k: "awning", x: 6, y: 20.4, w: 8.4, h: 1.0, out: -5.6, tone: "ink" }] }),
+  frontDepth: 20.6,
+  outline: [[-24.2,-16.1], [-8.9,-16.1], [-8.9,-39.6], [-16.7,-39.6], [-16.7,-36.7], [-24.2,-36.7]],
+  blocks: [
+    { x: [7.5, 15.3], back: [20.6, 23.5], top: 17, wall: "red" },
+    { x: [1.2, 11.8], back: [8.55, 20.4], y0: 17, top: 21.2, wall: "white" },
+  ],
+  extra: { windows: row(1.42, 11.58, 4, 17.38, 2.33, 2.91, { cols: 2, panes: "pane", frame: "iron" })
+    .map(w => ({ ...w, u: -24.2 + w.x, at: -24.65, face: "S" as const })) },
+  ...join(shopfront(15.3, 3.92, "ink", 5, drDoors, { base: 0.57, beam: 0.37, transom: 0.72, cols: 0.88 }), { windows: [...drFar, ...drNear],
+    ops: [
+      ...sills(drFar, "trimCream"), ...drTrim(drNear),
+      ...[0.21, 7.55, 15.08].map(x => box(x, 4.28, 0.41, 12.27, 0.23, "red")),
+      ...[8.45, 12.35].map(y => box(11.4, y, 7.24, 0.14, 0.17, "trimCream")),
+      ...[8.1, 12].flatMap(y => Array.from({ length: 8 }, (_, i) => box(10.37 + 0.29 * i, y, 0.15, 0.25, 0.21, "red"))),
+      ...drShop(0, 15.3, [3.06, 6.12, 9.18, 12.24, 15.13], [1.53, 4.59, 10.71]),
+      cornice(16.43, "red", 0.46, 0.32, 21), box(7.65, 16.89, 15.3, 0.11, 0.36, "ink"),
+      { k: "deck", x0: 0.45, x1: 14.85, from: 0.55, to: 8.55, y: 17, tone: "trimWhite", rail: "ink" },
+    ] }),
   doors: drDoors,
   signs: [
-    { x: 3.5, y: 4.1, w: 6.4, h: 0.72, lines: ["DIERKS BENTLEY'S"], font: "slab", shape: "letters", bg: "#141414", ink: "#efe6d2", out: 0.46, neon: 0.9 }, { x: 11.4, y: 4.1, w: 6.4, h: 0.72, lines: ["WHISKEY ROW"], font: "slab", shape: "letters", bg: "#141414", ink: "#efe6d2", out: 0.46, neon: 0.9 },
-    { x: 7.0, y: 4.6, w: 1.25, h: 6.4, lines: ["WHISKEY ROW"], font: "slab", blade: 0.4, stacked: true, bg: "#17120e", ink: "#ffcf7a", tube: "#ff9d2e", bulbs: true, neon: 1.3 },
+    { x: 7.55, y: 4.65, w: 1.95, h: 6.4, lines: ["DIERKS BENTLEY’S", "WHISKEY", "Row", "NASHVILLE"], art: "whiskeyBlade", blade: 0.4, body: [0.21, 0.79, 0.09, 0.91], bg: "#171418", ink: "#fff5df", neon: 1.15 },
   ],
-  flank: { at: "right", windows: [5.4, 9.2, 13].flatMap((y) => row(1, 22.4, 6, y, 1.15, 2.2, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" })), ops: [box(6, 0, 10, 3.5, 0.12, "ink"), box(11.5, 3.6, 22.6, 0.7, 0.18, "ink")], doors: [{ x: 16, w: 1.7, h: 2.4, name: "Dierks Bentley's Whiskey Row" }] },
+  flank: {
+    at: "right", doors: drSideDoors,
+    signs: [{ x: 3.75, y: 4.6, w: 6.1, h: 11.65, lines: ["USED GUITARS", "BANJOS & MANDOLINS"], art: "instrumentAd", bg: "#587782", ink: "#efd798", out: 0.045, px: 32, neon: 0 }],
+    windows: [...drFourthShop.windows, ...drFourth],
+    ops: [
+      ...drFourthShop.ops, ...drShop(0, 10.8, [0.15, 2.7, 5.4, 8.1, 10.65], [4.05, 6.75, 9.45]),
+      ...drTrim(drFourth),
+      ...[0.29, 7.19, 12.29, 17.66, 23.24].map(x => box(x, 4.32, 0.42, 12.12, 0.21, "red")),
+      ...[12.48, 20.52].flatMap(x => [box(x, 0, 1.73, 2.93, 0.09, "brown"), box(x, 0.07, 1.47, 2.69, 0.13, "brass")]),
+      box(13.1, 0, 4.6, 0.38, 0.24, "stone"), box(20.25, 0, 6.5, 0.38, 0.24, "stone"),
+      cornice(16.52, "red", 0.37, 0.29, 0), box(11.75, 16.89, 23.5, 0.11, 0.36, "ink"),
+    ],
+  },
 };
 
 // Margaritaville, after Google Earth and a photo of the door: white arched frames set straight in the brick, and under them one blue awning to a

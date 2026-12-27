@@ -380,5 +380,37 @@ function centralBlade(b: Brush): void {
   b.text("CENTRAL", 0.5, 0.9, 0.135, 0.9, "west", "#fff3d8", { glow: "#ffdaa1" });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+function whiskeyBlade(b: Brush): void {
+  const white = "#fff5df", gold = "#ffc135", black = "#171418";
+  b.line([[0.19,0.1],[0.81,0.1],[0.81,0.94],[0.19,0.94]],true); b.fill(black);
+  for (const x of [0.23,0.77]) b.bulbs([[x,0.14],[x,0.81]],0.115,0.016);
+  b.line([[0,0.01],[1,0.01],[1,0.125],[0,0.125]],true); b.fill(black);
+  b.line([[0.04,0.12],[0.96,0.12]],false); b.tube(gold,0.04);
+  b.text("DIERKS BENTLEY’S",0.5,0.063,0.066,0.94,"tall",white,{ glow:white });
+  [..."WHISKEY"].forEach((c,i) => b.text(c,0.5,0.184+i*0.093,0.106,0.42,"slab",white,{ glow:white }));
+  b.g.beginPath(); b.g.ellipse(b.w/2,b.h*0.84,b.w*0.48,b.h*0.09,0,0,2*Math.PI);
+  b.fill(black); b.tube(white,0.014);
+  b.text("Row",0.5,0.835,0.147,0.81,"script",white,{ glow:white, slant:-0.09 });
+  b.line([[0.15,0.926],[0.85,0.926],[0.85,1],[0.15,1]],true); b.fill(black);
+  b.text("NASHVILLE",0.5,0.964,0.061,0.65,"tall",gold,{ glow:gold });
+}
+
+// Faded paint on the Fourth Avenue brickwork.
+function instrumentAd(b: Brush): void {
+  const blue = "#587782", rust = "#bb693d", cream = "#efd798";
+  b.g.globalAlpha *= 0.82;
+  b.line([[0,0],[1,0],[1,1],[0,1]],true); b.fill(blue);
+  b.line([[0.03,0.02],[0.97,0.02],[0.97,0.98],[0.03,0.98]],true); b.g.strokeStyle = cream; b.g.lineWidth = 3; b.g.stroke();
+  b.text("MUSICAL",0.5,0.09,0.12,0.84,"slab",cream);
+  b.text("INSTRUMENTS",0.5,0.194,0.095,0.87,"slab",cream);
+  b.line([[0.06,0.29],[0.6,0.29],[0.94,0.4],[0.94,0.79],[0.06,0.79]],true); b.fill(cream);
+  b.line([[0.06,0.29],[0.6,0.29],[0.94,0.4],[0.94,0.47],[0.06,0.47]],true); b.fill(rust);
+  b.text("TOP DOLLAR FOR",0.5,0.424,0.07,0.84,"tall","#5d3a26");
+  ["USED GUITARS","BANJOS &","MANDOLINS"].forEach((line,i) => b.text(line,0.5,0.538+i*0.1,0.09,0.83,"slab",blue));
+  b.text("256-2033",0.5,0.88,0.14,0.86,"tall",rust,{edge:cream});
+  b.g.fillStyle = "rgba(62,38,30,0.14)";
+  for (let y=0; y<b.h; y+=b.h/75) b.g.fillRect(0,y,b.w,1);
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

@@ -171,6 +171,31 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   });
 }
 
+// Whiskey Row's pale tiled terrace, mushroom heaters and high tables.
+function whiskeyPatio(detail: Sculpt): void {
+  const f = detail.part([0,17.12,0]), iron = toneOf("ink"), silver = toneOf("roofTin"), grout = toneOf("steel");
+  for (let i = 1; i < 18; i++) f.box(-0.45-i*0.8,0,-4.55,0.014,0.006,8,grout);
+  for (let i = 1; i < 10; i++) f.box(-7.65,0,-0.55-i*0.8,14.4,0.006,0.014,grout);
+  for (let i = 1; i < 72; i++) f.box(-0.45-i*0.2,0,-0.55,0.025,0.94,0.025,iron);
+  for (const x of [-0.45,-14.85]) for (let i = 1; i < 40; i++) f.box(x,0,-0.55-i*0.2,0.025,0.94,0.025,iron);
+  for (const z of [-1.85,-5.65]) {
+    for (const x of [-2.1,-7.65,-13.2]) {
+      f.lathe(x,0,z,[[0.25,0],[0.22,0.61],[0.05,0.7],[0.05,1.75],[0.15,1.78],[0.23,2.04]],8,iron);
+      f.lathe(x,2.04,z,[[0,0],[0.56,0],[0.56,0.035],[0.17,0.16],[0,0.16]],12,silver);
+    }
+    for (const x of [-4.85,-10.45]) {
+      f.box(x,1.05,z,1,0.06,1,iron);
+      for (const side of [-1,1]) {
+        f.box(x+side*0.8,0.73,z,0.37,0.05,0.37,iron);
+        for (const leg of [-1,1]) {
+          f.box(x+side*0.42,0,z+leg*0.42,0.04,1.05,0.04,iron);
+          for (const dx of [-0.15,0.15]) f.box(x+side*0.8+dx,0,z+leg*0.15,0.024,0.73,0.024,iron);
+        }
+      }
+    }
+  }
+}
+
 /** The Lookout. Slatted shade on the west, open counter along Broadway and a glazed bar wrapping onto Third. */
 function lookout(s: Sculpt, f: Sculpt): void {
   const iron = toneOf("ink"), timber = toneOf("deckWood"), seat = toneOf("steel"), aqua: Rgb = [0.15,0.6,0.58];
@@ -416,6 +441,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === "way/464661811") whiskeyPatio(f);
     if (face === "front" && id === "way/465276096") lookout(s, f);
     if (face === "front" && lot.frontLeftRadius) bankCorner(lot, s, f);
     if (face === "front" && lot.frontRightCut) centralCorner(lot, s, f);

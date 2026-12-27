@@ -222,10 +222,12 @@
       "buildings": [
         "way/464661811"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Broadway and Fourth Avenue glazing, blade, mural, rear notch and tiled patio. Independent review 64 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Margaritaville",

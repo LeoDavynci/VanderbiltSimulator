@@ -224,3 +224,23 @@ Independent rubric-only result **67 to 88/100**. The reference and game camera a
 | Visible defects | 3 | 4 |
 
 The twin lamp and bin sit farther from the corner than in the photographs. The bank inscription is small, the hound is simplified and the lounge seating sparse. The rear equipment and pavilion dimensions are estimates. This review covers the exterior.
+
+## Dierks Bentley’s Whiskey Row, 400 Broadway
+
+2026-12-27. [Nashville Guru’s 2018 exterior and rooftop photographs](https://nashvilleguru.com/72745/dierks-bentleys-whiskey-row-downtown-nashville) show the charcoal and ochre storefront wrapping onto Fourth Avenue, the instrument advertisement, the projecting sign and a pale tiled terrace with tall tables and silver-capped heaters. The painted lettering is an approximation. The photos establish the earlier appearance and do not confirm every current detail.
+
+[OpenStreetMap way 464661811](https://www.openstreetmap.org/way/464661811) measures about 15.3 × 23.6 m with a 7.5 × 3 m rear cutout. The game measures 15.3 × 23.5 m with a 7.5 × 2.9 m cutout. The upper roof is 21.2 m against 21.3 m in the Broadway lidar data. The terrace sits at 17 m.
+
+Independent rubric-only result **64 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 17 | 20 |
+| Height | 15 | 15 |
+| Roof | 6 | 9 |
+| Facade | 6 | 11 |
+| Site | 12 | 21 |
+| Materials | 5 | 8 |
+| Visible defects | 3 | 4 |
+
+The game approximates the recessed diagonal corner entry with two flat doors. The round column, inset panel detailing and spotlights are missing. The roof enclosure, rear detailing and night lighting remain estimates. This review covers the exterior.
