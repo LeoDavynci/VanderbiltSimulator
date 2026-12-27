@@ -15,7 +15,10 @@ export function compileLot(lot: Lot): Override {
   const W = width(lot), s = sideSign(lot), front = frontOf(lot), floor = levelOf(lot.id)?.floor ?? 0, [GRID_U, GRID_W] = frameOffset(lot.frame);
   const at = (x: number, back = 0): P => { const [u, w] = lotPoint(lot, x, back); return [round(u + GRID_U), round(w + GRID_W)]; };
   const span = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a]);
-  const finish = (w: Wall) => lot.paintedBrick && w === "pink" ? "brick_paint_pink" : wallKind(w);
+  const finish = (w: Wall) => {
+    if (lot.brickFinish && w === lot.wall) return lot.brickFinish;
+    return lot.paintedBrick && w === "pink" ? "brick_paint_pink" : wallKind(w);
+  };
   const block = (x: readonly [number, number], back: readonly [number, number], y0: number, top: number, wall: Wall, roof?: string): Volume => {
     const [u0, w0] = at(x[0], back[0]), [u1, w1] = at(x[1], back[1]);
     return { u: span(u0, u1), w: span(w0, w1), y0, eave: round(floor + top), floors: wall === "tower" ? Math.round((top - (y0 - (y0 ? floor : 0))) / 4) : 1, facade: finish(wall), roofColor: "membrane", ...(roof === "gable" ? { roof: "gable", ridge: 1.6, ridgeAlong: "u" as const } : { roof: "flat" }) };

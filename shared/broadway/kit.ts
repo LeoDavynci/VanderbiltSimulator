@@ -55,6 +55,8 @@ export interface Lot {
   /** Solid base below an open gallery. Blocks supply the piers and roof. */
   galleryFloor?: number;
   paintedBrick?: boolean;
+  /** Existing masonry palette for the main wall only. */
+  brickFinish?: `brick_${string}`;
   /** Extra blocks behind the front one: x range, how far back they start and end, and their top. */
   blocks?: readonly { x: readonly [number, number]; back: readonly [number, number]; y0?: number; top: number; wall: Wall; roof?: "flat" | "gable" | "shed"; }[];
   /** A piece cut out of the front of the ground floor, under the floors above: from where to where, how far back, how high. */

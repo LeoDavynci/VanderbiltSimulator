@@ -42,6 +42,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps Kane Brown’s paired sash windows and covered rooftop bar", () => {
+    const lot = LOTS.find(l => l.id === "way/465276072")!;
+    for (const y of [4.85, 8.58]) {
+      expect(lot.windows.filter(w => w.y === y && w.cols === 2 && w.panes === "sash")).toHaveLength(3);
+    }
+    expect(lot.doors[0]!.back).toBe(lot.notch?.back);
+    expect(lot.blocks![0]!.top).toBe(15.9);
+    expect(lot.ops).toContainEqual(expect.objectContaining({ k: "deck", tone: "deckWood", y: lot.height }));
+    expect(lot.ops).toContainEqual(expect.objectContaining({ k: "box", out: -8, back: 10, y: 15.42 }));
+  });
   it("extends Tin Roof behind 314 and keeps its recessed right-hand entry clear", () => {
     const lot = LOTS.find(l => l.id === "way/465276085")!;
     const { footprint } = buildings.find(b => b.id === lot.id)!;

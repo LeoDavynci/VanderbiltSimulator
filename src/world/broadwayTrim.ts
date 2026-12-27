@@ -250,6 +250,82 @@ function margaritavilleFront(lot: Lot, s: Sculpt, f: Sculpt): void {
   }
 }
 
+/** Kane Brown's upper terrace: orange lounge facing the covered bar, with a row of scalloped parasols. */
+function kaneTerrace(lot: Lot, shell: Sculpt, detail: Sculpt): void {
+  const at: V = [0, lot.height + 0.12, 0], s = shell.part(at), f = detail.part(at);
+  const iron = toneOf("ink"), wood = toneOf("plank"), linen: Rgb = [0.94, 0.81, 0.64];
+  const orange: Rgb = [0.88, 0.35, 0.12], red: Rgb = [0.9, 0.1, 0.065], reed: Rgb = [0.62, 0.48, 0.31];
+  const stool = (x: number, z: number, turn = 0) => {
+    const chair = f.part([x, 0, z], turn);
+    chair.box(0, 0.71, 0, 0.44, 0.06, 0.42, reed);
+    chair.box(0, 1.02, 0.2, 0.45, 0.045, 0.045, reed);
+    chair.box(0, 0.29, -0.17, 0.37, 0.035, 0.035, iron);
+    for (const dx of [-0.18, 0.18]) for (const dz of [-0.17, 0.17])
+      chair.box(dx, 0, dz, 0.035, dz > 0 ? 1.04 : 0.72, 0.035, iron);
+    for (const dx of [-0.09, 0, 0.09]) chair.box(dx, 0.77, 0.2, 0.027, 0.25, 0.03, reed);
+  };
+
+  // Low planters behind channel-backed seating, with marble coffee tables.
+  for (const x of [-3.87, -8.63]) {
+    s.box(x, 0, -0.77, 4.64, 1.08, 0.42, iron);
+    s.box(x, 0, -1.3, 4.58, 0.44, 0.69, orange);
+    s.box(x, 0.44, -1.055, 4.58, 0.6, 0.19, linen);
+    for (let j = 0; j < 22; j++) {
+      const dx = x - 2.19 + j * 0.208;
+      f.box(dx, 0.45, -1.15, 0.12, 0.58, 0.044, orange);
+      f.taper(dx, 1.08, -0.77, [0.28, 0.32], [0.09, 0.08], 0.22 + j % 3 * 0.07, j % 2 ? toneOf("green") : [0.53, 0.63, 0.24]);
+    }
+    for (const dx of [-1.05, 1.05]) {
+      f.box(x + dx, 0.38, -2.18, 1.36, 0.055, 0.65, linen);
+      for (const side of [-0.63, 0.63]) for (const dz of [-0.28, 0.28])
+        f.box(x + dx + side, 0, -2.18 + dz, 0.034, 0.38, 0.034, iron);
+    }
+  }
+  for (const x of [-0.96, -11.54]) {
+    s.lathe(x, 0, -1.42, [[0.24, 0], [0.35, 0.16], [0.37, 0.72], [0, 0.72]], 10, linen);
+    s.limb([[x, 0.7, -1.42, 0.087], [x, 2.47, -1.42, 0.06]], 6, wood);
+    for (let j = 0; j < 11; j++) {
+      const a = 2.4 * j, dx = Math.cos(a), dz = Math.sin(a), lift = (j % 3) * 0.25;
+      s.limb([[x, 2.42, -1.42, 0.04], [x + dx * 0.48, 2.82 + lift, -1.42 + dz * 0.48, 0.18],
+        [x + dx, 2.29 + lift, -1.42 + dz, 0.012]], 4, j % 2 ? toneOf("green") : [0.38, 0.54, 0.16], 0.32);
+    }
+  }
+
+  const r = 1.36, half = r * Math.sin(Math.PI / 8), rim = r * Math.cos(Math.PI / 8);
+  for (const x of [-1.84, -4.78, -7.72, -10.66]) {
+    const z = -3.86;
+    umbrella(s, f, x, 0, z, r, [1, 0.32, 0.16], [0.97, 0.23, 0.1]);
+    f.box(x, 1, z, 1.28, 0.075, 0.78, linen);
+    for (const dx of [-0.44, 0.44]) f.box(x + dx, 0, z, 0.065, 1, 0.065, iron);
+    for (const side of [-1, 1]) stool(x + side * 0.94, z, side * Math.PI / 2);
+    for (let j = 0; j < 8; j++) {
+      const edge = f.part([x, B.umbrella.height - 0.42, z], j * Math.PI / 4 + Math.PI / 8);
+      for (let k = 0; k < 4; k++) {
+        const a = -half + k * half / 2, b = a + half / 2;
+        const cloth: V[] = [[a, 0, rim], [b, 0, rim], [b, -0.09, rim], [(a+b)/2, -0.17, rim], [a, -0.09, rim]];
+        edge.face(cloth, [0, 0, 0], red);
+        edge.face(cloth, [0, 0, 2], red);
+      }
+    }
+  }
+
+  // Dark service recess under a timber soffit, amber bottle shelves and a stone bar top.
+  s.box(-6.25, 0, -9.93, 10, 2.9, 0.14, iron);
+  s.box(-6.25, 2.85, -6.89, 11.98, 0.16, 2.26, wood);
+  for (const x of [-0.57, -11.93]) s.box(x, 0, -5.95, 0.24, 2.85, 0.24, iron);
+  for (const x of [-3.04, -6.25, -9.46]) {
+    f.box(x, 1.16, -9.82, 3.02, 1.53, 0.05, [0.34, 0.22, 0.15]);
+    f.box(x, 2.47, -5.99, 0.26, 0.38, 0.31, iron);
+    for (const y of [1.29, 1.97]) {
+      f.box(x, y, -9.67, 3.05, 0.055, 0.33, wood);
+      for (let i = 0; i < 11; i++) f.box(x - 1.38 + i * 0.27, y + 0.055, -9.63, 0.115, 0.23 + i % 3 * 0.055, 0.115, [reed, toneOf("green"), linen][i % 3]!);
+    }
+  }
+  s.box(-6.25, 0, -7.79, 9.6, 1.04, 0.63, [0.09, 0.17, 0.12]);
+  s.box(-6.25, 1.04, -7.75, 9.82, 0.1, 0.95, [0.19, 0.18, 0.18]);
+  for (let i = 0; i < 10; i++) stool(-2.02 - 0.94 * i, -6.89);
+}
+
 function friendsOasis(lot: Lot, s: Sculpt, f: Sculpt): void {
   const silver = toneOf("roofTin"), blue: Rgb = [0.19,0.36,0.49], iron = toneOf("ink"), y = lot.height+0.12;
   // Fluted metal pier, spandrels and canopy over the two entrances.
@@ -780,6 +856,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === "way/465276072") kaneTerrace(lot, s, f);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
     if (face === "front" && id === "way/464661795") rippysGallery(lot, s, f);
     if (face === "front" && id === "way/267480813") margaritavilleFront(lot, s, f);

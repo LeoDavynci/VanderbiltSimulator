@@ -430,3 +430,21 @@ Independent rubric-only result **59 to 85/100**. The reference and game camera a
 | Visible defects | 5 | 5 |
 
 Storefront glazing looks closed and the blue panels are muted. Window decals and the brick paving inset are missing. Rear heights, finishes and patio furnishings are estimates. A passing tavern partially obscured one angle, so the reviewer used the separate entrance view.
+
+## Kane Brown’s on Broadway
+
+2026-12-27. [Historic shell](https://nshvll.com/places/the-valentine/), [current rooftop](https://www.theinfatuation.com/nashville/reviews/kane-browns) and [venue photography](https://kanebrownsonbroadway.com/vip/). OSM way 465276072, 12.5 × 24.6 m, lidar 15.9 m.
+
+Independent rubric-only result **69 to 91/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 7 | 9 |
+| Facade | 8 | 13 |
+| Site | 10 | 21 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 5 |
+
+The historic exterior photo shows The Valentine. Current projecting sign shape, entry position, alley windows and roof equipment are unverified. The deck lacks the parquet pattern and night glazing is uniformly lit.

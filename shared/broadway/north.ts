@@ -572,17 +572,40 @@ const tinRoof: Lot = {
   ],
 };
 
-const kbWin = [4.9, 8.4].flatMap((y) => row(0.6, 11.9, 3, y, 2.9, 2.3, { cols: 3, panes: "sash", frame: "iron", trim: 0.1 }));
-const kbDoors = [{ x: 6.2, w: 2.0, h: 2.6, name: "Kane Brown's on Broadway" }];
+// 312 Broadway retains The Valentine's three pairs of sash windows per floor.
+// The current venue photos show a tall stage behind the street glass.
+const kbWin = [4.85, 8.58].flatMap(y => row(0.7, 11.8, 3, y, 2.67, 2.68, {
+  cols: 2, panes: "sash", frame: "iron", trim: 0.09,
+}));
 const kaneBrown: Lot = {
-  id: "way/465276072", name: "Kane Brown's on Broadway", side: "N", u: [48.7, 61.2], front: -15.7, depth: 24.5, frontDepth: 8, height: 12.4, wall: "tan",
-  blocks: [{ x: [0, 12.5], back: [8, 24.5], top: 14.4, wall: "tan", roof: "shed" }],
-  ...join(shopfront(12.5, 3.7, "ink", 4, kbDoors, { base: 0.5, beamTone: "ink" }), { windows: kbWin, ops: [...sills(kbWin, "trimCream", 0.18, 0.18), box(6.25, 7.55, 12.5, 0.22, 0.14, "trimCream"), box(6.25, 3.7, 12.5, 0.7, 0.24, "ink"), ...[3.12, 6.25, 9.38].map((x) => box(x, 0, 0.2, 3.1, 0.24, "gold")), ...[0.3, 4.15, 8.35, 12.2].map((x) => box(x, 4.4, 0.6, 7.2, 0.16, "tan")), cornice(11.6, "tan", 0.8, 0.36, 18),
-    { k: "deck", x0: 0.4, x1: 12.1, from: 0.7, to: 7.8, y: 12.4, tone: "turf", rail: "steel", turf: true, umbrellas: { tone: "trimWhite", n: 2 }, tables: 4 }] }),
-  doors: kbDoors,
+  id: "way/465276072", name: "Kane Brown's on Broadway", side: "N", u: [48.7, 61.2], front: -15.7, depth: 24.5, frontDepth: 10, height: 12.4, wall: "brown",
+  // Reuse the muted red brick with pale mortar for the weathered street face.
+  brickFinish: "brick_alumni_lawn",
+  blocks: [{ x: [0, 12.5], back: [10, 24.5], top: 15.9, wall: "dark" }],
+  notch: { x: [4.87, 7.63], back: 0.85, h: 3.22 },
+  doors: [{ x: 6.25, w: 2.38, h: 2.94, back: 0.85, name: "Kane Brown's on Broadway" }],
+  windows: [
+    ...kbWin,
+    ...[2.94, 9.56].map((x): Win => ({ x, y: 0.44, w: 3.03, h: 2.7, cols: 2, panes: "pane", bar: 0.62, frame: "iron", trim: 0.12 })),
+  ],
+  ops: [
+    ...sills(kbWin, "trimCream", 0.1, 0.13),
+    ...[2.94, 9.56].map(x => box(x, 0, 3.36, 0.38, 0.14, "ink")),
+    ...[1.24, 4.69, 7.81, 11.26].flatMap(x => [
+      box(x, 0, 0.3, 3.3, 0.21, "ink"), box(x, 0.16, 0.15, 3.04, 0.23, "brass"),
+    ]),
+    box(6.25, 3.23, 10.65, 0.61, 0.38, "ink"),
+    box(6.25, 3.84, 10.78, 0.08, 0.46, "steel"),
+    ...[1.22, 4.69, 7.81, 11.28].map(x => box(x, 3.97, 0.19, 0.29, 0.22, "ink")),
+    cornice(12.19, "brown", 0.21, 0.13),
+    { k: "deck", x0: 0.32, x1: 12.18, from: 0.48, to: 9.94, y: 12.4, tone: "deckWood", rail: "ink" },
+    // Two-metre covered bar recess. The slab meets the scanned roof at 15.9 m.
+    box(6.25, 15.42, 12.5, 0.48, -8, "dark", 10),
+    ...[0.625, 11.875].map(x => box(x, 12.4, 1.25, 3.02, -8, "dark", 10)),
+  ],
   signs: [
-    { x: 6.25, y: 3.76, w: 7.4, h: 0.58, lines: ["KANE BROWN'S ON BROADWAY"], font: "tall", bg: "#101418", ink: "#e9f4ff", tube: "#2f8dff", out: 0.28, neon: 1.1 },
-    { x: 8.5, y: 4.1, w: 1.9, h: 6.2, lines: ["KANE", "BROWN'S", "ON BROADWAY"], blade: 0.45, shape: "guitar", bg: "#12305c", ink: "#ffffff", tube: "#38a4ff", neon: 1.4 },
+    { x: 6.25, y: 3.26, w: 6.7, h: 0.54, lines: ["KANE BROWN'S ON BROADWAY"], font: "tall", bg: "#101418", ink: "#e9f4ff", tube: "#2f8dff", out: 0.41, neon: 1.1 },
+    { x: 8.16, y: 4.1, w: 1.9, h: 6.2, lines: ["KANE", "BROWN'S", "ON BROADWAY"], blade: 0.45, shape: "guitar", bg: "#12305c", ink: "#ffffff", tube: "#38a4ff", neon: 1.4 },
   ],
 };
 

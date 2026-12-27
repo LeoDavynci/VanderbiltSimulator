@@ -280,10 +280,12 @@
       "buildings": [
         "way/465276072"
       ],
-      "score": null,
+      "score": 91,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Restored paired sash windows, recessed the entrance and rebuilt the rooftop with red umbrellas, palms, seating and a covered bar. Independent review 69 to 91."
+      ],
+      "done": true
     },
     {
       "name": "Savannah's Candy Kitchen",
