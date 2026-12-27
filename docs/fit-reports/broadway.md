@@ -182,3 +182,25 @@ Independent rubric-only result **70 to 86/100**. Street-level references include
 | Visible defects | 3 | 4 |
 
 The sign omits the donkey motif. Upper bays still look closed, the night windows are uniformly yellow and thin mullions break up at oblique angles. The rear, rooftop furnishings and full extent of the brickwork along Third remain unverified.
+
+## Luke's 32 Bridge, 301 Broadway
+
+2026-12-27. The [corner photo](https://www.independent.co.uk/news/world/americas/riley-strain-nashville-bar-death-b2578340.html) shows the former American National Bank entrance, divided glass, fluted columns, brick terrace walls, bracketed eaves and upper signs. [Modern Traveller](https://www.moderntraveller.ca/home/unexpected-nashville-whats-new-in-music-city) shows the lettering and neon guitarist. [The Infatuation](https://www.theinfatuation.com/nashville/reviews/luke-s-32-bridge) shows the deck and warm umbrellas from above. Game cameras match between versions, with approximate reference angles.
+
+[OpenStreetMap way 464661828](https://www.openstreetmap.org/way/464661828) measures about 11.7 × 15.9 m. Its corner turns over about 3.1 × 3.5 m. The model uses an eight-segment 3.45 m radius on the 11.7 × 16 m lot. The fitted outline drives map geometry, walls and roof. One diagonal entrance replaces two flush doors. The five rotated stone treads rise 15 cm each. A test samples the actual walking surface at each tread.
+
+The 10.7 m lidar estimate for the lot does not separate the terrace from the rooftop structures. The deck stays at 8.6 m and the bar roof at 13.8 m. The smaller upper structure at 16.18 m and the two terrace setbacks are photo estimates. The adjoining taller buildings and interiors are outside this review.
+
+Independent rubric-only result **51 to 86/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 16 | 20 |
+| Height | 10 | 10 |
+| Roof | 4 | 9 |
+| Facade | 3 | 13 |
+| Site | 11 | 22 |
+| Materials | 5 | 8 |
+| Visible defects | 2 | 4 |
+
+The new corner glass stays dark at night. The straight treads approximate a curved approach. The capitals and neon sign are simplified. Rear equipment was not visible in the references.

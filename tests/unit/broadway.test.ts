@@ -1,3 +1,4 @@
+import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 // Lower Broadway as somebody out for the night and as an architect: every place has a door you can walk up to, nothing covers a door or a
 // window, signs hang clear of heads, the sidewalks are open from end to end and the shuttle runs both ways.
 import { readFileSync } from "node:fs";
@@ -40,6 +41,23 @@ describe("Lower Broadway on the map", () => {
     expect(lot.blocks).toContainEqual(expect.objectContaining({ x: [0, 10.38], back: [34, 39.2], top: 4.6 }));
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
+  });
+  it("climbs the five treads on the rounded bank corner at Luke's", () => {
+    const lot = LOTS.find(l => l.id === "way/464661828")!, r = lot.frontLeftRadius!;
+    const building = buildings.find(b => b.id === lot.id)!;
+    const walk = buildingWalkSurfaces([building], specs, groundAt);
+    const [door] = site(lot.id).doors;
+    const top = lotAt(lot, 1.01, 1.01);
+    expect(Math.hypot(door!.x - top[0], door!.z - top[1])).toBeLessThan(0.16);
+    let last = 0;
+    for (let i = 0; i < 5; i++) {
+      const d = r - (r + 1.35 - i * 0.29) * Math.SQRT1_2;
+      const point = lotAt(lot, d, d), y = walk(...point);
+      expect(pointInPolygon(...point, building.footprint)).toBe(false);
+      expect(Number.isFinite(y)).toBe(true);
+      if (i) expect(y - last).toBeCloseTo(0.15, 2);
+      last = y;
+    }
   });
   it("keeps Third Avenue glazed on both sides of Kid Rock's door and the blade readable both ways", () => {
     const lot = LOTS.find(l => l.id === "way/1343827098")!, side = lot.flank!;

@@ -35,7 +35,17 @@ export function compileLot(lot: Lot): Override {
   const wallOf = { E: { axis: "u" }, W: { axis: "u", flip: true }, S: { axis: "w" }, N: { axis: "w", flip: true } } as const, out = { E: [0.12, 0], W: [-0.12, 0], S: [0, 0.12], N: [0, -0.12] } as const;
   for (const w of lot.extra?.windows ?? []) windows.push(glass(w, round(w.u + GRID_U), round(w.at + GRID_W), w.y, wallOf[w.face]));
   for (const d of lot.extra?.doors ?? []) doors.push({ name: d.name ?? lot.name, u: round(d.u + out[d.face][0] + GRID_U), w: round(d.at + out[d.face][1] + GRID_W), y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...wallOf[d.face], glazed: true, storefront: "slim", ...(d.unseen ? { visual: false as const } : {}) });
+  // The former bank faces diagonally into the intersection. Use the same rotated
+  // slabs for rendering and foot contact, with equal 15 cm rises.
+  const radius = lot.frontLeftRadius;
+  if (radius && doors[0]) doors[0].turn = 45;
   const mass: Massing = {
+    ...(radius ? { slabs: Array.from({length: 5}, (_, i) => {
+      const offset = radius - (radius + 0.19 + 0.29 * i) * Math.SQRT1_2;
+      const [u, w] = at(offset, offset);
+      return { u: span(u - 1.51, u + 1.51), w: span(w - 0.145, w + 0.145), turn: 45,
+        y0: floor - 0.11, h: round(0.11 + (5 - i) * 0.15), tone: "shopPale" as const, facadeGrade: true };
+    }) } : {}),
     grid: frameGrid(lot.frame), baseH: 0, broadway: lot.id, modeledWindows: true, ...(lot.closed ? {} : { windowsLit: true as const }),
     volumes: [...main(), ...(lot.blocks ?? []).map((b) => block(b.x, b.back, b.y0 === undefined ? 0 : round(floor + b.y0), b.top, b.wall, b.roof))],
     featureWindows: windows, doors, groundPaint: paving(lot),
@@ -45,7 +55,7 @@ export function compileLot(lot: Lot): Override {
   /** The front block, in pieces when something is cut out of its ground floor. */
   function main(): Volume[] {
     const deep = lot.frontDepth ?? lot.depth, n = lot.notch;
-    if (lot.frontRightCut) return [{ ...block([0, W], [0, deep], 0, lot.height, lot.wall), outline: clippedPlan(lot).map(([x, b]) => at(x, b)) }];
+    if (lot.frontRightCut || lot.frontLeftRadius) return [{ ...block([0, W], [0, deep], 0, lot.height, lot.wall), outline: clippedPlan(lot).map(([x, b]) => at(x, b)) }];
     return n ? [...(n.x[0] > 0 ? [block([0, n.x[0]], [0, n.back], 0, n.h, lot.wall)] : []), block([n.x[1], W], [0, n.back], 0, n.h, lot.wall), block([0, W], [n.back, deep], 0, n.h, lot.wall), block([0, W], [0, deep], round(floor + n.h), lot.height, lot.wall)] : [block([0, W], [0, deep], 0, lot.height, lot.wall)];
   }
   /** Concrete from the curb to the wall with the brick panels of the sidewalk. */
@@ -55,6 +65,7 @@ export function compileLot(lot: Lot): Override {
     const rect = (x0: number, x1: number, a: number, b: number): P[] => [at(x0, -b), at(x1, -b), at(x1, -a), at(x0, -a)];
     const panels: GroundPaint[] = [];
     if (!l.frame && l.id !== "way/959201343") for (let x = 1.1; x < W - 1; x += 4.6) panels.push({ tone: "brick", layer: 1, points: rect(x, Math.min(W - 0.5, x + 2.9), out - 2.3, out - 0.75) });
+    if (l.frontLeftRadius) panels.push({ tone: "rowConcrete", layer: 0, points: rect(0, l.frontLeftRadius, -l.frontLeftRadius, 0) });
     if (l.frontRightCut) {
       const [dx, b] = l.frontRightCut;
       panels.push({ tone: "rowConcrete", layer: 0, points: [at(W - dx, 0), at(W, 0), at(W, b)] });

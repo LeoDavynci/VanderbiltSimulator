@@ -33,7 +33,7 @@ export interface Sign {
   x: number; y: number; w: number; h: number; lines: readonly string[]; shape?: SignShape;
   blade?: number; // meters from the wall to the near edge
   font?: SignFont; fonts?: readonly SignFont[]; inks?: readonly string[]; sizes?: readonly number[]; // per line: lettering, color and share of the height
-  art?: "kidBlade" | "centralBlade" | "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"
+  art?: "lukeBlade" | "kidBlade" | "centralBlade" | "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"
     | "stage" | "legendsGifts" | "legendsBlade" | "legendsSign" | "legendsMural" | "nudiesBlade" | "bettyBoots" | "rippysBlade" | "bootClock" | "bootCountry" | "redGuitar" | "recordShop" | "twelveThirty" | "oleRed"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
   flip?: true; only?: 1 | -1; // art seen from the other side is a sign of its own: flip mirrors its shapes, only draws one face of a blade (1: seen from the viewer's left)
   body?: readonly [number, number, number, number]; // the solid part of a blade behind its art: from, to, bottom, top as shares of the box, from the wall outward
@@ -45,6 +45,7 @@ export interface Sign {
 export interface Lot {
   /** The street it stands on, when that is not Broadway. */
   frame?: StreetFrame;
+  frontLeftRadius?: number;
   /** Meters trimmed along the front and right walls to form a diagonal corner. */
   frontRightCut?: readonly [number, number];
   /** Which covering of CONFIG.broadway.roofs its flat roofs have, when the photos show it. */
@@ -69,7 +70,15 @@ export interface Lot {
 
 /** Clockwise in local (front, back) coordinates, counterclockwise in the building grid. */
 export function clippedPlan(l: Lot): P2[] {
-  const w = width(l), d = l.frontDepth ?? l.depth, [dx, db] = l.frontRightCut!;
+  const w = width(l), d = l.frontDepth ?? l.depth, r = l.frontLeftRadius;
+  if (r) {
+    const arc = Array.from({ length: 9 }, (_, i): P2 => {
+      const angle = i * Math.PI / 16;
+      return [r * (1 - Math.sin(angle)), r * (1 - Math.cos(angle))];
+    });
+    return [...arc, [0, d], [w, d], [w, 0]];
+  }
+  const [dx, db] = l.frontRightCut!;
   return [[0, 0], [0, d], [w, d], [w, db], [w - dx, 0]];
 }
 export const width = (l: Pick<Lot, "u">): number => l.u[1] - l.u[0];

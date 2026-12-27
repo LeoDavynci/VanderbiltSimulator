@@ -284,6 +284,44 @@ function oleRed(b: Brush): void {
 /** The big red guitar that turns in front of the Hard Rock. */
 function redGuitar(b: Brush): void { guitar(b, 0.5, 0.7, 0.92, 0, "#c8201c", "#e8dcc0", "#ff3a2e"); b.text("HARD ROCK", 0.5, 0.845, 0.05, 0.42, "slab", "#ffe9b0", { glow: "#ffd35a" }); }
 
+/** Luke's corner blade. The raised guitar crosses a fan of music lines above the vertical name. */
+function lukeBlade(face: Brush): void {
+  // The lettering runs up the wall edge when viewed from Third Avenue.
+  const b = new Brush(face.g, face.w, face.h, face.night, !face.flip);
+  const cyan = "#37eaff", blue = "#145dca", red = "#ff322a", yellow = "#ffdf24", white = "#fffde2";
+  const shape = (pts: P[], paint: string, tube: string, smooth = true): void => {
+    b.line(pts, true, smooth); b.fill(paint, 0.67); b.tube(tube, 0.013);
+  };
+  b.line([[0.02, 0.15], [0.17, 0.04], [0.69, 0], [0.79, 0.02], [0.85, 0.4], [0.74, 0.49], [0.94, 0.78], [0.97, 0.95], [0.02, 0.95]], true, true);
+  b.fill("#261929", 0.38);
+  b.line([[0.015, 0.81], [0.95, 0.785], [0.995, 0.99], [0.035, 0.99]], true, true); b.fill("#a53530", 0.48);
+  for (const y of [0.03, 0.065, 0.1, 0.135]) {
+    b.line([[0.22, y + 0.055], [0.42, y - 0.02], [0.68, y]], false, true); b.tube(yellow, 0.022);
+  }
+  b.text("♫", 0.46, 0.085, 0.12, 0.28, "slab", red, { glow: red });
+  // Outstretched legs with blue boots and red scalloped cuffs.
+  shape([[0.31, 0.4], [0.66, 0.36], [0.76, 0.61], [0.62, 0.63], [0.5, 0.49], [0.35, 0.7], [0.23, 0.69]], "#f09962", white, false);
+  shape([[0.225, 0.67], [0.39, 0.68], [0.3, 0.766], [0.14, 0.76]], blue, cyan, false);
+  shape([[0.595, 0.61], [0.77, 0.59], [0.87, 0.778], [0.97, 0.807], [0.945, 0.854], [0.785, 0.86]], blue, cyan, false);
+  shape([[0.58, 0.6], [0.78, 0.576], [0.81, 0.63], [0.735, 0.62], [0.68, 0.66]], "#dc2540", "#ff478d", false);
+  b.text("✶", 0.759, 0.705, 0.074, 0.14, "slab", white, { glow: "#ff419b" });
+  // Hat, shirt, then the raised neck of the guitar behind the strumming arm.
+  shape([[0.13, 0.173], [0.27, 0.075], [0.345, 0.14], [0.24, 0.2]], "#ffae78", white);
+  shape([[0.105, 0.19], [0, 0.18], [0.07, 0.08], [0.19, 0.05], [0.395, 0.034], [0.256, 0.104], [0.17, 0.123]], "#1239a4", cyan);
+  shape([[0.11, 0.2], [0.28, 0.135], [0.44, 0.21], [0.67, 0.18], [0.7, 0.24], [0.48, 0.3], [0.5, 0.398], [0.25, 0.452], [0.34, 0.32]], "#0b54b8", cyan);
+  shape([[0.56, 0.35], [0.65, 0.014], [0.726, 0.013], [0.63, 0.38]], "#582b29", cyan, false);
+  shape([[0.42, 0.302], [0.59, 0.34], [0.77, 0.259], [0.69, 0.342], [0.8, 0.428], [0.63, 0.5], [0.31, 0.487], [0.31, 0.414], [0.46, 0.366]], "#8d3199", white);
+  b.line([[0.684, 0.045], [0.55, 0.421]], false); b.tube(yellow);
+  shape([[0.23, 0.174], [0.35, 0.143], [0.637, 0.312], [0.525, 0.34]], blue, cyan);
+  b.line([[0.554, 0.31], [0.623, 0.361]], false); b.tube("#ffb04a", 0.047);
+  for (const [i, letter] of [..."LUKES"].entries())
+    b.text(letter, 0.125, 0.299 + i * 0.095, 0.111, 0.21, "slab", red, { glow: "#ff4316", edge: white });
+  b.text("’", 0.247, 0.61, 0.081, 0.061, "slab", red, { glow: red });
+  b.text("32", 0.291, 0.779, 0.179, 0.505, "slab", yellow, { glow: yellow, edge: "#1e3761" });
+  b.text("BRIDGE", 0.34, 0.878, 0.072, 0.602, "west", white, { glow: cyan });
+  b.text("FOOD + DRINKS", 0.5, 0.944, 0.066, 0.88, "tall", white, { glow: cyan });
+}
+
 /** Third and Broadway. The arrow and guitar change sides with the observer, the words stay legible. */
 function kidBlade(b: Brush): void {
   const black = "#18141b", gold = "#ffca32", cream = "#fff4d7", red = "#e52828";
@@ -331,5 +369,5 @@ function centralBlade(b: Brush): void {
   b.text("CENTRAL", 0.5, 0.9, 0.135, 0.9, "west", "#fff3d8", { glow: "#ffdaa1" });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

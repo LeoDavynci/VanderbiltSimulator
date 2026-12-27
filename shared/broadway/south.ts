@@ -295,15 +295,39 @@ const postys: Lot = {
   doors: ptDoors, signs: [{ x: 6.5, y: 4.04, w: 5.2, h: 0.62, lines: ["POSTY'S"], font: "west", bg: "#3b2413", ink: "#ffd447", tube: "#ffc21f", bulbs: true, out: 0.36, neon: 1.3 }, { x: 1.0, y: 5.0, w: 1.9, h: 5.4, lines: ["POSTY'S", "NASHVILLE"], blade: 0.4, shape: "arrow", bg: "#23160d", ink: "#ffd447", tube: "#ffb91f", bulbs: true, neon: 1.4 }],
 };
 
-const lkWin = row(1.6, 11.0, 3, 1.3, 2.3, 4.6, { cols: 2, panes: "pane", frame: "iron", bar: 0.62 });
-const lkDoors = [{ x: 0.95, w: 1.5, h: 2.6, name: "Luke's 32 Bridge" }];
+// Former American National Bank at 301 Broadway. The two straight elevations meet at the bank entrance.
+const lkRadius = 3.45, lkEntry = lkRadius * (1 - Math.SQRT1_2);
+const bankBays = (length: number, n: number) => row(lkRadius, length - 0.3, n, 1.35, 1.72, 4.76, { cols: 3, panes: "grid", frame: "iron", trim: 0.11 });
+const lkBar = (x: number, out: number, title: string, y = 12): Sign => ({
+  x, y, out, w: 2.83, h: 0.59, lines: [title], ink: "#ffcd75", bg: "#231e21", font: "slab", neon: 0.9, px: 49,
+});
+const lkGlass = { y: 8.81, w: 2.85, h: 3, cols: 3, panes: "grid", frame: "iron" } as const;
 const lukes: Lot = {
   id: "way/464661828", name: "Luke's 32 Bridge", side: "S", u: [104.6, 116.3], front: 15.7, depth: 16, height: 8.6, wall: "stone",
-  windows: lkWin, ops: [box(5.85, 0, 11.7, 1.1, 0.24, "stone"), ...[1.75, 4.75, 7.85, 11.0].map((x) => box(x, 1.1, 0.72, 5.2, 0.34, "stone")), box(5.85, 6.3, 11.7, 1.0, 0.4, "stone"), cornice(7.3, "stone", 0.6, 0.75, 16), box(5.85, 7.9, 11.7, 0.9, 0.2, "stone"),
-    { k: "deck", x0: 0.4, x1: 11.4, from: 0.6, to: 9.5, y: 8.6, tone: "roofTin", rail: "steel", umbrellas: { tone: "blue", tone2: "trimWhite", n: 4, rows: 2 }, tables: 6 }],
-  blocks: [{ x: [0, 11.7], back: [10, 16], top: 13.8, wall: "dark" }],
-  doors: lkDoors, signs: [{ x: 6.3, y: 6.36, w: 7.4, h: 0.86, lines: ["LUKE'S 32 BRIDGE"], font: "slab", bg: "#3a3a3c", ink: "#ffffff", tube: "#4aa8ff", out: 0.44, neon: 1.1 }, { x: 0.7, y: 3.6, w: 2.2, h: 4.6, lines: ["LUKE'S", "32 BRIDGE"], blade: 0.45, shape: "guitar", bg: "#16335f", ink: "#ffffff", tube: "#4ab2ff", neon: 1.4 }],
-  flank: { at: "left", windows: row(1.4, 15.4, 4, 1.3, 2.2, 4.6, { cols: 2, panes: "pane", frame: "iron", bar: 0.62 }), ops: [box(8, 0, 16, 1.1, 0.2, "stone"), box(8, 6.3, 16, 1.0, 0.3, "stone"), box(8, 7.3, 16, 0.6, 0.6, "stone")], doors: [{ x: 8.4, w: 1.4, h: 2.5, name: "Luke's 32 Bridge" }] },
+  frontLeftRadius: lkRadius,
+  windows: bankBays(11.7, 3),
+  doors: [{ x: lkEntry, back: lkEntry, w: 2.35, h: 3.1, unseen: true }],
+  ops: [
+    { k: "deck", x0: 1.45, x1: 7.6, from: 1.45, to: 10, y: 8.6, tone: "deckWood", tables: 5 },
+    ...[2.4, 5.4, 8.4].map((back): Op => ({ k: "umbrella", x: 2.4, back, y: 8.7, r: 1.35, tone: "brass", tone2: "gold" })),
+  ],
+  blocks: [
+    { x: [0, 11.7], back: [10, 16], y0: 8.6, top: 13.8, wall: "red" },
+    { x: [7.6, 11.7], back: [0, 10], y0: 8.6, top: 13.8, wall: "red" },
+    { x: [5.2, 10.6], back: [10.7, 15.4], y0: 13.8, top: 16.18, wall: "red" },
+  ],
+  extra: { windows: [
+    ...[2, 5.56].map(x => ({ ...lkGlass, x, u: 116.3 - x, at: 25.7, face: "N" as const })),
+    ...[1.88, 5.09, 8.3].map(x => ({ ...lkGlass, x, u: 108.7, at: 15.7 + x, face: "E" as const })),
+    { ...lkGlass, x: 7.9, u: 108.4, at: 26.4, y: 13.97, h: 1.21, face: "N" },
+  ] },
+  signs: [
+    ...bothWays({ art: "lukeBlade", blade: 0.42, x: 3.39, y: 3.52, w: 2.5, h: 6.1, body: [0.32, 0.58, 0.14, 0.88], lines: ["LUKE'S", "32 BRIDGE"], bg: "#311926", ink: "#ffcd75", neon: 1.15, px: 62 }),
+    { x: lkEntry, y: 7.91, cant: -45, w: 2.65, h: 0.76, out: -0.82, lines: ["THE AMERICAN", "NATIONAL BANK"], font: "west", bg: "transparent", ink: "#796957", neon: 0, px: 60 },
+    { x: lkEntry, y: 7.02, cant: -45, w: 2.9, h: 0.31, out: -0.52, lines: ["301 BROADWAY BRANCH"], font: "west", bg: "transparent", ink: "#715f50", neon: 0, px: 60 },
+    lkBar(2, -9.88, "LUKE BRYAN"), lkBar(5.56, -9.88, "32 BRIDGE"), lkBar(7.9, -10.58, "LUKE BRYAN", 15.25),
+  ],
+  flank: { at: "left", windows: bankBays(16, 4), signs: [lkBar(1.88, -7.48, "32 BRIDGE"), lkBar(5.09, -7.48, "LUKE BRYAN"), lkBar(8.3, -7.48, "32 BRIDGE")] },
 };
 
 // Kid Rock's at Third. The masonry runs the full depth. Only the rooftop bar steps in.

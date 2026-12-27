@@ -560,10 +560,12 @@
       "buildings": [
         "way/464661828"
       ],
-      "score": null,
+      "score": 86,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Rounded bank corner, walkable stairs, neon guitarist and two-sided rooftop bar"
+      ],
+      "done": true
     },
     {
       "name": "Kid Rock's Big Honky Tonk & Steakhouse",

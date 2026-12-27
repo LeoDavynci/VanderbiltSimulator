@@ -148,11 +148,11 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   parts.forEach((b, i) => {
     if (b.wall === "tower" || b.wall === "glass" || b.top > 60) return;
     const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), some = B.roofs[(lot.frame ? B.campusRoofs : B.roofs.map((_, q) => q))[Math.floor(rnd(i) * (lot.frame ? B.campusRoofs.length : B.roofs.length))]!]!, cover = B.roofs[lot.cover ?? -1] ?? some, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
-    if (i === 0 && lot.frontRightCut) {
+    if (i === 0 && (lot.frontRightCut || lot.frontLeftRadius)) {
       const rim = clippedPlan(lot).map(([x, back]): V => [sign * x, b.top, -back]);
       s.prism(rim, rim.map(([x, y, z]): V => [x, y + 0.07, z]), cover);
       // The front and avenue have their own cornices. Keep the other two parapets.
-      f.box(sign * 0.15, b.top, cz, 0.3, 0.42, d, wall);
+      f.box(sign * (lot.frontLeftRadius ? w - 0.15 : 0.15), b.top, cz, 0.3, 0.42, d, wall);
       f.box(cx, b.top, 0.15 - d, w, 0.42, 0.3, wall);
       return;
     }
@@ -169,6 +169,76 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
       else f.limb([[px - 1.4, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.05, pz, 0.16]], 6, toneOf("roofTin"));
     }
   });
+}
+
+/** The bank's cornice and divided transom follow the quarter-circle on the map. */
+function bankCorner(lot: Lot, s: Sculpt, f: Sculpt): void {
+  const r = lot.frontLeftRadius!, stone = toneOf("stone"), pale = shade(stone, 1.12), dark = toneOf("ink");
+  const glass: Rgb = [0.29, 0.34, 0.39], gold = toneOf("brass");
+  const center: V = [-r, 0, -r];
+  const bands = [
+    [6.25, 0.17, 0.39], [6.42, 0.5, 0.18], [6.92, 0.51, 0.29], [7.43, 0.14, 0.5],
+    [7.57, 0.19, 0.61], [7.76, 1.14, 0.15], [8.9, 0.14, 0.34],
+  ] as const;
+  // Straight runs of the colonnade end at the two tangent points.
+  for (const side of [false, true]) {
+    const face = side ? s.part([0, 0, 0], Math.PI / 2) : s, m = side ? 1 : -1;
+    const span = (side ? lot.depth : width(lot)) - r, mid = m * (r + span / 2);
+    for (const [y,h,out] of bands) face.box(mid, y, 0, span, h, out * 2, y === 7.43 ? shade(stone, 0.72) : pale);
+    face.box(mid, -0.46, 0, span, 1.57, 0.3, stone);
+    const bays = side ? 4 : 3, pitch = (span - 0.3) / bays;
+    for (let i = 0; i <= bays; i++) {
+      const x = m * (r + i * pitch);
+      face.box(x, -0.28, 0.11, 0.82, 1.63, 0.65, stone);
+      face.lathe(x, 1.35, 0.1, [[0.42,0],[0.42,0.13],[0.32,0.25],[0.28,4.54],[0.38,4.65],[0.38,4.78]], 24, pale, 0.81);
+      face.box(x, 6.12, 0.1, 0.87, 0.18, 0.79, pale);
+      if (i === 0 || i === bays) continue;
+      face.box(x, 8.14, 0.164, 1.08, 0.36, 0.04, shade(stone, 0.45));
+      for (let k = -2; k <= 2; k++) face.box(x + 0.19 * k, 8.14, 0.2, 0.055, 0.36, 0.05, pale);
+    }
+  }
+  const curve = s.part(center), arc = Math.PI / 16;
+  for (let i = 0; i < 8; i++) {
+    const angle = (i + 0.5) * arc, panel = curve.part([0,0,0], angle);
+    const d = r * Math.cos(arc / 2), w = 2 * r * Math.sin(arc / 2);
+    for (const [y,h,out] of bands) {
+      const edge = (a: number, radius: number): V => [Math.sin(a) * radius, y, Math.cos(a) * radius];
+      const a = i * arc, b = a + arc;
+      const ring = [edge(a,r-0.18), edge(b,r-0.18), edge(b,r+out), edge(a,r+out)];
+      curve.prism(ring, ring.map(([x,y,z]): V => [x,y+h,z]), y === 7.43 ? shade(stone, 0.72) : pale);
+    }
+    panel.box(0, 0, d + 0.04, w + 0.02, 6.25, 0.14, dark);
+    panel.box(0, 3.48, d + 0.12, w - 0.055, 2.64, 0.05, glass);
+    for (const y of [4.12, 4.79, 5.46]) panel.box(0, y, d + 0.155, w, 0.065, 0.04, dark);
+    panel.box(0, 3.22, d + 0.17, w + 0.06, 0.21, 0.21, dark);
+    if (i < 2 || i > 5) panel.box(0, -0.1, d + 0.12, w + 0.03, 3.32, 0.2, pale);
+    else {
+      panel.box(0, 0.89, d + 0.13, w - 0.06, 2.23, 0.05, glass);
+      panel.box(0, 0.74, d + 0.14, w, 0.31, 0.08, dark);
+    }
+  }
+  const entry = f.part(center, Math.PI / 4);
+  for (const side of [-1, 1]) {
+    entry.box(side * 0.12, 1.55, r + 0.22, 0.045, 0.5, 0.06, gold);
+    const x = side * 1.47;
+    entry.limb([[x,1.66,r+0.09,0.036],[x,0.97,r+1.45,0.036]], 6, dark);
+    for (const t of [0,1]) entry.box(x, 0.05, r + 0.09 + t * 1.36, 0.06, 1.61 - t * 0.69, 0.06, dark);
+  }
+  // Hydrant on the Third Avenue curb, clear of the corner steps.
+  const red = toneOf("awningRed");
+  f.lathe(2.21, 0, -7.7, [[0.17,0],[0.17,0.19],[0.12,0.2],[0.12,0.63],[0.17,0.65],[0.17,0.7],[0.08,0.8],[0,0.8]], 10, red);
+  f.limb([[2.21,0.48,-7.93,0.08],[2.21,0.48,-7.47,0.08]], 8, red);
+  // Timber soffits and steel outriggers frame the terrace on two sides.
+  for (const side of [false, true]) {
+    const bar = side ? f.part([-7.6,0,0], Math.PI / 2) : f.part([0,0,-10]);
+    const length = side ? 10 : 7.6, m = side ? 1 : -1;
+    bar.box(m * length / 2, 12.94, 0.67, length, 0.15, 1.41, toneOf("deckWood"));
+    bar.box(m * length / 2, 12.95, 1.4, length, 0.17, 0.08, dark);
+    for (let i = 0; i <= (side ? 3 : 2); i++) {
+      const x = m * (0.24 + (length - 0.48) * i / (side ? 3 : 2));
+      bar.limb([[x,12.25,0,0.056],[x,12.94,1.19,0.056]], 5, dark);
+    }
+  }
 }
 
 /** Fourth and Broadway. Both bays above the angled entrance project over the sidewalk. */
@@ -305,6 +375,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && lot.frontLeftRadius) bankCorner(lot, s, f);
     if (face === "front" && lot.frontRightCut) centralCorner(lot, s, f);
     if (face === "front" && id === CONFIG.aldean.buildingId) {
       const origin: V = [0, lot.height + 0.12, 0];
