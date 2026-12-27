@@ -1,3 +1,5 @@
+import { CHUNK_SIZE } from "../../shared/world";
+import { distantPaving } from "../../src/world/pathGeometry";
 import { describe, expect, it } from "vitest";
 import { coarseGeometry, coarseMesh, tightGeometry, tightMesh } from "../../src/world/meshCoarse";
 
@@ -98,5 +100,22 @@ describe("coarseMesh / coarseGeometry", () => {
     expect(res!.index.length).toBe(3);
     const outNrm = res!.parts[1]![0];
     expect(outNrm[1]).toBe(1);
+  });
+});
+
+describe("distantPaving", () => {
+  it("saves corners without opening the edge of the chunk or mixing layers that lie on each other", () => {
+    const positions: number[] = [], indices: number[] = [], colors: number[] = [], layers: number[] = [], n = 80, step = 0.1;
+    for (const [layer, y] of [[0, 0], [3, 0.03]] as const) { // two sheets of pavement against the west side of the chunk, 3 cm apart
+      const base = positions.length / 3;
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { positions.push(CHUNK_SIZE + i * step, y, CHUNK_SIZE + 5 + j * step); colors.push(layer / 4, 0, 0, 1); layers.push(layer); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = base + i * (n + 1) + j, b = a + n + 1; indices.push(a, a + 1, b, b, a + 1, b + 1); }
+    }
+    const far = distantPaving({ positions, indices }, colors, layers, 1, 1)!, P = far.positions;
+    expect(far.indices.length).toBeLessThan(indices.length / 4);
+    const xs = Array.from({ length: P.length / 3 }, (_, i) => P[i * 3]!), ys = new Set(Array.from({ length: P.length / 3 }, (_, i) => P[i * 3 + 1]!.toFixed(3)));
+    expect(Math.min(...xs)).toBe(CHUNK_SIZE);
+    expect(xs.filter((x) => x === CHUNK_SIZE).length).toBeGreaterThan(20);
+    expect([...ys].sort()).toEqual(["0.000", "0.030"]);
   });
 });

@@ -959,7 +959,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
   if (terrain) loadAscensionStatue(scene);
-  if (terrain) loadShopLotCars(scene, groundAt, colliders);
+  if (terrain) game.add(loadShopLotCars(scene, groundAt, colliders));
   if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) loadIngramStatue(scene, colliders);
   if (terrain) loadChristmasTree(scene, groundAt, colliders);
@@ -1091,7 +1091,7 @@ async function prepareWorld(): Promise<void> {
   const peopleFloor = (x: number, z: number): number => footing.floor(x, z, Math.max(npcGround(x, z), builtFloor(x, z)));
   const stepAside = new StepAside(footing, peopleFloor), aside: StepAside["at"] = (who, x, z, dt) => stepAside.at(who, x, z, dt);
   const benchSpecs = await fetchSpecSummary();
-  const benchGroundUse = groundUse({ buildings: allBuildings.map((b, i) => ({ id: b.id ?? `b${i}`, footprint: b.footprint })), fits: benchSpecs, ways: [...ways, ...outlines(walks)] });
+  let benchGroundUse: ReturnType<typeof groundUse> | null = groundUse({ buildings: allBuildings.map((b, i) => ({ id: b.id ?? `b${i}`, footprint: b.footprint })), fits: benchSpecs, ways: [...ways, ...outlines(walks)] });
   const crowd = game.add(new Crowd(scene, npcGround, () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
@@ -1103,8 +1103,9 @@ async function prepareWorld(): Promise<void> {
     return !j || walkFor(j, Math.atan2(to.x - from.x, to.z - from.z), lightClock()) === "walk";
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
   (x, z, yaw = 0) => onPromenade(x, z, CONFIG.colliders.benchR) || inParkClearing(x, z) || inCornerClearing(x, z) || onStreet(x, z, CONFIG.colliders.benchR)
-    || benchPoints({ x, z, yaw }).some(([px, pz]) => benchGroundUse(px, pz) !== null || benchGroundUse(px, pz, CONFIG.colliders.benchR) !== null),
+    || benchPoints({ x, z, yaw }).some(([px, pz]) => benchGroundUse!(px, pz) !== null || benchGroundUse!(px, pz, CONFIG.colliders.benchR) !== null),
   Math.round(CONFIG.broadway.night.pool * tierCfg.crowdMul)));
+  benchGroundUse = null; // the benches are chosen, and the lookup holds every ring on the map
   if (tier === "mobile") crowd.lodNear = CONFIG.crowd.lod.phoneNear;
   colliders.addDynamic(crowd.colliderSource);
   crowd.addSeats(buildingSeats); // students sit in the patio chairs too

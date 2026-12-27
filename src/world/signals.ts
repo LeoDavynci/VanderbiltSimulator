@@ -1,4 +1,4 @@
-import { type Mesh, MeshBuilder, type Scene } from "@babylonjs/core";
+import { type Mesh, MeshBuilder, type Scene, Vector3 } from "@babylonjs/core";
 import type { System } from "../core/game";
 import { merge, paint, vertexColorMaterial } from "../player/avatar";
 import type { Colliders } from "../props/colliders";
@@ -21,10 +21,11 @@ interface Lamp { x: number; y: number; z: number; yaw: number; show: (t: number)
 export class Signals implements System {
   private sets: InstanceSet[] = [];
   private lamps: Lamp[] = [];
+  private readonly seenFrom = new Vector3(Infinity, 0, 0);
   private lit = new Map<Shape, { mesh: Mesh; matrices: Float32Array; colors: Float32Array }>();
 
   /** clock: seconds, the same for everyone in the room. taken: where nothing can stand (roads, buildings). */
-  constructor(scene: Scene, junctions: readonly Crossing[], private clock: () => number, heightAt: (x: number, z: number) => number, taken: (x: number, z: number) => boolean, colliders?: Colliders) {
+  constructor(private scene: Scene, junctions: readonly Crossing[], private clock: () => number, heightAt: (x: number, z: number) => number, taken: (x: number, z: number) => boolean, colliders?: Colliders) {
     const mat = vertexColorMaterial(scene, "signals");
     const glow = vertexColorMaterial(scene, "signalLamp");
     glow.disableLighting = true;
@@ -82,7 +83,7 @@ export class Signals implements System {
     };
     for (const [shape, parts] of Object.entries(shapes) as [Shape, Mesh[]][]) {
       const mesh = merge(parts, `signal_${shape}`, glow), matrices = new Float32Array(this.lamps.length * 16), colors = new Float32Array(this.lamps.length * 4).fill(1);
-      mesh.alwaysSelectAsActiveMesh = true; // a few hundred tiny lamps across the map, not worth culling
+      mesh.alwaysSelectAsActiveMesh = true; // tiny lamps in every direction, update leaves out the far ones
       mesh.freezeWorldMatrix();
       mesh.thinInstanceSetBuffer("matrix", matrices, 16, false);
       mesh.thinInstanceSetBuffer("color", colors, 4, false);
@@ -98,12 +99,14 @@ export class Signals implements System {
       const now = l.show(t);
       if (now !== l.shown) { l.shown = now; changed = true; }
     }
+    const eye = this.scene.activeCamera?.globalPosition;
+    if (eye && Vector3.DistanceSquared(eye, this.seenFrom) > J.lightMoveM ** 2) { this.seenFrom.copyFrom(eye); changed = true; }
     if (!changed) return;
     for (const [shape, { mesh, matrices, colors }] of this.lit) {
       let n = 0;
       for (const l of this.lamps) {
         const [kind, light] = l.shown!.split(" ") as [Shape, Light | undefined];
-        if (kind !== shape) continue;
+        if (kind !== shape || Math.hypot(l.x - this.seenFrom.x, l.z - this.seenFrom.z) > J.lightM) continue;
         colors.set(light ? COLORS[light] : shape === "hand" ? HAND : WHITE, n * 4);
         writeMatrix(matrices, n++, l.x, l.y + (light ? ROW[light] * J.lampGap : 0), l.z, l.yaw, 1, 1, 1);
       }

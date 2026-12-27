@@ -1,7 +1,6 @@
 // The shared checks, run on every interior in shared/interiors and on the made-up test building.
 // INTERIOR=<slug> npx vitest run tests/unit/interior-plans.test.ts checks one building.
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { checkInterior, type CheckOptions } from "../../shared/interiorChecks";
@@ -13,9 +12,9 @@ import { INTERIOR_PLANS } from "../../shared/interiors";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { fittedInteriorDoors } from "../../shared/interiorExterior";
 import { CONFIG } from "../../src/core/config";
-import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildPlanInterior, PLAN_DIMS, type PlanInteriorBuild } from "../../src/world/planInterior";
 import { TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior";
+import { addSolid, bodyWalker } from "../support/walk";
 
 const C = CONFIG.planInterior.check;
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
@@ -35,58 +34,18 @@ function interiorLoad(built: PlanInteriorBuild): { triangles: number; meshes: nu
   return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, n) => sum + n, 0) - unseen, meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
 }
 
+// Every check of a plan looks at the same build, and none changes it.
+const builds = new WeakMap<InteriorPlan, PlanInteriorBuild>();
+function buildOnce(plan: InteriorPlan): PlanInteriorBuild {
+  if (!builds.has(plan)) builds.set(plan, buildPlanInterior(plan));
+  return builds.get(plan)!;
+}
+
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
   const engine = new NullEngine(), scene = new Scene(engine);
-  const collider = (name: string, data: MeshData | undefined): void => {
-    if (!data?.positions.length) return;
-    const mesh = new Mesh(name, scene);
-    const v = new VertexData();
-    v.positions = data.positions;
-    v.indices = data.indices;
-    v.applyToMesh(mesh);
-    mesh.checkCollisions = true;
-    mesh.computeWorldMatrix(true);
-  };
-  const built = buildPlanInterior(plan);
-  collider("walk", built.walk);
-  collider("ceilings", built.ceilings);
-  collider("guardExtensions", built.guardExtensions);
-  collider("clear", built.clear);
-  collider("exteriorWindows", built.exteriorWindows);
-  collider("tintedWindows", built.tintedWindows);
-  [built, ...(built.storeys ?? [])].forEach((part, n) => {
-    collider(`solid${n}`, part.solid);
-    collider(`glass${n}`, part.glass);
-  });
-  const body = new Mesh("body", scene);
-  body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-
-  /** Walk toward each (u, w) point in turn with the walker's gravity rule; returns the feet height at the end. */
-  const walk = (startY: number, route: readonly Uw[]): { y: number; stuck?: string } => {
-    const [sx, sz] = gridPoint(plan.grid, ...route[0]!);
-    body.position.set(sx, startY + S.height / 2 + 0.05, sz);
-    body.computeWorldMatrix(true);
-    const dt = 1 / 60;
-    let vy = 0;
-    const step = (dx: number, dz: number): void => {
-      vy -= S.gravity * dt;
-      const before = body.position.y;
-      body.moveWithCollisions(new Vector3(dx, vy * dt, dz));
-      if (body.position.y - before > vy * dt + 1e-4) vy = 0;
-      body.computeWorldMatrix(true);
-    };
-    for (const [i, point] of route.entries()) {
-      const [x, z] = gridPoint(plan.grid, ...point);
-      let left = 900;
-      while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) {
-        if (!left--) return { y: body.position.y - S.height / 2, stuck: `waypoint ${i}` };
-        const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz);
-        step((dx / d) * S.walk * dt, (dz / d) * S.walk * dt);
-      }
-    }
-    for (let i = 0; i < 30; i++) step(0, 0); // settle
-    return { y: body.position.y - S.height / 2 };
-  };
+  const built = buildOnce(plan);
+  for (const data of [built.walk, built.ceilings, built.guardExtensions, built.clear, built.exteriorWindows, built.tintedWindows, ...[built, ...(built.storeys ?? [])].flatMap((s) => [s.solid, s.glass])]) addSolid(scene, data);
+  const walk = bodyWalker(scene, (u, w) => gridPoint(plan.grid, u, w));
   return { walk, dispose: () => engine.dispose() };
 }
 
@@ -100,7 +59,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
     });
 
     it("stays within the detail limits", () => {
-      const load = interiorLoad(buildPlanInterior(plan)), limits = CONFIG.planInterior.limits;
+      const load = interiorLoad(buildOnce(plan)), limits = CONFIG.planInterior.limits;
       const numbers = Object.entries(limits).map(([what, limit]) => `${what} ${load[what as keyof typeof limits]} of ${limit}`).join(", ");
       expect(Object.entries(limits).filter(([what, limit]) => load[what as keyof typeof limits] > limit), `${plan.slug}: ${numbers}`).toEqual([]);
     });
@@ -215,7 +174,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
 
       it("separates the exterior glazing from interior windows regardless of pane height", () => {
-        const built = buildPlanInterior(plan);
+        const built = buildOnce(plan);
         expect(built.exteriorWindows?.positions.length).toBeGreaterThan(0);
         expect(built.tintedWindows?.positions.length).toBeGreaterThan(0);
         const paneAt = (id: string, x: number, y: number, height = 1.5) => {
@@ -269,7 +228,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
 
       it("fits the player through the teaching rooms and leaves each door approach clear", () => {
-        const built = buildPlanInterior(plan);
+        const built = buildOnce(plan);
         const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129", "172"].includes(d.name));
         const scene = world(plan);
         try {
@@ -312,7 +271,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
 
       it("provides seats in the atrium, tiered lecture hall and both galleries", () => {
-        const built = buildPlanInterior(plan);
+        const built = buildOnce(plan);
         const hall = built.seats!.filter((seat) => {
           const [a,b] = toPlanPx(plan.frame, toGrid(plan.grid,seat.x,seat.z));
           return a > 444 && a < 619 && b > 547 && b < 751;
@@ -405,7 +364,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
     }
 
     it("stands the player on the floor inside every exit and elevator", () => {
-      const built = buildPlanInterior(plan), scene = world(plan);
+      const built = buildOnce(plan), scene = world(plan);
       for (const door of [...built.exits, ...(built.elevators ?? []).map((e) => ({ ...e, ...e.arrive, nx: 0, nz: 0, name: e.name }))]) {
         const at = toGrid(plan.grid, door.x + door.nx, door.z + door.nz);
         const feet = scene.walk(door.y - plan.elevation, [at]);

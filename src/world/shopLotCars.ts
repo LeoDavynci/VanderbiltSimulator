@@ -1,10 +1,12 @@
-import { Mesh, type Scene } from "@babylonjs/core";
+import { Matrix, Quaternion, Vector3, type Scene } from "@babylonjs/core";
 import { STALLS } from "../../shared/fitBookstore";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
+import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
+import { InstanceSet } from "../props/instanceSet";
 import { rand01 } from "../props/streetProps";
-import { buildCarMesh, type CarKind } from "./vehicleMeshes";
+import { buildCarMesh, buildFarCarMesh, type CarKind } from "./vehicleMeshes";
 
 const P = CONFIG.parkedCars;
 export interface ParkedCar { x: number; z: number; yaw: number; kind: CarKind; paint: number }
@@ -20,20 +22,21 @@ export function parkedCars(stalls: readonly { u: number; w: number; shops: boole
   });
 }
 
-/** One merged mesh for the whole lot (one draw call), gone beyond the view distance. */
-export function loadShopLotCars(scene: Scene, heightAt: (x: number, z: number) => number, colliders: Colliders): Mesh | null {
-  const meshes = parkedCars().map((car) => {
-    const mesh = buildCarMesh(scene, P.colors[car.paint]!, car.kind), fx = Math.sin(car.yaw), fz = Math.cos(car.yaw), half = P.axle;
-    const front = heightAt(car.x + fx * half, car.z + fz * half), back = heightAt(car.x - fx * half, car.z - fz * half);
-    mesh.position.set(car.x, (front + back) / 2 + P.lift, car.z);
-    mesh.rotation.set(-Math.atan2(front - back, half * 2), car.yaw, 0);
-    for (const s of [-1, 1]) colliders.add({ x: car.x + fx * half * s, z: car.z + fz * half * s, r: P.colliderR, y0: Math.min(front, back), h: P.colliderH });
-    return mesh;
+/** One set of standing cars per kind and paint, nose up or down with the slope, gone beyond the view distance. */
+export function loadShopLotCars(scene: Scene, heightAt: (x: number, z: number) => number, colliders: Colliders): System {
+  const groups = new Map<string, ParkedCar[]>(), { nearRadius, cosHalf, refillSec } = CONFIG.props;
+  for (const car of parkedCars()) { const key = `${car.kind}${car.paint}`; (groups.get(key) ?? groups.set(key, []).get(key)!).push(car); }
+  const sets = [...groups].map(([key, cars]) => {
+    const matrices = new Float32Array(cars.length * 16), { kind, paint } = cars[0]!;
+    cars.forEach((car, i) => {
+      const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw), half = P.axle;
+      const front = heightAt(car.x + fx * half, car.z + fz * half), back = heightAt(car.x - fx * half, car.z - fz * half);
+      Matrix.Compose(Vector3.One(), Quaternion.RotationYawPitchRoll(car.yaw, -Math.atan2(front - back, half * 2), 0), new Vector3(car.x, (front + back) / 2 + P.lift, car.z)).copyToArray(matrices, i * 16);
+      for (const s of [-1, 1]) colliders.add({ x: car.x + fx * half * s, z: car.z + fz * half * s, r: P.colliderR, y0: Math.min(front, back), h: P.colliderH });
+    });
+    const levels = [buildCarMesh(scene, P.colors[paint]!, kind), buildFarCarMesh(scene, P.colors[paint]!)];
+    levels.forEach((l, k) => { l.name = `shopParked_${key}_${k}`; });
+    return new InstanceSet(scene, levels, matrices, new Float32Array(cars.length * 4).fill(1), { farDist: [CONFIG.lotCars.far[0], P.viewDistance], nearRadius, cosHalf, refillSec });
   });
-  const merged = meshes.length ? Mesh.MergeMeshes(meshes, true, true) : null;
-  if (!merged) return null;
-  merged.name = "parkedCars";
-  merged.addLODLevel(P.viewDistance, null);
-  merged.freezeWorldMatrix();
-  return merged;
+  return { update: (dt) => sets.forEach((s) => s.update(dt)), dispose: () => sets.forEach((s) => s.dispose()) };
 }

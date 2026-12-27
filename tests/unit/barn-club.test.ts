@@ -1,6 +1,4 @@
 // The barn at Jason Aldean's: door under the outside one, every room reachable, stairs and chute that arrive, a tractor that keeps its feet off heads.
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import { describe, expect, it } from "vitest";
 import { BALE, BALES, BARN, BARN_DOOR, BARS, CHUTE, DEPTH, DOOR, EAVES, FLOOR, LOFT, PLATES, RIDGE, ROOMS, SILO, STAGE, STAIRS, toWorld, WIDTH } from "../../shared/barnClubPlan";
 import { street } from "../../shared/broadway/frame";
@@ -12,6 +10,7 @@ import { baleMesh, cornMesh, domeMesh, footMesh, pipeLamps, pipeMesh, tractorMes
 import { BARN_SHEET } from "../../src/world/barnClub/print";
 import { baleAt, beastAt, domeAt, farmColors, farmhands, legAt } from "../../src/world/barnClub/show";
 import { partAt } from "../../src/world/luckyClub/show";
+import { walkInterior } from "../support/walk";
 
 const S = CONFIG.student, C = CONFIG.barnClub, song = CONFIG.luckyClub.show.song, built = buildBarnClub(), CELL = 0.1, PAD = 1, lot = LOTS.find((l) => l.id === BARN)!;
 const tris = (m?: MeshData): number => (m?.indices.length ?? 0) / 3, beats = Array.from({ length: song * 4 }, (_, i) => i / 4);
@@ -41,13 +40,7 @@ describe("the barn's rooms", () => {
 });
 
 describe("the barn's ways up and down", () => {
-  const scene = new Scene(new NullEngine()); for (const data of [built.walk!, built.solid]) { const mesh = new Mesh("m", scene), v = new VertexData(); v.positions = data.positions; v.indices = data.indices; v.applyToMesh(mesh); mesh.checkCollisions = true; mesh.computeWorldMatrix(true); }
-  const body = new Mesh("body", scene); body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-  function walk(y: number, route: readonly (readonly [number, number])[]): number {
-    const [sx, sz] = toWorld(...route[0]!); body.position.set(sx, y + S.height / 2 + 0.05, sz); body.computeWorldMatrix(true); let vy = 0;
-    for (const [i, p] of route.entries()) { const [x, z] = toWorld(...p); let left = 900; while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) { if (!left--) throw new Error(`stuck before point ${i}, feet at ${(body.position.y - S.height / 2).toFixed(2)}`); const d = Math.hypot(x - body.position.x, z - body.position.z), step = Math.min(d, 0.045), before = body.position.y; vy -= S.gravity / 60; body.moveWithCollisions(new Vector3(((x - body.position.x) / d) * step, vy / 60, ((z - body.position.z) / d) * step)); if (body.position.y - before > vy / 60 + 1e-4) vy = 0; body.computeWorldMatrix(true); } }
-    for (let i = 0; i < 40; i++) { body.moveWithCollisions(new Vector3(0, -0.03, 0)); body.computeWorldMatrix(true); } return body.position.y - S.height / 2;
-  }
+  const walk = walkInterior(built, toWorld);
   it("climbs to the loft and comes back down", () => { const f = STAIRS[0], x = (f.x[0] + f.x[1]) / 2, route: [number, number][] = [[x, f.foot + 0.8], [x, (f.foot + f.head) / 2], [x, f.head - 0.7]]; expect(walk(0, route)).toBeCloseTo(LOFT, 0); expect(walk(LOFT, [...route].reverse())).toBeCloseTo(0, 0); });
   it("steps up on the stage from both sides", () => { for (const [a, b] of [[STAGE.x[0] - 1.9, STAGE.x[0] + 0.5], [STAGE.x[1] + 1.9, STAGE.x[1] - 0.5]] as const) expect(walk(0, [[a, 37.8], [b, 37.8]])).toBeCloseTo(STAGE.h, 1); });
   it("slides from the loft into the bin without going up again", () => { const path = Array.from({ length: 21 }, (_, i) => chuteAt(i / 20)); expect(path[0]!.y).toBeCloseTo(LOFT, 1); const end = path[20]!; expect(end.y).toBeLessThan(CHUTE.bin.h + 0.1); expect(end.b).toBeGreaterThan(CHUTE.bin.b[0]); expect(end.b).toBeLessThan(CHUTE.bin.b[1]); for (let i = 1; i < path.length; i++) expect(path[i]!.y).toBeLessThanOrEqual(path[i - 1]!.y + 1e-6); expect(built.seats!.filter((s) => s.ride)).toHaveLength(1); });

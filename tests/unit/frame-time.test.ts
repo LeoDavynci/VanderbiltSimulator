@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { effectiveCap, paceFrame, smoothDt } from "../../src/core/frameTime";
+import { mulberry32 } from "../../src/props/ambientMath";
 
 describe("smoothed time step", () => {
   it("averages out frame timing wobble but keeps the average rate", () => {
@@ -17,8 +18,9 @@ describe("smoothed time step", () => {
 
 describe("frame cap pacing", () => {
   const drawn = (hz: number, cap: number, sec = 2): number => {
+    const rnd = mulberry32(1);
     let slot = 0, n = 0;
-    for (let t = 0; t < sec * 1000; t += 1000 / hz) { const s = paceFrame(t + (Math.random() - 0.5), slot, cap); if (s !== null) { slot = s; n++; } }
+    for (let t = 0; t < sec * 1000; t += 1000 / hz) { const s = paceFrame(t + (rnd() - 0.5), slot, cap); if (s !== null) { slot = s; n++; } }
     return n / sec;
   };
   it("a 120 Hz screen capped at 60 draws every second frame", () => expect(Math.round(drawn(120, 60))).toBe(60));

@@ -118,7 +118,7 @@ export const CONFIG = {
     skirt: 1.1, tier: 0.42, spacing: 0.46, reach: [0.84, 1.06] as const, inner: 0.5, droop: 0.5, spray: 0.62, segments: 7, core: 0.74, trunkR: 0.55, solid: 0.82, solidSteps: 6,
     needles: { inner: [0.14, 0.36, 0.18], outer: [0.34, 0.66, 0.32], vary: 0.35, core: [0.15, 0.38, 0.19], bark: [0.3, 0.2, 0.13] } as const,
     // Bulbs hang at the tip of a bough and halfway in, with these odds. They read as ornaments by day and light up with the lamps.
-    bulbs: { size: 0.25, odds: [0.85, 0.65] as const, at: [1, 0.68] as const, lift: 0.06, colors: [[1, 0.2, 0.14], [0.25, 1, 0.3], [0.28, 0.5, 1], [1, 0.8, 0.25], [1, 0.35, 0.75], [0.3, 0.95, 1]] as const },
+    bulbs: { size: 0.25, plainM: 160, odds: [0.85, 0.65] as const, at: [1, 0.68] as const, lift: 0.06, colors: [[1, 0.2, 0.14], [0.25, 1, 0.3], [0.28, 0.5, 1], [1, 0.8, 0.25], [1, 0.35, 0.75], [0.3, 0.95, 1]] as const },
     glow: [1, 1, 1] as const, needleGlow: [0.34, 0.34, 0.3] as const, // needles catch some of the light of the bulbs
     star: { points: 5, radius: 1.5, waist: 0.42, depth: 0.32, color: [1, 0.86, 0.42] as const },
     pool: { radius: 18, rings: 14, sides: 72, lift: 0.05, strength: 0.6, turns: 2, twist: 0.22, blend: 0.45 }, // colored light on the grass around it. turns: how many times the colors go around, twist: how far they lean per ring, blend: how much they run together
@@ -1835,7 +1835,7 @@ export const CONFIG = {
       leafRelief: 0.16,
       lightingBlend: [0.52, 1.13], shadeFilter: [0.79, 0.92, 1.45], sunFilter: [1.28, 1.0, 0.87],
       atlas: {
-        tileSize: 128, variants: 4, seed: 31, rim: 12, midRim: 10, innerRing: 0.54,
+        tileSize: 128, variants: 4, seed: 31, rim: 10, // corners of a leaf clump's card up close: the fewest that cut no leaf off
         spokes: 8, leavesPerSpoke: 7, coreLeaves: 24, coreReach: 0.36,
         spokeStart: 0.10, spokeReach: [0.54, 0.72], spokeJitter: 0.86, sideSpread: 0.28,
         rimLeaves: 24, rimReach: [0.56, 0.79],
@@ -2440,7 +2440,7 @@ export const CONFIG = {
     late: { rise: [21, 22.5] as const, fade: [1.5, 3] as const, quiet: 0.12, party: 0.3 }, // hours the night crowd comes and goes, and its share of the pool on an ordinary night and a party night
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
-  goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
+  goldenSquirrels: { showM: 250, count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, snowChance: 0.07, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
     transitionSec: 25, // real seconds to blend between kinds
@@ -2504,6 +2504,8 @@ export const CONFIG = {
   },
   // Vertex-clustering LOD simplifier (src/world/meshCoarse.ts, adapted from flyaroundbkk's coarse.js, MIT).
   meshCoarse: {
+    // Drawn from corners merged within sizeM once the player is fromM from the chunk, where a pixel covers more than such a corner can move.
+    paving: { fromM: 80, sizeM: 0.3 }, buildings: { fromM: 60, sizeM: 0.15 }, // buildings: roofs, trim and tiles, not the walls
     yOffset: 0.31,
     fineDivisor: 4,
     minKeepRatio: 0.75,
@@ -2577,7 +2579,9 @@ export const CONFIG = {
   // What phones leave out (quality tier `lite`). Trees start at their middle version (treeFar: middle, solid crown, blob, meters) and
   // nothing small is drawn past the fog or outside a cone around the view (cosHalf, all around within nearRadius). propFar scales how far
   // lamps and street props reach. One rack in rackEvery (odd, so both kinds stay) has a ride. One fairy bulb in fairyEvery is hung, fairySize times as big.
-  lite: { treeFar: [45, 140, 300], nearRadius: 30, cosHalf: 0.3, propFar: 0.45, buildingLod: 0.5, rackEvery: 5, fairyEvery: 8, fairySize: 2, workerIdleMs: 1000 },
+  lite: { treeFar: [45, 140, 300], nearRadius: 30, cosHalf: 0.3, propFar: 0.45, buildingLod: 0.5, rackEvery: 5, fairyEvery: 8, fairySize: 2, workerIdleMs: 1000,
+    // Roofs, trim and pavement are cut into tiles of tileM, drawn from corners merged within sizeM once a tile is fromM away: a phone draws about 260 lines, so that is a pixel or two.
+    cut: { tileM: 64, levels: [{ fromM: 25, sizeM: 0.15 }, { fromM: 60, sizeM: 0.4 }] } },
   siteLod: { tileM: 18, nearM: 20, hysteresisM: 3,
     paveScale: 2.5, // how much bigger the blocks of its paved fields are, so the bond still reads
     matScale: 2.2, // how much bigger the facets of its straw and mulch mats are
@@ -3088,6 +3092,7 @@ export const CONFIG = {
   },
   // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
   // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
+  lotCars: { far: [60, Infinity] }, // storefront lots (src/world/lotCars.ts): full cars this close, plain ones past that
   parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.1, clearWall: 0.5, clearRoad: 0.4 },
   // Cars standing in the bookstore lot (src/world/shopLotCars.ts). share is how many of the marked bays are taken, jitter (m) and skewDeg
   // keep the row from looking stamped, axle is how far from its middle a car touches the ground and carries a collider.
@@ -3264,7 +3269,7 @@ export const CONFIG = {
   // their ranges; leftSec is the least left arrow, walkMin the least walk sign, walkFt a walker's speed in ft/s. mainGreen and sideGreen are above the
   // policy's least (10 and 7 s). minCross: half the least width a walker is given time for. wander: how far to the side of an arm a car still counts.
   // stopSec: wait at a stop sign; giveWay: a car this near on the other street has priority; patienceSec: then the driver goes anyway.
-  junctions: { reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
+  junctions: { lightM: 350, lightMoveM: 20, /* lights farther than lightM are under a pixel and left out, looked at again every lightMoveM */ reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
     minCross: 5, nose: 2.2, armAngle: 0.6, wander: 5, brakeReach: 4, stopSec: 1.5, giveWay: 24, patienceSec: 10,
     // The model, in meters: a mast arm on the far side with a light over each lane, and walk signals at each end of a crosswalk (walkIn from the stop line).
     pole: { height: 6.4, armY: 5.9, radius: 0.13, armRadius: 0.1, reach: 1.4, maxOut: 9 }, maxHeads: 4, headY: 5.6, farSide: 3.5, walkIn: 3, walkPost: 2.9, lampGap: 0.36,
@@ -4603,5 +4608,7 @@ export const CONFIG = {
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
-  props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220] } // full 180 deg ahead plus slight rear overhang and 140 m rear radius so lights/shadows do not cut off,
+  // nearRadius and cosHalf: what casts its own shadow is kept in the shadow map all around within 140 m and in the half circle ahead, so shadows do not cut off.
+  // view: everything else is drawn only on screen, widened by these. A camera that turns or moves past them refills at once.
+  props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220], view: { marginDeg: 12, marginM: 4 } },
 } as const;

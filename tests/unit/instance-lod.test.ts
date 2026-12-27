@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocBuckets, bucketInstances, indexInstances, writeMatrix } from "../../src/props/instanceLod";
+import { allocBuckets, bucketInstances, indexInstances, screenCone, writeMatrix, type ViewCone } from "../../src/props/instanceLod";
 
 const cam = { x: 0, y: 0, z: 0 }, fwd = { x: 0, y: 0, z: 1 };
 const FAR = [100, 300, 700], NEAR = 70, COS = 0.5;
@@ -55,4 +55,33 @@ it("keeps the same instances with the spatial index, including across cell bound
     Array.from({ length: buckets.counts[level]! }, (_, i) => packed[i * 4]!).sort());
   expect(visible(indexed)).toEqual(visible(reference));
   expect([...nearby(eye, FAR[2]!)].flat()).not.toContain(4);
+});
+
+describe("the view cone", () => {
+  const FOV = 1.1, ASPECT = 1.6, half = screenCone(FOV, ASPECT, 0)!;
+  const tree: ViewCone = { cos: Math.cos(half), sin: Math.sin(half), pad: 0, center: { x: 0, y: 0.5, z: 0 }, half: { x: 1, y: 0.5, z: 1 } }; // unit height, unit radius
+  const kept = (at: [number, number, number], [wide, tall]: [number, number] = [5, 20]): boolean => {
+    const m = new Float32Array(16), out = allocBuckets(1, 1);
+    writeMatrix(m, 0, ...at, 0.7, wide, tall, wide);
+    return bucketInstances(m, new Float32Array(4), cam, fwd, [700], NEAR, COS, out, undefined, tree)[0] === 1;
+  };
+  it("drops what is behind or beside the camera, however close, and keeps what reaches onto the screen", () => {
+    expect(kept([0, 0, 40])).toBe(true);
+    expect(kept([0, 0, -40])).toBe(false);
+    expect(kept([60, 0, 10])).toBe(false);
+    expect(kept([0, 0, 2])).toBe(true); // standing under it
+    expect(kept([0, -60, 25], [5, 20])).toBe(false);
+    expect(kept([0, -60, 25], [5, 70])).toBe(true); // its foot is below the screen and its crown is not
+  });
+  it("never drops a tree with any part on the screen", () => {
+    const ty = Math.tan(FOV / 2), tx = ty * ASPECT, rnd = (i: number): number => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
+    let seen = 0;
+    for (let i = 0; i < 4000; i++) {
+      const at: [number, number, number] = [(rnd(i) - 0.5) * 120, (rnd(i + 0.3) - 0.5) * 60, (rnd(i + 0.6) - 0.3) * 80], size: [number, number] = [2 + rnd(i + 0.1) * 5, 4 + rnd(i + 0.2) * 20];
+      const visible = Array.from({ length: 60 }, (_, k) => { const a = k * 2.4, y = at[1] + size[1] * ((k % 11) / 10); return [at[0] + Math.sin(a) * size[0], y, at[2] + Math.cos(a) * size[0]] as const; }).some(([x, y, z]) => z > 0 && Math.abs(x) < z * tx && Math.abs(y) < z * ty);
+      if (visible) { seen++; expect(kept(at, size), String(at)).toBe(true); }
+    }
+    expect(seen).toBeGreaterThan(300);
+  });
+  it("gives up on a view as wide as a half circle", () => expect(screenCone(3, 2, 0.2)).toBeNull());
 });

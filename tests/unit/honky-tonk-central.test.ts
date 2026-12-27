@@ -1,4 +1,4 @@
-import { walkInterior } from "./walkInterior";
+import { walkInterior } from "../support/walk";
 import { describe, expect, it } from "vitest";
 import { street } from "../../shared/broadway/frame";
 import { LOTS, lotPoint } from "../../shared/broadway/lots";

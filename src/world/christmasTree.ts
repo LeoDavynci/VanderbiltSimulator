@@ -2,11 +2,12 @@
 // with colored bulbs and a star on top. The bulbs, the star and the colored light on the grass come on after dark with the lamps (metadata.glow in lighting.ts).
 import { Color3, Constants, Material, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexBuffer, VertexData, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { isLite } from "../core/gpuMemory";
+import { dropCpuCopy, isLite } from "../core/gpuMemory";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle, Colliders } from "../props/colliders";
 import { writeMatrix } from "../props/instanceLod";
 import { FairyBulbDistance } from "./alumniFairyLights";
+import { lightenFar } from "./phoneLevels";
 import { Geo, unit, type RGB, type V } from "./meshGeo";
 
 const C = CONFIG.christmasTree;
@@ -105,6 +106,8 @@ export function loadChristmasTree(scene: Scene, heightAt: HeightAt, colliders?: 
   Object.assign(data, boughs, { indices: Array.from({ length: boughs.positions.length / 3 }, (_, i) => i) });
   data.applyToMesh(tree);
   tree.material = needles;
+  lightenFar(tree);
+  dropCpuCopy(tree);
 
   // Solid, so the camera and snowballs stop at it. Its foot goes on down as the trunk.
   const core = MeshBuilder.CreateLathe("christmasTreeCore", { shape: ([[C.trunkR, -0.5], [C.trunkR, C.skirt + 0.6], [C.radius * C.core, C.skirt + 0.6], [0, C.height]] as const).map(([r, y]) => new Vector3(r, y, 0)), tessellation: 20 }, scene);
@@ -115,17 +118,22 @@ export function loadChristmasTree(scene: Scene, heightAt: HeightAt, colliders?: 
   core.checkCollisions = true;
 
   const every = isLite(scene) ? 2 : 1, hung = bulbs.filter((_, i) => i % every === 0);
-  const strings = MeshBuilder.CreatePolyhedron("christmasBulbs", { type: 3, size: C.bulbs.size / 2 }, scene);
   const matrices = new Float32Array(hung.length * 16), tints = new Float32Array(hung.length * 4);
   hung.forEach(({ at: [x, y, z], color }, i) => { writeMatrix(matrices, i, C.x + x, y0 + y, C.z + z, 0, 1, 1, 1); tints.set([...color, 1], i * 4); });
-  strings.thinInstanceSetBuffer("matrix", matrices, 16, true);
-  strings.thinInstanceSetBuffer("color", tints, 4, true);
-  strings.thinInstanceRefreshBoundingInfo();
   new FairyBulbDistance(light);
-  strings.material = light;
+  const string = (name: string, type: number): Mesh => { // 20 sides a bulb up close, 8 where one is a few pixels
+    const mesh = MeshBuilder.CreatePolyhedron(name, { type, size: C.bulbs.size / 2 }, scene);
+    mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
+    mesh.thinInstanceSetBuffer("color", tints, 4, true);
+    mesh.thinInstanceRefreshBoundingInfo();
+    mesh.material = light;
+    return mesh;
+  };
+  const plain = string("christmasBulbsFar", 1), strings = isLite(scene) ? plain : string("christmasBulbs", 3); // on a phone a bulb is always a few pixels
+  if (strings !== plain) strings.addLODLevel(C.bulbs.plainM, plain);
 
   const top = star(scene, glowing(scene, "christmasStar", C.glow)), ground = pool(scene, heightAt, y0);
   for (const mesh of [tree, core, top, ground]) mesh.position.set(C.x, y0, C.z);
-  for (const mesh of [tree, core, top, ground, strings]) { mesh.isVisible = true; mesh.isPickable = mesh === core; mesh.freezeWorldMatrix(); }
+  for (const mesh of [tree, core, top, ground, strings, plain]) { mesh.isVisible = true; mesh.isPickable = mesh === core; mesh.freezeWorldMatrix(); }
   for (const c of treeColliders(y0)) colliders?.add(c);
 }

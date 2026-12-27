@@ -16,6 +16,7 @@ self.onmessage = ({ data }: MessageEvent<PathJob | { grids: Map<string, Float32A
     heightAt: (x, z) => heights.heightAt(x, z) || 0,
     meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
   });
-  const transfer = Object.values(geometry).flatMap(mesh => Object.values(mesh).flatMap(v => v ? [v.buffer] : []));
+  const { tiles, ...whole } = geometry, meshes = [...Object.values(whole), ...(tiles ?? []).flatMap(({ near, far }) => [near, ...far.map(({ mesh }) => mesh)])];
+  const transfer = meshes.flatMap(mesh => Object.values(mesh ?? {}).flatMap(v => v ? [v.buffer] : []));
   self.postMessage({ cx: data.cx, cz: data.cz, geometry }, { transfer });
 };

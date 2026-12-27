@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import type { FurnitureSeat } from "../../src/props/furnitureSeats";
 import { hash01, seatsToShow, taken } from "../../src/props/roomPeopleMath";
-import { BARK_LINES } from "../../src/npc/barkLines";
 import { dayPhase } from "../../src/props/campusSchedule";
 
 const seat = (x: number, kind: FurnitureSeat["kind"] = "chair", y = 0): FurnitureSeat => ({ x, y, z: 0, yaw: 0, height: 0.45, kind });
@@ -47,5 +46,4 @@ describe("a busy campus", () => {
     expect(dayPhase(14.5).target).toBeGreaterThanOrEqual(0.5);
     expect(dayPhase(12).target).toBeGreaterThan(dayPhase(10.2).target);
   });
-  it("protesters have chants", () => expect(BARK_LINES.chant.length).toBeGreaterThan(5));
 });

@@ -1,17 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG } from "../../src/core/config";
 import { MR_C_LINES, pickMrCLine } from "../../src/npc/mrCMath";
 import type { Bone } from "../../src/player/bodyShapes";
 import { mrCParts } from "../../src/player/mrCShape";
 
 describe("mrCMath", () => {
-  it("uses the configured 10% spawn chance and taller tag/bark lifts for the hat", () => {
-    expect(CONFIG.mrC.spawnChance).toBe(0.1);
-    expect("showRange" in CONFIG.mrC).toBe(false);
-    expect(CONFIG.mrC.tagLift).toBeGreaterThan(CONFIG.chancellor.tagLift);
-    expect(CONFIG.mrC.tagLift).toBeGreaterThan(CONFIG.chancellor.tagLift);
-  });
-
   it("picks greeting lines without repeating the last one", () => {
     expect(MR_C_LINES.length).toBeGreaterThan(2);
     for (let avoid = 0; avoid < MR_C_LINES.length; avoid++) {

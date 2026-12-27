@@ -263,6 +263,7 @@ export class Walker implements System {
   private lastHeading = 0;
   private readonly solids: MeshList;
   private readonly pavement: MeshList;
+  private paving: { x: number; z: number; from: readonly AbstractMesh[]; tris: SolidTris } | null = null; // the drawn pavement around the feet
   private readonly from = new Vector3(); // where the collision step under way began
   private nearby: { x: number; y: number; z: number; tris: SolidTris } | null = null; // what is solid around the body, for this physics step only: gates and doors move
   private shownHeading = 0; // ride heading blended like the position, for drawing
@@ -1938,14 +1939,23 @@ export class Walker implements System {
     return !hit?.hit || (hitNormal(hit)?.y ?? 1) >= 0.9; // no mesh under us means a prop or flat ground
   }
 
+  /** The drawn pavement around (x, z). A chunk's pavement is one mesh, and a ray would test every triangle of it on every frame. */
+  private pavingNear(x: number, z: number): SolidTris {
+    const from = this.pavement.meshes, near = CONFIG.unstick.solidsM; // a new list whenever a mesh comes or goes
+    let n = this.paving;
+    if (!n || n.from !== from || Math.max(Math.abs(x - n.x), Math.abs(z - n.z)) > near)
+      n = this.paving = { x, z, from, tris: new SolidTris(trianglesIn(from, new Vector3(x - near, -Infinity, z - near), new Vector3(x + near, Infinity, z + near))) };
+    return n.tris;
+  }
+
   /** Where to draw the feet: on the pavement when standing on it, since only the ground below it collides. */
   private shownFeetY(): number {
     if (this.ride) return this.rideFeetY();
     const feet = this.feetY(), p = this.body.position, nominal = this.paved(p.x, p.z);
     if (!this.grounded || nominal === -Infinity) return feet;
     // ribbons run straight between their points and can ride above the nominal height, so measure the drawn one
-    const hit = this.pavement.pick(new Ray(new Vector3(p.x, feet + S.stepHeight, p.z), Vector3.Down(), S.stepHeight * 2));
-    const top = hit?.pickedPoint?.y ?? nominal;
+    const drawn = this.pavingNear(p.x, p.z).column(p.x, p.z).filter((c) => Math.abs(c.y - feet) <= S.stepHeight).pop();
+    const top = drawn?.y ?? nominal;
     return top > feet && top - feet < S.stepHeight ? top : feet; // a bigger gap means we are under it, as on a bridge
   }
 

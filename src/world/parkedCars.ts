@@ -3,6 +3,7 @@
 import { Matrix, Quaternion, Vector3, type Mesh, type Scene } from "@babylonjs/core";
 import { parkedCars, type ParkedCar } from "../../shared/midtownCorner";
 import { CONFIG } from "../core/config";
+import { dropCpuCopy } from "../core/gpuMemory";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import type { ParkingLot } from "./parkingData";
@@ -32,7 +33,7 @@ export function loadLotCars(scene: Scene, groundAt: HeightAt, lots: readonly Par
     list.forEach((c, i) => place(c, groundAt).copyToArray(data, i * 16));
     mesh.thinInstanceSetBuffer("matrix", data, 16, true);
     if (paint) mesh.thinInstanceSetBuffer("color", new Float32Array(list.flatMap((c) => [...P.variants[c.variant]![1], 1])), 4, true);
-    mesh.thinInstanceRefreshBoundingInfo(); mesh.isVisible = true; mesh.receiveShadows = true; mesh.freezeWorldMatrix(); mesh.setEnabled(true); return mesh;
+    mesh.thinInstanceRefreshBoundingInfo(); mesh.isVisible = true; mesh.receiveShadows = true; mesh.freezeWorldMatrix(); mesh.setEnabled(true); dropCpuCopy(mesh); return mesh;
   };
   return {
     update() {
@@ -67,6 +68,7 @@ export function loadParkedCars(scene: Scene, groundAt: HeightAt, colliders?: Col
     mesh.receiveShadows = true;
     mesh.freezeWorldMatrix();
     mesh.setEnabled(false);
+    dropCpuCopy(mesh);
     return mesh;
   };
   for (const lot of new Set(cars.map((c) => c.lot))) {

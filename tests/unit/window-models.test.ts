@@ -26,7 +26,7 @@ const cases: Record<string, WindowFace> = {
 /** Every triangle must face along its vertex normal (the front is clockwise, so the cross product points against it). */
 function facing(mesh: MeshData): void {
   expect(mesh.indices.length % 3).toBe(0);
-  for (const value of [...mesh.positions, ...mesh.normals, ...mesh.uvs, ...mesh.colors]) expect(Number.isFinite(value)).toBe(true);
+  expect([mesh.positions, mesh.normals, mesh.uvs, mesh.colors].every((list) => list.every(Number.isFinite))).toBe(true);
   const p = (i: number, k: number): number => mesh.positions[i * 3 + k]!;
   for (let t = 0; t < mesh.indices.length; t += 3) {
     const [a, b, c] = [mesh.indices[t]!, mesh.indices[t + 1]!, mesh.indices[t + 2]!];
@@ -126,11 +126,11 @@ describe("painted windows of a box", () => {
 
 describe("a building with modeledWindows", () => {
   const specs = JSON.parse(readFileSync("public/world/building-specs.json", "utf8")) as (SpecJson & { name?: string })[];
+  const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as BuildingJson[];
+  const map = new Map(specs.map((s) => [s.id, s])), ground = (): number => 0, near = entranceObstacles(buildings, map, ground);
   const converted = specs.filter((s) => s.massing?.modeledWindows).map((s) => [s.name ?? s.id, s.id, s.massing!.windowShades === true, s.massing!.windowsLit === true] as const);
   it.each(converted)("%s has lit and dark windows (only lit ones if asked), shades only if people live there, and none touching another", (_, id, shades, allLit) => {
-    const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as BuildingJson[];
-    const map = new Map(specs.map((s) => [s.id, s]));
-    const ground = (): number => 0, gen = generateBuildingChunk(buildings.filter((b) => b.id === id), map, ground, entranceObstacles(buildings, map, ground));
+    const gen = generateBuildingChunk(buildings.filter((b) => b.id === id), map, ground, near);
     let step = gen.next();
     while (!step.done) step = gen.next();
     const built = step.value;

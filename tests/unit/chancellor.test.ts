@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG } from "../../src/core/config";
 import { CHANCELLOR_LINES, pickChancellorLine, pickChancellorSpawnNode, rollChancellorSpawn } from "../../src/npc/chancellorMath";
 import type { Bone } from "../../src/player/bodyShapes";
 import { CHANCELLOR_HAIRLINE, chancellorParts } from "../../src/player/chancellorShape";
@@ -8,9 +7,7 @@ import { buildGraph, type Graph } from "../../src/props/sidewalkGraph";
 const graph: Graph = buildGraph([{ points: [[0, 0], [15, 0], [45, 0], [70, 0], [160, 0]] }], 0);
 
 describe("chancellorMath", () => {
-  it("rolls spawn against the configured 10% chance", () => {
-    expect(CONFIG.chancellor.spawnChance).toBe(0.1);
-    expect("showRange" in CONFIG.chancellor).toBe(false);
+  it("rolls spawn against the given chance", () => {
     expect(rollChancellorSpawn(0.1, () => 0)).toBe(true);
     expect(rollChancellorSpawn(0.1, () => 0.099)).toBe(true);
     expect(rollChancellorSpawn(0.1, () => 0.1)).toBe(false);

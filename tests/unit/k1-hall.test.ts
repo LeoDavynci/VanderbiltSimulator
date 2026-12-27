@@ -1,5 +1,4 @@
 import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import { describe, expect, it } from "vitest";
 import { K1_HALL, K1_LAP_M, K1_LOBBY, K1_TRACK_WIDTH, k1At, k1Grid, k1Local, k1Project, k1World } from "../../shared/k1Track";
 import { CONFIG } from "../../src/core/config";
@@ -8,17 +7,14 @@ import { addBarrierColliders, clearOfTrack, k1RedAt } from "../../src/world/k1Ba
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { buildK1Hall, K1_COLUMNS, K1_LAMPS, K1_PIT_BAYS, K1_PROPS } from "../../src/world/k1Hall";
 import { PRINT_AT, SHEET_FLOOR_H } from "../../src/world/k1Lobby";
+import { addSolid } from "../support/walk";
 
 const EDGE = K1_TRACK_WIDTH / 2, built = buildK1Hall({ live: () => {}, top: () => {} }), S = CONFIG.student, KART = CONFIG.kart;
 const parts = [built.solid, built.detail, built.walk!, built.guardExtensions!, built.trackGuard!, built.decals!.mesh, ...built.screens!.map((s) => s.mesh)];
 const tris = (m: MeshData): number => m.indices.length / 3;
 
 const scene = new Scene(new NullEngine());
-for (const data of [built.solid, built.walk!, built.guardExtensions!, built.trackGuard!]) {
-  const mesh = new Mesh("hall", scene), v = new VertexData();
-  v.positions = data.positions; v.indices = data.indices; v.applyToMesh(mesh);
-  mesh.checkCollisions = true; mesh.computeWorldMatrix(true);
-}
+for (const data of [built.solid, built.walk!, built.guardExtensions!, built.trackGuard!]) addSolid(scene, data);
 /** An ellipsoid with its feet at height y over a local spot. */
 function body(x: number, z: number, r: number, half: number, y = 0.02): Mesh {
   const m = new Mesh("body", scene), p = k1World({ x, z });

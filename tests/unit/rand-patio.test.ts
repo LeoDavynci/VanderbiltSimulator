@@ -1,12 +1,11 @@
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
-import { emptyMesh, type MeshData } from "../../src/world/buildingGeometry";
+import { NullEngine, Scene } from "@babylonjs/core";
+import { emptyMesh } from "../../src/world/buildingGeometry";
 import { appendBuildingGeometry, type BuildingJson, type SpecJson } from "../../src/world/buildings";
 import { expect, it } from "vitest";
 import { massingSeats } from "../../src/world/outdoorSeats";
 import { readFileSync } from "node:fs";
 import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
-import { gridPoint, toGrid } from "../../shared/grid";
+import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
 import { buildingBase } from "../../src/world/buildingBase";
 import { planBuildingEntrances } from "../../src/world/buildingEntrances";
@@ -17,6 +16,7 @@ import { addGroundPavement, pavementLift } from "../../src/world/buildingPaving"
 import { onGround } from "../../src/world/fittedPaving";
 import { restOnPaving } from "../../tools/build/restOnPaving";
 import { decodeChunk, TerrainHeights } from "../../src/world/terrainMath";
+import { addSolid, bodyWalker } from "../support/walk";
 
 function randSite(id = "way/1465205768") {
   const heights = new TerrainHeights();
@@ -43,17 +43,6 @@ function randSite(id = "way/1465205768") {
   const floor = buildingWalkSurfaces([building], new Map([[id, spec]]), ground);
   const doors = planBuildingEntrances({ ...building, massing }, base, [], ground);
   return { base, massing, ground, floor, doors, building, spec };
-}
-
-function addCollider(scene: Scene, name: string, data: MeshData): void {
-  if (!data.indices.length) return;
-  const mesh = new Mesh(name, scene);
-  const v = new VertexData();
-  v.positions = data.positions;
-  v.indices = data.indices;
-  v.applyToMesh(mesh);
-  mesh.checkCollisions = true;
-  mesh.computeWorldMatrix(true);
 }
 
 const sarratt = randSite("way/1465205624");
@@ -102,44 +91,21 @@ it("supports all café chairs at their own deck or plaza elevation", () => {
 });
 
 /** Walks each route with building collisions on and checks that it ends on the finished floor. */
-function walkRoutes({ base, massing, ground, floor, building, spec }: ReturnType<typeof randSite>, routes: readonly [number, number][][]): void {
-  const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
+function walkRoutes({ massing, ground, floor, building, spec }: ReturnType<typeof randSite>, routes: readonly [number, number][][]): void {
   const walls = emptyMesh(), roofs = emptyMesh();
   appendBuildingGeometry(walls, roofs, building, spec, ground);
   const engine = new NullEngine();
   const scene = new Scene(engine);
   try {
-    addCollider(scene, "walls", walls);
-    addCollider(scene, "roofs", roofs);
+    addSolid(scene, walls);
+    addSolid(scene, roofs);
     const paving = emptyMesh(); // flat paving is drawn by the ground layer, src/world/fittedPaving.ts
     for (const p of (massing.pavements ?? []).filter(onGround)) addGroundPavement(paving, p.points.map(([u, w]) => gridPoint(massing.grid, u, w)), pavementLift(p), [1, 1, 1, 1], ground);
-    addCollider(scene, "paving", paving);
-    const body = new Mesh("player", scene);
-    body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-
-    const walkRoute = (route: readonly [number, number][]) => {
-      const [sx, sz] = gridPoint(massing.grid, route[0]![0], route[0]![1]);
-      body.position.set(sx, Math.max(ground(sx, sz), floor(sx, sz)) + S.height / 2 + 0.05, sz);
-      body.computeWorldMatrix(true);
-      const dt = 1 / 60;
-      let vy = 0;
-      for (const [i, [u, w]] of route.entries()) {
-        const [x, z] = gridPoint(massing.grid, u, w);
-        let ticks = 1000;
-        while (Math.hypot(x - body.position.x, z - body.position.z) > 0.25) {
-          if (!ticks--) throw new Error(`Stuck walking to waypoint ${i} (${u}, ${w}) at ${toGrid(massing.grid, body.position.x, body.position.z)} y ${body.position.y - S.height / 2 - base}`);
-          const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz);
-          vy -= S.gravity * dt;
-          const before = body.position.y;
-          body.moveWithCollisions(new Vector3((dx / d) * S.walk * dt, vy * dt, (dz / d) * S.walk * dt));
-          if (body.position.y - before > vy * dt + 1e-4) vy = 0;
-          body.computeWorldMatrix(true);
-        }
-      }
-      return { x: body.position.x, y: body.position.y - S.height / 2, z: body.position.z };
-    };
+    addSolid(scene, paving);
+    const walk = bodyWalker(scene, (u, w) => gridPoint(massing.grid, u, w));
     for (const route of routes) {
-      const end = walkRoute(route);
+      const [x, z] = gridPoint(massing.grid, ...route[0]!), end = walk(Math.max(ground(x, z), floor(x, z)), route);
+      expect(end.stuck, `from ${route[0]}`).toBeUndefined();
       expect(end.y).toBeCloseTo(floor(end.x, end.z), 1);
     }
   } finally {
@@ -168,7 +134,7 @@ it("traverses the boardwalk, patio ramp and both lower stairways with building c
       [[-113, 86], [-119.8, 86], [-119.9, 88.3], [-119.2, 91], [-119.9, 93.5], [-121.2, 96]],
     ];
   walkRoutes({ base, massing, ground, floor, doors, building, spec }, routes);
-}, 60_000);
+});
 
 it("walks every Sarratt entrance: up the court from the drive, the north bay, the yard and the drive door", () => {
   walkRoutes(sarratt, [
@@ -181,4 +147,4 @@ it("walks every Sarratt entrance: up the court from the drive, the north bay, th
     [[-180.5, 156.5], [-180.2, 150.6]],
   ]);
   expect(sarratt.spec.massing).toEqual(sarratt.massing);
-}, 60_000);
+});
