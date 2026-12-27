@@ -132,6 +132,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: 22.45, w: -83.95, y: 3.65, width: 1.85, height: 3.25, arch: 0.78, pointed: true, hood: true, glazed: true },
       // Ref 13 separates the timber door from this taller iron screen and its six-riser flight.
       { u: 22.45, w: -77.55, y: 3.65, width: 2.05, height: 3.75, arch: 0.94, pointed: true, iron: true },
+      { u: -49.639, w: -59, y: EBI_ARCADE_FLOOR, width: 1.008, height: 2.7, axis: "w", flip: true, glazed: true },
       // Alumni-facing entrance under the dining wing's projecting oriel.
       { u: -56.7, w: -44, y: 5.13, width: 2.75, height: 3.15, axis: "w", arch: 0.85, pointed: true, glazed: true },
       // Ref 10: the recessed outer 23rd door at the north end, beyond the tall stone window bays.
@@ -164,7 +165,8 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-29.5, -17.08], w: EBI_EAST_STAIR_LINK, floor: [EBI_ARCADE_FLOOR, EBI_EAST_STAIR_FOOT], top: EBI_PORTAL_TOP,
         steps: { start: -19.87, tread: 0.32, risers: 3 },
         mouth: { width: 2.75, spring: 2.43, height: 3.25 }, vault: { width: 3.05, spring: 2.47, height: 3.4 },
-        bands: [], foundation: true, lanterns: [0.3, 0.72], recesses: [] },
+        bands: [], foundation: true, lanterns: [0.3, 0.72],
+        recesses: [{ u: -23.22, side: 1, depth: 0.32, width: 1.01, height: 2.7, rise: 0.42 }] },
     ],
     stairs: [
       { ...EBI_TERRACE_STAIR, flip: true, width: 2.7, minW: 2.7, rise: EBI_TERRACE_TOP - EBI_TERRACE_STAIR.y0,

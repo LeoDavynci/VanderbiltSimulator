@@ -106,3 +106,13 @@ In headless Chromium, the player walked up both Kirkland Circle stairs and follo
 ## Alumni-facing entrance and terrace follow-up
 
 The user's oblique reference shows a doorway below the dining-side gable, a direct approach from the cross-campus sidewalk, and a walled terrace along the dining windows. The updated approach links the sidewalk, door and terrace ramp. The ramp grade follows the baked terrain and the terrace height is approximate. In headless Chromium, the player walked both routes from the sidewalk with prop collisions enabled and entered and exited at the new doorway. This follow-up was checked separately from the three scored rounds.
+
+## December 27, 2026 public wing and courtyard
+
+The first-floor plan places a glazed lobby door under the south arcade and the end of the library hall beside the stepped east passage. The lobby now opens onto the main court. The library exit uses a recess in the passage before the steps. The recess depth and arch profile are estimates. As at Warren and Moore, the exit used determines the outdoor landing. Unmatched exterior entrances retain their original inbound destinations.
+
+Matched in-game views showed the two new courtyard doors where a stock window and a blank wall previously appeared. A cutaway and three interior arrival views were checked. Unit tests match all three public exits to exterior doors, check opposing normals and sample wall clearance from spawn to threshold. Manual playthrough and laptop performance remain unchecked. The prior exterior score predates this change.
+
+## Still open
+
+1. **Residential access from the courtyard.** The available public-wing plan ends before the residential entrances. Confirm their locations and the connected stairs, elevators, hallways and community spaces against the missing full plans. Keep the residential route separate from the public rooms.

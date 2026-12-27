@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
 import { EBI_INTERIOR_PLAN } from "../../shared/ebiInteriorPlan";
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
-import { walkingDoor, type BuildingEntrance } from "../../src/world/buildingEntrances";
+import { planBuildingEntrances, walkingDoor, type BuildingEntrance } from "../../src/world/buildingEntrances";
 import { buildEbiInterior } from "../../src/world/ebiInterior";
 
 const EBI_ID = CONFIG.ebiInterior.buildingId;
@@ -55,9 +56,27 @@ describe("EBI 1st-floor interior", () => {
     }
   });
 
+  it("pairs the vestibule, library passage and courtyard lobby with their own exterior doors", () => {
+    const built = buildEbiInterior();
+    const massing = CAMPUS_FITS_WEST[EBI_ID]!;
+    const doors = planBuildingEntrances({ id: EBI_ID, massing }, 0, [], () => 0);
+    for (const exit of built.exits) {
+      const door = built.outsideFor!(exit, doors)!;
+      expect(door, exit.name).toBeDefined();
+      expect(door.nx * exit.nx + door.nz * exit.nz).toBeCloseTo(-1);
+      const arrival = built.spawn(door);
+      expect(walkingDoor(built.exits, arrival, 3)).toBe(exit);
+      for (let i = 0; i <= 10; i++) {
+        const x = arrival.x + (exit.x - arrival.x) * i / 10;
+        const z = arrival.z + (exit.z - arrival.z) * i / 10;
+        expect(rectBlocked(...toGrid(massing.grid, x, z)), exit.name).toBe(false);
+      }
+    }
+  });
+
   it("spawns inside the main vestibule or north corridor and matches an exit portal", () => {
     const built = buildEbiInterior();
-    expect(built.exits).toHaveLength(2);
+    expect(built.exits).toHaveLength(3);
 
     const [cx, cz] = gridPoint(EBI_INTERIOR_PLAN.grid, -56.7, -44);
     const campusDoor: BuildingEntrance = {

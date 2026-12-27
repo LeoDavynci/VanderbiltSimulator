@@ -405,7 +405,12 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
   buildEbiFurniture(seats, plan, solid, detail, glow);
 
   // 6. Interactive exit portals and spawn points
-  const exits: BuildingEntrance[] = plan.portals.map((p) => {
+  // The glazed lobby door opens under the south arcade.
+  const portals = [...plan.portals, {
+    u: -49.639, w: -59.297, axis: "w", flip: false, width: 1.008, height: 2.7,
+    label: "Exit to Main Courtyard", spawnU: -49.639, spawnW: -57.5, spawnTurn: 90,
+  }];
+  const exits: BuildingEntrance[] = portals.map((p) => {
     const [x, z] = gridPoint(g, p.u, p.w);
     const sign = p.flip ? -1 : 1;
     const [nx, nz] = p.axis === "w" ? gridPoint(g, 0, sign) : gridPoint(g, sign, 0);
@@ -427,13 +432,17 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
     return { x, y: I.elevation + l.y, z, range: l.range, intensity: l.intensity };
   });
 
+  const matches = (a: BuildingEntrance, b: BuildingEntrance) =>
+    Math.hypot(a.x - b.x, a.z - b.z) < a.width / 2;
   const spawn = (outside: BuildingEntrance) => {
-    // Entering via either Kirkland east door (u > 0) drops the player at the North Courtyard Hall portal; campus/terrace/23rd doors drop in Main Entrance 1000.
+    const index = exits.findIndex((exit) => matches(exit, outside));
+    // Unpaired Kirkland entrances still use the library hall, other entrances the vestibule.
     const [u] = toGrid(g, outside.x, outside.z);
-    const portal = u > 0 ? plan.portals[1]! : plan.portals[0]!;
+    const portal = portals[index >= 0 ? index : u > 0 ? 1 : 0]!;
     const [x, z] = gridPoint(g, portal.spawnU, portal.spawnW);
     return { x, y: I.elevation, z, yaw: (g + portal.spawnTurn) * RAD };
   };
 
-  return { solid, detail, glass, glow, exits, lights, spawn, seats };
+  const outsideFor: InteriorBuild["outsideFor"] = (exit, doors) => doors.find((door) => matches(exit, door));
+  return { solid, detail, glass, glow, exits, lights, spawn, outsideFor, seats };
 }
