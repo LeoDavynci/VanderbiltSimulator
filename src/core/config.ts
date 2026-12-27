@@ -3857,6 +3857,7 @@ export const CONFIG = {
     // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
     // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
     sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
+    signs: { minSheet: 1024, plaqueWidth: 128, plaqueHeight: 48, boardWidth: 512, boardHeight: 144 },
     glazedPanelWidth: 0.9, casing: 0.09, doubleDoor: 1.55, handle: 1, transom: 0.72,
     balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,

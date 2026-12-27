@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-26",
   "places": [
     {
       "name": "Furman Hall",
@@ -9,7 +9,8 @@
       "score": 59,
       "pushes": [
         "Dec 5: PR #12 fit/main-campus-academic",
-        "Dec 12: PR #68 codex/campus-wildlife"
+        "Dec 12: PR #68 codex/campus-wildlife",
+        "Dec 26: Furman Hall interior from basement to attic, including the language center, gallery and 203-seat lecture hall, not re-scored"
       ]
     }
   ]

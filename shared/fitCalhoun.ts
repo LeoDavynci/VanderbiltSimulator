@@ -359,6 +359,8 @@ export const CALHOUN: Massing = {
   doors: [
     { u: ENTRY_U, w: ENTRY_FACE, y: 2.8, width: 3.0, height: 4.4, axis: "w", flip: true, arch: 1.5, pointed: true },
     { u: SP_U - 0.25, w: SP_C, y: 2.65, width: 2.2, height: 3.3, flip: true, arch: 1.1 },
+    // The basement corridor below suite 102 runs out at the north pavilion, where the grade drops away.
+    { u: NP_U, w: 125, y: 0.65, width: 1.86, height: 2.45 },
   ],
   slabs: details,
   pavements: [

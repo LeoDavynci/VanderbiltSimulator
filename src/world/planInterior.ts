@@ -1,4 +1,5 @@
 // Draws any interior written as a plan (shared/interiorPlan.ts). A building needs data only, no code here.
+import { planSigns } from "./planSigns";
 import { addBox } from "./buildingParts";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { columnPrisms } from "../../shared/interiorFinishes";
@@ -149,7 +150,23 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     }
     for (const span of floor.canopy) box(m.solid, span, floor.y + floor.height - P.slab, P.slab, colors.ceiling);
     const seats: FurnitureSeat[] = [];
+    // Lift openings are cut at layout time, after the plan has supplied its mouldings.
+    const liftDoors = layout.elevators.filter(e => e.floors.includes(n)).map(({ at, out, width }): UwRect => {
+      const du = out[0] ? E.jamb * 2 : width / 2, dw = out[1] ? E.jamb * 2 : width / 2;
+      return { u: [at[0] - du, at[0] + du], w: [at[1] - dw, at[1] + dw] };
+    });
     for (const p of floor.trim) {
+      if (p.trimAlong) {
+        const alongU = dirOf(floor.frame, p.trimAlong === "x" ? "right" : "bottom")[0] !== 0;
+        const yaw = (grid + (alongU ? 0 : 90)) * Math.PI / 180;
+        for (const { u, w } of p.y < E.doorHeight ? rectMinus(p, liftDoors) : [p]) {
+          const [x, z] = gridPoint(grid, (u[0] + u[1]) / 2, (w[0] + w[1]) / 2);
+          const du = u[1] - u[0], dw = w[1] - w[0];
+          for (const side of [-1, 1] as const)
+            addBox(m.detail, x, floor.y + p.y, z, alongU ? dw : du, p.h, alongU ? du : dw, yaw, p.color, side);
+        }
+        continue;
+      }
       if (p.surface === "exteriorWindow" || p.surface === "glass") {
         box(p.surface === "glass" ? tintedWindows : exteriorWindows, p, floor.y + p.y, p.h, p.color);
         continue;
@@ -332,7 +349,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     })),
     isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),
     clusterLights: true,
-    decals: arena?.decals,
+    decals: arena?.decals ?? planSigns(plan),
     finishes,
     signs: roomSigns(layout.floors, grid),
     screens: arena?.screens,

@@ -76,7 +76,11 @@ export const FURMAN: Massing = {
     wing([92.5, 100.5], [102, 109.2], 21.2, { parapet: true, roofColor: "gravel" }),
   ],
   // Round-headed recess 3.3 x 4.6 m, 0.5 m deep, with a glazed door, between the turrets (wiki-2022).
-  archDoors: [{ u: 96.5, w: 109.2, y: 1.4, width: 3.3, height: 4.6, rise: 1.4 }],
+  doors: [
+    { u: 96.5, w: 109.2, y: 1.3, axis: "w", width: 2.1, height: 2.65, paint: "black", glazed: true },
+    { u: 73.5, w: 87.01, y: 0, axis: "u", flip: true, width: 1.68, height: 2.25, paint: "black", glazed: true },
+    { u: 120.6, w: 101.08, y: 0, axis: "u", width: 1.8, height: 2.25, paint: "black", glazed: true },
+  ],
   stairs: [{ u: 96.5, w: 112.4, axis: "w", width: 4, rise: 1.3, tread: 0.8, light: true, rails: true }],
   featureWindows: [
     { u: 96.5, w: 109.2, axis: "w", y: 1.4, width: 3.3, height: 4.6, arch: 1.6, depth: 0.5, columns: 1, profile: "sash", clearGlass: true },

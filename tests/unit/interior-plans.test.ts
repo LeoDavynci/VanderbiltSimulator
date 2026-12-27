@@ -12,7 +12,7 @@ import { fittedInteriorDoors } from "../../shared/interiorExterior";
 import { CONFIG } from "../../src/core/config";
 import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildPlanInterior, PLAN_DIMS, type PlanInteriorBuild } from "../../src/world/planInterior";
-import { TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior";
+import { SIGNED_PLAN, TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior";
 
 const C = CONFIG.planInterior.check;
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
@@ -110,6 +110,25 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         expect(down.stuck, `${name} down, feet at ${down.y.toFixed(2)}`).toBeUndefined();
         expect(Math.abs(down.y - lo), `${name} down, feet at ${down.y.toFixed(2)}`).toBeLessThan(0.2);
         scene.dispose();
+      });
+    }
+
+    if (["garland-hall", "calhoun-hall", "furman-hall"].includes(plan.slug)) {
+      it("pairs each entrance with a distinct return door and serves all five storeys", () => {
+        const outside = fittedInteriorDoors(plan)!;
+        expect(layout.floors.map(f => f.id)).toEqual(["B", "1", "2", "3", "4"]);
+        expect(layout.exits).toHaveLength(outside.length);
+        const matches = layout.exits.map(({ at: [u, w] }) => {
+          const distances = outside.map(([a, b]) => Math.hypot(u - a, w - b));
+          const nearest = Math.min(...distances);
+          expect(nearest).toBeLessThan(plan.slug === "garland-hall" ? 3.5 : 1.6);
+          return distances.indexOf(nearest);
+        });
+        expect(new Set(matches).size).toBe(outside.length);
+        for (const f of plan.floors.slice(0, 4)) {
+          expect(f.fixtures?.some(p => p.seat)).toBe(true);
+          expect(f.signs?.some(p => p.style === "number")).toBe(true);
+        }
       });
     }
 
@@ -388,6 +407,21 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
 }
 
 describe("plan frames and checks", () => {
+  it("places signs at their own floor heights and clips trim at the lift", () => {
+    const built = buildPlanInterior(SIGNED_PLAN);
+    const sheet = built.decals!;
+    expect(sheet.mesh.indices).toHaveLength(3 * 6);
+    expect(sheet.mesh.uvs.every(v => v >= 0 && v <= 1)).toBe(true);
+    SIGNED_PLAN.floors.forEach((f, i) => {
+      expect(sheet.mesh.positions[i * 12 + 1]).toBeCloseTo(f.y + 2.34);
+    });
+    // The test lift is at u=12. The base moulding stops either side of its doorway.
+    const mesh = built.detail;
+    const ends = mesh.positions.filter((_, i) => i % 3 === 2 && mesh.colors[Math.floor(i / 3) * 4] === 0.1);
+    expect(ends.length).toBeGreaterThan(0);
+    expect(ends.every(z => Math.abs(z - 12) >= PLAN_DIMS.elevatorWidth / 2 - 0.001)).toBe(true);
+  });
+
   it("maps pixels to the grid and back for every heading", () => {
     for (const top of ["+u", "+w", "-u", "-w"] as const) {
       const frame: PlanFrame = { px: [30, 40], uw: [5, -2], pxPerM: 8, top };

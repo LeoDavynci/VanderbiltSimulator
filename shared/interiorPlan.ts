@@ -77,6 +77,8 @@ export interface PlanFixture {
   uphill?: Side;
   /** Platforms collide but form part of a walkable route between slopes. "glass" is a clear pane that collides. */
   surface?: "solid" | "platform" | "exteriorWindow" | "glass" | "glow" | "detail";
+  /** Draw only the two exposed faces parallel to this wall, leaving elevator doors clear. */
+  trimAlong?: "x" | "y";
 }
 
 /** Convex floor outlines, furniture and sloping rails. Points use the floor plan frame. */
@@ -139,7 +141,18 @@ export interface PlanGuard extends GuardFinish {
   /** Lowers the band, to line up with a stringer that leaves the stone showing. */
   drop?: number;
 }
+/** Flat printed artwork. The anchor is the bottom centre in the plan. Sizes are meters. */
+export interface PlanSign {
+  at: PlanPoint;
+  faces: Side;
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+  style: "number" | "exit" | "chalk" | "marker" | "screen";
+}
 export interface PlanFloor {
+  signs?: readonly PlanSign[];
   prisms?: readonly PlanPrism[];
   beams?: readonly PlanBeam[];
   tubes?: readonly PlanTube[];
