@@ -152,6 +152,12 @@ A Radeon Chromium run went through every open door with the interaction key, che
 
 The pass above took three tall windows away, two of the dining hall and one of the great room: a fitted window that a door touches was left out. The two terrace doors of the dining hall are now marked `inWindow`, which keeps the window round them, and the great room's door stands between two windows. The vault over the walk between the west courts sprang at head height and hung across its arches. It is gone, and both rows are open brick arches under a flat ceiling. The player walked from court to court through three of the five bays, both ways.
 
+### Doors between the public rooms, December 27, 2026
+
+Seven doorways between the public rooms now have doors people open and shut, like the bedrooms upstairs: the pair into the dining hall, the library's door to its hall, the pairs from the vestibule to the lobby and to the gallery, and the three into the multi-purpose room. Hinges, pairs and the side they swing to are read off Ready sheet 1. The red wood leaf with gridded glass and a black lever follows the side door in the gallery photo, and is used for all seven. The way into the servery and the one between the lobby and the cross hall have no door on the plan and stay open. Closets, music rooms and stair 6 have nothing built behind them, so their doors stay shut.
+
+In a Radeon Chromium run each of the seven blocked the player when shut, opened with E, let the player through and shut again, from both sides. One of 40 passes through an open door stopped short, at the west door from the gallery to the multi-purpose room. 16 repeats at that door did not show it again.
+
 ## Still open
 
 1. **Residential access from the courtyard.** The new courtyard door serves floors 1 to 4 independently of the public rooms. See the [residential report](e-bronson-ingram-college-interior.md) for coverage and remaining gaps.

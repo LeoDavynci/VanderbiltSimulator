@@ -3765,7 +3765,7 @@ export const CONFIG = {
     // The dining hall, lobby and great room (src/world/ebiHalls.ts). u and w are grid meters from the architects' published
     // plan, fitted to the extracted walls. Heights are read off published photos against door and seat heights.
     halls: {
-      sill: 0.95, table: 0.76, lobbySouth: -50.05,
+      sill: 0.95, table: 0.76, lobbySouth: -50.05, leaf: [0.9, 2.45] as const, // the size the swing doors are drawn at, stretched to each doorway
       herringbone: [1.36, 1.36] as const, paper: [1.6, 1.6] as const, // meters one repeat covers
       dining: {
         west: -86.46, east: -64.9, north: -56.37, mid: -51.92, glassNorth: -57.4, // the faces of the piers and gable walls, and the north windows. The south side mirrors the north

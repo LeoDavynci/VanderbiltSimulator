@@ -9,8 +9,8 @@ import { CONFIG } from "../core/config";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { addCylinder } from "./buildingParts";
-import { buildEbiHalls, EBI_FINISHES, overHalls, rgba } from "./ebiHalls";
-import { uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
+import { buildEbiHalls, ebiLeaf, EBI_FINISHES, overHalls, rgba } from "./ebiHalls";
+import { uwAngledSpan, uwBox, type InteriorBuild, type SwingDoor } from "./interiorParts";
 
 export type { InteriorBuild } from "./interiorParts";
 
@@ -152,9 +152,9 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
   }
 
   // 5. Furniture and architectural fixtures
-  const seats: FurnitureSeat[] = [];
+  const seats: FurnitureSeat[] = [], swingDoors: SwingDoor[] = [];
   buildEbiFurniture(plan, solid, detail, glow);
-  const hallLamps = buildEbiHalls({ solid, detail, glass, glow }, seats, plan);
+  const hallLamps = buildEbiHalls({ solid, detail, glass, glow }, seats, swingDoors, plan);
 
   // 6. Interactive exit portals and spawn points
   // The gallery and the great room face each other across an open vault, so each has its own way out to it.
@@ -211,5 +211,5 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
   };
 
   const outsideFor: InteriorBuild["outsideFor"] = across;
-  return { solid, detail, glass, glow, exits, lights, spawn, outsideFor, seats, finishes: EBI_FINISHES, clusterLights: true };
+  return { solid, detail, glass, glow, exits, lights, spawn, outsideFor, seats, swingDoors, swingLeaf: ebiLeaf(), finishes: EBI_FINISHES, clusterLights: true };
 }

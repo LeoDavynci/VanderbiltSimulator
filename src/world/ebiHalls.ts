@@ -6,11 +6,11 @@ import { placed, sofa, type FurniturePart } from "../../shared/interiorFurniture
 import type { EbiInteriorPlan, InteriorTone } from "../../shared/ebiInteriorPlan";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox, addCylinder } from "./buildingParts";
 import { surface } from "./finishPart";
 import { finishSheet, type PatternName } from "./finishSheet";
-import { addBeam, addPolygon, addPrism, uwBox, type GridPoint3, type InteriorLight } from "./interiorParts";
+import { addBeam, addPolygon, addPrism, uwBox, type GridPoint3, type InteriorLight, type SwingDoor } from "./interiorParts";
 
 const I = CONFIG.ebiInterior, H = I.halls, F = CONFIG.planInterior.finish;
 type Uw = readonly [number, number];
@@ -39,7 +39,25 @@ export function overHalls(u: number, w: number): boolean {
 
 export interface HallMeshes { solid: MeshData; detail: MeshData; glass: MeshData; glow: MeshData }
 
-export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiInteriorPlan): InteriorLight[] {
+/** The leaf of the doors between these rooms, one meter wide and high from its hinge: red wood with gridded glass and a black lever, as in the photo of the gallery. */
+export function ebiLeaf(): MeshData {
+  const m = emptyMesh(), [width, height] = H.leaf, deep = CONFIG.planInterior.leafDepth;
+  const box = (x: Span, y: Span, thick: number, c: Rgba): void => addBox(m, (x[0] + x[1]) / 2 / width, y[0] / height, 0, (x[1] - x[0]) / width, (y[1] - y[0]) / height, thick, 0, c);
+  box([0, width], [0, height], deep, WOOD);
+  box([0, width], [0, 0.2], deep + 0.008, RAISED);
+  const [a, b] = [0.15, width - 0.15];
+  for (const [low, high] of [[0.4, 0.95], [1.18, height - 0.2]] as const) {
+    box([a, b], [low, high], deep + 0.008, [...I.glassDiffuse, 1]);
+    for (let k = 0; k <= 4; k++) { const x = a + (b - a) * k / 4; box([x - 0.012, x + 0.012], [low, high], deep + 0.02, DEEP); }
+    const rows = Math.round((high - low) / 0.27);
+    for (let k = 0; k <= rows; k++) { const y = low + (high - low) * k / rows; box([a, b], [y - 0.012, y + 0.012], deep + 0.018, DEEP); }
+  }
+  box([width - 0.1, width - 0.05], [0.92, 1.22], deep + 0.03, IRON);
+  box([width - 0.19, width - 0.06], [1.02, 1.05], deep + 0.11, IRON);
+  return m;
+}
+
+export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: SwingDoor[], plan: EbiInteriorPlan): InteriorLight[] {
   const g = plan.grid;
   const { solid, detail, glass, glow } = m;
   const world = (u: number, w: number, y: number): V => { const [x, z] = gridPoint(g, u, w); return [x, y, z]; };
@@ -116,6 +134,13 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
       box(detail, [t[1] - 0.13, t[1] - 0.05], [o, o + 0.06], [1, 1.04], IRON);
       casing(t, head);
     };
+    /** A frame in a doorway with leaves that open. They hang from the end `end` along t, 0 for a pair, and swing into this room or `away` from it. */
+    const swing = (t: Span, head: number, end: -1 | 0 | 1, away = false): void => {
+      const o = -0.1, frame = 0.05, way = away ? -1 : 1, [x, z] = gridPoint(g, ...at((t[0] + t[1]) / 2, o));
+      for (const s of [[t[0], t[0] + frame], [t[1] - frame, t[1]]] as const) box(detail, s, [o - 0.06, o + 0.06], [0, head], RAISED);
+      box(detail, t, [o - 0.06, o + 0.06], [head - frame, head], RAISED);
+      swings.push({ x, z, tx: dx, tz: dz, nx: nx * way, nz: nz * way, hang: end, width: t[1] - t[0] - 2 * frame, height: head - frame });
+    };
     /** Dark metal leaves with gridded glass, as at the ends of the gallery. A pair when wide. */
     const leaves = (t: Span, head: number, o = -0.02): void => {
       box(solid, t, [o - 0.06, o], [0, head], LEAF);
@@ -147,7 +172,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
       }
       box(detail, [0, length], [0, 0.13], [top - 0.26, top - 0.1], WOOD);
     };
-    return { length, at, box, flat, print, panels, wall, glazing, casing, shut, leaves, plain };
+    return { length, at, box, flat, print, panels, wall, glazing, casing, shut, leaves, swing, plain };
   }
 
   /** The four sides of a slim upright. */
@@ -353,6 +378,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
     e.panels([north - back, pass[0] - back - 0.16], wainscot, [0.9, wainscot - 0.85]);
     e.panels([pass[1] - back + 0.16, south - back], wainscot, [0.9, wainscot - 0.85]);
     e.casing([pass[0] - back, pass[1] - back], doorHead);
+    e.swing([pass[0] - back, pass[1] - back], doorHead, 0, true);
     e.box(detail, [pass[0] - back - 0.2, pass[1] - back + 0.2], [0, 0.1], [wainscot - 0.1, wainscot], RAISED);
     const blind = 2.75, spring = 4, apex = 5.6;
     addPolygon(detail, g, [[east - 0.03, mid - blind, wainscot], ...times(15, (i): GridPoint3 => { const s = -1 + i / 7; return [east - 0.03, mid + s * blind, tudor(s, spring, apex)]; }), [east - 0.03, mid + blind, wainscot]], WOOD);
@@ -477,6 +503,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
     const e = line([east, north - 0.2], [east, south]), room = L.meeting, hole: Span = [room[0] - north + 0.2, room[1] - north + 0.2];
     e.wall(top, 0.34, wall, [{ t: hole, y: [0, 2.5] }]);
     e.casing(hole, 2.5, 0.13);
+    e.swing(hole, 2.5, 1, true);
     e.panels([0.2, hole[0] - 0.13], rail, [], 0.3);
     e.panels([hole[1] + 0.13, e.length], rail, [], 0.3);
 
@@ -484,6 +511,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
     s.wall(top, 0.16, wall, [{ t: front, y: [0, 2.75] }, ...closets.map((t) => ({ t, y: [0, 2.3] as Span }))]);
     for (const t of closets) s.shut(t, 2.3, -0.01);
     s.casing(front, 2.75);
+    s.swing(front, 2.75, 0, true);
     const solidRuns: Span[] = [[0.34, closets[1]![0]], [closets[1]![1], closets[0]![0]], [closets[0]![1], front[0]]];
     for (const [a, b] of solidRuns) s.panels([a + 0.17, b - 0.17], rail, [], 0.3);
 
@@ -595,6 +623,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
     // The library under its lower ceiling, behind two square piers.
     const n = line([west, north], [east, north]), door: Span = [G.corridor[0] - west, G.corridor[1] - west];
     n.wall(library, 0.4, [[library, WOOD]], [upTo(door, 2.45)]);
+    n.swing(door, 2.45, -1);
     slab(solid, [west - 0.2, east + 0.2], [north, screen], [library, library + 0.15], PANEL);
     // Plaster over the doorways on the side of the north hall and the gallery.
     slab(solid, [G.corridor[0] - 0.6, G.corridor[1] + 0.6], [north - 0.42, north - 0.4], [2.45, I.corridorHeight], PLASTER);
@@ -685,6 +714,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
     for (let i = 1; i < corners.length; i++) {
       const f = line(corners[i - 1]!, corners[i]!);
       f.plain(top, i === 3 ? { open: [[gallery[0] - w0, gallery[1] - w0]] } : i === 6 ? { exits: [[0.14, f.length - 0.14]], head: 2.75 } : {});
+      if (i === 3) f.swing([gallery[0] - w0, gallery[1] - w0], 2.5, 0);
     }
     beams(room, [w0, w1], top, [1, 1], [2, 2], 0.2);
     lantern((c + d) / 2, (w0 + w1) / 2, top, 0.34);
@@ -695,7 +725,9 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], plan: EbiIn
     const { u, w, bay, first, meeting, exit, lancet } = H.gallery, top = I.corridorHeight, [spring, apex] = lancet.arch, half = lancet.width / 2;
     terrazzo(u, w);
     for (let i = 0; i < 7; i++) border([Math.max(u[0], first + (i - 0.5) * bay), Math.min(u[1], first + (i + 0.5) * bay)], w, 0.2);
-    line([u[0], w[0]], [u[1], w[0]]).plain(top, { fixed: [], open: meeting.map(([a, b]): Span => [a - u[0], b - u[0]]) });
+    const n = line([u[0], w[0]], [u[1], w[0]]), doors = meeting.map(([a, b]): Span => [a - u[0], b - u[0]]);
+    n.plain(top, { open: doors });
+    doors.forEach((t, i) => n.swing(t, 2.5, i ? 1 : -1));
     line([u[1], w[0]], [u[1], w[1]]).plain(top, { exits: [[exit[0] - w[0], exit[1] - w[0]]] });
     const s = line([u[1], w[1]], [u[0], w[1]]), centres = times(21, (i) => u[1] - (first + Math.floor(i / 3) * bay + (i % 3 - 1) * lancet.pitch)).reverse();
     s.wall(top, 0.42, [[RAIL, WOOD], [top, PLASTER]], centres.map((t) => ({ t: [t - half, t + half], y: [RAIL, apex] })));

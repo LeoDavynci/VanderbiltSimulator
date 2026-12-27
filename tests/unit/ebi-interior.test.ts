@@ -106,6 +106,18 @@ describe("EBI 1st-floor interior", () => {
     }
   });
 
+  it("hangs doors that open in the doorways between the public rooms, with floor to stand on at both sides", () => {
+    const { swingDoors = [], swingLeaf } = buildEbiInterior(), g = EBI_INTERIOR_PLAN.grid;
+    expect(swingLeaf!.indices.length).toBeGreaterThan(0);
+    const at = swingDoors.map((d) => [...toGrid(g, d.x, d.z).map(Math.round), d.hang].join());
+    // Dining hall, lobby to the vestibule and to the multi-purpose room, vestibule to the gallery, its two, and the library.
+    expect(at.sort()).toEqual(["-65,-52,0", "-57,-50,0", "-48,-51,1", "-55,-47,0", "-46,-48,-1", "-37,-48,1", "-23,-65,-1"].sort());
+    for (const d of swingDoors) {
+      expect(d.tx * d.nx + d.tz * d.nz).toBeCloseTo(0);
+      for (const k of [-1.2, 1.2]) expect(rectBlocked(...toGrid(g, d.x + d.nx * k, d.z + d.nz * k)), at.join(" ")).toBe(false);
+    }
+  });
+
   it("keeps the wall opposite the lift bank intact except for the second-floor kitchen", () => {
     const layout = layoutInterior(EBI_RESIDENCE, PLAN_DIMS);
     for (const floor of layout.floors) {
