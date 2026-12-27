@@ -322,3 +322,21 @@ Independent rubric-only result **71 to 87/100**. The reference and game camera a
 | Visible defects | 4 | 4 |
 
 The counter remains glazed and the transom number is partly hidden. Nighttime lettering needs more red contrast. The rear wall and rooftop equipment remain unverified.
+
+## AJ’s Good Time Bar
+
+2026-12-27. [Street](https://nashvilletodo.com/ultimate-guide-to-the-best-broadway-bars-in-nashville/), [night](https://askjimmycarter.blogspot.com/2017/07/alan-jacksons-new-nashville-club.html) and [terrace](https://www.ajsgoodtimebar.com/floors) photos, OSM way 464661793 and 17.6 m lidar height.
+
+Independent rubric-only result **61 to 87/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 6 | 9 |
+| Facade | 5 | 11 |
+| Site | 7 | 20 |
+| Materials | 3 | 8 |
+| Visible defects | 5 | 4 |
+
+The mural reuses the street artwork. The blade has simplified lettering and neon outlines. Fine cables can disappear at street distance. Door locations, the adjacent storefront boundary and rear equipment remain unverified.

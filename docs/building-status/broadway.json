@@ -423,10 +423,12 @@
       "buildings": [
         "way/464661793"
       ],
-      "score": null,
+      "score": 87,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Added brick, yellow surrounds, neon blade, timber bar and rail seating, and corrected rear height. Independent review 61 to 87."
+      ],
+      "done": true
     },
     {
       "name": "Nashville Crossroads",

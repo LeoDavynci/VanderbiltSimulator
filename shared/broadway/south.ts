@@ -43,20 +43,38 @@ const mellow: Lot = {
   doors: mmDoors, signs: [{ x: 4.7, y: 3.75, w: 6.2, h: 0.64, lines: ["MELLOW MUSHROOM"], font: "script", bg: "#1b1b1b", ink: "#ffd35c", tube: "#7ce04b", out: 0.26, neon: 0.9 }, { x: 8.3, y: 4.8, w: 1.8, h: 1.9, lines: ["PIZZA", "BEER"], blade: 0.35, shape: "oval", bg: "#2d6a35", ink: "#fff3c8", tube: "#ffcf3f", neon: 1.1 }],
 };
 
-// AJ's is two fronts: a yellow trimmed one on the river side, a plain grey one on the arena side.
-const ajL = [4.9, 8.5].flatMap((y) => row(0.6, 6.4, 1, y, 4.4, 2.3, { cols: 4, panes: "sash", frame: "iron", trim: 0.12 })), ajR = [4.9, 8.5].flatMap((y) => row(7.6, 13.9, 3, y, 1.15, 2.3, { cols: 1, panes: "sash", frame: "iron" }));
+// Keep the two existing street approaches. The yellow window banks face the river end.
+const ajL = [4.9, 8.5].flatMap(y => row(0.58, 6.42, 4, y, 1.23, 2.3, { cols: 1, panes: "pane", frame: "iron", trim: 0.06 }));
+const ajR = [4.9, 8.5].flatMap(y => row(7.6, 13.9, 3, y, 1.15, 2.3, { cols: 1, panes: "sash", frame: "iron" }));
 const ajDoors = [{ x: 10.7, w: 1.9, h: 2.6, name: "AJ's Good Time Bar" }, { x: 1.5, w: 1.3, h: 2.4, name: "AJ's Good Time Bar" }];
+const ajRoof = 17.6;
 const ajs: Lot = {
-  id: "way/464661793", name: "AJ's Good Time Bar", side: "S", u: [-91.8, -77.5], front: 15.6, depth: 30.5, frontDepth: 11, height: 13.3, wall: "gray",
-  blocks: [{ x: [0, 14.3], back: [11, 30.5], top: 16.4, wall: "dark" }],
-  ...join(shopfront(14.3, 3.7, "yellow", 3, ajDoors, { x0: 0, x1: 6.9, base: 0.55, beamTone: "maroon" }), shopfront(14.3, 3.7, "ink", 3, ajDoors, { x0: 7.1, x1: 14.3, base: 0.55 }), { windows: [...ajL, ...ajR],
-    ops: [...ajL.flatMap((w): Op[] => [box(w.x, w.y - 0.22, w.w + 0.7, 0.22, 0.24, "yellow"), box(w.x, w.y + w.h, w.w + 0.7, 0.22, 0.24, "yellow"), box(w.x, w.y, 0.24, w.h, 0.2, "yellow")]), ...sills(ajR, "stone"), box(3.45, 3.7, 6.9, 0.8, 0.24, "maroon"), cornice(12.0, "yellow", 1.5, 0.6, 5, 0, 6.9), cornice(12.7, "gray", 0.6, 0.3, 9, 7, 14.3), awning(10.7, 2.75, 6.8, "ink", 1.6, 1.0), box(7, 0, 0.3, 12.8, 0.18, "dark"),
-      { k: "deck", x0: 0.4, x1: 13.9, from: 0.8, to: 10.6, y: 13.3, tone: "deckWood", rail: "ink", umbrellas: { tone: "rose", n: 3 }, tables: 5 }, plant(4, 16.4, 20, 3, 1.4, 2), plant(10, 16.4, 22, 3, 1.4, 2)] }),
+  id: "way/464661793", name: "AJ's Good Time Bar", side: "S", u: [-91.8, -77.5], front: 15.6, depth: 30.5, frontDepth: 11, height: 13.3, wall: "brown",
+  blocks: [{ x: [0, 14.3], back: [11, 30.5], top: ajRoof, wall: "slate" }],
+  ...join(shopfront(14.3, 3.7, "yellow", 3, ajDoors, { x0: 0, x1: 6.9, base: 0.55, transom: 0.76 }),
+    shopfront(14.3, 3.7, "ink", 3, ajDoors, { x0: 7.1, x1: 14.3, base: 0.55 }), {
+      windows: [...ajL, ...ajR],
+      ops: [
+        ...[4.9, 8.5].flatMap(y => [
+          box(3.5, y-0.16, 6.1, 0.16, 0.25, "yellow"), box(3.5, y+2.3, 6.1, 0.18, 0.21, "yellow"),
+          ...[0.58,2.04,3.5,4.96,6.42].map(x => box(x, y, 0.17, 2.3, 0.18, "yellow")),
+        ]),
+        ...ajL.flatMap(w => [box(w.x,w.y+1.62,w.w,0.067,0.16,"blue"),box(w.x,w.y,w.w,0.06,0.16,"blue")]),
+        ...sills(ajR, "stone"), box(3.45, 3.7, 6.9, 0.25, 0.24, "yellow"),
+        cornice(12.66, "brown", 0.64, 0.42, 12, 0, 6.9), cornice(12.7, "brown", 0.6, 0.3, 9, 7, 14.3),
+        awning(10.7, 2.75, 6.8, "ink", 1.6, 1), box(7, 0, 0.25, 13.3, 0.18, "red"),
+        { k: "deck", x0: 0.4, x1: 13.9, from: 0.8, to: 11, y: 13.3, tone: "deckWood", rail: "ink" },
+        ...[3,11].map((x): Op => ({ k: "umbrella", x, y: 13.42, back: 4.5, r: 1.55, tone: "navy", tone2: "blue" })),
+        plant(4, ajRoof, 20, 3, 1.4, 2), plant(10, ajRoof, 22, 3, 1.4, 2),
+      ],
+    }),
   doors: ajDoors,
   signs: [
-    { x: 10.7, y: 3.8, w: 5.8, h: 0.75, lines: ["AJ'S GOOD TIME BAR"], font: "west", bg: "#141414", ink: "#f5efe0", tube: "#5bb8ff", out: 0.2, neon: 1 },
-    { x: 13.3, y: 4.6, w: 1.6, h: 4.0, lines: ["AJ'S"], font: "west", blade: 0.4, shape: "arrow", stacked: true, bg: "#a21d1a", ink: "#fff4da", tube: "#ff4a3d", bulbs: true, neon: 1.3 },
-    { x: 3.45, y: 3.76, w: 5.0, h: 0.62, lines: ["GOOD TIMES * COLD BEER"], font: "tall", bg: "#5c1c1b", ink: "#ffdf8a", out: 0.28, neon: 0.5 },
+    { x: 6.86, y: 4.15, w: 1.65, h: 4.6, lines: ["AJ'S", "GOOD TIME BAR"], art: "ajBlade", blade: 0.36, body: [0.1,0.86,0.06,0.93], bg: "#15151d", ink: "#ffdb38", neon: 1.25 },
+    { x: 10.7, y: 2.73, w: 6.72, h: 0.34, lines: ["Rooftop Bar   •   Live Music   •   Karaoke"], font: "tall", bg: "#101012", ink: "#fff3dc", out: 1.63 },
+    { x: 10.7, y: 3.79, w: 5.7, h: 0.64, lines: ["AJ'S GOOD TIME BAR"], font: "west", bg: "#141414", ink: "#f5efe0", out: 0.2 },
+    { x: 11.5, y: 13.49, w: 1.4, h: 3.76, lines: ["AJ'S"], art: "ajBlade", bg: "#171722", ink: "#ffdf8a", out: -10.87 },
+    ...["LIVE MUSIC", "GOOD TIME", "BAR"].map((label,i): Sign => ({ x: 1.15+i*2.3, y: 2.73, w: 1.86, h: 0.44, lines: [label], font: "tall", bg: "#29172c", ink: "#ff4343", tube: "#ff2323", out: 0.22, neon: 1.2 })),
   ],
 };
 

@@ -571,5 +571,34 @@ function chiefGlass(b: Brush, rose = false): void {
 }
 function chiefRose(b: Brush): void { chiefGlass(b,true); }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** AJ's: a Western outfit and acoustic guitar beneath the curved music staff. */
+function ajBlade(b: Brush): void {
+  const white = "#fff7e5", gold = "#ffb51b", blue = "#279eff", red = "#ff3039";
+  function panel(points: P[], color: string, neon: string, smooth=false): void {
+    b.line(points,true,smooth); b.fill(color,0.72); b.tube(neon,0.013);
+  }
+  panel([[0.04,0.43],[0.19,0.43],[0.19,0.99],[0.04,0.99]],"#14121a","#252027");
+  [..."NASHVILLE"].forEach((c,i)=>b.text(c,0.115,0.478+i*0.059,0.046,0.117,"slab",white,{glow:"#939fba"}));
+  panel([[0.19,0.8],[0.955,0.8],[0.955,0.99],[0.19,0.99]],"#a40e23",red);
+  b.text("GOOD TIME",0.57,0.855,0.055,0.72,"tall",gold,{edge:"#271121",glow:gold});
+  b.text("BAR",0.57,0.936,0.117,0.69,"west",gold,{edge:"#382125",glow:gold});
+  b.line([[0.066,0.087],[0.31,0.023],[0.97,0.01],[0.97,0.19],[0.34,0.19],[0.066,0.239]],true); b.fill("#0f1420");
+  for (let i=0;i<5;i++) b.line([[0.065,0.083+i*0.038],[0.285,0.026+i*0.038],[0.965,0.01+i*0.038]],false,true), b.tube("#3cda65",0.012);
+  for (const [x,y,c] of [[0.24,0.087,red],[0.35,0.067,gold],[0.82,0.047,blue]] as const) b.text("♪",x,y,0.069,0.13,"sans",c,{glow:c});
+  b.text("A",0.5,0.075,0.12,0.24,"slab",white,{glow:white});
+  b.text("J’s",0.735,0.117,0.11,0.38,"slab",white,{glow:white});
+  panel([[0.21,0.43],[0.62,0.41],[0.56,0.676],[0.55,0.806],[0.46,0.814],[0.375,0.66]],"#10379b",blue);
+  panel([[0.44,0.44],[0.62,0.44],[0.54,0.64],[0.332,0.79],[0.195,0.786],[0.36,0.61]],"#124bba",blue);
+  panel([[0.064,0.28],[0.254,0.235],[0.37,0.283],[0.48,0.225],[0.63,0.23],[0.706,0.35],[0.59,0.363],[0.55,0.318],[0.61,0.43],[0.43,0.482],[0.37,0.451],[0.331,0.481],[0.199,0.444],[0.19,0.329],[0.149,0.412],[0.032,0.397]],"#c81227",red);
+  b.line([[0.21,0.252],[0.365,0.293],[0.375,0.451]],false); b.tube(white);
+  b.line([[0.365,0.293],[0.528,0.241]],false); b.tube(white);
+  for(const x of [0.225,0.516]) b.text("✧",x,0.299,0.068,0.15,"sans",white,{glow:white});
+  panel([[0.076,0.188],[0.222,0.187],[0.257,0.119],[0.376,0.128],[0.425,0.183],[0.569,0.159],[0.461,0.214],[0.219,0.227]],"#ece9de",white,true);
+  panel([[0.62,0.603],[0.47,0.594],[0.49,0.663],[0.39,0.752],[0.51,0.816],[0.864,0.82],[0.962,0.757],[0.82,0.671],[0.848,0.59],[0.732,0.598]],"#dc8818",gold,true);
+  panel([[0.591,0.382],[0.655,0.379],[0.72,0.718],[0.654,0.722]],"#512c19",gold);
+  b.line([[0.594,0.728],[0.782,0.722]],false); b.tube("#261122",0.029);
+  b.line([[0.492,0.742],[0.489,0.804],[0.857,0.792],[0.845,0.731]],false,true); b.tube(blue,0.026);
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

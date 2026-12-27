@@ -186,6 +186,47 @@ function chiefsFront(f: Sculpt): void {
   for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
 }
 
+function ajTerrace(lot: Lot, s: Sculpt, f: Sculpt): void {
+  const y = lot.height + 0.12, wood = toneOf("plank"), iron = toneOf("ink"), tin = toneOf("roofTin");
+  const stool = (x: number, z: number) => {
+    for (const dx of [-0.18, 0.18]) f.box(x+dx,y,z,0.045,0.74,0.38,iron);
+    f.box(x,y+0.73,z,0.44,0.06,0.4,wood);
+    for (const dy of [0.81,0.93,1.05]) f.box(x,y+dy,z+0.2,0.44,0.095,0.05,wood);
+  };
+  // Corrugated service wall, timber bar and projecting rafters.
+  for (let i = 0; i < 71; i++) f.box(-0.15-i*0.2,y,-10.96,0.07,4.15,0.1,tin);
+  s.box(-5,y,-10.77,7,3.2,0.14,toneOf("trimCream"));
+  s.box(-5,y,-8.8,6.7,1,0.55,wood);
+  s.box(-5,y+1,-8.8,7,0.12,0.83,iron);
+  s.box(-5,y+3.13,-9.63,7.5,0.1,2.74,tin);
+  for (const x of [-1.65,-8.35]) s.box(x,y,-8.65,0.18,2.91,0.18,wood);
+  s.box(-5,y+2.72,-8.65,7.42,0.26,0.2,wood);
+  for (let i = 0; i < 12; i++) f.box(-1.37-0.66*i,y+2.98,-9.49,0.11,0.15,3,wood);
+  f.box(-5,y+1.38,-10.66,1.58,0.88,0.1,iron);
+  for (const x of [-2.67,-7.33]) for (const dy of [1.13,1.89]) f.box(x,y+dy,-10.55,1.72,0.07,0.34,wood);
+  for (let i = 0; i < 7; i++) stool(-2.3-i*0.9,-7.95);
+  for (const x of [-3,-7,-11]) {
+    s.box(x,y+0.93,-1.03,3.82,0.08,0.44,wood);
+    for (const dx of [-1,0,1]) stool(x+dx,-1.55);
+  }
+  for (const x of [-3,-11]) {
+    s.box(x,y+0.95,-4.5,1.32,0.07,0.86,wood);
+    for (const dx of [-0.46,0.46]) {
+      f.box(x+dx,y,-4.5,0.07,0.95,0.52,iron);
+      stool(x+dx,-3.8);
+    }
+  }
+  for (const z of [-2.6,-6.6]) {
+    for (const x of [-0.48,-13.82]) f.box(x,y,z,0.055,3.54,0.055,iron);
+    const cable = Array.from({length: 17}, (_, i) => {
+      const x = -0.48-13.34*i/16, h = y+3.54-0.44*Math.sin(i*Math.PI/16);
+      if (i % 2) f.box(x,h-0.12,z,0.085,0.12,0.085,toneOf("trimCream"));
+      return [x,h,z,0.014] as const;
+    });
+    f.limb(cable,4,iron);
+  }
+}
+
 // Five ringed stars, the marquee stays and a menu board off the door approach.
 function laylaFrontage(f: Sculpt): void {
   const iron = toneOf("ink"), steel = toneOf("steel");
@@ -594,6 +635,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
+    if (face === "front" && id === "way/464661793") ajTerrace(lot, s, f);
     if (face === "front" && id === "way/464661768") laylaFrontage(f);
     if (face === "front" && id === "way/471355064") nudiesTerrace(lot, s, f);
     if (face === "front" && id === "way/465276098") casaTerrace(lot, s, f);

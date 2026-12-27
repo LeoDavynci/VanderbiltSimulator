@@ -42,6 +42,13 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("puts AJ’s blade on the yellow frontage and keeps the terrace below the rear roof", () => {
+    const lot = LOTS.find(l => l.id === "way/464661793")!;
+    expect(lot.signs.find(s => s.art === "ajBlade" && s.blade)?.x).toBeLessThan(7);
+    expect(lot.blocks).toContainEqual(expect.objectContaining({ top: 17.6, back: [11, 30.5] }));
+    expect(lot.ops).toContainEqual(expect.objectContaining({ k: "deck", y: lot.height, to: 11 }));
+    expect(lot.doors).toHaveLength(2);
+  });
   it("keeps Layla’s entrance left of the counter and reaches the rear lot line", () => {
     const lot = LOTS.find(l => l.id === "way/464661768")!;
     expect(lot.doors[0]!.x).toBeCloseTo(1.14);
