@@ -187,7 +187,10 @@ function panelled(s: Sculpt, len: number, high: number, wood: Rgb, pad: Rgb): vo
   const n = Math.round(len / 0.9), w = len / n; s.box(0, 0, 0.02, len, 0.16, 0.05, T.black); for (const x of spread(-len / 2, len / 2, n)) { s.box(x, 0.16, 0.012, w - 0.05, 0.84, 0.03, wood); s.box(x, 0.28, 0.03, w - 0.24, 0.6, 0.012, shade(wood, 1.18)); for (const [k, y] of spread(1.1, high, Math.round((high - 1.1) / 0.9)).entries()) { const h = (high - 1.1) / Math.round((high - 1.1) / 0.9) / 2 - 0.015, c = [[-w / 2 + 0.02, -h], [w / 2 - 0.02, -h], [w / 2 - 0.02, h], [-w / 2 + 0.02, h]].map(([a, d]): V => [x + a!, y + d!, 0.006]); for (const e of range(4)) s.face([c[e]!, c[(e + 1) % 4]!, [x, y, 0.07]], [x, y, -5], shade(pad, 0.85 + 0.09 * ((e + k) % 4))); } } s.box(0, 1.0, 0.03, len, 0.07, 0.07, T.gold);
 }
 function lounge(kit: Kit): void {
-  const R = SALOON_WIDTH - 0.3; panelled(kit.at(R, 34, "left", UP), 7, 2.9, T.woodDark, T.plum); panelled(kit.at(4.35, DEPTH - 0.3, "front", UP), 8, 1.7, T.woodDark, T.plum); kit.sign(kit.at(R, 33.6, "left", UP), "longhorn", 0, 1.35, 0.1, 1.35);
+  const R = SALOON_WIDTH - 0.3, start = 30.5, end = DEPTH - 0.5;
+  panelled(kit.at(R, (start + end) / 2, "left", UP), end - start, 2.9, T.woodDark, T.plum);
+  panelled(kit.at(4.35, DEPTH - 0.3, "front", UP), 8, 1.7, T.woodDark, T.plum);
+  kit.sign(kit.at(R, 33.6, "left", UP), "longhorn", 0, 1.35, 0.1, 1.35);
   wheel(kit, 3.9, 23.6, UP + 2.35, VIP_TOP - 0.2, 0.85); wheel(kit, 3.9, 30.0, UP + 2.35, VIP_TOP - 0.2, 0.85); for (const [x, b] of [[4.9, 27.0], [4.9, 29.9]] as const) { const s = kit.at(x, b, "back", UP), lit = kit.lit(s); s.lathe(0, 0, 0, [[0.55, 0], [0.62, 0.08], [0.62, 0.36], [0.56, 0.44], [0, 0.47]], 24, T.leather); lit.lathe(0, 0.03, 0, [[0.6, 0], [0.615, 0.03]], 24, T.amber); kit.bump(s, [-0.5, 0.5], [-0.5, 0.5], 0, 0.45); }
 }
 function pony(kit: Kit, x: number, b: number): void {

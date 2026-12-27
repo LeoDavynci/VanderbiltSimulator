@@ -198,11 +198,13 @@
       "buildings": [
         "way/464661816"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 25: the club inside"
-      ]
+        "Dec 25: the club inside",
+        "Dec 26: rear return and club depth, upper arches, crown and storefront. Independent review 73 to 90."
+      ],
+      "done": true
     },
     {
       "name": "Lucky Bastard Saloon annex",

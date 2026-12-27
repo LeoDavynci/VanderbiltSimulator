@@ -1,4 +1,5 @@
 import { TOOTSIES_SPLIT } from "../tootsiesPlan";
+import { DEPTH as LUCKY_DEPTH, SALOON_WIDTH } from "../luckyClubPlan";
 import { awning, bothWays, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Sign, type Tone, type Win } from "./kit";
 
 // North side of Broadway, from Rep. John Lewis Way (5th) down to 1st. Widths are the mapped lot lines, heights the 2022 lidar, window counts,
@@ -320,17 +321,68 @@ const bigTime: Lot = {
   ],
 };
 
-const lbA = [...row(0.5, 2.2, 1, 12.6, 0.85, 2.2, { arch: 0.4, round: true, frame: "white" }), ...row(2.3, 6.4, 4, 12.6, 0.72, 2.2, { arch: 0.36, round: true, frame: "white" }), ...row(6.5, 8.2, 1, 12.6, 0.85, 2.2, { arch: 0.4, round: true, frame: "white" })];
-const lbB = [...row(0.5, 2.2, 1, 8.8, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" }), ...row(2.5, 6.2, 2, 8.8, 1.3, 2.7, { arch: 0.65, round: true, frame: "white" }), ...row(6.5, 8.2, 1, 8.8, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" })];
-const lbC = [...row(0.5, 2.2, 1, 5, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" }), ...row(2.5, 6.2, 2, 5, 1.3, 2.7, { arch: 0.65, round: true, frame: "white" }), ...row(6.5, 8.2, 1, 5, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" })];
-const luckyDoors = [{ x: 4.35, w: 1.9, h: 2.6, name: "Lucky Bastard Saloon" }];
+// 408 Broadway. The paired arches narrow into a triplet under the curved metal crown.
+const luckyArches = [
+  ...row(2.49, 6.21, 3, 12.45, 0.78, 2.48, { arch: 0.39, round: true, frame: "iron", panes: "sash" }),
+  ...[5, 8.8].flatMap(y => row(2.49, 6.21, 2, y, 1.05, 2.95, { arch: 0.525, round: true, frame: "iron", panes: "sash" })),
+];
+const luckySides = [1.35, 7.35].flatMap((x): Win[] => [5, 8.8, 12.45].map((y): Win => ({
+  x, y, w: 0.88, h: y === 12.45 ? 2.48 : 2.75, frame: "iron", panes: "sash",
+  ...(y === 12.45 ? { arch: 0.44, round: true } : { arch: 0.14 }),
+})));
+const luckyDoors = [{ x: 4.35, w: 1.9, h: 2.6, matDepth: 1.15, name: "Lucky Bastard Saloon" }];
+const luckyCrown: Op = {
+  k: "poly", out: 0.41, thick: 0.5, tone: "ink",
+  pts: [[2.3, 16.36], [6.4, 16.36], ...Array.from({ length: 13 }, (_, i) =>
+    [6.4 - i * 4.1 / 12, 16.62 + 0.48 * (1 - ((i - 6) / 6) ** 2)] as const)],
+};
 const lucky: Lot = {
-  id: "way/464661816", name: "Lucky Bastard Saloon", side: "N", u: [-44.1, -35.4], depth: 38, height: 16.8, wall: "brown",
-  ...join(shopfront(8.7, 3.8, "ink", 3, luckyDoors, { base: 0.6 }), { windows: [...lbA, ...lbB, ...lbC],
-    ops: [...hoods([...lbA, ...lbB, ...lbC], "trimCream", 0.2, 0.16), ...sills([...lbA, ...lbB, ...lbC], "trimCream", 0.12, 0.14), box(4.35, 3.8, 8.7, 0.3, 0.24, "ink"), box(4.35, 4.06, 8.8, 0.14, 0.55, "ink"), ...[0.25, 8.45].map((x) => box(x, 3.3, 0.32, 0.8, 0.45, "ink")),
-      { k: "poly", pts: [[0, 15.6], [8.7, 15.6], [8.7, 16.5], [7.2, 17.05], [6, 16.6], [4.35, 17.5], [2.7, 16.6], [1.5, 17.05], [0, 16.5]], out: 0.3, thick: 0.5, tone: "brown" }, cornice(15.45, "trimCream", 0.16, 0.36), plant(3, 16.6, 12), plant(6, 16.4, 20)] }),
+  id: "way/464661816", name: "Lucky Bastard Saloon", side: "N", u: [-44.1, -35.4], depth: LUCKY_DEPTH, height: 16.8, wall: "brown",
+  // The mapped rear wall widens behind the annex. The club rooms stay inside the main span.
+  blocks: [{ x: [SALOON_WIDTH, 10.6], back: [20.6, LUCKY_DEPTH], top: 16.8, wall: "brown" }],
+  ...join(shopfront(8.7, 3.8, "ink", 3, luckyDoors, { base: 0.58, beam: 0.4, transom: 0.72, cols: 0.8 }), {
+    windows: [...luckyArches, ...luckySides],
+    ops: [
+      ...sills(luckySides, "brown", 0.12, 0.14),
+      ...[5, 8.8, 12.45].map(y => box(4.35, y - 0.11, 3.93, 0.11, 0.15, "brown")),
+      ...luckyArches.flatMap(({ x, y, w, h }): Op[] => {
+        const top = y + h - w / 2, span = w < 1 ? 1.08 : 1.63;
+        return [
+          { k: "arch", x, y: top, w: w + 0.13, band: 0.09, out: 0.14, tone: "tan" },
+          { k: "arch", x, y: top, w: span, band: 0.15, out: 0.21, tone: "trimCream", flat: 0.12 },
+          ...[-1, 1].flatMap(side => [
+            box(x + side * (w / 2 + 0.09), y, 0.09, h - w / 2, 0.14, "tan"),
+            box(x + side * span / 2, top - 0.14, 0.22, 0.08, 0.23, "trimCream"),
+          ]),
+        ];
+      }),
+      ...[0.29, 2.27, 6.43, 8.41].map(x => box(x, 4.19, 0.22, 11.64, 0.14, "brown")),
+      ...[1.35, 7.35].flatMap(x => [
+        ...[8.04, 11.84].map(y => box(x, y, 0.82, 0.31, 0.07, "brown")),
+        ...[-0.52, 0, 0.52].map(dx => box(x + dx, 15.16, 0.24, 0.32, 0.24, "brown")),
+      ]),
+      cornice(15.57, "ink", 0.6, 0.4, 23), box(4.35, 16.17, 8.7, 0.17, 0.44, "trimCream"),
+      box(4.35, 16.34, 8.7, 0.33, 0.35, "ink"), luckyCrown,
+      ...[0.15, 2.33, 6.37, 8.55].map(x => box(x, 16.31, 0.26, 0.48, 0.47, "ink")),
+      // Riveted lintel, post casings and the two shop window bases.
+      box(4.35, 3.44, 8.7, 0.32, 0.27, "steel"), box(4.35, 3.76, 8.7, 0.44, 0.28, "ink"),
+      box(4.35, 4.0, 8.7, 0.15, 0.5, "ink"),
+      ...[1.45, 4.35, 7.25].flatMap(x => [-0.6, -0.2, 0.2, 0.6].map(dx => box(x + dx, 3.55, 0.09, 0.09, 0.32, "ink"))),
+      ...[3.14, 5.56].map(x => box(x, 0, 0.27, 3.42, 0.18, "ink")),
+      ...[1.45, 7.25].map(x => box(x, 0.5, 2.54, 0.08, 0.19, "steel")),
+      plant(3, 16.6, 12), plant(6, 16.4, 20),
+    ],
+  }),
   doors: luckyDoors,
-  signs: [{ x: 4.35, y: 4.2, w: 8.3, h: 0.72, lines: ["LUCKY BASTARD SALOON"], font: "west", shape: "letters", bg: "#121212", ink: "#efe6c8", out: 0.42, neon: 1 }, { x: 4.35, y: 2.72, w: 1.5, h: 0.34, lines: ["LUCK NOT INCLUDED"], font: "tall", bg: "#101010", ink: "#d8d2c0", out: 0.16, neon: 0.6 }],
+  signs: [
+    { x: 4.35, y: 4.16, w: 8.16, h: 0.72, lines: ["LUCKY BASTARD SALOON"], font: "west", shape: "letters", bg: "#121212", ink: "#ffedbd", out: 0.42, neon: 1.25 },
+    ...[1.35, 3.42, 5.28, 7.35].map((x, i): Sign => ({
+      x, y: 5.12, w: 0.3, h: 2.17, stacked: true, lines: [["HOTCHICKEN", "LUCKYBASTARD", "ROOFTOPBAR", "LIVEMUSIC"][i]!],
+      shape: "letters", font: "slab", bg: "transparent", ink: "#f0dec0", out: 0.08, neon: 0.36,
+    })),
+    { x: 1.45, y: 0.92, w: 1.5, h: 1.08, lines: ["HOT", "CHICKEN  ↑"], font: "tall", bg: "#321813", ink: "#ffcb5a", tube: "#ff4019", neon: 1.35, out: 0.13 },
+    { x: 5.56, y: 2.4, w: 0.66, h: 0.53, lines: ["LUCKY", "BASTARD", "SALOON"], font: "west", blade: 0.2, bg: "#141316", ink: "#fff0cd", neon: 0.6 },
+  ],
 };
 // The annex: two floors over a black front of tall arched panels, a stepped parapet, a blade edged in bulbs.
 const lb2Low = row(0.8, 10.4, 4, 5.0, 1.25, 2.0, { cols: 1, panes: "sash", frame: "iron" }), lb2Up: Win[] = [1.5, 4.5, 6.7, 9.7].map((x, i) => ({ x, y: 8.5, w: i % 3 === 0 ? 0.95 : 1.2, h: 2.2, arch: 0.55, round: true, cols: 1, panes: "sash", frame: "iron" }));

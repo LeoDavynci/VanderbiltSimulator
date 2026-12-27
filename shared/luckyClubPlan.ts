@@ -8,7 +8,7 @@ export type Face = "front" | "back" | "left" | "right";
 export interface Box { x: Span; b: Span; y: Span }
 
 export const SALOON = "way/464661816", ANNEX = "way/464661770", DOOR_NAME = "Lucky Bastard Saloon";
-export const SALOON_WIDTH = 8.7, ANNEX_WIDTH = 11.2, WIDTH = SALOON_WIDTH + ANNEX_WIDTH, HALL_BACK = 20, DEPTH = 38;
+export const SALOON_WIDTH = 8.7, ANNEX_WIDTH = 11.2, WIDTH = SALOON_WIDTH + ANNEX_WIDTH, HALL_BACK = 20, DEPTH = 39.3;
 const CORNER = { u: -44.1, w: -16.1 } as const;
 export const toWorld = (x: number, b: number): [number, number] => street(CORNER.u + x, CORNER.w - b);
 export const fromWorld = (x: number, z: number): [number, number] => { const [u, w] = toStreet(x, z); return [u - CORNER.u, CORNER.w - w]; };

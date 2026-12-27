@@ -29,6 +29,13 @@ function flood(y: number, start: readonly [number, number], radius: number): (x:
 }
 
 describe("the club plan", () => {
+  it("lines up the club back wall with the wider rear of 408 Broadway", () => {
+    const saloon = LOTS.find(l => l.id === SALOON)!;
+    const annex = LOTS.find(l => l.id === ANNEX)!;
+    expect(saloon.depth).toBe(DEPTH);
+    expect(saloon.blocks).toContainEqual(expect.objectContaining({ x: [SALOON_WIDTH, 10.6], back: [20.6, 39.3] }));
+    expect(annex.depth).toBeLessThanOrEqual(20.6);
+  });
   it("has both doors under the outside ones, and leads back out of the one you used", () => {
     for (const e of EXITS) {
       const lot = LOTS.find((l) => l.id === e.lot)!, door = lot.doors.find((d) => d.name === LUCKY_DOOR)!, [ox, oz] = street(...lotPoint(lot, door.x)), [wx, wz] = toWorld(e.x, 0);

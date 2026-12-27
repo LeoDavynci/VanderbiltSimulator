@@ -98,3 +98,23 @@ Independent rubric-only result **80 to 92/100**. The model keeps its original ma
 | Visible defects | 5 | 5 |
 
 Still open are the flush closed doors, opaque glass and simplified cart and signs. The rear, roof equipment, terrace layout and night appearance could not be verified from these photographs. Cameras are approximate.
+
+## Lucky Bastard Saloon, 408 Broadway
+
+2026-12-26. Main building only. [Daytime photos](https://p2bars.com/bars-near-me/lucky-bastard-saloon/) and [the lit facade](https://sagemenu.com/nashville/lucky-bastard-saloon-nashville/) show the current street sign. The [older full elevation](https://media.bizj.us/view/img/12700912/408broadway.jpg) helps identify the pediment and upper window pattern. The annex and its red projecting sign are outside this review.
+
+[OpenStreetMap way 464661816](https://www.openstreetmap.org/way/464661816) measures 8.7 m at Broadway and 10.6 m behind the annex, from 20.6 m back to 39.3 m. The new outline follows those dimensions. The playable main room block extends to the new back wall. The narrow side extension is exterior only. USGS 3DEP Davidson 2022 gives 16.2 m for the roof, compared with 16.8 m in the model. The side extension uses the same roof height because it has no separate reading.
+
+Independent rubric-only result **73 to 90/100**. The crown now curves over three central arches. Dark sash frames, cream moldings, vertical lettering, a riveted beam, divided transoms, the chicken sign and a projecting entrance sign replace the previous storefront details.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 16 | 20 |
+| Height | 15 | 15 |
+| Roof | 5 | 9 |
+| Facade | 7 | 13 |
+| Site | 18 | 21 |
+| Materials | 7 | 8 |
+| Visible defects | 5 | 4 |
+
+The entrance still appears shallow and closed, the glass is opaque, the mat's left edge looks partly buried and the yellow pavement marker is missing. The rear finishes, equipment and night lighting have not been verified.
