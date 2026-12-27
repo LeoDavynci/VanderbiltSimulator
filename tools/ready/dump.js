@@ -12,7 +12,10 @@ for (let f = 0; f < fl.getCount(); f++) {
   const r = new P.VertexBufferReader(g);
   let cur = 0;
   const meta = () => [r.getLayerIndexAt(cur), r.getColorAt(cur) | 0, r.getDbIdAt(cur) | 0];
-  r.enumGeoms((i) => { cur = i; return true; }, {
+  // The filter of enumGeoms gets an object id in viewer 7.97, not a vertex, so take the vertex from the decoder.
+  const decode = r.decodeByType;
+  r.decodeByType = function (type, i, ...rest) { cur = i; return decode.call(this, type, i, ...rest); };
+  r.enumGeoms(null, {
     onLineSegment: (x1, y1, x2, y2) => L.push([r2(x1), r2(y1), r2(x2), r2(y2), ...meta()]),
     onCircularArc: (cx, cy, s, e, rad) => (r.getLayerIndexAt(cur) !== 0 || (rad > DOOR_R[0] && rad < DOOR_R[1])) && C.push([r2(cx), r2(cy), r2(s), r2(e), r2(rad), ...meta()]),
     onEllipticalArc: (cx, cy, s, e, maj, min, tilt) => E.push([r2(cx), r2(cy), r2(s), r2(e), r2(maj), r2(min), r2(tilt), ...meta()]),

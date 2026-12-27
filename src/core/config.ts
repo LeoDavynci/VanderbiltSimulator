@@ -3864,6 +3864,7 @@ export const CONFIG = {
     // Stair details, in meters: the strip that marks each step edge and how far it hangs over, the boards along the sides, and handrails on walls.
     stair: { strip: 0.05, stripHeight: 0.035, overhang: 0.015, board: 0.045, boardAbove: 0.04, grip: 0.05, gripHeight: 0.92, gripGap: 0.08, bracketPitch: 1.2, markDark: 0.52, markLight: 0.3 },
     spawnStep: 1.2, // how far inside a door you appear
+    unseenBelow: 0.3, // undersides lower than this above their floor are not drawn
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,

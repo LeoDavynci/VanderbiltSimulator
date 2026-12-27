@@ -98,6 +98,12 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       expect(Object.entries(limits).filter(([what, limit]) => load[what as keyof typeof limits] > limit), `${plan.slug}: ${numbers}`).toEqual([]);
     });
 
+    it("hangs no room number on the door next to its own", () => {
+      const on = layout.floors.flatMap((f) => f.signs.filter(({ at: [u, w], y }) => f.pieces.some((p) => p.kind === "door" && p.y < y && p.y + p.h > y
+        && u > p.u[0] - 0.1 && u < p.u[1] + 0.1 && w > p.w[0] - 0.1 && w < p.w[1] + 0.1)).map((s) => `${f.id}: ${s.text}`));
+      expect(on).toEqual([]);
+    });
+
     for (const [i, s] of layout.stairs.entries()) {
       it(`walks up and down stair ${i + 1} from ${layout.floors[s.from]!.id} to ${layout.floors[s.to]!.id}`, () => {
         const scene = world(plan);

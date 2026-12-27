@@ -16,7 +16,10 @@ export interface FurniturePart {
   solid?: boolean;
   /** Its top is a seat. `table`: how far ahead a desk is, and how high its top. */
   seat?: { facing: PlanPoint; table?: { ahead: number; top: number } };
+  /** Faces inside another part of the piece, which need no drawing: UNDER, OVER, or the side from that point of the outline to the next. */
+  unseen?: readonly number[];
 }
+export const UNDER = -2, OVER = -1;
 
 export interface FurnitureStyle {
   /** Width across its front, depth from front to back, and height, in meters. Leave out what a photo does not show. */
@@ -25,7 +28,7 @@ export interface FurnitureStyle {
   color?: Color;
   /** Legs, frame or shell. */
   trim?: Color;
-  /** Places to sit on a sofa, chairs round a table (split between the long sides of a square one), drawers in a chest, shelves in a case, basins in a counter, stalls in a row. */
+  /** Places to sit on a sofa, chairs round a table (split between the long sides of a square one), drawers in a chest, shelves in a case, basins in a counter, stalls or showers in a row. */
   count?: number;
 }
 
@@ -236,8 +239,9 @@ export function fridge(width: number, depth: number, handles: "left" | "right", 
 }
 
 const PORCELAIN: Color = [0.93, 0.93, 0.92, 1], BASIN: Color = [0.72, 0.76, 0.78, 1], CHROME: Color = [0.74, 0.76, 0.78, 1], PARTITION: Color = [0.8, 0.79, 0.75, 1];
+const OVAL_SIDES = 14;
 const oval = (x: number, y: number, rx: number, ry: number, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid"> = {}): FurniturePart =>
-  ({ ...disc(0, 0, 1, z, h, color, extra), points: disc(0, 0, 1, 0, 0, color).points.map(([a, b]): PlanPoint => [x + a * rx, y + b * ry]) });
+  ({ points: times(OVAL_SIDES, (i): PlanPoint => [x + rx * Math.cos(i / OVAL_SIDES * 2 * Math.PI), y + ry * Math.sin(i / OVAL_SIDES * 2 * Math.PI)]), y: z, h, color, ...extra });
 
 /** Its back to the wall. With a flush valve on the wall, or a tank as high as `tank`. */
 function toilet(width: number, depth: number, tank: number | undefined, color: Color): FurniturePart[] {
@@ -297,6 +301,23 @@ function stalls(width: number, depth: number, height: number, count: number, col
   ];
 }
 
+/** `count` showers side by side, open to the wall behind: a low pan each, panels between them, and the curtain pushed to one side. */
+function showers(width: number, depth: number, height: number, count: number, curtain: Color, panel: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2, pitch = width / count, t = 0.03, fold = 0.075;
+  return [
+    ...times(count + 1, (i) => { const at = Math.min(x - t, Math.max(-x, i * pitch - x - t / 2)); return box([at, at + t], [-y, y], 0, height, panel, solid); }),
+    ...times(count, (i) => {
+      const from = i * pitch - x + t / 2, to = from + pitch - t, at = (from + to) / 2;
+      return [
+        box([from, to], [-y, y], 0, 0.03, PORCELAIN), box([from, to], [y - 0.08, y], 0.03, 0.06, PORCELAIN), box([at - 0.05, at + 0.05], [-0.05, 0.05], 0.03, 0.004, CHROME),
+        box([at - 0.012, at + 0.012], [-y, 0.03 - y], 1.05, 0.95, CHROME), box([at - 0.07, at + 0.07], [-y, 0.035 - y], 1.05, 0.14, CHROME), box([at - 0.012, at + 0.012], [-y, 0.18 - y], 2, 0.024, CHROME), box([at - 0.06, at + 0.06], [0.1 - y, 0.22 - y], 1.97, 0.03, CHROME),
+        ...times(4, (n) => box([from + n * fold, from + (n + 1) * fold], [y - 0.05 - (n % 2) * 0.03, y - 0.035 - (n % 2) * 0.03], 0.12, height - 0.17, n % 2 ? darker(curtain, 0.9) : curtain)),
+      ];
+    }).flat(),
+    box([-x, x], [y - 0.06, y - 0.035], height - 0.05, 0.025, CHROME),
+  ];
+}
+
 function mirror(width: number, depth: number, height: number, frame: Color): FurniturePart[] {
   const x = width / 2, y = depth / 2, low = 1;
   return [box([-x, x], [-y, y], low, height, frame), box([0.015 - x, x - 0.015], [y, y + 0.004], low + 0.015, height - 0.03, [0.76, 0.84, 0.88, 1])];
@@ -340,6 +361,7 @@ const KIT = {
   sink: ({ size: [w = 0.5, d = 0.45, h = 0.85] = [], color = PORCELAIN }) => sink(w, d, h, color),
   sinkCounter: ({ count = 2, size: [w = count * 0.75, d = 0.56, h = 0.86] = [], color = [0.6, 0.58, 0.55, 1], trim = darker(color, 0.8) }) => sinkCounter(w, d, h, count, color, trim),
   stalls: ({ count = 2, size: [w = count * 0.92, d = 1.5, h = 1.8] = [], color = PARTITION, trim = STEEL }) => stalls(w, d, h, count, color, trim),
+  showers: ({ count = 1, size: [w = count * 0.95, d = 0.95, h = 2.1] = [], color = [0.86, 0.88, 0.88, 1], trim = PARTITION }) => showers(w, d, h, count, color, trim), // color is the curtain
   mirror: ({ size: [w = 0.6, d = 0.02, h = 0.9] = [], trim = STEEL }) => mirror(w, d, h, trim),
   handDryer: ({ size: [w = 0.28, d = 0.2, h = 0.32] = [], color = STEEL }) => handDryer(w, d, h, color),
   towels: ({ size: [w = 0.36, d = 0.12, h = 1.1] = [], color = STEEL }) => towels(w, d, h, color),
@@ -358,7 +380,32 @@ export interface PlanFurniture extends FurnitureStyle {
 }
 
 /** The parts of a piece round its own middle, in meters. */
-export const furnitureParts = (piece: FurnitureStyle & { kind: FurnitureKind }): FurniturePart[] => (KIT[piece.kind] as (style: FurnitureStyle) => FurniturePart[])(piece);
+export const furnitureParts = (piece: FurnitureStyle & { kind: FurnitureKind }): FurniturePart[] => withUnseen((KIT[piece.kind] as (style: FurnitureStyle) => FurniturePart[])(piece));
+
+/** Marks the faces of every part that lie inside another one, or flat in the skin of an earlier one of the same color. */
+function withUnseen(parts: readonly FurniturePart[]): FurniturePart[] {
+  type Corner = readonly [number, number, number];
+  const solids = parts.map((p) => {
+    const n = p.points.length, area = p.points.reduce((sum, [x, y], i) => { const [u, v] = p.points[(i + 1) % n]!; return sum + x * v - u * y; }, 0);
+    return { ...p, sides: p.points.map(([x, y], i) => { // outward direction of each side, and how far out it lies
+      const [u, v] = p.points[(i + 1) % n]!, long = Math.hypot(u - x, v - y) * Math.sign(area), a = (v - y) / long, b = (x - u) / long;
+      return [a, b, a * x + b * y] as const;
+    }) };
+  });
+  const holds = (s: (typeof solids)[number], [x, y, z]: Corner): boolean => z > s.y - 1e-5 && z < s.y + s.h + 1e-5 && s.sides.every(([a, b, far]) => a * x + b * y < far + 1e-5);
+  return solids.map(({ sides, ...p }, i) => {
+    const flat = (z: number): Corner[] => p.points.map(([x, y]) => [x, y, z]);
+    const hidden = (face: readonly Corner[], [dx, dy, dz]: Corner): boolean => solids.some((s, j) => j !== i && (s.solid || !p.solid) // what people bump into stays whole
+      && (face.every(([x, y, z]) => holds(s, [x + dx * 1e-3, y + dy * 1e-3, z + dz * 1e-3])) || (j < i && s.color.join() === p.color.join() && face.every((c) => holds(s, c)))));
+    const unseen = sides.flatMap(([a, b], k) => {
+      const [x, y] = p.points[k]!, [u, v] = p.points[(k + 1) % p.points.length]!, top = p.y + p.h;
+      return hidden([[x, y, p.y], [u, v, p.y], [u, v, top], [x, y, top]], [a, b, 0]) ? [k] : [];
+    });
+    if (hidden(flat(p.y), [0, 0, -1])) unseen.push(UNDER);
+    if (hidden(flat(p.y + p.h), [0, 0, 1])) unseen.push(OVER);
+    return unseen.length ? { ...p, unseen } : p;
+  });
+}
 
 /** The same on a plan: outlines in pixels, seats facing a direction on the plan (x right, y down). */
 export function furnitureOnPlan(piece: PlanFurniture, pxPerM: number): FurniturePart[] {

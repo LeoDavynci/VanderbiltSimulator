@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-27",
+  "places": [
+    {
+      "name": "Sutherland House",
+      "buildings": ["way/544597176"],
+      "score": 88.9,
+      "interiorScore": 94,
+      "evidenceCoverage": "All five floors from the floor plans. Lobby, floor 4 corridor and floor 4 lounge from photos, student rooms from the housing office's tours of a sample double and triple, toilets and showers from the drawings; sinks and other rooms inferred.",
+      "playability": "Route tests reach every open room, both stairs both ways and all three exits. Elevator ride and laptop frame rate not tried.",
+      "pushes": ["Dec 27: interior, floors 1 to 5 with all 87 student rooms and the bathrooms, and the two stair doors outside, exterior not re-scored"]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 import { addBox } from "./buildingParts";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { columnPrisms } from "../../shared/interiorFinishes";
-import { toUw, dirOf, lampLight, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
+import { toUw, dirOf, inRect, nearPolygon, lampLight, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
@@ -69,6 +69,19 @@ function buildBackdrop(plan: InteriorPlan): MeshData | undefined {
     for (let c = 0; c < 3; c++) m.colors[i * 4 + c]! *= light;
   }
   return m;
+}
+
+/** Leaves out the undersides of what stands on a floor, or a hand above it. Nobody sees them, and they are a tenth of all triangles.
+ * Over a stair opening they stay. */
+function dropUndersides(m: MeshData, grid: number, floorY: number, over: (u: number, w: number) => boolean): void {
+  const kept: number[] = [];
+  for (let i = 0; i < m.indices.length; i += 3) {
+    const three = m.indices.slice(i, i + 3), [a, b, c] = three.map((v) => v * 3) as [number, number, number], y = m.positions[a + 1]! - floorY;
+    const hidden = m.normals[a + 1]! < -0.99 && y > -1e-3 && y < P.unseenBelow
+      && [a, b, c].every((v) => over(...toGrid(grid, m.positions[v]!, m.positions[v + 2]!)));
+    if (!hidden) kept.push(...three);
+  }
+  m.indices = kept;
 }
 
 export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
@@ -185,7 +198,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       return { length: end - start, depth: far - near, part: (m: MeshData, [a, b]: Uw, [c, d]: Uw, y: number, h: number, color: readonly number[]): void =>
         box(m, { u: [0, 0], w: [0, 0], [axis]: [start + a, start + b], [cross]: [near + c, near + d] }, y, h, color) };
     };
-    for (const p of floor.furniture) addPrism(p.solid ? m.solid : m.detail, grid, p.points, floor.y + p.y, floor.y + p.y + p.h, p.color);
+    for (const p of floor.furniture) addPrism(p.solid ? m.solid : m.detail, grid, p.points, floor.y + p.y, floor.y + p.y + p.h, p.color, p.unseen);
     for (const { at, facing, height, table } of floor.seats) {
       const seat = gridSeat(grid, at[0], at[1], floor.y, facing[0], facing[1], height);
       seats.push(table ? tableSeat(seat, table.ahead, table.top) : seat);
@@ -255,6 +268,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       if (!spec.hideLamps && !unseen) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
       return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: layout.lightRange, intensity: P.lightIntensity * (crowded ? Math.min(1, P.evenLight / lampLight(at, floor.lights, layout.lightRange)) : 1) };
     });
+    const standing = (u: number, w: number): boolean => (floor.slabs.some((r) => inRect(r, [u, w], 0.01)) || floor.slabPolygons.some((s) => nearPolygon(s, [u, w]))) && !holes.some((r) => inRect(r, [u, w], 0.01));
+    for (const mesh of [m.solid, m.detail]) dropUndersides(mesh, grid, floor.y, standing);
     const swingDoors = floor.swings.map(({ centre, along: way, into, hang, width, height }) => {
       const [tx, tz] = gridPoint(grid, ...way), [nx, nz] = gridPoint(grid, ...into);
       return { ...world(centre), tx, tz, nx, nz, hang, width, height };
