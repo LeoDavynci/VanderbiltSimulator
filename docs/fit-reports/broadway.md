@@ -118,3 +118,23 @@ Independent rubric-only result **73 to 90/100**. The crown now curves over three
 | Visible defects | 5 | 4 |
 
 The entrance still appears shallow and closed, the glass is opaque, the mat's left edge looks partly buried and the yellow pavement marker is missing. The rear finishes, equipment and night lighting have not been verified.
+
+## Jason Aldean's Kitchen + Rooftop Bar, 307 Broadway
+
+2026-12-26. Reviewed the rectangular storefront and its rooftop. The adjoining arched facade is outside this score. [America's Cuisine](https://www.americascuisine.com/tennessee/nashville/jason-aldeans-kitchen-rooftop-bar.aspx) shows the two window groups and open front railing. [Nashville & Co](https://www.nashvilleandco.com/news/the-must-go-bars-of-nashville) shows the red marquee and entrance lights. [Birmingham Home & Garden](https://birminghamhomeandgarden.com/nashvilles-famous-star-owned-bars-where-the-music-never-stops/) shows the flags at night. The [rooftop photograph](https://mindtrip.ai/attraction/nashville-tennessee/jason-aldeans-kitchen-rooftop-bar/at-1lg1zbhs) informed the separate signs, timber soffit, dark brackets and tall tables.
+
+[OpenStreetMap way 464661784](https://www.openstreetmap.org/way/464661784) is about 15.9 m wide at the front, 40.8 m wide at the back and 42.6 m deep. The model remains 16.1 m, 40.8 m and 42 m respectively. USGS 3DEP Davidson 2022 gives a roof height of 20.4 m above the lowest corner. The rear block rises 19.3 m from the modeled floor. The open deck remains at 13.8 m to meet the last flight.
+
+Independent rubric-only result **70 to 87/100**. The striped awning and projecting blade gave way to a red marquee with curved center and flat ends, paired sash windows, flags and entrance lights. The rear parapet no longer crosses the downstairs doorway. Tall tables, flags, a short eave, bar bays and separate illuminated signs leave the terrace open to the sky.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 6 | 9 |
+| Facade | 7 | 12 |
+| Site | 13 | 19 |
+| Materials | 6 | 7 |
+| Visible defects | 3 | 5 |
+
+The marquee still reads flatter than the photograph. The doors look closed, the sidewalk ropes are absent and the nighttime windows are bright relative to the dark rooftop. Rear equipment and the real stair arrangement remain unverified. Collision tests cover both stair directions, the landing transition and the outdoor return routes including the right aisle.

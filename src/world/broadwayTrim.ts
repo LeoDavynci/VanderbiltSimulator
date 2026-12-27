@@ -149,7 +149,9 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
     if (b.wall === "tower" || b.wall === "glass" || b.top > 60) return;
     const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), some = B.roofs[(lot.frame ? B.campusRoofs : B.roofs.map((_, q) => q))[Math.floor(rnd(i) * (lot.frame ? B.campusRoofs.length : B.roofs.length))]!]!, cover = B.roofs[lot.cover ?? -1] ?? some, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
     if (!hidden) s.box(cx, b.top, cz, w - 0.3, 0.07, d - 0.3, cover);
-    for (const e of [-1, 1]) { f.box(cx + (e * (w - 0.3)) / 2, b.top - 0.02, cz, 0.3, 0.5, d, shade(wall, 0.92)); if (e < 0 || i > 0) f.box(cx, b.top - 0.02, cz + (e * (d - 0.3)) / 2, w, 0.5, 0.3, shade(wall, 0.92)); }
+    // The taller bar wall closes this deck. A rear parapet would cross the stair door.
+    const joinsBar = hidden && lot.id === CONFIG.aldean.buildingId;
+    for (const e of [-1, 1]) { f.box(cx + (e * (w - 0.3)) / 2, b.top - 0.02, cz, 0.3, 0.5, d, shade(wall, 0.92)); if ((e < 0 || i > 0) && !joinsBar) f.box(cx, b.top - 0.02, cz + (e * (d - 0.3)) / 2, w, 0.5, 0.3, shade(wall, 0.92)); }
     if (hidden) return;
     const n = Math.min(9, Math.max(2, Math.round((w * d) / 85)));
     for (let k = 0; k < n; k++) {
@@ -159,6 +161,30 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
       else f.limb([[px - 1.4, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.05, pz, 0.16]], 6, toneOf("roofTin"));
     }
   });
+}
+
+// Cloth follows the pole along its hoist, then folds away from it in four short panels.
+function aldeanFlags(f: Sculpt): void {
+  const iron = toneOf("ink"), white = toneOf("trimWhite");
+  for (const x of [-9.67, -11.98, -14.29]) {
+    f.limb([[x, 4.9, 0.15, 0.045], [x, 7.15, 1.85, 0.035]], 6, iron);
+    const at = (t: number, v: number): V =>
+      [x + t * 0.92, 7.1 - v * 1.16 - t * 0.87, 1.81 - v * 0.875 + 0.17 * Math.sin(7 * t)];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 13; j++) {
+      const a = i / 4, b = a + 0.25, top = j / 13, low = (j + 1) / 13;
+      const color = i < 2 && j < 7 ? toneOf("navy") : j % 2 ? white : toneOf("awningRed");
+      const panel = [at(a, top), at(a, low), at(b, low), at(b, top)];
+      for (const side of [-1, 1]) f.face(panel, [x, 7, 1.8 + 5 * side], color);
+    }
+  }
+  for (const x of [-2, -12.7]) {
+    f.box(x, 13.9, -1, 0.08, 4.65, 0.08, iron);
+    for (let i = 0; i < 5; i++) {
+      const at = (n: number, y: number): V => [x + n * 0.31, y - n * 0.05, -1 + 0.13 * Math.sin(n * 1.7)];
+      const flag = [at(i, 18.46), at(i, 17.56), at(i + 1, 17.56), at(i + 1, 18.46)];
+      for (const side of [-1, 1]) f.face(flag, [x, 18, -1 + side * 4], toneOf("navy"));
+    }
+  }
 }
 
 // The open deck faces Broadway. Leave the right aisle clear from the stairs to the street rail.
@@ -175,6 +201,32 @@ function aldeanDeck(s: Sculpt, f: Sculpt): void {
       return [x,y,-b,0.014] as const;
     });
     f.limb(strand, 4, iron);
+  }
+  // Shallow wood soffit over the back bar only. Keep the stairs and centre floor clear.
+  s.box(-8.05, 4.13, -21.85, 16.1, 0.22, 2.3, oak);
+  s.box(-8.05, 4.12, -20.69, 16.1, 0.26, 0.08, iron);
+  for (const x of [-0.65, -5.6, -11.4, -13.3, -15.85]) {
+    s.box(x, 0, -22.88, 0.16, 4.14, 0.22, iron);
+    f.limb([[x, 3.1, -22.77, 0.07], [x, 4.14, -21, 0.07]], 6, iron);
+    f.box(x, 3.85, -21.1, 0.31, 0.28, 0.34, iron);
+    f.box(x, 3.82, -21.1, 0.23, 0.04, 0.25, [1, 0.83, 0.48]);
+  }
+  for (const [x, width] of [[-3.12, 4.75], [-8.5, 5.6], [-12.35, 1.7]] as const) {
+    s.box(x, 0.1, -22.93, width, 2.58, 0.09, toneOf("navy"));
+    f.box(x, 2.63, -22.8, width, 0.12, 0.26, iron);
+    f.box(x, 0.1, -22.86, 0.09, 2.53, 0.08, iron);
+  }
+  for (const z of [-5, -10.4, -13.4, -16.4]) {
+    const x = -12.15;
+    f.box(x, 0, z, 0.09, 1.02, 0.09, iron);
+    s.box(x, 1.02, z, 0.92, 0.07, 0.92, oak);
+    for (const side of [-1, 1]) {
+      const seat = z + side * 0.84;
+      f.box(x, 0.71, seat, 0.42, 0.06, 0.42, iron);
+      f.box(x, 0.77, seat + side * 0.2, 0.42, 0.37, 0.05, iron);
+      for (const dx of [-0.16, 0.16]) for (const dz of [-0.16, 0.16])
+        f.box(x + dx, 0, seat + dz, 0.04, 0.71, 0.04, iron);
+    }
   }
   // Oak bar, foot rail, red swivel stools and bottle shelves.
   s.box(-6,0,-20.35,9.8,1,0.72,oak);
@@ -213,6 +265,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === CONFIG.aldean.buildingId) {
       const origin: V = [0, lot.height + 0.12, 0];
+      aldeanFlags(f);
       aldeanDeck(s.part(origin), f.part(origin));
     }
     for (const op of ops) draw(op, s, f, sign, face === "front" ? width(lot) : lot.depth);

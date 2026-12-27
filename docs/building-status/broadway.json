@@ -535,11 +535,13 @@
       "buildings": [
         "way/464661784"
       ],
-      "score": null,
+      "score": 87,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 25: Jason Aldean's inside and rooftop"
-      ]
+        "Dec 25: Jason Aldean's inside and rooftop",
+        "Dec 26: marquee, paired sashes, flags, open terrace and stair clearance. Independent review 70 to 87."
+      ],
+      "done": true
     },
     {
       "name": "Posty's",

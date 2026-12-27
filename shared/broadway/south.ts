@@ -181,23 +181,56 @@ const brew = (id: string, name: string, u: [number, number], depth: number, door
 const brewhouse = brew("way/464661774", "Broadway Brewhouse", [53.5, 61.4], 46, bhDoorsA, [{ x: 3.95, y: 3.96, w: 6.4, h: 0.6, lines: ["BROADWAY BREWHOUSE"], font: "slab", bg: "#15191f", ink: "#eef4ff", tube: "#5aa9ff", out: 0.28, neon: 1 }]);
 const mojo = brew("way/464661783", "Broadway Brewhouse & Mojo Grill", [45.6, 53.5], 36, bhDoorsB, [{ x: 3.95, y: 3.96, w: 5.4, h: 0.6, lines: ["MOJO GRILL"], font: "west", bg: "#15191f", ink: "#ffd95c", tube: "#ffbf2e", out: 0.28, neon: 1 }, { x: 1.4, y: 4.7, w: 2.0, h: 2.8, lines: ["BROADWAY", "BREWHOUSE", "& MOJO"], font: "slab", blade: 0.4, bg: "#16233a", ink: "#9fd0ff", tube: "#4aa3ff", neon: 1.3 }]);
 
-// Jason Aldean's: three narrow windows with small panes and three wide ones on each floor, a black front with a red curtain of an awning.
-const alWin = [4.9, 8.9].flatMap((y): Win[] => [...[2.1, 4.1, 6.1].map((x): Win => ({ x, y, w: 1.25, h: 2.7, cols: 2, panes: "grid", frame: "iron", trim: 0.1 })), ...[9.35, 11.7, 14.05].map((x): Win => ({ x, y, w: 1.85, h: 2.8, cols: 2, panes: "pane", frame: "iron", trim: 0.1, bar: 0.68 }))]);
+// Two banks of double sash windows above a bowed red marquee at 307 Broadway.
+const alWin = [4.95, 9.1].flatMap(y => [1.92, 4.13, 6.34, 9.67, 11.98, 14.29].map((x): Win => ({
+  x, y, w: x < 8 ? 1.48 : 1.88, h: 2.85, cols: 2, panes: "pane", frame: "teal", trim: 0.105, bar: 0.56,
+})));
+// Keep each prism convex so its flat ends face the street from both angles.
+const alMarquee = (y: number, h: number, lip: number, tone: "ink" | "awningRed"): Op[] => {
+  const out = 0.52 + lip;
+  const arc = Array.from({ length: 17 }, (_, i) => {
+    const t = 1 - i / 8;
+    return [8.05 + t * 6.2, out + 0.94 * (1 - t * t)] as const;
+  });
+  return [
+    { k: "wedge", y, h, tone, pts: [[1.85, 0], [14.25, 0], ...arc] },
+    ...[0.925, 15.175].map(x => box(x, y, 1.85, h, out, tone)),
+  ];
+};
 export const ALDEAN_STAIRS = "Aldean's downstairs";
 export const ALDEAN_STOOLS = [2, 3.15, 4.3, 5.45, 6.6, 7.75, 8.9, 10.05];
-const alDoors = [{ x: 8.05, w: 2.4, h: 2.8, name: "Jason Aldean's Kitchen + Rooftop Bar" }];
+const alDoors = [{ x: 8.05, w: 2.4, h: 2.8, matDepth: 1.1, name: "Jason Aldean's Kitchen + Rooftop Bar" }];
 const aldean: Lot = {
   id: "way/464661784", name: "Jason Aldean's Kitchen + Rooftop Bar", side: "S", u: [75.5, 91.6], front: 15.5, depth: 42, frontDepth: 23, height: 13.8, wall: "red",
   blocks: [{ x: [-24.7, 0], back: [16.2, 42], top: 19.3, wall: "red" }, { x: [0, 16.1], back: [23, 42], top: 19.3, wall: "red" }],
   extra: { doors: [{ u: 76.925, at: 38.5, face: "N", x: 0, y: 13.86, w: 2, h: 2.5, name: ALDEAN_STAIRS }] },
-  ...join(shopfront(16.1, 3.8, "ink", 5, alDoors, { base: 0.4 }), { windows: alWin, ops: [...sills(alWin, "red", 0.18, 0.2), ...hoods(alWin, "red", 0.24, 0.16), ...[0.35, 8.05, 15.75].map((x) => box(x, 4.5, 0.6, 8.6, 0.2, "red")), box(8.05, 3.8, 16.1, 0.8, 0.3, "ink"), { k: "awning", x: 6.6, y: 2.6, w: 7.2, h: 0.9, out: 1.5, tone: "awningRed", stripe: "maroon" }, ...Array.from({ length: 27 }, (_, i) => box(0.4 + i * 0.59, 3.72, 0.1, 0.12, 0.42, "trimCream")), box(8.05, 8.2, 16.1, 0.16, 0.12, "red"), box(8.05, 12.75, 16.2, 0.14, 0.3, "trimWhite"), cornice(13.0, "red", 0.8, 0.4, 22),
-    { k: "deck", x0: 0.4, x1: 15.7, from: 0.8, to: 22.95, y: 13.8, tone: "deckWood", rail: "ink", umbrellas: { tone: "tan", tone2: "awningRed", n: 5 }, tables: 8 }, ...[2, 6, 10, 14].map((x) => plant(x, 19.3, 24, 2.8, 1.4, 2))] }),
+  ...join(shopfront(16.1, 3.36, "ink", 5, alDoors, { base: 0.32, beam: 0.37, transom: 0.8, cols: 0.93 }), { windows: alWin, ops: [
+    ...sills(alWin, "red", 0.11, 0.14),
+    ...[0.35, 8.05, 15.75].flatMap(x => [
+      box(x, 4.5, 0.6, 8.6, 0.18, "red"), box(x, 12.16, 0.78, 0.14, 0.27, "red"),
+      box(x, 12.31, 0.78, 0.54, 0.24, "red"),
+    ]),
+    ...[4.18, 11.92].flatMap(cx => [-2.6, -1.3, 0, 1.3, 2.6].map(dx => box(cx + dx, 12.45, 1.05, 0.46, 0.13, "red"))),
+    box(8.05, 8.25, 16.1, 0.11, 0.12, "red"), box(8.05, 12.99, 16.1, 0.13, 0.21, "red"), cornice(13.29, "red", 0.51, 0.31),
+    ...[6.63, 9.47].map(x => box(x, 0, 0.33, 3.05, 0.32, "ink")),
+    box(8.05, 2.8, 2.65, 0.23, 0.27, "ink"),
+    ...alMarquee(3.01, 0.09, 0.06, "ink"), ...alMarquee(3.1, 0.76, 0, "awningRed"), ...alMarquee(3.86, 0.11, 0.07, "ink"),
+    box(8.05, 3.97, 16.1, 0.66, 0.26, "ink"), box(8.05, 4.63, 16.1, 0.12, 0.47, "ink"),
+    ...Array.from({ length: 9 }, (_, i) => box(0.25 + i * 1.95, 3.98, 0.19, 0.63, 0.34, "ink")),
+    ...Array.from({ length: 65 }, (_, i) => box(0.21 + i * 0.245, 4.65, 0.075, 0.075, 0.52, "trimCream")),
+    ...[5.7, 8.05, 10.4].map(x => box(x, 2.975, 0.8, 0.04, 1.03, "trimCream", -0.53)),
+    { k: "deck", x0: 0.4, x1: 15.7, from: 0.8, to: 22.95, y: 13.8, tone: "deckWood", rail: "ink", tables: 8 }, ...[2, 6, 10, 14].map((x) => plant(x, 19.3, 24, 2.8, 1.4, 2))] }),
   doors: alDoors,
   signs: [
-    { x: 6, y: 16.8, w: 7.4, h: 1.45, lines: ["JASON ALDEAN'S", "ROOFTOP BAR"], font: "slab", bg: "#231417", ink: "#ff6754", tube: "#ff5145", out: -22.85, neon: 1.4 },
+    { x: 3.12, y: 16.78, w: 4.5, h: 1, lines: ["JASON"], font: "slab", bg: "#201818", ink: "#fff4d7", out: -22.82, neon: 1.4 },
+    { x: 8.5, y: 16.78, w: 5.4, h: 1, lines: ["ALDEAN'S"], font: "slab", bg: "#201818", ink: "#fff4d7", out: -22.82, neon: 1.4 },
+    { x: 12.35, y: 16.78, w: 1.68, h: 0.87, lines: ["ROOFTOP"], font: "tall", bg: "#241514", ink: "#ff6754", tube: "#ff5145", out: -22.82, neon: 1.4 },
     { x: 14.675, y: 16.54, w: 2.1, h: 0.5, lines: ["DOWNSTAIRS"], font: "tall", bg: "#201419", ink: "#ffdfaa", out: -22.85, neon: 1 },
-    { x: 8.05, y: 4.45, w: 8.2, h: 1.7, lines: ["JASON ALDEAN'S"], shape: "letters", bg: "transparent", ink: "#ff3d4a", tube: "#ff3d4a", out: 0.9, neon: 1.4 }, { x: 8.05, y: 3.86, w: 9.4, h: 0.68, lines: ["KITCHEN + ROOFTOP BAR"], font: "tall", bg: "#1a1214", ink: "#bfe6ff", tube: "#8fd0ff", out: 0.34, neon: 1.1 }, { x: 15.3, y: 4.8, w: 1.7, h: 6.6, lines: ["ALDEAN'S"], font: "slab", blade: 0.4, stacked: true, bg: "#171717", ink: "#ff5145", tube: "#ff5145", bulbs: true, neon: 1.3 }],
-  flank: { at: "right", windows: [], ops: [box(21, 3.8, 42, 0.4, 0.14, "ink")], signs: [{ x: 9, y: 6, w: 9, h: 5, lines: ["PARK HERE", "and you'll walk home"], bg: "#7d2b22", ink: "#f4e3c4", out: 0.06, neon: 0 }] },
+    { x: 8.05, y: 3.96, w: 8.7, h: 1.94, lines: ["JASON ALDEAN'S"], font: "tall", shape: "letters", bg: "transparent", ink: "#ff4147", tube: "#ff2739", out: 1.48, neon: 1.5 },
+    { x: 8.05, y: 3.12, w: 7.7, h: 0.71, lines: ["KITCHEN + ROOFTOP BAR"], font: "sans", shape: "letters", bg: "transparent", ink: "#c5e7ff", tube: "#81caff", out: 1.49, neon: 1.2 },
+    { x: 6.63, y: 1.04, w: 0.3, h: 0.62, lines: ["MENU", "•••", "•••"], font: "slab", bg: "#efdfbd", ink: "#261617", out: 0.35 },
+  ],
+  flank: { at: "right", windows: [], ops: [box(21, 3.8, 42, 0.4, 0.14, "ink")], signs: [] },
 };
 
 const poWin = [5.1, 10.0].flatMap((y) => row(0.6, 12.4, 6, y, 1.2, 3.3, { arch: 0.6, round: true, cols: 1, panes: "sash", frame: "iron" }));
