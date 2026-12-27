@@ -8,6 +8,13 @@ const C = CONFIG.camera, R = C.rig;
 /** The camera's near plane: pushed out only for a view in the air and high over the ground. */
 export const nearPlane = (inAir: boolean, heightM: number): number => (inAir && heightM > C.airAboveM ? C.airNearM : C.nearM);
 
+/**
+ * Eye height wanted in first person. steady: the pose keeps still (a seat, a ride), so the view sits at its eyes. Otherwise the standing
+ * height, so a gait's bob stays out of the view, until the pose takes the head well down (a slide, a crawl, knocked over).
+ */
+export const eyeTarget = (standing: number, posed: number, steady: boolean): number =>
+  (steady || standing - posed > C.firstEye.lowM ? Math.max(C.firstEye.minM, posed) : standing);
+
 export interface V3 { x: number; y: number; z: number }
 
 /** A plain copy. Not a spread: an engine vector keeps x, y and z behind getters, which a spread drops. */
