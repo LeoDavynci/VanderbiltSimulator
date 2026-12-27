@@ -294,11 +294,13 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const [tx, tz] = gridPoint(grid, ...way), [nx, nz] = gridPoint(grid, ...into);
       swingDoors.push({ ...world(centre), tx, tz, nx, nz, hang: -1, width, height, stall: true });
     }
-    return { ...m, seats, lights, swingDoors, id: floor.id, y: floor.y };
+    return { ...m, seats, lights, swingDoors, id: floor.id, y: floor.y, ...(plan.closedStairs ? { ownDetail: true as const } : {}) };
   });
+  /** Steps and handrails show from both floors of a stair, so they stay out of what is drawn for one floor alone. */
+  const stairwell = plan.closedStairs && emptyMesh();
 
   for (const s of layout.stairs) {
-    const { solid, detail } = floors[s.from]!;
+    const { solid } = floors[s.from]!, detail = stairwell || floors[s.from]!.detail;
     drawStair({ solid, detail, walk, grid, colors, guard: (...args) => guard(detail, ...args) }, s, layout.floors[s.from]!.y);
   }
 
@@ -345,6 +347,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   // The floor at height 0 is the base part; the others are storeys.
   const ground = floors.find((f) => f.y === 0) ?? floors[0]!;
   const storeys: InteriorStorey[] = floors.filter((f) => f !== ground);
+  if (stairwell) storeys.push({ id: "stairs", y: ground.y, solid: emptyMesh(), detail: stairwell, glass: emptyMesh(), glow: emptyMesh(), lights: [] });
   const arena = plan.arena && buildArena(plan.arena, grid, elevation);
   if (arena) {
     storeys.push(...arena.storeys);

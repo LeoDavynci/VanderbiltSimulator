@@ -267,7 +267,7 @@ interface Lobby {
   arrival: { x: number; y: number; z: number; yaw: number };
   exits: BuildingEntrance[];
   elevators: InteriorElevator[];
-  floorLights: Array<{ y: number; lights: Light[]; group?: string; meshes?: Mesh[] }>;
+  floorLights: Array<{ y: number; lights: Light[]; group?: string; meshes?: Mesh[]; /** Drawn only on this floor. */ own?: Mesh[] }>;
   lit?: number;
   /** The building's outside doors, noted while its chunk was loaded. */
   outsideDoors?: BuildingEntrance[];
@@ -541,6 +541,7 @@ export class BuildingAccess implements System {
       for (const l of f.lights) l.setEnabled(f.y === current || current === -Infinity);
       // Keep collision and the open stair intact while skipping hundreds of hidden bedroom doors.
       if (f.group && f.meshes) for (const m of f.meshes) m.isVisible = !group || group === f.group;
+      for (const m of f.own ?? []) m.isVisible = f.y === current || current === -Infinity;
     }
   }
 
@@ -869,7 +870,7 @@ export class BuildingAccess implements System {
     meshes.push(...swinging.map((f) => f.mesh), ...stops);
     const isolate = built.isolateLights === true;
     const perPart = parts.map((part, floor) => ({
-      group: part.renderGroup, meshes: partMeshes[floor],
+      group: part.renderGroup, meshes: partMeshes[floor], own: part.ownDetail && partMeshes[floor]!.filter((m) => /(Detail|Leaves)$/.test(m.name)),
       // Level 1 is the base part; storeys sit at their own level. Isolated storeys all stay lit, so they share one level.
       y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
       lights: this.shareLights(`${source.name}${part.id}Lights`, built.clusterLights === true, part.lights.map((l, idx) => {

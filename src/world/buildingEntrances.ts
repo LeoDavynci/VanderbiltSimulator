@@ -35,6 +35,7 @@ export interface BuildingEntrance {
   fanlight?: true;
   iron?: boolean;
   hood?: boolean;
+  inWindow?: true;
   visual?: false;
   walkIn?: true; // a way in without a door: walking into it is enough
   openAir?: true; // you are already inside: no prompt
@@ -65,7 +66,7 @@ function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: 
   const t = door.travel;
   const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: door.name ?? b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,
-    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual, walkIn: door.walkIn, openAir: door.openAir, buttrick: door.buttrick,
+    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, inWindow: door.inWindow, visual: door.visual, walkIn: door.walkIn, openAir: door.openAir, buttrick: door.buttrick,
     travel: t && destination ? { x: destination[0], y: baseY + t.y, z: destination[1], yaw: (grid + t.turn) * Math.PI / 180, prompt: t.prompt } : undefined };
 }
 

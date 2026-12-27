@@ -6,11 +6,13 @@ import { layoutInterior, toUw } from "../../shared/interiorPlan";
 import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
 import { EBI_OUTSIDE_UNITS, EBI_UNIT_DOORS, ebiRoom, ebiPublicDoors } from "../../shared/interiors/ebiRooms";
 import { EBI_GAME } from "../../shared/interiors/ebiGame";
-import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
+import { EBI_RESIDENCE, EBI_UNITS } from "../../shared/interiors/ebi";
 import { interiorForDoor } from "../../src/systems/buildingAccess";
 import { CONFIG } from "../../src/core/config";
 import { planBuildingEntrances, walkingDoor, type BuildingEntrance } from "../../src/world/buildingEntrances";
 import { buildEbiInterior } from "../../src/world/ebiInterior";
+import { emptyMesh } from "../../src/world/buildingGeometry";
+import { addMassing } from "../../src/world/buildingMassing";
 
 const EBI_ID = CONFIG.ebiInterior.buildingId;
 
@@ -114,39 +116,33 @@ describe("EBI 1st-floor interior", () => {
     }
   });
 
-  it("opens the lounge and suite hall and loads the numbered rooms individually", () => {
+  it("hangs a door that opens on every room, the suite and the lounges, and loads only the lower level on its own", () => {
     const floor = EBI_RESIDENCE.floors.find(f => f.id === "2")!;
     const openings = floor.walls.flatMap(w => w.openings ?? []);
     for (const number of ["2018", "2020", "2020A", "2024", "2114", "2126"]) {
       expect(openings.find(o => o.sign?.text === number)?.kind, number).toBe("door");
     }
-    for (const letter of "ABCDE") {
-      expect(EBI_UNIT_DOORS.map(d => d.code)).toContain("2018" + letter);
+    for (const { floor: id, code } of EBI_UNITS.filter((u) => u.code !== "4000")) {
+      const door = EBI_RESIDENCE.floors.find((f) => f.id === id)!.walls.flatMap((w) => w.openings ?? []).filter((o) => o.sign?.text === code);
+      expect(door.map((o) => [o.kind, !!o.hinge, !!o.into]), code).toEqual([["door", true, true]]);
     }
+    expect(EBI_UNIT_DOORS.map((d) => d.code)).toEqual(["1000S1"]);
     const layout = layoutInterior(EBI_RESIDENCE, PLAN_DIMS);
     expect(layout.floors.find(f => f.id === "2")!.signs.map(s => s.text)).toContain("2018D");
   });
 
   it("serves every listed bedroom with a bed and desk for each resident", () => {
-    const bedrooms = new Set<string>();
-    let doubles = 0;
-    for (const door of EBI_UNIT_DOORS) {
-      const approach = { x: door.x + door.nx * 0.85, y: door.y, z: door.z + door.nz * 0.85 };
-      expect(walkingDoor(EBI_UNIT_DOORS, approach, CONFIG.entrances.interaction.walkInReach)?.code).toBe(door.code);
+    const doubles = new Set<string>(), bedrooms = new Set<string>();
+    for (const floor of [...EBI_RESIDENCE.floors, ...UNITS.flatMap(({ code }) => ebiRoom(code).floors)]) {
+      const names = (floor.rooms ?? []).map((r) => r.name).filter((n) => /^\d{4}[A-G]?$/.test(n)), pieces = floor.furniture ?? [];
+      const two = names.filter((n) => EBI_UNITS.some((u) => u.code === n && u.slabs[0] && Math.min(u.slabs[0][1] - u.slabs[0][0], u.slabs[0][3] - u.slabs[0][2]) > 3.8));
+      two.forEach((n) => doubles.add(n)); names.forEach((n) => bedrooms.add(n));
+      expect(pieces.filter((p) => p.kind === "bed"), floor.id).toHaveLength(names.length + two.length);
+      expect(pieces.filter((p) => p.kind === "studyDesk" || (p.kind === "drawers" && p.count === 1)), floor.id).toHaveLength(names.length + two.length); // a loft's desk stands on its own drawers
     }
-    for (const { code } of UNITS) {
-      const door = { code }, plan = ebiRoom(code);
-      if (/bath$/.test(plan.floors[0]!.rooms![0]!.name)) continue;
-      const pieces = plan.floors.flatMap(f => f.furniture ?? []);
-      const beds = pieces.filter(p => p.kind === "bed").length;
-      expect(pieces.filter(p => p.kind === "studyDesk"), door.code).toHaveLength(beds);
-      const names = plan.floors.flatMap(f => f.rooms ?? []).map(r => r.name).filter(n => /^\d{4}[A-G]?$/.test(n));
-      for (const name of names) bedrooms.add(name);
-      if (names.length === 1 && beds === 2) doubles++;
-      else expect(beds, door.code).toBe(names.length);
-    }
-    expect(bedrooms.size).toBe(307);
-    expect(doubles).toBe(41);
+    // Ready lists 307, with 2112E as one of them. Its drawing shows a bathroom there.
+    expect(bedrooms.size).toBe(306);
+    expect(doubles.size).toBe(41);
     expect(bedrooms).toContain("3000F");
   });
 
@@ -170,7 +166,7 @@ describe("EBI 1st-floor interior", () => {
       kitchens.push(...kitchen);
     }
     expect(kitchens.sort()).toEqual(["1114M kitchen", "1120H kitchen", "2024 kitchen", "2055 kitchen"]);
-    expect(new Set(baths).size).toBe(97); // 96 listed plus the inferred bath in 2112
+    expect(new Set(baths).size).toBe(97); // 96 listed and 2112E
     expect(baths).toEqual(expect.arrayContaining(["0005", "0018H", "1042EA", "1114H", "1120G", "2018E", "3000G", "4158"]));
   });
 
@@ -184,6 +180,12 @@ describe("EBI 1st-floor interior", () => {
     expect(at("ebi1120Interior")).toEqual(["3,-61"]);
     expect(at("ebi1015EInterior")).toEqual(["-80,-96"]);
     expect(at("ebiInterior")).toHaveLength(13);
+  });
+
+  it("keeps every tall fitted window, also where a door stands in front of it", () => {
+    const mass = CAMPUS_FITS_WEST[EBI_ID]!, rejected: string[] = [];
+    addMassing(emptyMesh(), emptyMesh(), mass, 0, 4, () => [], () => 0, { groundAt: () => 0, foundation: [1, 1, 1, 1], entrances: outsideDoors(), window: { w: 1, h: 1, sill: 1 } }, (reason) => rejected.push(reason));
+    expect(rejected.filter((r) => r === "opening-overlap")).toEqual([]);
   });
 
   it.each([EBI_RESIDENCE, EBI_GAME])("$slug returns to the door each way out stands at", (plan) => {
@@ -214,7 +216,7 @@ describe("EBI 1st-floor interior", () => {
     for (const car of EBI_RESIDENCE.elevators!) expect(car.floors).toEqual(["1", "2", "3", "4"]);
     const third = EBI_RESIDENCE.floors.find(f => f.id === "3")!;
     const doors = third.walls.flatMap(w => w.openings ?? []);
-    expect(doors.find(o => o.sign?.text === "3026")?.kind).toBe("shut");
+    expect(doors.find(o => o.sign?.text === "3026")?.kind).toBe("door");
     for (const name of ["3028 study", "3036 study"]) {
       expect(third.rooms?.find(r => r.name === name)?.at[1]).toBeGreaterThan(44);
     }

@@ -68,6 +68,18 @@ Room 1139, called shared living room on the sheet and identified as the game roo
 
 Apartments 1114 and 1120 have front doors of their own on the plan and are entered from Kirkland and the lawn. Guest suite 1124 and restroom 1121 open off the library hall. Restrooms 1007 and 1009 had each other's doors, now swapped. Restroom 1015E is entered from the west court instead of the servery, which skips the office hall in between. This pass was not scored.
 
+## Rooms behind their doors, December 27, 2026
+
+The bedrooms, suites and bathrooms used to load as separate interiors. They now stand in place behind their hall doors, the way Sutherland House is built. Pointing at a door and pressing E opens it, and it stays that way until someone shuts it.
+
+- **Layout.** The four Ready sheets were registered to the first floor's walls (11.32, 10.79, 10.79 and 6.95 m per sheet unit) and laid over the plan. The order of the rooms along each hall and the order of the rooms in a suite come from them: a private hall behind the entrance, a bedroom across each end. Sizes repeat by type and the halls keep their simplified shape, so rooms can stand a few meters from their drawn place and some reach past the outside wall.
+- **Corrections.** Ready lists 2112E as a bedroom. Its drawing shows a bathroom, so there are 306 bedrooms and not 307. Rooms 2033, 2035, 2063, 3063, 2118, 2123, 3034, 3038, 3042 and 3077 and others moved to the hall they are drawn on. Suite 3000 is entered from the end of the west wing and keeps its own stair to 3000E and F. The ground floor hall by the east court is 4 m longer.
+- **Furniture.** Loft beds with a chest, desk and chair below, blinds, rugs, posters, bins and open closets come from the shared kit (`shared/interiors/sutherlandRooms.ts`), as do the showers, stalls, counters, mirrors and towels. Chairs, sofas and toilets can be sat on. Room 2018D keeps the bed, desk and wall cards of its photos.
+- **Still loaded on their own.** Apartments 1114 and 1120, guest suite 1124, the public restrooms and the lower level. They have the same furniture.
+- **Cost.** A floor's furniture and door leaves are drawn only while the player is on it (`closedStairs`), since every stair is walled in. The heaviest floor then stays within the shared limits of 300,000 triangles, 150 meshes and 128 lamps.
+
+Checks: every room can be reached from the courtyard, no two rooms share floor, and the real walker goes both ways through a door of every kind of room and up the stair of 3000. In a Radeon Chromium run ten doors blocked the player when shut, opened with E, let the player in and shut again behind them. This pass was not scored, and frame rate on the laptop is unchecked.
+
 ## Still open
 
 1. Some service and shared spaces remain omitted. Secondary stairs only serve the mapped corridors. Confirm the less regular junctions and stair shapes before treating the plan as a complete survey.

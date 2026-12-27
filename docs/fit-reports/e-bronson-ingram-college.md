@@ -148,6 +148,10 @@ Ready sheet 1 was laid over the game grid by its own walls (11.32 m per sheet un
 
 A Radeon Chromium run went through every open door with the interaction key, checked which rooms loaded and came back out at the same door. The player was placed at each door, so it was not one continuous walk. `tests/unit/ebi-interior.test.ts` holds the door list and samples the walking routes.
 
+### Windows and arches repaired, December 27, 2026
+
+The pass above took three tall windows away, two of the dining hall and one of the great room: a fitted window that a door touches was left out. The two terrace doors of the dining hall are now marked `inWindow`, which keeps the window round them, and the great room's door stands between two windows. The vault over the walk between the west courts sprang at head height and hung across its arches. It is gone, and both rows are open brick arches under a flat ceiling. The player walked from court to court through three of the five bays, both ways.
+
 ## Still open
 
 1. **Residential access from the courtyard.** The new courtyard door serves floors 1 to 4 independently of the public rooms. See the [residential report](e-bronson-ingram-college-interior.md) for coverage and remaining gaps.

@@ -255,6 +255,8 @@ export interface InteriorPlan {
   plaque?: { back: string; ink: string; edge: string; stripe: string };
   floors: readonly PlanFloor[];
   stairs?: readonly PlanStair[];
+  /** Every stair is walled in, so nobody sees the furniture of another floor: only that of the player's own is drawn. */
+  closedStairs?: true;
   elevators?: readonly PlanElevator[];
   /** Raked stands round a court, joined to the floors by its back doors and tunnels. */
   arena?: ArenaSpec;

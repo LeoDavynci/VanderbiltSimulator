@@ -1,6 +1,8 @@
 import type { InteriorPlan, PlanFloor, PlanOpening, PlanWall, Side, PlanRoom, PlanPoint, PlanRect, PlanStair, PlanFixture, PlanBeam, PlanPathWall } from "../interiorPlan";
 import type { FinishArea } from "../interiorFinishes";
 import type { PlanFurniture } from "../interiorFurniture";
+import { ebiUnit, ebiUnitSpan, type EbiUnit } from "./ebiUnits";
+import { joinRooms, once } from "./sutherlandRooms";
 
 // Metres from the west jamb wall of the E4/E5 lobby, along West End and towards Alumni Lawn.
 const x = (at: number, from: number, to: number, openings?: PlanOpening[]): PlanWall => ({ dir: "x", at, from, to, t: 0.13, openings });
@@ -29,14 +31,36 @@ const cores: { rect: PlanRect; up: "top" | "bottom" | "left" | "right"; first: n
   { rect: [-39.1, -32.7, 28, 31.8], up: "left", first: 1, last: 3 },
 ];
 
+/** Every room, suite and bathroom that stands behind a hall door, with the floor it takes up. */
+export const EBI_UNITS: { floor: string; code: string; slabs: readonly PlanRect[]; stair?: PlanRect }[] = [];
+const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" } as const satisfies Record<Side, Side>;
+/** Meters. Walls this close to the same line are one wall. */
+const JOIN = 0.05;
+
 function floor(level: number): PlanFloor {
   const id = String(level);
+  const units: EbiUnit[] = [], fronts: PlanWall[] = [];
+  const unit = (code: string, on: Side, at: number, start: number, back = false): PlanOpening => {
+    const { width, door } = ebiUnitSpan(code), way = back ? -1 : 1, level = on === "top" || on === "bottom", out = on === "top" || on === "left" ? 1 : -1;
+    const built = ebiUnit(code, level ? { x: start, y: at, right: way, down: out } : { x: at, y: start, right: way, down: out, turned: true });
+    units.push(built);
+    EBI_UNITS.push({ floor: id, code, slabs: built.slabs, ...(built.stair ? { stair: built.stair } : {}) });
+    fronts.push({ dir: level ? "x" : "y", at, from: Math.min(start, start + way * width), to: Math.max(start, start + way * width), t: 0.13 });
+    const [a, b] = door.map((d) => start + way * d).sort((p, q) => p - q) as [number, number];
+    return { kind: "door", a, b, hinge: back ? "b" : "a", into: OPPOSITE[on], sign: { text: code, on } };
+  };
+  /** Doors of the rooms along a hall wall, one after another from `start`. A room marked "<" lies the other way from there. `at` is the wall, `on` its hall side. */
+  const row = (on: Side, at: number, start: number, ...suffixes: string[]): PlanOpening[] => suffixes.map((suffix) => {
+    const back = suffix.startsWith("<"), code = id + (back ? suffix.slice(1) : suffix), opening = unit(code, on, at, start, back);
+    if (!back) start += ebiUnitSpan(code).width;
+    return opening;
+  });
   const doors = (on: Side, ...positions: [number, string][]): PlanOpening[] =>
     positions.map(([at, suffix]) => ({ kind: "shut", a: at - 0.48, b: at + 0.48, sign: { text: id + suffix, on } }));
   const upper = level > 1;
   const central = level === 2 || level === 3;
   const west = upper ? -61 : -29.5;
-  const east = upper ? 46 : 39;
+  const east = upper ? 46 : 43;
   const slabs: PlanRect[] = [
     [west, 4.8, -7, -4.9],
     [4.8, 8.8, -10, -2.4],
@@ -64,52 +88,43 @@ function floor(level: number): PlanFloor {
   const portal = (a: number, b: number, text: string, on: Side = "bottom"): PlanOpening =>
     ({ kind: "door", a, b, sign: { text: id + text, on } });
   const swing = (a: number, b: number, text: string, on: Side): PlanOpening =>
-    ({ ...portal(a, b, text, on), hinge: "a", into: ({ left: "right", right: "left", top: "bottom", bottom: "top" } as const)[on] });
+    ({ ...portal(a, b, text, on), hinge: "a", into: OPPOSITE[on] });
   const windowAt = (at: number, half = 0.24): PlanOpening => ({ kind: "window", a: at - half, b: at + half });
   const cross: PlanOpening = { kind: "open", a: central ? -31 : -28.7, b: -21.7 };
   const north =
     level === 1
-      ? doors("bottom", [-22, "020"], [-4, "022"])
+      ? [...row("bottom", -7, -29.3, "020"), ...row("bottom", -7, -0.7, "022")]
       : level === 4
-        ? doors("bottom", [-55, "013"], [-52, "014"], [-49, "015"], [-43, "016"], [-17, "020"], [-4, "156"], [1, "158"])
-        : [...doors("bottom", [-57, "012"], [-53, "014"], [-49, "016"], [-12, "022"], ...(level === 3 ? [[2, "024"] as [number, string]] : [])),
-           swing(-41.6, -40.5, "018", "bottom")];
+        ? [...row("bottom", -7, -60.9, "013", "014", "015", "016"), ...row("bottom", -7, -21.8, "020"), ...row("bottom", -7, -3.7, "156", "158")]
+        : [...row("bottom", -7, -59.1, "<012", "014", "016"), swing(-41.6, -40.5, "018", "bottom"), ...row("bottom", -7, -21.8, "022"),
+           ...(level === 3 ? row("bottom", -7, -3.7, "024") : [])];
   const south =
     level === 1
-      ? doors("top", [-19, "021"], [-15, "023"], [-10, "025"], [-6, "027"], [-2, "029"])
+      ? row("top", -4.9, -21.5, "021", "023", "025", "027", "029")
       : level === 4
-        ? doors("top", [-57, "009"], [-40, "019"], [-16, "029"], [-12, "031"], [-7, "033"], [-4.5, "035"], [-2, "037"])
+        ? [...row("top", -4.9, -60.9, "009"), ...row("top", -4.9, -48.8, "019"), ...row("top", -4.9, -21.5, "029", "031", "033", "035", "037")]
         : level === 3
-          ? doors("top", [-44, "017"], [-40, "019"], [-36, "021"], [-33, "023"], [-18, "055"], [-14, "057"], [-10, "059"], [-6, "061"])
-          : doors("top", [-55, "013"], [-44, "017"], [-40, "019"], [-36, "021"], [-33, "023"], [-14, "057"], [-10, "059"], [-6, "061"]);
-  if (level === 2) south.push(swing(-18.1, -17, "055", "top"));
-  const walls = [
+          ? [...row("top", -4.9, -48.8, "017", "019"), ...doors("top", [-40, "021"], [-36, "023"]), ...row("top", -4.9, -21.5, "055", "057", "059", "061", "063")]
+          : [...row("top", -4.9, -55.4, "013"), ...row("top", -4.9, -48.8, "017", "019", "021", "023"), ...doors("top", [-35.5, "025"]),
+             swing(-18.1, -17, "055", "top"), ...row("top", -4.9, -15.8, "057", "059", "061", "063")];
+  const walls: PlanWall[] = [
     y(4.8, -10, -7, level === 2 ? [swing(-9.4, -8.3, "024", "right")] : undefined),
     y(8.8, -10, -4.6),
     x(
       -4.6,
       8.8,
       20,
-      level === 4
-        ? doors("bottom", [10, "104"], [15, "106"])
-        : doors("bottom", [10, upper ? "104" : "102"], [14, upper ? "106" : "104"], ...(upper ? [] : [[17, "106"] as [number, string]])),
+      upper ? row("bottom", -4.6, 11.1, "104", "106") : row("bottom", -4.6, 10.65, "102", "104", "106"),
     ),
-    x(-4.6, 25.5, east, doors("bottom", [28, "108"], ...(level === 4 ? [] : [[32, "110"] as [number, string]]), ...(!upper ? [[34.5, "116E"] as [number, string]] : []), [37, "112"])),
+    x(-4.6, 25.5, east, row("bottom", -4.6, 25.7, "108", ...(level === 4 ? [] : ["110"]), "112")),
     x(
       -2.4,
       8.8,
       upper ? 44 : east,
-      [...(upper ? [] : [{ kind: "exit" as const, name: "East courtyard", a: 23.1, b: 24.1 }]), ...doors(
-        "top",
-        ...(upper ? [[11, "101"] as [number, string]] : []),
-        [15, level === 4 ? "105" : "103"],
-        [18, level === 4 ? "107" : "105"],
-        [22, level === 4 ? "109" : "107"],
-        [26, level === 4 ? "111" : "109"],
-        ...(level === 4 ? [] : [[30, "111"] as [number, string]]),
-        [34, "113"],
-        [37, "115"],
-      )],
+      level === 1
+        ? [...row("top", -2.4, 12, "103", "105", "107"), { kind: "exit", name: "East courtyard", a: 23.1, b: 24.1 }, ...row("top", -2.4, 24.6, "109", "111", "113", "115", "116E")]
+        : [...doors("top", [10, "101"]), ...(level === 4 ? [...row("top", -2.4, 12, "105", "107", "109", "111", "113"), ...doors("top", [31, "115"])]
+          : row("top", -2.4, 12, "103", "105", "107", "109", "111", "113", "115"))],
     ),
     y(west, -7, -4.9, level >= 3 ? [swing(-6.6, -5.4, "010", "right")] : undefined),
     x(-7, west, 4.8, upper ? [...north, portal(-27.8, -25.2, central ? "020" : "018")] : north),
@@ -132,7 +147,7 @@ function floor(level: number): PlanFloor {
     slabs.push([5.2, 7.2, -2.4, 1.75]);
     walls.push(
       y(4.8, -4.9, -2.4), x(-2.4, 4.8, 5.2), x(-2.4, 7.2, 8.8),
-      y(5.2, -2.4, 1.75, doors("right", [-0.9, "031"], [0.9, "033"])),
+      y(5.2, -2.4, 1.75, [...row("right", 5.2, -2.3, "031"), ...doors("right", [0.9, "033"])]),
       y(7.2, -2.4, 1.75, doors("left", [-1.2, "101"], [0.8, "035"])),
       x(1.75, 5.2, 7.2, [{ kind: "exit", name: "Courtyard vault", a: 5.75, b: 6.75 }]),
       y(east, -4.6, -2.4),
@@ -159,7 +174,6 @@ function floor(level: number): PlanFloor {
     walls.push(y(0.6, -10, -7), x(-10, 0.6, 2.6));
     rooms.push({ name: "2024 kitchen", at: [3.6, -8.5] });
     areas.push({ rect: [0.6, 4.8, -10, -7], floor: { kind: "tile" } });
-    lights.push([2.6, -8.5]);
     fixtures.push({ rect: [2.1, 3.3, -8.7, -8.4], y: 2.81, h: 0.035, surface: "glow", color: [1, 0.96, 0.88, 1] });
     ebiRange(fixtures, 2.55, -9.3);
     furniture.push({ kind: "fridge", at: [1.15, -7.55], turn: 90 },
@@ -176,10 +190,10 @@ function floor(level: number): PlanFloor {
     slabs.push([-30.8, -28.7, -4.9, -1.9], [-30.8, -28.7, 1.4, 32], [-32.7, -30.8, 28, 31.8], [-35.2, -30.8, 9.9, 11.9]);
     walls.push(x(-4.9, -30.8, west), y(-30.8, -4.9, -1.9), y(-28.7, -2.5, -1.9), x(-1.9, -30.8, -28.7, [outside(-29.75, "North vault")]),
       x(1.4, -30.8, -28.7),
-      y(-30.8, 1.4, 32, [...doors("right", [3.3, "038"], [6.9, "037"], [15.9, "041"], [21.3, "043"], [24.4, "044"], [27.3, "000S1"]),
+      y(-30.8, 1.4, 32, [...row("right", -30.8, 1.5, "038", "037"), ...row("right", -30.8, 12, "041", "043", "044"), ...doors("right", [27.3, "000S1"]),
         { kind: "open", a: 9.9, b: 11.9 }, { kind: "open", a: 28, b: 31.8 }]),
       x(28, -32.7, -30.8), x(31.8, -32.7, -30.8),
-      y(-28.7, 1.4, 32, doors("left", [4.3, "036"], [7.9, "039"], [15.5, "042"])),
+      y(-28.7, 1.4, 32, [...doors("left", [2.5, "036"]), ...row("left", -28.7, 4, "039", "042")]),
       x(32, -30.8, -28.7, [outside(-29.75, "South vault")]),
       x(9.9, -35.2, -30.8), x(11.9, -35.2, -30.8), y(-35.2, 9.9, 11.9, [outside(10.9, "West courts")]));
     rooms.push({ name: "West wing", at: [-29.75, 14] }, { name: "West court door", at: [-33, 10.9] });
@@ -191,20 +205,20 @@ function floor(level: number): PlanFloor {
     slabs.push([4.8, 7, -2.4, 28], [44, 46, -2.4, 28], [4.8, 46, 28, 30.2]);
     walls.push(
       x(-2.4, 7, 8.8),
-      y(4.8, -4.9, 30.2, doors("right", [1, level === 4 ? "146" : "144"], [6, level === 4 ? "154" : "142"], [12, "140"], ...(level === 2 ? [] : [[18, "139"] as [number, string]]), [24, "138"])),
-      y(7, -2.4, 28, doors("left", [2, "143"], [6, "141"], [16, "137"])),
-      y(44, -2.4, 28, doors("right", [4, "118"], [9, "119"], [21, "121"], ...(central ? [[25, "123"] as [number, string]] : []))),
-      y(46, -4.6, 30.2, [...doors("left", [6, "116"], [9, "120"], [11, "122"], [15, "124"], [24, "128"]),
-        ...(central ? [swing(-2.1, -0.9, "114", "left")] : doors("left", [1, "114"]))]),
+      y(4.8, -4.9, 30.2, level === 4 ? row("right", 4.8, -4.7, "154") : row("right", 4.8, -4.7, "144", "142", "140", "138")),
+      y(7, -2.4, 28, row("left", 7, 2.6, "143", "141", ...(level === 2 ? [] : ["139"]), "137", ...(level === 4 ? ["135"] : []))),
+      y(44, -2.4, 28, [...row("right", 44, -2.2, "119"), ...(level === 3 ? row("right", 44, 15.7, "121") : doors("right", [17, "121"]))]),
+      y(46, -4.6, 30.2, [...(central ? [swing(-2.1, -0.9, "114", "left")] : doors("left", [-1.5, "114"])), ...row("left", 46, 0.7, "116", "118", "120", "122", "124")]),
       x(28, 7, 44, [
         { kind: "open", a: 7.4, b: 11.2 },
-        ...doors("bottom", [13, "135"], [17, "133"], [21, "131"], [25, "129"], [29, "127"], [33, "125"]),
+        ...(central ? [...row("bottom", 28, 11.4, "135", "133", "131", "129"), ...doors("bottom", [25.2, "127"]), ...row("bottom", 28, 26.6, "125", "123")]
+          : [...row("bottom", 28, 11.4, "133", "131"), ...doors("bottom", [19.5, "129"]), ...row("bottom", 28, 21.5, "127", "125")]),
         { kind: "open", a: 36, b: 39.8 },
       ]),
       x(30.2, level >= 3 ? 7 : 4.8, 46, [
-        ...doors("top", [19, "132"], [24, "130"]),
         ...(level === 2 ? doors("top", [9, "136"]) : [swing(8.4, 9.6, level === 3 ? "136" : "134", "top")]),
-        ...(level === 4 ? [] : doors("top", [14, "134"])),
+        ...(level === 4 ? [] : doors("top", [12.8, "134"])),
+        ...row("top", 30.2, 14.6, "132", "130", "128"),
         swing(41.8, 43, "126", "top"),
       ]),
       y(40, 30.2, 35),
@@ -222,7 +236,6 @@ function floor(level: number): PlanFloor {
       slabs.push([46, 50, -3.5, 0.5]);
       walls.push(x(-3.5, 46, 50), x(0.5, 46, 50), y(50, -3.5, 0.5, [windowAt(-1.5, 1.1)]));
       rooms.push({ name: id + "114 study", at: [47, -1.5] });
-      lights.push([48, -1.5]);
       furniture.push({ kind: "pedestalTable", at: [48.5, -1.5], count: 4 });
     }
   }
@@ -230,30 +243,27 @@ function floor(level: number): PlanFloor {
     // The west court hall widens at the offset before continuing along the stair wall.
     slabs.push([-31, -28.7, -4.9, 10], [-32.7, -28.7, 10, 14], [-32.7, -30.4, 14, 42], [-32.7, -4, 42, 44.2]);
     walls.push(
-      y(-31, -4.9, 10, level === 2 ? doors("right", [1, "029"], [7, "031"]) : doors("right", [1, "025"], [7, "027"])),
+      y(-31, -4.9, 10, level === 2 ? row("right", -31, -4.7, "029", "031", "033") : row("right", -31, -4.7, "025", "027", "029")),
       x(10, -32.7, -31), x(14, -30.4, -28.7),
-      y(-28.7, -2.5, 14, doors("left", [8, level === 2 ? "025" : "051"])),
+      y(-28.7, -2.5, 14, row("left", -28.7, 0, "051")),
       y(-32.7, 10, 44.2, [
         { kind: "open", a: 28, b: 31.8 },
-        ...(level === 2 ? doors("right", [14, "037"], [18, "039"], [22, "041"], [26, "043"], [34, "045"]) :
-          doors("right", [12, "029"], [16, "031"], [19, "033"], [22, "035"], [26, "037"], [34, "039"], [38, "041"])),
+        ...(level === 2 ? [...row("right", -32.7, 10.1, "035", "037", "039", "041", "043"), ...row("right", -32.7, 32, "045", "047")] :
+          [...row("right", -32.7, 10.1, "031", "033", "035", "037"), ...row("right", -32.7, 32, "039", "041", "077", "026")]),
       ]),
-      y(-30.4, 14, 42, level === 2 ? doors("left", [15, "026"], [20, "028"], [30, "047"], [35, "049"]) :
-        doors("left", [18, "049"], [27, "047"], [32, "045"], [36, "043"])),
-      x(42, -30.4, -4, level === 2 ?
-        doors("bottom", [-27, "073"], [-23, "071"], [-20, "069"], [-17, "067"], [-14, "065"], [-10, "063"], [-5.5, "000S7"]) :
-        doors("bottom", [-29.5, "077"], [-27, "075"], [-20, "073"], [-15, "071"], [-10, "069"], [-7, "067"], [-5, "065"])),
-      x(44.2, -32.7, -4, level === 2 ?
-        [...doors("top", [-24, "051"], [-14, "033"], [-9, "035"], [-19, "032"])] :
-        [...doors("top", [-30.8, "026"], [-19, "030"], [-13, "032"], [-8, "034"]), swing(-28, -26.6, "028", "top")]),
+      y(-30.4, 14, 42, row("left", -30.4, 18.1, "049", ...(level === 2 ? [] : ["047", "045", "043"]))),
+      x(42, -30.4, -4, [...doors("bottom", [-27, "075"]), ...row("bottom", 42, -23.5, "073", "071", "069", "067", "065"),
+        ...(level === 2 ? doors("bottom", [-5.5, "000S7"]) : [])]),
+      x(44.2, -32.7, -4, level === 2 ? row("top", 44.2, -32.5, "026", "028", "032") :
+        [swing(-28, -26.6, "028", "top"), ...row("top", 44.2, -24.7, "030", "032")]),
     );
     if (level === 3) {
       slabs.push([-4, 7, 42, 44.2], [4.8, 7, 30.2, 42]);
       walls.push(
-        x(42, -4, 4.8, doors("bottom", [-2, "063"])),
+        x(42, -4, 4.8),
         x(44.2, -4, 7, [{ kind: "open", a: 3.8, b: 5.8 }]),
-        y(4.8, 30.2, 42, doors("right", [37, "046"])),
-        y(7, 30.2, 44.2, doors("left", [33, "044"], [38, "042"])),
+        y(4.8, 30.2, 42, row("right", 4.8, 33, "046")),
+        y(7, 30.2, 44.2, row("left", 7, 34.1, "044", "042", "040")),
       );
       lights.push([6, 35], [5, 43]);
     } else walls.push(y(-4, 42, 44.2));
@@ -272,18 +282,18 @@ function floor(level: number): PlanFloor {
       ebiRange(fixtures, -19.9, -4.18);
     } else {
       slabs.push([3.8, 5.8, 44.2, 50]);
-      walls.push(y(3.8, 44.2, 50, doors("right", [46, "038"])), y(5.8, 44.2, 50, doors("left", [46, "040"])),
+      walls.push(y(3.8, 44.2, 50, row("right", 3.8, 44.4, "034")), y(5.8, 44.2, 50, row("left", 5.8, 44.4, "038")),
         x(50, 2.4, 7.2, [swing(4.15, 5.45, "036", "top")]));
       bayStudy(-27.3, 44.2, 6.3, "3028");
       bayStudy(4.8, 50, 3.8, "3036");
     }
-    // Four bedrooms and a bath open onto the suite hall. Bedrooms load individually at their numbered doors.
+    // Four bedrooms and a bath open onto the suite hall.
     slabs.push([-48, -33, -8.6, -7], [-43, -39, -12, -8.6], [-42.8, -39.2, -13, -12]);
     walls.push(
-      y(-48, -8.6, -7, doors("right", [-7.8, "018A"])),
-      x(-8.6, -48, -43, doors("bottom", [-46.2, "018B"], [-44.7, "018E"])),
-      x(-8.6, -39, -33, doors("bottom", [-35, "018C"])),
-      y(-33, -8.6, -7, doors("left", [-7.8, "018D"])),
+      y(-48, -8.6, -7, row("right", -48, -7, "<018A")),
+      x(-8.6, -48, -43, row("bottom", -8.6, -48, "018B", "018E")),
+      x(-8.6, -39, -33, row("bottom", -8.6, -39, "018C")),
+      y(-33, -8.6, -7, row("left", -33, -7, "<018D")),
       y(-43, -12, -8.6), y(-39, -12, -8.6),
       x(-12, -43, -42.8), x(-12, -39.2, -39), x(-13, -41.8, -40.2, [windowAt(-41, 0.42)]),
     );
@@ -385,10 +395,11 @@ function floor(level: number): PlanFloor {
     const end = level === 3 ? 31 : 19;
     slabs.push([-61, -58.8, -4.9, end]);
     walls.push(
-      y(-61, -4.9, end, level === 2 ? doors("right", [-2, "008"], [2, "006"], [10, "005"]) :
-        doors("right", [-2, "009"], [2, "008"], [6, "006"], [11, "004"], [19, "000"], [23, "003"], [28, "001"])),
-      y(-58.8, -4.9, end, [{ kind: "open", a: 13, b: 16.8 }, ...doors("left", [-4, "015"], [0, "011"], [7, "007"]), ...(level === 3 ? doors("left", [20, "005"], [26, "002"]) : [])]),
-      x(end, -61, -58.8),
+      y(-61, -4.9, end, level === 2 ? row("right", -61, -4.8, "008", "006") : row("right", -61, -3.9, "008", "006", "004", "002")),
+      y(-58.8, -4.9, end, [{ kind: "open", a: 13, b: 16.8 }, ...(level === 2 ? [...doors("left", [-4, "015"], [0, "011"]), ...row("left", -58.8, 3.5, "007"), ...row("left", -58.8, 16.9, "005")]
+        : [...row("left", -58.8, -4.7, "015", "011", "007", "009"), ...row("left", -58.8, 16.9, "005", "003", "001")])]),
+      // Suite 3000 lies across the end of the wing, with a stair of its own to two rooms upstairs.
+      x(end, -61, -58.8, level === 3 ? row("top", 31, -66.475, "000") : undefined),
     );
     rooms.push({ name: "West wing", at: [-59.9, 10] });
     lights.push([-60, 2], [-60, 12]);
@@ -398,9 +409,8 @@ function floor(level: number): PlanFloor {
     }
   }
   if (level >= 3) {
-    slabs.push([-64.6, -61, -7.5, -4]);
-    walls.push(x(-7.5, -64.6, -61), x(-4, -64.6, -61), y(-64.6, -7.5, -4, [windowAt(-5.75, 0.85)]),
-      y(-61, -7.5, -7));
+    slabs.push([-64.6, -61, -7, -4]);
+    walls.push(x(-7, -64.6, -61), x(-4, -64.6, -61), y(-64.6, -7, -4, [windowAt(-5.5, 0.85)]));
     if (!central) walls.push(y(-61, -4.9, -4));
     rooms.push({ name: id + "010 study", at: [-61.7, -6] });
     furniture.push({ kind: "pedestalTable", at: [-63.1, -5.8], count: 4 });
@@ -415,8 +425,8 @@ function floor(level: number): PlanFloor {
   }
   if (level === 4) {
     slabs.push([4.8, 7, 30.2, 50], [7, 11, 30.2, 34]);
-    walls.push(y(4.8, 30.2, 50, doors("right", [33, "152"], [37, "150"], [43, "148"])),
-      y(7, 30.2, 50, doors("left", [36, "136"], [45, "142"])),
+    walls.push(y(4.8, 30.2, 50, [...row("right", 4.8, 30.4, "152", "150", "148"), ...row("right", 4.8, 45.9, "146")]),
+      y(7, 30.2, 50, row("left", 7, 34.1, "136", "138", "140", "142")),
       x(34, 7, 11), y(11, 30.2, 34, [windowAt(32, 0.8)]),
       x(50, 3.5, 8.3, [swing(5.2, 6.5, "144", "top")]));
     furniture.push({ kind: "pedestalTable", at: [9, 32.65], count: 4 });
@@ -426,6 +436,8 @@ function floor(level: number): PlanFloor {
     for (const w of [32, 35, 38, 41, 44, 47]) fixtures.push({ rect: [5.8, 6, w, w + 0.2], y: 2.815, h: 0.03,
       surface: "glow", color: [1, 0.96, 0.88, 1] });
   }
+  // The upper floor of suite 3000, over its stair.
+  if (level === 4) unit("4000", "top", 31, -57.275);
   // The swing-door kit includes its own casing.
   for (const { dir, at, openings } of walls) for (const opening of openings ?? []) {
     if (opening.kind !== "door" || opening.hinge) continue;
@@ -446,6 +458,13 @@ function floor(level: number): PlanFloor {
     if (up !== "bottom") walls.push(x(c, a, b));
     if (up !== "top") walls.push(x(d, a, b));
   }
+  // Rooms that reach past the end of their hall need the rest of the wall it stands on.
+  for (const f of fronts) {
+    let open: [number, number][] = [[f.from, f.to]];
+    for (const w of walls) if (w.dir === f.dir && Math.abs(w.at - f.at) < JOIN) open = open.flatMap(([a, b]): [number, number][] => [[a, Math.min(b, w.from)], [Math.max(a, w.to), b]].filter(([p, q]) => q! - p! > JOIN) as [number, number][]);
+    walls.push(...open.map(([from, to]) => ({ ...f, from, to })));
+  }
+  const inside = joinRooms(units.map((u) => u.rooms));
   return {
     id,
     y: (level - 1) * 4,
@@ -455,18 +474,20 @@ function floor(level: number): PlanFloor {
       wall: { kind: "paint", color: [0.89, 0.84, 0.73, 1] },
       base: { height: 0.11, color: walnut },
     },
-    slabs,
-    walls,
-    rooms,
+    slabs: [...slabs, ...units.flatMap((u) => u.slabs)],
+    walls: once([...walls, ...inside.walls], JOIN),
+    rooms: [...rooms, ...inside.rooms],
     lights,
-    furniture,
+    furniture: [...furniture, ...inside.furniture],
     paths,
-    beams,
-    areas,
-    fixtures,
+    beams: [...beams, ...inside.beams],
+    areas: [...areas, ...inside.areas],
+    fixtures: [...fixtures, ...inside.fixtures],
     hideLamps: true,
   };
 }
+
+const FLOORS = [1, 2, 3, 4].map(floor);
 
 export const EBI_RESIDENCE: InteriorPlan = {
   slug: "ebiResidence",
@@ -481,8 +502,9 @@ export const EBI_RESIDENCE: InteriorPlan = {
   plaque: { back: "#efe4d1", edge: "#574535", ink: "#42342b", stripe: "#91b2b5" },
   finish: { door: [0.53, 0.27, 0.15, 1] },
   frame: { px: [0, 0], uw: [-29.5, -94.85], pxPerM: 1, top: "-w" },
-  floors: [1, 2, 3, 4].map(floor),
-  stairs: cores.flatMap(({ rect, up, first, last }) =>
+  floors: FLOORS,
+  closedStairs: true,
+  stairs: [...cores.flatMap(({ rect, up, first, last }) =>
     Array.from({ length: last - first }, (_, i): PlanStair => ({
       from: String(first + i),
       to: String(first + i + 1),
@@ -490,7 +512,7 @@ export const EBI_RESIDENCE: InteriorPlan = {
       up,
       shape: "switchback",
     })),
-  ),
+  ), ...EBI_UNITS.flatMap(({ floor: from, stair }): PlanStair[] => (stair && from === "3" ? [{ from, to: "4", rect: stair, up: "bottom", shape: "switchback" }] : []))],
   elevators: [
     { car: "E2", at: [-26.6, -2.5], faces: "top", floors: ["1", "2", "3", "4"] },
     { car: "E3", at: [-24, -2.5], faces: "top", floors: ["1", "2", "3", "4"] },

@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { checkInterior, type CheckOptions } from "../../shared/interiorChecks";
 import { layoutInterior, toPlanPx, toUw, type InteriorPlan, type PlanFrame, type PlanStair, type Uw } from "../../shared/interiorPlan";
-import { EBI_UNIT_DOORS, ebiRoom } from "../../shared/interiors/ebiRooms";
-import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
+import { ebiRoom } from "../../shared/interiors/ebiRooms";
+import { EBI_RESIDENCE, EBI_UNITS } from "../../shared/interiors/ebi";
 import { EBI_GAME } from "../../shared/interiors/ebiGame";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
@@ -28,8 +28,11 @@ function interiorLoad(built: PlanInteriorBuild): { triangles: number; meshes: nu
     ...layers.flatMap((l) => [l.solid, l.detail, l.glow, l.glass]), built.clear, built.tintedWindows, built.exteriorWindows, built.backdrop, built.decals?.mesh, built.signs?.mesh,
     ...(built.screens ?? []).map((s) => s.mesh), ...(built.roomDoors ?? []).flatMap((d) => d.leaves.map((l) => l.data)), ...(built.elevators ?? []).flatMap((e) => e.cabin.leaves.map((l) => l.mesh)),
   ].filter((m) => m !== undefined && m.indices.length > 0);
+  // Detail that only its own floor draws counts for the floor that has the most.
+  const own = layers.filter((l) => l.ownDetail).map((l) => l.detail.indices.length / 3 + (l.swingDoors ?? []).reduce((n, d) => n + ((d.stall ? built.stallLeaf : built.swingLeaf)?.indices.length ?? 0) / 3, 0));
+  const unseen = own.reduce((n, t) => n + t, 0) - Math.max(0, ...own);
   const swung = layers.flatMap((l) => [built.swingLeaf, built.stallLeaf].map((leaf, stall) => (l.swingDoors ?? []).filter((d) => Number(!!d.stall) === stall).length * (leaf?.indices.length ?? 0) / 3)).filter((n) => n > 0); // one mesh a floor for each kind
-  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, n) => sum + n, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
+  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, n) => sum + n, 0) - unseen, meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
 }
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
@@ -770,31 +773,36 @@ describe("plan frames and checks", () => {
 });
 
 if (!process.env.INTERIOR || process.env.INTERIOR === EBI_RESIDENCE.slug) {
-  it("connects every EBI room threshold to the courtyard", () => {
-    const plan = EBI_RESIDENCE;
-    const floors = plan.floors.map(f => ({
-      ...f, rooms: EBI_UNIT_DOORS.filter(d => d.y === plan.elevation + f.y).map(d => ({
-        name: d.code, at: toPlanPx(plan.frame, toGrid(plan.grid, d.x + d.nx * 0.85, d.z + d.nz * 0.85)),
-      })),
-    }));
-    expect(checkInterior(layoutInterior({ ...plan, floors }, PLAN_DIMS), OPTIONS)).toEqual([]);
-  });
-
-  it("walks both ways between 3000A-D and 3000E-F", () => {
-    const plan = ebiRoom("3000"), scene = world(plan);
-    const path = layoutInterior(plan, PLAN_DIMS).stairs[0]!.path;
+  it("walks from the hall through the door of every kind of EBI room, up the stair of suite 3000 and back", () => {
+    const plan = EBI_RESIDENCE, scene = world(plan), layout = layoutInterior(plan, PLAN_DIMS);
+    const INTO = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] } as const;
     try {
-      for (const [start, route] of [[0, path], [plan.storey, [...path].reverse()]] as const) {
-        const result = scene.walk(start, route);
-        expect(result.stuck).toBeUndefined();
-        expect(result.y).toBeCloseTo(plan.storey - start, 1);
+      for (const code of ["2019", "2012", "2012A", "2028", "2018A", "2018B", "2018C", "2018D", "2018E", "2017", "2013", "2103", "2022", "2022A", "2022B", "2022D", "2022E", "1042EA", "3000", "3000G", "3000E"]) {
+        const [floor, wall, door] = plan.floors.flatMap((f) => f.walls.flatMap((w) => (w.openings ?? []).filter((o) => o.sign?.text === code).map((o) => [f, w, o] as const)))[0]!;
+        expect([door.kind, door.hinge !== undefined], code).toEqual(["door", true]);
+        const [dx, dy] = INTO[door.into!], middle = (door.a + door.b) / 2, [x, y] = wall.dir === "x" ? [middle, wall.at] : [wall.at, middle];
+        const path = [-0.6, 0.75].map((d) => toUw(plan.frame, [x + dx * d, y + dy * d]));
+        for (const way of [path, [...path].reverse()]) expect(scene.walk(floor.y, way).stuck, code).toBeUndefined();
       }
+      const stair = layout.stairs.at(-1)!, low = layout.floors[stair.from]!.y, high = layout.floors[stair.to]!.y;
+      expect([low, high]).toEqual([8, 12]);
+      for (const [from, to, path] of [[low, high, stair.path], [high, low, [...stair.path].reverse()]] as const) expect(scene.walk(from, path).y).toBeCloseTo(to, 1);
     } finally {
       scene.dispose();
     }
   });
 
-  it.each(["1000S1", "1007", "1008", "1042", "2012", "2026", "1022", "1021", "1020", "2018D", "2018E", "3000", "2112", "1114", "1120", "1124", "4037"])("connects EBI %s to its hall door", code => {
+  it("gives every EBI room floor of its own", () => {
+    const apart = (a: readonly number[], b: readonly number[]): boolean => Math.min(a[1]!, b[1]!) - Math.max(a[0]!, b[0]!) < 0.07 || Math.min(a[3]!, b[3]!) - Math.max(a[2]!, b[2]!) < 0.07;
+    for (const f of EBI_RESIDENCE.floors) {
+      const units = EBI_UNITS.filter((u) => u.floor === f.id), theirs = new Set(units.flatMap((u) => u.slabs)), halls = f.slabs.filter((s) => !theirs.has(s));
+      units.forEach((u, i) => {
+        for (const s of u.slabs) for (const [name, other] of [...units.slice(i + 1).flatMap((v) => v.slabs.map((r) => [v.code, r] as const)), ...halls.map((r) => ["a hall", r] as const)]) expect(apart(s, other), `${u.code} and ${name}`).toBe(true);
+      });
+    }
+  });
+
+  it.each(["1000S1", "1007", "1008", "1009", "1121", "1015E", "1114", "1120", "1124"])("connects EBI %s to its way in", code => {
     const plan = ebiRoom(code);
     expect(checkInterior(layoutInterior(plan, PLAN_DIMS), OPTIONS)).toEqual([]);
     expect(buildPlanInterior(plan).exits).toHaveLength(1);

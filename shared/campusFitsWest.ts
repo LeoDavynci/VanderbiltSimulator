@@ -157,10 +157,10 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { name: "EBI office restroom", u: -80.14, w: -95.5, y: EBI_WEST_COURT_FLOOR, width: 1, height: 2.4 },
       // Alumni-facing entrance under the dining wing's projecting oriel.
       { u: -56.7, w: -44, y: 5.13, width: 2.75, height: 3.15, axis: "w", arch: 0.85, pointed: true, glazed: true },
-      // Dining terrace and great room terrace, in the middle light of a window.
-      { u: -86.11, w: -42.52, y: EBI_TERRACE_TOP, width: 1.1, height: 2.7, axis: "w", glazed: true },
-      { u: -70.06, w: -42.52, y: EBI_TERRACE_TOP, width: 1.1, height: 2.7, axis: "w", glazed: true },
-      { u: -13.54, w: -52.25, y: 4.46, width: 1.1, height: 2.7, glazed: true },
+      // Dining terrace, in the middle light of a window and proud of its sill, and great room terrace, between two windows.
+      { u: -86.11, w: -42.32, y: EBI_TERRACE_TOP, width: 1.1, height: 2.7, axis: "w", glazed: true, inWindow: true },
+      { u: -70.06, w: -42.32, y: EBI_TERRACE_TOP, width: 1.1, height: 2.7, axis: "w", glazed: true, inWindow: true },
+      { u: -13.54, w: -52.52, y: 4.46, width: 1.1, height: 2.7, glazed: true, inWindow: true },
       // Ref 10: the recessed outer 23rd door at the north end, beyond the tall stone window bays.
       { openAir: true, u: -92.47, w: -101.0, y: 0.59, width: 2.25, height: 3.85, flip: true, arch: 1.05, pointed: true },
     ],
@@ -170,8 +170,8 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-32.11, -31.63], w: [-93.08, -62.69], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 10, axis: "w", cover: [-31.63, -29.5] },
       { u: [-47.74, -32.11], w: [-93.56, -93.08], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 5, cover: [-94.85, -93.56] },
       { u: [-47.74, -32.11], w: [-62.69, -62.21], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 5, cover: [-62.21, -59] },
-      // Sheet 1: the walk between the west courts runs between two rows of piers, from door to door.
-      { u: [-78.44, -64.72], w: [-84.78, -84.3], y: EBI_WEST_COURT_FLOOR, top: 7.16, bays: 5, cover: [-84.3, -82.75] },
+      // Sheet 1: the walk between the west courts runs between two rows of piers, from door to door. No vault: over a walk this low it would hang across the arches.
+      { u: [-78.44, -64.72], w: [-84.78, -84.3], y: EBI_WEST_COURT_FLOOR, top: 7.16, bays: 5 },
       { u: [-78.44, -64.72], w: [-82.75, -82.27], y: EBI_WEST_COURT_FLOOR, top: 7.16, bays: 5 },
     ],
     passages: [
