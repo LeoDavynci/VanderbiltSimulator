@@ -42,6 +42,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("extends Tin Roof behind 314 and keeps its recessed right-hand entry clear", () => {
+    const lot = LOTS.find(l => l.id === "way/465276085")!;
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 17, 38), footprint)).toBe(true);
+    expect(pointInPolygon(...lotAt(lot, 17, 24), footprint)).toBe(false);
+    expect(lot.doors[0]!.x).toBeGreaterThan(5.4);
+    expect(lot.doors[0]!.back).toBe(lot.notch?.back);
+    expect(lot.windows.filter(w => w.arch)).toHaveLength(3);
+    expect(lot.ops.some(o => o.k === "deck" && o.y === lot.height)).toBe(true);
+  });
   it("keeps Rippy’s open gallery under one roof and both street signs above the doors", () => {
     const lot = LOTS.find(l => l.id === "way/464661795")!;
     expect(lot.galleryFloor).toBe(4.55);

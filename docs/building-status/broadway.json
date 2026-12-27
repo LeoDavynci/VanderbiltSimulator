@@ -268,10 +268,12 @@
       "buildings": [
         "way/465276085"
       ],
-      "score": null,
+      "score": 85,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Restored the L-shaped rear wing, moved the recessed entry to the right, matched the pink brick, 316 panels and neon arrow. Independent review 59 to 85."
+      ],
+      "done": true
     },
     {
       "name": "Kane Brown's on Broadway",

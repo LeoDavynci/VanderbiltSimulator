@@ -412,3 +412,21 @@ Independent rubric-only result **57 to 87/100**. The reference and game camera a
 | Visible defects | 5 | 5 |
 
 Fifth Avenue entry still looks glazed like the other windows. Missing some transom and gallery neon and the Fifth Avenue bin. Rear step simplified, rear finishes and rooftop equipment unverified.
+
+## Tin Roof
+
+2026-12-27. [April 2026 storefront](https://swmichigandining.com/2026/04/22/tin-roof-broadway/), [upper windows](https://mindtrip.ai/attraction/nashville-tennessee/tin-roof/at-XjJUe8Hy), [arrow sign](https://www.tripadvisor.com/Restaurant_Review-g55229-d4334489-Reviews-Tin_Roof-Nashville_Davidson_County_Tennessee.html), [venue patio description](https://tinroofbroadway.com/about/). OSM way 465276085 and 10.1 m lidar.
+
+Independent rubric-only result **59 to 85/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 13 | 20 |
+| Height | 7 | 15 |
+| Roof | 8 | 8 |
+| Facade | 6 | 12 |
+| Site | 15 | 17 |
+| Materials | 5 | 8 |
+| Visible defects | 5 | 5 |
+
+Storefront glazing looks closed and the blue panels are muted. Window decals and the brick paving inset are missing. Rear heights, finishes and patio furnishings are estimates. A passing tavern partially obscured one angle, so the reviewer used the separate entrance view.

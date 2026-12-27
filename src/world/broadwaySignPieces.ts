@@ -735,5 +735,51 @@ function margBlade(b: Brush): void {
   b.text("NASHVILLE", 0.5, 0.957, 0.035, 0.72, "slab", "#ffe398", { glow: "#ffac31" });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** Tin Roof's arrow, striped backlight, and blue-and-white dancing figure. */
+function tinRoofBlade(b: Brush): void {
+  const white = "#e5ffff", red = "#ff2313", blue = "#102e71";
+  b.line([[0.834, 0.198], [0.98, 0.198], [0.98, 0.724], [0.834, 0.724]], true, true);
+  b.fill("#8d2531", 0.41);
+  [..."ALIVEMUSICJOINT"].forEach((c, i) => b.text(c, 0.916, 0.235 + i * 0.03 + (i >= 1 ? 0.009 : 0) +
+    (i >= 5 ? 0.009 : 0) + (i >= 10 ? 0.009 : 0), 0.033, 0.072, "sans", white, { glow: white }));
+  b.line([[0.135, 0.28], [0.84, 0.28], [0.84, 0.83], [0.52, 0.889], [0.134, 0.889]], true);
+  b.fill("#144b67", 0.62);
+  for (let i = 0; i < 17; i++) {
+    const y = 0.336 + i * 0.028;
+    b.line([[0.17, y], [0.552, y]], false); b.tube(white, 0.015);
+  }
+  b.line([[0.581, 0.315], [0.581, 0.716], [0.556, 0.767], [0.38, 0.832],
+    [0.383, 0.763], [0.027, 0.967], [0.504, 0.982], [0.406, 0.908], [0.752, 0.841],
+    [0.806, 0.814], [0.835, 0.761], [0.865, 0.315]], true);
+  b.fill("#e47f26", 0.72); b.tube(white, 0.019);
+  b.bulbs([[0.726, 0.352], [0.688, 0.755]], 0.122, 0.035);
+  for (const x of [0.616, 0.826]) {
+    b.line([[x, 0.333], [x, 0.412], [x - 0.022, 0.422], [x - 0.046, 0.731]], false); b.tube(red, 0.017);
+  }
+  b.line([[0.57, 0.126], [0.57, 0.059], [0.719, 0.076], [0.864, 0.014], [0.864, 0.118]], true);
+  b.fill("#ffa024", 0.78); b.tube(red, 0.019);
+  b.line([[0.137, 0.317], [0.137, 0.143], [0.283, 0.085], [0.87, 0.085], [0.87, 0.317]], true);
+  b.fill("#f6dbad", 0.32);
+  const script = { glow: red, edge: "#a4080e", slant: -0.044 };
+  b.text("Tin", 0.49, 0.133, 0.165, 0.47, "script", "#f82c18", script);
+  b.text("Roof", 0.506, 0.241, 0.173, 0.624, "script", "#f82c18", script);
+
+  const dancer = (points: P[], paint = "#fff6df") => {
+    b.line(points, true, true); b.fill(paint, 0.88); b.tube(blue, 0.009);
+  };
+  dancer([[0.286, 0.515], [0.244, 0.609], [0.14, 0.659], [0.17, 0.68], [0.319, 0.62], [0.388, 0.532]]);
+  dancer([[0.368, 0.523], [0.427, 0.606], [0.385, 0.722], [0.441, 0.739], [0.487, 0.602], [0.459, 0.51]]);
+  dancer([[0.205, 0.638], [0.118, 0.666], [0.148, 0.696], [0.238, 0.665], [0.174, 0.671]], blue);
+  dancer([[0.383, 0.708], [0.49, 0.741], [0.434, 0.756], [0.362, 0.737]], blue);
+  dancer([[0.295, 0.376], [0.16, 0.445], [0.094, 0.423], [0.059, 0.444], [0.157, 0.473], [0.307, 0.414]]);
+  dancer([[0.384, 0.383], [0.521, 0.415], [0.668, 0.343], [0.705, 0.379], [0.524, 0.449], [0.397, 0.429]]);
+  dancer([[0.298, 0.369], [0.412, 0.365], [0.493, 0.385], [0.463, 0.429], [0.419, 0.417],
+    [0.381, 0.461], [0.499, 0.527], [0.19, 0.56], [0.306, 0.459], [0.261, 0.422], [0.201, 0.417]]);
+  dancer([[0.258, 0.356], [0.246, 0.322], [0.33, 0.306], [0.398, 0.321], [0.441, 0.369], [0.339, 0.367]], blue);
+  dancer([[0.263, 0.351], [0.34, 0.324], [0.38, 0.361], [0.305, 0.394]]);
+  dancer([[0.271, 0.423], [0.34, 0.378], [0.413, 0.401]], blue);
+  b.line([[0.287, 0.456], [0.345, 0.461], [0.391, 0.452]], false); b.tube(blue, 0.008);
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

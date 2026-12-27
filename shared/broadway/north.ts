@@ -533,15 +533,43 @@ const bootBarnEast: Lot = {
   signs: [{ x: 1.95, y: 3.55, w: 3.7, h: 0.92, lines: ["BARN"], font: "west", bg: "#b3221c", ink: "#f7ecd2", out: 0.28, neon: 0.8 }, { x: 6.3, y: 4.9, w: 1.9, h: 2.2, lines: ["(a boot, turning)"], art: "robertsBoot", blade: 0.6, spin: 9, body: [0.55, 0.9, 0.12, 0.9], bg: "#8b2f1d", ink: "#ffe9bd", tube: "#ffab40", neon: 1.1 }],
 };
 
-const trWin = row(0.7, 7.0, 3, 5.1, 1.15, 4.1, { arch: 0.5, round: true, cols: 1, panes: "slim", frame: "white" });
-const trDoors = [{ x: 3.85, w: 1.6, h: 2.5, name: "Tin Roof" }];
+// 316 Broadway. Two openable storefront bays and the recessed right-hand
+// entry share the same blue transom band. The rear spans behind 314.
+const trWin = row(0.55, 7.15, 3, 5.22, 1.08, 3.72, { arch: 0.18, cols: 1, panes: "sash", frame: "iron", trim: 0.08 });
+const trBays = [1.66, 3.96, 6.26];
 const tinRoof: Lot = {
-  id: "way/465276085", name: "Tin Roof", side: "N", u: [41, 48.7], front: -15.7, depth: 39, frontDepth: 10, height: 11.2, wall: "pink",
-  blocks: [{ x: [0, 7.7], back: [10, 39], top: 15.3, wall: "redPaint" }],
-  ...join(shopfront(7.7, 4.0, "ink", 4, trDoors, { base: 0.5, transom: 0.72 }), { windows: trWin, ops: [...hoods(trWin, "trimWhite", 0.24, 0.14), ...sills(trWin, "trimWhite"), box(3.85, 4.0, 7.7, 0.55, 0.26, "ink"), box(3.85, 4.55, 7.8, 0.16, 0.3, "rose"), cornice(10.4, "rose", 0.8, 0.34, 9), cornice(11.2, "ink", 0.7, 0.2),
-    { k: "deck", x0: 0.3, x1: 7.4, from: 0.6, to: 9.6, y: 11.2, tone: "deckWood", rail: "ink", tables: 4 }, { k: "awning", x: 3.85, y: 14.4, w: 7.4, h: 0.9, out: -5.4, tone: "roofTin" }] }),
-  doors: trDoors,
-  signs: [{ x: 3.85, y: 4.05, w: 4.2, h: 0.48, lines: ["TIN ROOF"], font: "slab", bg: "#161616", ink: "#f2efe6", tube: "#ff4d4d", out: 0.3, neon: 0.9 }, { x: 7.2, y: 5.2, w: 1.5, h: 3.0, lines: ["TIN", "ROOF"], font: "slab", blade: 0.35, bg: "#7a1d1d", ink: "#fff2dc", tube: "#ff5252", neon: 1.1 }],
+  id: "way/465276085", name: "Tin Roof", side: "N", u: [41, 48.7], front: -15.7, depth: 39.8, frontDepth: 10, height: 10.1, wall: "pink", paintedBrick: true,
+  blocks: [
+    { x: [0, 7.7], back: [10, 24.6], top: 13.4, wall: "redPaint" },
+    { x: [0, 18.6], back: [24.6, 39.8], top: 10.1, wall: "brown" },
+  ],
+  notch: { x: [5.39, 7.13], back: 0.72, h: 2.7 },
+  doors: [{ x: 6.26, w: 1.59, h: 2.55, back: 0.72, name: "Tin Roof" }],
+  windows: [
+    ...trWin,
+    ...trBays.slice(0, 2).map((x): Win => ({ x, y: 0.61, w: 2.02, h: 1.96, panes: "pane", frame: "iron", trim: 0.08 })),
+    ...trBays.map((x, i): Win => ({ x, y: 3.05, w: i === 2 ? 1.62 : 2.02, h: 1.14, cols: i === 2 ? 1 : 2, panes: "pane", frame: "iron", trim: 0.08 })),
+  ],
+  ops: [
+    ...sills(trWin, "ink", 0.09, 0.13),
+    cornice(9.47, "pink", 0.24, 0.17, 16), cornice(9.71, "ink", 0.39, 0.37),
+    ...[0.24, 7.46].map(x => box(x, 4.54, 0.42, 5.16, 0.09, "pink")),
+    ...[0.49, 2.81, 5.15, 7.21].map(x => box(x, 0, 0.19, 4.32, 0.21, "ink")),
+    ...trBays.slice(0, 2).flatMap(x => [
+      box(x, 0, 2.17, 0.55, 0.16, "ink"),
+      ...[-0.51, 0.51].map(dx => box(x+dx, 0.15, 0.93, 0.25, 0.19, "sky")),
+    ]),
+    box(3.85, 2.69, 6.9, 0.31, 0.17, "ink"),
+    ...trBays.map(x => box(x, 2.75, x > 6 ? 1.68 : 2.03, 0.19, 0.19, "sky")),
+    box(3.85, 4.27, 7.62, 0.42, 0.31, "ink"), box(3.85, 4.63, 7.65, 0.08, 0.37, "steel"),
+    ...[0.19, 7.51].map(x => box(x, 4.23, 0.29, 0.54, 0.39, "ink")),
+    { k: "deck", x0: 0.3, x1: 7.4, from: 0.6, to: 9.85, y: 10.1, tone: "deckWood", rail: "ink", tables: 4 },
+    { k: "awning", x: 3.85, y: 12.65, w: 7.4, h: 0.64, out: -6.8, tone: "roofTin" },
+  ],
+  signs: [
+    { x: 6.26, y: 2.75, w: 0.56, h: 0.19, lines: ["316"], font: "slab", bg: "#88bbd5", ink: "#181a20", out: 0.22 },
+    ...bothWays({ x: 7.37, y: 5.48, w: 1.45, h: 3.2, lines: ["Tin Roof", "A LIVE MUSIC JOINT"], art: "tinRoofBlade", blade: 0.26, body: [0.16,0.91,0.22,0.89], bg: "#192033", ink: "#fff2dc", tube: "#ff5252", neon: 1.1, px: 52 }),
+  ],
 };
 
 const kbWin = [4.9, 8.4].flatMap((y) => row(0.6, 11.9, 3, y, 2.9, 2.3, { cols: 3, panes: "sash", frame: "iron", trim: 0.1 }));
