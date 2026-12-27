@@ -42,6 +42,12 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps Layla’s entrance left of the counter and reaches the rear lot line", () => {
+    const lot = LOTS.find(l => l.id === "way/464661768")!;
+    expect(lot.doors[0]!.x).toBeCloseTo(1.14);
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 3, 37), footprint)).toBe(true);
+  });
   it("keeps Nudie's paired sashes and steps the rear wall clear of its neighbor", () => {
     const lot = LOTS.find(l => l.id === "way/471355064")!;
     const { footprint } = buildings.find(b => b.id === lot.id)!;

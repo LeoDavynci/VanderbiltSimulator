@@ -180,26 +180,36 @@ const secondFiddle: Lot = {
   note: "Closed 1 January 2026",
 };
 
-const laylaDoors = [{ x: 2.0, w: 1.15, h: 2.35, name: "Layla's Honky Tonk" }], laylaBand = row(0.6, 5.7, 5, 5.95, 0.92, 1.65, { cols: 1, panes: "pane", frame: "iron" });
+const laylaDoors = [{ x: 1.14, w: 1.08, h: 2.29, name: "Layla's Honky Tonk", matDepth: 0.54 }];
 const laylas: Lot = {
-  id: "way/464661768", name: "Layla's Honky Tonk", side: "N", u: [-82.3, -76], depth: 36, height: 9.8, wall: "brown",
-  windows: [...laylaBand, ...row(0.6, 5.7, 5, 4.92, 0.85, 0.5, { cols: 1, panes: "pane", frame: "iron", trim: 0.06 }),
-    { x: 0.8, y: 0.78, w: 0.85, h: 1.62, cols: 1, panes: "pane", frame: "iron", trim: 0.05 }, { x: 3.62, y: 0.78, w: 1.45, h: 1.62, cols: 2, panes: "pane", frame: "iron", trim: 0.05 }, { x: 5.2, y: 0.78, w: 1.3, h: 1.62, cols: 2, panes: "pane", frame: "iron", trim: 0.05 }],
+  id: "way/464661768", name: "Layla's Honky Tonk", side: "N", u: [-82.3, -76], depth: 37.2, height: 9.6, wall: "brown",
+  windows: [
+    ...row(0.6, 5.7, 5, 5.74, 0.9, 1.87, { cols: 1, panes: "pane", frame: "iron", bar: 0.59 }),
+    ...row(0.6, 5.7, 5, 4.92, 0.85, 0.5, { cols: 1, panes: "pane", frame: "iron", trim: 0.06 }),
+    { x: 2.28, y: 0.82, w: 0.83, h: 1.69, cols: 1, panes: "pane", frame: "iron", trim: 0.05 },
+    { x: 4.23, y: 0.82, w: 2.65, h: 1.69, cols: 1, panes: "pane", frame: "iron", trim: 0.06 },
+  ],
   ops: [
-    // the band: black timber, white mullions, a cream sill and head, five vents over it
-    box(3.15, 5.72, 5.5, 0.16, 0.16, "trimCream"), box(3.15, 7.68, 5.5, 0.14, 0.12, "trimCream"), ...[0.52, 1.62, 2.64, 3.66, 4.68, 5.78].map((x) => box(x, 5.88, 0.1, 1.8, 0.12, "trimWhite")), ...[0.75, 1.95, 3.15, 4.35, 5.55].map((x) => box(x, 8.25, 0.24, 0.24, 0.08, "ink")),
-    box(3.15, 9.45, 6.3, 0.12, 0.14, "brown"), box(3.15, 9.66, 6.3, 0.16, 0.22, "trimCream"),
+    box(3.15, 5.55, 5.47, 0.14, 0.18, "ink"), box(3.15, 7.69, 5.47, 0.26, 0.22, "ink"),
+    ...[0.6,1.62,2.64,3.66,4.68,5.7].map(x => box(x,5.69,0.1,2,0.15,"teal")),
+    box(3.15, 9.51, 6.3, 0.1, 0.16, "ink"),
     // the marquee: a wedge with its ends slanted back to the wall, on three hangers
     { k: "wedge", pts: [[0.08, 0.02], [0.98, 1.42], [5.32, 1.42], [6.22, 0.02]], y: 3.4, h: 1.3, tone: "ink" }, { k: "wedge", pts: [[0.02, 0], [0.95, 1.5], [5.35, 1.5], [6.28, 0]], y: 4.7, h: 0.1, tone: "steel" }, { k: "wedge", pts: [[0.02, 0], [0.95, 1.5], [5.35, 1.5], [6.28, 0]], y: 3.32, h: 0.08, tone: "teal" },
-    // teal timber round the door and the two windows
-    ...[0.16, 1.32, 2.7, 4.46, 6.12].map((x) => box(x, 0, 0.26, 2.64, 0.14, "teal")), box(3.15, 2.44, 6.2, 0.2, 0.16, "teal"), box(3.15, 3.02, 6.2, 0.14, 0.12, "teal"), box(0.78, 0, 1.0, 0.76, 0.1, "teal"), box(3.6, 0, 1.6, 0.76, 0.1, "teal"), box(5.28, 0, 1.5, 0.76, 0.1, "teal"), ...[3.6, 5.28].map((x) => box(x, 0.12, 1.1, 0.5, 0.14, "ink")),
-    plant(3, 9.7, 12), plant(4, 9.5, 22)],
+    // The far left entry and the service counter share a single teal frame.
+    ...[0.49,1.76,2.81,5.67].map(x => box(x,0,0.16,2.61,0.17,"teal")),
+    box(3.08,2.59,5.34,0.12,0.21,"teal"), box(1.14,2.34,1.08,0.24,0.14,"teal"),
+    box(3.7,0,3.86,0.79,0.14,"teal"), box(4.23,0.73,2.84,0.085,0.38,"ink"),
+    ...[2.28,3.25,4.2,5.15].map(x => box(x,0.09,0.83,0.58,0.17,"ink")),
+    plant(3,9.6,12), plant(4,9.6,22)],
   doors: laylaDoors,
   signs: [
-    { x: 3.15, y: 3.42, w: 4.4, h: 1.26, lines: ["LAYLA'S", "NASHVILLE HILLBILLY MUSIC"], art: "laylaFront", bg: "#1d2430", ink: "#c8371f", tube: "#ffcf73", out: 1.44, neon: 1.2 },
-    ...([[0.53, -57.3], [5.77, 57.3]] as const).map(([x, cant]): Sign => ({ x, y: 3.42, w: 1.66, h: 1.26, lines: ["NO COVER", "TIP JAR IS NOT DECOR"], art: "laylaWing", cant, bg: "#1d2430", ink: "#17181c", tube: "#ffcf73", out: 0.75, neon: 1.1 })),
-    { x: 2.95, y: 2.2, w: 0.95, h: 0.95, lines: ["LAYLA'S", "HONKY TONK"], art: "laylaBlade", blade: 0.2, bg: "#0d2f38", ink: "#c8371f", tube: "#ffcf73", neon: 1.1 },
-    { x: 5.2, y: 1.45, w: 0.9, h: 0.42, lines: ["COLD", "BEER"], bg: "#10131c", ink: "#ffd0e4", tube: "#ff5fa2", out: 0.08, neon: 1.1 },
+    { x: 3.15, y: 3.42, w: 4.4, h: 1.26, lines: ["LAYLA'S", "HONKY TONK"], art: "laylaFront", bg: "#1d2430", ink: "#c8371f", tube: "#ffcf73", out: 1.44, neon: 1.2 },
+    ...([[0.53, -57.3], [5.77, 57.3]] as const).map(([x, cant]): Sign => ({ x, y: 3.42, w: 1.66, h: 1.26, lines: ["WELCOME TO", "NASHVILLE &", "LAYLA’S"], art: "laylaWing", cant, bg: "#1d2430", ink: "#17181c", tube: "#ffcf73", out: 0.75, neon: 1.1 })),
+    { x: 4.2, y: 2.69, w: 0.94, h: 0.51, lines: ["LAYLA'S", "HONKY TONK"], art: "laylaBlade", blade: 0.2, bg: "#0d2f38", ink: "#c8371f", tube: "#ffcf73", neon: 1.1 },
+    { x: 0.22, y: 1.52, w: 0.42, h: 0.38, lines: ["THE", "ROBERT MOORE", "BLDG."], bg: "#c9c0b5", ink: "#191918", out: 0.19, neon: 0 },
+    ...["LIVE", "LAYLA’S", "MUSIC", "LAYLA’S", "BEER"].map((word,i): Sign => ({ x: 1.11+i*1.02, y: 7.03, w: 0.72, h: 0.36, lines: [word], font:"script", bg:"#1a263e", ink:"#f0dcb9", out:0.15, neon:0.52 })),
+    { x: 1.14, y: 2.36, w: 0.68, h: 0.18, lines: ["418"], bg: "transparent", ink: "#ece2bb", out: 0.17 },
+    { x: 2.28, y: 1.04, w: 0.69, h: 0.27, lines: ["OPEN"], bg: "#10131c", ink: "#ffd0e4", tube: "#ff5fa2", out: 0.08, neon: 1.1 },
   ],
 };
 

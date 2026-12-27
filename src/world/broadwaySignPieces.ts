@@ -97,26 +97,52 @@ function robertsBoot(b: Brush): void {
   b.line(boot, true); b.tube("#ff2c22", 0.02);
 }
 
-/** Layla's marquee front: a lit white letter board, the name in red script across it, bulbs all round. */
+/** Layla's turquoise marquee with two music notes and a red cursive neon tube. */
 function laylaFront(b: Brush): void {
-  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#1d2430", 0.4); b.line([[0.025, 0.09], [0.975, 0.09], [0.975, 0.91], [0.025, 0.91]], true); b.fill(b.night ? "#d9b8ff" : "#eef3f6", 0.62);
-  for (const y of [0.2, 0.34, 0.48, 0.62, 0.76]) { b.line([[0.03, y], [0.97, y]], false); b.fill("#fff"); b.g.save(); b.g.globalAlpha *= 0.55; b.g.strokeStyle = "#58a9c4"; b.g.lineWidth = Math.max(1, b.h * 0.022); b.g.stroke(); b.g.restore(); }
-  b.text("Layla's", 0.44, 0.36, 0.56, 0.62, "script", "#c8371f", { glow: "#ff5a30", slant: -0.06, edge: "#5b1410" }); b.line([[0.64, 0.46], [0.78, 0.42], [0.92, 0.26]], false, true); b.tube(b.night ? "#ff5a30" : "#c8371f", 0.045);
-  b.text("NASHVILLE HILLBILLY MUSIC", 0.5, 0.79, 0.17, 0.8, "tall", "#8d1d1a", { glow: "#ff6a4a" });
-  b.bulbs([[0.012, 0.045], [0.988, 0.045], [0.988, 0.955], [0.012, 0.955], [0.012, 0.045]], 0.027, 0.0068);
+  const { g, w, h } = b;
+  b.line([[0,0],[1,0],[1,1],[0,1]], true); b.fill("#252a31", 0.36);
+  b.line([[0.014,0.084],[0.986,0.084],[0.986,0.916],[0.014,0.916]], true); b.fill("#219ec3", 0.075);
+  g.beginPath(); g.roundRect(w*0.045,h*0.15,w*0.91,h*0.7,h*0.07);
+  b.tube(b.night ? "#df6930" : "#def2f2", 0.036);
+  for (const [x,y] of [[0.102,0.293],[0.889,0.302]] as const) {
+    b.line([[x,y+0.143],[x-0.012,y],[x+0.028,y+0.023],[x+0.04,y+0.166]], false);
+    b.tube(b.night ? "#f75b31" : "#172129", 0.023);
+    for (const dx of [0,0.04]) {
+      g.beginPath(); g.ellipse(w*(x+dx-0.008),h*(y+0.15+dx/2),0.016*w,0.041*h,-0.42,0,Math.PI*2);
+      b.fill("#19242a"); b.tube(b.night ? "#ff7834" : "#f4ecce", 0.01);
+    }
+  }
+  // Shape the large loop of the L, its long tail and the descending y independently of font availability.
+  g.save(); g.scale(w/1000,h/300);
+  const script = new Path2D("M228 120 C143 84 254 46 296 71 C358 113 197 224 130 196 C74 167 174 130 254 174 Q345 224 414 172 M186 176 C203 139 294 17 342 62 C381 107 309 130 234 124 M436 122 C424 86 334 152 364 170 Q382 182 438 117 Q390 195 457 145 M487 113 C404 220 516 154 543 110 C519 146 478 263 426 227 C408 202 538 159 561 134 M537 159 C610 120 667 39 626 57 C583 75 508 224 610 149 M684 119 C644 89 577 173 620 170 Q641 169 687 114 Q638 197 721 131 M734 89 L712 119 M730 132 L783 95 C758 132 826 172 759 171 C708 170 729 129 765 152 Q833 192 875 162");
+  if (!b.night) {
+    g.save(); g.translate(4,11); g.strokeStyle="#183746"; g.lineWidth=21; g.stroke(script); g.restore();
+  } else { g.shadowColor="#ff301c"; g.shadowBlur=h*0.12; }
+  g.strokeStyle=b.night ? "#ff341c" : "#9f2633"; g.lineWidth=20; g.stroke(script);
+  g.strokeStyle=b.night ? "#ffcf80" : "#ffd4ce"; g.lineWidth=7; g.stroke(script); g.restore();
+  b.text("HONKY ★ TONK",0.73,0.735,0.148,0.375,"slab","#ffefce",{glow:"#ec4931",edge:"#173542"});
+  b.bulbs([[0.015,0.045],[0.985,0.045],[0.985,0.955],[0.015,0.955],[0.015,0.045]],0.036,0.007);
 }
-/** Its slanted ends: a letter board somebody climbs up to change. */
+
+/** Changeable letter boards on both ends. */
 function laylaWing(b: Brush): void {
-  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#1d2430", 0.4); b.line([[0.07, 0.09], [0.93, 0.09], [0.93, 0.91], [0.07, 0.91]], true); b.fill(b.night ? "#c9a4ff" : "#f1f0ea", 0.8);
-  for (const y of [0.29, 0.5, 0.71]) { b.line([[0.07, y], [0.93, y]], false); b.g.save(); b.g.globalAlpha *= 0.4; b.g.strokeStyle = "#6a6f78"; b.g.lineWidth = Math.max(1, b.h * 0.012); b.g.stroke(); b.g.restore(); }
-  ["NO COVER", "TIP JAR IS", "NOT DECOR", "21 & UP"].forEach((t, i) => b.text(t, 0.5, 0.2 + i * 0.205, 0.17, 0.8, "tall", "#17181c", {}));
-  b.bulbs([[0.03, 0.045], [0.97, 0.045], [0.97, 0.955], [0.03, 0.955], [0.03, 0.045]], 0.078, 0.02);
+  b.line([[0,0],[1,0],[1,1],[0,1]],true); b.fill("#44454a",0.24);
+  b.line([[0.093,0.115],[0.907,0.115],[0.907,0.885],[0.093,0.885]],true); b.fill("#f9f5ed",0.78);
+  for (const y of [0.205,0.4,0.595,0.79]) {
+    b.line([[0.097,y],[0.903,y]],false);
+    b.g.strokeStyle="#aaa699"; b.g.lineWidth=Math.max(1,b.h*0.014); b.g.stroke();
+  }
+  ["WELCOME TO","NASHVILLE &","LAYLA’S"].forEach((t,i) => b.text(t,0.5,0.302+i*0.195,0.186,0.74,"tall","#17181c"));
+  for (const x of [0.22,0.78]) b.text("★",x,0.695,0.108,0.09,"sans","#d03837");
+  b.bulbs([[0.04,0.052],[0.96,0.052],[0.96,0.948],[0.04,0.948],[0.04,0.052]],0.083,0.016);
 }
-/** The small board that swings under the marquee. */
+
+/** Small teal board hanging from the underside of the marquee. */
 function laylaBlade(b: Brush): void {
-  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#0d2f38", 0.5); b.line([[0.09, 0.1], [0.91, 0.1], [0.91, 0.9], [0.09, 0.9]], true); b.fill(b.night ? "#8fe6ff" : "#e9f3f3", 0.55);
-  b.line([[0.09, 0.36], [0.91, 0.36], [0.91, 0.5], [0.09, 0.5]], true); b.fill("#1b95a8", 0.8); b.text("Layla's", 0.5, 0.3, 0.32, 0.74, "script", "#c8371f", { glow: "#ff5a30", edge: "#fff4e0" }); b.text("HONKY TONK", 0.5, 0.66, 0.15, 0.72, "tall", "#8d1d1a", { glow: "#ff6a4a" }); b.text("est. loudly", 0.5, 0.8, 0.1, 0.6, "tall", "#1b4a55");
-  b.bulbs([[0.035, 0.045], [0.965, 0.045], [0.965, 0.955], [0.035, 0.955], [0.035, 0.045]], 0.075, 0.018);
+  b.line([[0,0],[1,0],[1,1],[0,1]],true); b.fill("#146980",0.55);
+  b.line([[0.02,0.04],[0.98,0.04],[0.98,0.96],[0.02,0.96]],true); b.tube("#b4babb",0.033);
+  b.text("Layla’s",0.5,0.4,0.54,0.89,"script","#fff5e6",{glow:"#ffecc2",slant:-0.08});
+  b.text("HONKY TONK",0.64,0.8,0.175,0.59,"tall","#fff5e6",{glow:"#ffefcf"});
 }
 
 /** Looking down into the garage: ramp, kerbs, strip lights running away, somebody's brake lights. */

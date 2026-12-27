@@ -186,6 +186,26 @@ function chiefsFront(f: Sculpt): void {
   for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
 }
 
+// Five ringed stars, the marquee stays and a menu board off the door approach.
+function laylaFrontage(f: Sculpt): void {
+  const iron = toneOf("ink"), steel = toneOf("steel");
+  for (let i = 0; i < 5; i++) {
+    const x = -1.11 - i * 1.02, y = 8.44;
+    const point = (a: number, r: number): V => [x+r*Math.cos(a),y+r*Math.sin(a),0.14];
+    f.limb(Array.from({ length: 17 }, (_, k) => [...point(k*Math.PI/8,0.31),0.024] as const), 4, iron);
+    for (let k = 0; k < 10; k++) {
+      const a = Math.PI/2 + k*Math.PI/5;
+      f.face([[x,y,0.205],point(a,k%2 ? 0.12 : 0.305),point(a+Math.PI/5,k%2 ? 0.305 : 0.12)], [x,y,0],k%2 ? steel : iron);
+    }
+  }
+  for (const x of [-0.93,-5.37]) f.limb([[x,4.77,1.38,0.022],[x,5.62,0.12,0.022]],5,iron);
+  const board = f.part([-4.93,0,0.75],-0.34);
+  board.box(0,0.08,0,0.62,0.95,0.07,toneOf("teal"));
+  board.box(0,0.19,0.04,0.49,0.68,0.025,toneOf("trimCream"));
+  for (const dx of [-0.27,0.27]) board.limb([[dx,-0.15,-0.42,0.038],[dx,1.04,0,0.038],[dx,-0.15,0.06,0.038]],4,iron);
+  for (const h of [0.38,0.5,0.72]) board.box(0,h,0.06,0.34,0.05,0.018,toneOf(h > 0.6 ? "awningRed" : "teal"));
+}
+
 /** Nudie's open deck, looking back at the covered bar from Broadway. */
 function nudiesTerrace(lot: Lot, solid: Sculpt, detail: Sculpt): void {
   // Sidewalk menu boards flank the entrance mat.
@@ -574,6 +594,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
+    if (face === "front" && id === "way/464661768") laylaFrontage(f);
     if (face === "front" && id === "way/471355064") nudiesTerrace(lot, s, f);
     if (face === "front" && id === "way/465276098") casaTerrace(lot, s, f);
     if (face === "front" && id === "way/464661811") whiskeyPatio(f);

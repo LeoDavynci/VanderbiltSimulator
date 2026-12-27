@@ -143,10 +143,12 @@
       "buildings": [
         "way/464661768"
       ],
-      "score": null,
+      "score": 87,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Matched the 37.2 m depth, five metal stars, turquoise marquee, left door and counter. Independent review 71 to 87."
+      ],
+      "done": true
     },
     {
       "name": "Robert's Western World",

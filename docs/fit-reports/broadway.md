@@ -304,3 +304,21 @@ Independent rubric-only result **62 to 88/100**. The reference and game camera a
 | Visible defects | 4 | 4 |
 
 The canopy is shallower than the photographed bar. The entrance remains flat. The sidewalk boards are simplified and below the comparison frame. A streetlamp overlaps some lettering from this camera. Rear elevation and equipment remain estimates.
+
+## Layla’s Honky Tonk
+
+2026-12-27. [NashvilleGo photos](https://nashvillego.com/activities/laylas), OSM way 464661768 and 9.6 m lidar height.
+
+Independent rubric-only result **71 to 87/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 19 | 20 |
+| Height | 15 | 15 |
+| Roof | 8 | 8 |
+| Facade | 8 | 12 |
+| Site | 12 | 20 |
+| Materials | 5 | 8 |
+| Visible defects | 4 | 4 |
+
+The counter remains glazed and the transom number is partly hidden. Nighttime lettering needs more red contrast. The rear wall and rooftop equipment remain unverified.
