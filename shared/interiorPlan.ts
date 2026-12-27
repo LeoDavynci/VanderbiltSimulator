@@ -23,7 +23,7 @@ type Color = readonly [number, number, number, number];
 export interface PlanFrame { px: PlanPoint; uw: readonly [number, number]; pxPerM: number; top: Facing }
 
 export interface PlanOpening {
-  /** "shut" is a closed door to a room nobody enters. */
+  /** "shut" is a fixed leaf. Separate interiors can attach an interaction to it. */
   kind: "door" | "open" | "fullGlass" | "window" | "exteriorWindow" | "exit" | "shut";
   /** Use the wall glazing for an exit leaf and its transom. */
   glazed?: boolean;

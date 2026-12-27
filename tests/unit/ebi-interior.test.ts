@@ -4,6 +4,7 @@ import { EBI_INTERIOR_PLAN } from "../../shared/ebiInteriorPlan";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { layoutInterior, toUw } from "../../shared/interiorPlan";
 import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
+import { EBI_UNIT_DOORS, ebiRoom } from "../../shared/interiors/ebiRooms";
 import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
 import { interiorForDoor } from "../../src/systems/buildingAccess";
 import { CONFIG } from "../../src/core/config";
@@ -99,17 +100,37 @@ describe("EBI 1st-floor interior", () => {
     }
   });
 
-  it("opens the shared lounge and suite hall while keeping the numbered bedrooms shut", () => {
+  it("opens the lounge and suite hall and loads the numbered rooms individually", () => {
     const floor = EBI_RESIDENCE.floors.find(f => f.id === "2")!;
     const openings = floor.walls.flatMap(w => w.openings ?? []);
     for (const number of ["2018", "2020", "2020A", "2024", "2114", "2126"]) {
       expect(openings.find(o => o.sign?.text === number)?.kind, number).toBe("door");
     }
     for (const letter of "ABCDE") {
-      expect(openings.find(o => o.sign?.text === "2018" + letter)?.kind, letter).toBe("shut");
+      expect(EBI_UNIT_DOORS.map(d => d.code)).toContain("2018" + letter);
     }
     const layout = layoutInterior(EBI_RESIDENCE, PLAN_DIMS);
     expect(layout.floors.find(f => f.id === "2")!.signs.map(s => s.text)).toContain("2018D");
+  });
+
+  it("serves every listed bedroom with a bed and desk for each resident", () => {
+    const bedrooms = new Set<string>();
+    let doubles = 0;
+    for (const door of EBI_UNIT_DOORS) {
+      const approach = { x: door.x + door.nx * 0.85, y: door.y, z: door.z + door.nz * 0.85 };
+      expect(walkingDoor(EBI_UNIT_DOORS, approach, CONFIG.entrances.interaction.walkInReach)?.code).toBe(door.code);
+      const plan = ebiRoom(door.code);
+      const pieces = plan.floors.flatMap(f => f.furniture ?? []);
+      const beds = pieces.filter(p => p.kind === "bed").length;
+      expect(pieces.filter(p => p.kind === "studyDesk"), door.code).toHaveLength(beds);
+      const names = plan.floors.flatMap(f => f.rooms ?? []).map(r => r.name).filter(n => /^\d{4}[A-G]?$/.test(n) && !["2018E", "3018E", "4037A"].includes(n));
+      for (const name of names) bedrooms.add(name);
+      if (names.length === 1 && beds === 2) doubles++;
+      else expect(beds, door.code).toBe(names.length);
+    }
+    expect(bedrooms.size).toBe(307);
+    expect(doubles).toBe(41);
+    expect(bedrooms).toContain("3000F");
   });
 
   it("only admits residents through the courtyard and returns to that same door", () => {

@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { checkInterior, type CheckOptions } from "../../shared/interiorChecks";
 import { layoutInterior, toPlanPx, toUw, type InteriorPlan, type PlanFrame, type PlanStair, type Uw } from "../../shared/interiorPlan";
+import { EBI_UNIT_DOORS, ebiRoom } from "../../shared/interiors/ebiRooms";
+import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { fittedInteriorDoors } from "../../shared/interiorExterior";
@@ -758,3 +760,35 @@ describe("plan frames and checks", () => {
     expect(problems((p) => ({ ...p, stairs: [{ ...p.stairs![0]!, rect: [160, 190, 104, 126] }] }))).toContainEqual(expect.stringContaining("too steep"));
   });
 });
+
+if (!process.env.INTERIOR || process.env.INTERIOR === EBI_RESIDENCE.slug) {
+  it("connects every EBI room threshold to the courtyard", () => {
+    const plan = EBI_RESIDENCE;
+    const floors = plan.floors.map(f => ({
+      ...f, rooms: EBI_UNIT_DOORS.filter(d => d.y === plan.elevation + f.y).map(d => ({
+        name: d.code, at: toPlanPx(plan.frame, toGrid(plan.grid, d.x + d.nx * 0.85, d.z + d.nz * 0.85)),
+      })),
+    }));
+    expect(checkInterior(layoutInterior({ ...plan, floors }, PLAN_DIMS), OPTIONS)).toEqual([]);
+  });
+
+  it("walks both ways between 3000A-D and 3000E-F", () => {
+    const plan = ebiRoom("3000"), scene = world(plan);
+    const path = layoutInterior(plan, PLAN_DIMS).stairs[0]!.path;
+    try {
+      for (const [start, route] of [[0, path], [plan.storey, [...path].reverse()]] as const) {
+        const result = scene.walk(start, route);
+        expect(result.stuck).toBeUndefined();
+        expect(result.y).toBeCloseTo(plan.storey - start, 1);
+      }
+    } finally {
+      scene.dispose();
+    }
+  });
+
+  it.each(["1022", "1021", "1020", "2018D", "2018E", "3000", "2112", "1114", "1120", "1124", "4037"])("connects EBI %s to its hall door", code => {
+    const plan = ebiRoom(code);
+    expect(checkInterior(layoutInterior(plan, PLAN_DIMS), OPTIONS)).toEqual([]);
+    expect(buildPlanInterior(plan).exits).toHaveLength(1);
+  });
+}

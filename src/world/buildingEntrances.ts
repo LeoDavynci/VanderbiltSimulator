@@ -172,9 +172,9 @@ export function entranceApproach(plan: GablePlan, y: number): EntranceApproach {
   return { x, z, nx, nz, y };
 }
 
-export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; y: number; z: number }, reach: number = E.interaction.reach): BuildingEntrance | undefined {
+export function walkingDoor<T extends BuildingEntrance>(doors: readonly T[], p: { x: number; y: number; z: number }, reach: number = E.interaction.reach): T | undefined {
   const options = E.interaction;
-  let best: BuildingEntrance | undefined, distance = Infinity;
+  let best: T | undefined, distance = Infinity;
   for (const door of doors) {
     if (door.openAir) continue;
     if (Math.abs(p.y - door.y) > options.heightReach) continue;

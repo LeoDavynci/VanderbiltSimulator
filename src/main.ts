@@ -1243,9 +1243,9 @@ async function prepareWorld(): Promise<void> {
     const seat = walker.sitting;
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
-  const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.furnitureSeats));
+  const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.publicSeats));
   const roomPeople = game.add(new RoomPeople(scene,
-    () => walker.indoors ? buildingAccess.furnitureSeats : buildingAccess.rooftopSeats,
+    () => walker.indoors ? buildingAccess.publicSeats : buildingAccess.rooftopSeats,
     () => walker.indoors || buildingAccess.rooftopSeats.length > 0, () => walker.body.position));
   const court = HOOP_SITES.find((h) => h.indoor)?.indoor;
   const strollers = game.add(new RoomStrollers(scene, {
@@ -1280,7 +1280,7 @@ async function prepareWorld(): Promise<void> {
       return professorSeats;
     },
     () => buildingAccess.currentBuilding,
-    () => buildingAccess.furnitureSeats,
+    () => buildingAccess.publicSeats,
     (x, y, z) => roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z),
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
