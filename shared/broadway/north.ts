@@ -468,25 +468,53 @@ const whiskeyRow: Lot = {
   },
 };
 
-// Margaritaville, after Google Earth and a photo of the door: white arched frames set straight in the brick, and under them one blue awning to a
-// window, each with a blue panel and a row of small panes over it.
-const mgA = [5.1, 9.3].flatMap((y) => row(0.7, 13.0, 6, y, 1.15, 2.9, { arch: 0.57, round: true, cols: 1, panes: "grid", frame: "white", trim: 0.2 }));
+// 322 Broadway. Six recessed arches beside the narrower stone-trimmed building.
+const mgA = [5.1, 9.3].flatMap(y => row(0.65, 12.95, 6, y, 1.29, 2.92, { arch: 0.63, round: true, cols: 1, panes: "sash", frame: "white", trim: 0.09 }));
 const mgB = [5.1, 9.3].flatMap((y) => [{ x: 14.9, y, w: 1.35, h: 2.7, cols: 1, panes: "sash" as const, frame: "limestone" as const }, { x: 17.1, y, w: 1.5, h: 2.7, cols: 2, panes: "slim" as const, frame: "limestone" as const }, { x: 19.3, y, w: 1.35, h: 2.7, cols: 1, panes: "sash" as const, frame: "limestone" as const }]);
 const mgBays: readonly (readonly [number, number])[] = [[1.75, 2.4], [4.55, 2.4], [7.35, 2.4], [14.6, 1.9], [16.95, 1.9], [19.3, 1.9]];
-const mgLow = mgBays.flatMap(([x, w]): Win[] => [{ x, y: 0.72, w, h: 1.7, cols: 2, panes: "pane", frame: "white", trim: 0.1 }, { x, y: 2.86, w, h: 0.42, cols: 4, panes: "pane", frame: "white", trim: 0.1 }]);
-const mgDoors = [{ x: 10.9, w: 1.9, h: 2.6, name: "Margaritaville" }];
+const mgLow = mgBays.flatMap(([x, w]): Win[] => [
+  { x, y: 0.64, w, h: 2.02, cols: 1, panes: "pane", frame: "white", trim: 0.075 },
+  { x, y: 2.84, w, h: 0.59, cols: 3, panes: "pane", frame: "white", trim: 0.07 },
+]);
+const mgDoors = [{ x: 10.9, w: 1.85, h: 2.24, back: 0.65, name: "Margaritaville" }];
+const mgSide = [5.1,9.3].flatMap(y => row(0.7,39.4,10,y,1.4,2.88,
+  { arch: 0.66, round: true, cols: 1, panes: "sash", frame: "iron", trim: 0.1 }));
 const margaritaville: Lot = {
-  id: "way/267480813", name: "Margaritaville", side: "N", u: [5.6, 26.4], front: -15.8, depth: 39, height: 15, wall: "orange",
-  ...join({ windows: [...mgA, ...mgB, ...mgLow],
-    ops: [...sills(mgA, "trimWhite", 0.12, 0.12), ...mgBays.flatMap(([x, w]): Op[] => [awning(x, 2.05, w + 0.1, "blue", 0.95, 0.7), box(x, 3.4, w + 0.1, 0.72, 0.14, "blue"), box(x, 0, w + 0.1, 0.62, 0.14, "blue"), ...[x - w / 2 - 0.14, x + w / 2 + 0.14].map((e) => box(e, 0, 0.18, 4.15, 0.2, "trimWhite"))]),
-      box(10.4, 4.15, 20.8, 0.34, 0.28, "trimWhite"), box(4.55, 0.6, 8.3, 0.08, 0.2, "trimWhite"), box(16.95, 0.6, 6.7, 0.08, 0.2, "trimWhite"), box(10.95, 0, 3.7, 4.15, 0.1, "orange"), ...[9.75, 12.05].map((x) => box(x, 0, 0.3, 2.85, 0.22, "trimCream")), box(10.9, 2.66, 2.6, 0.24, 0.26, "trimCream"),
-      box(17.1, 8.25, 7.3, 0.5, 0.34, "trimCream"), box(17.1, 12.3, 7.3, 0.55, 0.4, "trimCream"), ...[13.75, 16, 18.2, 20.45].flatMap((x) => [box(x, 4.7, 0.42, 3.5, 0.24, "trimCream"), box(x, 8.8, 0.42, 3.5, 0.24, "trimCream"), box(x, 7.9, 0.6, 0.35, 0.36, "trimCream"), box(x, 12.0, 0.6, 0.3, 0.38, "trimCream")]), cornice(14.3, "orange", 0.7, 0.34, 24), plant(4, 15, 8, 2.4, 1.4), plant(8, 15, 14, 2.4, 1.4), plant(14, 15, 10, 3, 1.6, 2), plant(12, 15, 26, 3, 1.4, 2)] }),
+  id: "way/267480813", name: "Margaritaville", side: "N", u: [5.6, 26.4], front: -15.8, depth: 40.3, frontDepth: 38.2, height: 15.2, wall: "orange",
+  notch: { x: [9.93,11.87], back: 0.65, h: 2.35 },
+  blocks: [{ x: [0,13.3], back: [38.2,40.3], top: 15.2, wall: "orange" }],
+  outline: [[5.6,-15.8],[26.4,-15.8],[26.4,-54],[18.9,-54],[18.9,-56.1],[5.6,-56.1]],
+  windows: [...mgA, ...mgB, ...mgLow, { x: 10.9, y: 2.4, w: 1.87, h: 0.46, cols: 1, panes: "pane", frame: "iron" }],
+  ops: [
+    ...sills(mgA, "trimCream", 0.11, 0.16),
+    ...mgBays.flatMap(([x,w]): Op[] => [
+      awning(x,2.68,w+0.12,"navy",0.89,0.13),
+      box(x,3.48,w+0.08,0.68,0.14,"blue"), box(x,0,w+0.08,0.6,0.14,"navy"),
+      ...[x-w/2-0.09,x+w/2+0.09].map(e => box(e,0,0.16,4.15,0.21,"trimCream")),
+    ]),
+    box(10.4,4.16,20.8,0.27,0.32,"trimCream"),
+    box(10.9,2.87,2.25,0.11,0.17,"plank"),
+    ...[9.83,11.97].map(x => box(x,0,0.17,2.87,0.18,"plank")),
+    box(17.1,8.25,7.3,0.5,0.34,"trimCream"), box(17.1,12.3,7.3,0.55,0.4,"trimCream"),
+    ...[13.75,16,18.2,20.45].flatMap(x => [5.1,9.3].flatMap(y => [
+      box(x,y-0.26,0.38,3.12,0.24,"trimCream"), box(x,y+2.8,0.59,0.34,0.36,"trimCream"),
+    ])),
+    cornice(14.8,"orange",0.4,0.21,0,0,13.3), cornice(13.75,"red",0.4,0.37,15,13.3,20.8),
+    plant(4,15.2,8,2.4,1.4), plant(8,15.2,14,2.4,1.4), plant(14,15.2,10,3,1.6,2), plant(12,15.2,26,3,1.4,2),
+  ],
   doors: mgDoors,
   signs: [
-    { x: 10.95, y: 3.0, w: 3.9, h: 1.5, lines: ["Another Round at", "MARGARITAVILLE", "RESTAURANT * BAR"], fonts: ["script", "west", "slab"], sizes: [0.62, 1, 0.42], inks: ["#ff5a45", "#7be04f", "#f6e7c4"], shape: "letters", bg: "transparent", ink: "#7be04f", tube: "#5ae07a", out: 0.3, neon: 1.2 }, { x: 12.55, y: 1.2, w: 0.5, h: 0.9, lines: ["MENU", "it is", "five", "o'clock"], font: "tall", bg: "#f7f3e6", ink: "#1b2a3a", out: 0.12, neon: 0.2 },
-    { x: 2.1, y: 5.2, w: 1.6, h: 4.2, lines: ["MARGARITA", "VILLE"], blade: 0.4, shape: "bird", bg: "#1a6fb0", ink: "#fff2b0", tube: "#5ad1ff", neon: 1.1 },
+    { x: 10.95, y: 2.88, w: 3.92, h: 1.7, lines: ["Jimmy Buffett’s", "MARGARITAVILLE", "RESTAURANT BAR"], art: "margEntry", bg: "transparent", ink: "#7be04f", out: 0.4, neon: 1.16, px: 70 },
+    { x: 12.56, y: 1.05, w: 0.82, h: 1.28, lines: ["MENU", "FROZEN", "DRINKS"], font: "tall", bg: "#f7f3e6", ink: "#1b2a3a", out: 0.15, px: 38 },
+    { x: 2.73, y: 4.78, w: 1.22, h: 5.75, lines: ["MARGARITAVILLE"], art: "margBlade", blade: 0.4, body: [0.28,0.72,0.07,0.88], bg: "#142438", ink: "#76fc63", neon: 1.25, px: 78 },
   ],
-  flank: { at: "left", windows: [5.1, 9.3].flatMap((y) => row(1, 38, 10, y, 1.25, 2.6, { arch: 0.62, round: true, cols: 1, panes: "grid", frame: "white", trim: 0.16 })), ops: [box(19.5, 4.2, 38, 0.3, 0.14, "trimWhite"), ...row(1, 38, 5, 0, 2, 2).map((w) => box(w.x, 0.7, 3.4, 2.7, 0.08, "blue"))] },
+  flank: {
+    at: "left", windows: [...mgSide, { x: 1.66, y: 0.6, w: 2.11, h: 2.52, cols: 1, panes: "pane", frame: "white" }],
+    ops: [box(1.65,4.16,3.3,0.27,0.32,"trimCream"), box(1.66,3.33,2.2,0.8,0.13,"blue"),
+      ...sills(mgSide,"dark",0.12,0.15),
+      ...row(4.57,39.4,9,0,1.35,2).flatMap((w): Op[] => [box(w.x,0.45,1.35,2.44,0.075,"dark"),
+        { k: "arch", x: w.x, y: 3.13, w: 1.47, band: 0.13, out: 0.16, tone: "red" }])],
+  },
 };
 
 const reds = row(0.6, 6.3, 3, 5.2, 0.95, 2.0, { cols: 1, panes: "sash", frame: "white" }), reds2 = row(0.6, 6.3, 3, 9.0, 0.95, 2.0, { cols: 1, panes: "sash", frame: "white" });

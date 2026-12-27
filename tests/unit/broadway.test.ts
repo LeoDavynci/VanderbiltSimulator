@@ -42,6 +42,15 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("preserves Margaritaville’s stepped rear wall and recessed Broadway entry", () => {
+    const lot = LOTS.find(l => l.id === "way/267480813")!;
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 12, 40), footprint)).toBe(true);
+    expect(pointInPolygon(...lotAt(lot, 16, 39), footprint)).toBe(false);
+    expect(lot.notch?.back).toBe(0.65);
+    expect(lot.doors[0]!.back).toBe(lot.notch?.back);
+    expect(lot.windows.filter(w => w.arch)).toHaveLength(12);
+  });
   it("extends Friends in Low Places to the rear alley and keeps both glass bands", () => {
     const lot = LOTS.find(l => l.id === "way/289308915")!;
     const { footprint } = buildings.find(b => b.id === lot.id)!;

@@ -376,3 +376,21 @@ Independent rubric-only result **62 to 88/100**. The reference and game camera a
 | Visible defects | 5 | 4 |
 
 Daylight glazing has triangular reflections and nighttime lighting is too uniform. One planter crowds a stool. Exact door positions, rear elevation and equipment layout remain unverified. Pre-opening window wraps omitted.
+
+## Margaritaville
+
+2026-12-27. [Corner view](https://www.tripadvisor.com/Restaurant_Review-g55229-d434912-Reviews-Margaritaville_Nashville-Nashville_Davidson_County_Tennessee.html), [entry](https://countrytown.com/reviews/celebrity-bars-on-broadway-nashville/KLiWOj08Pz4/06-06-24), [night view](https://commons.wikimedia.org/wiki/File:Margaritaville,_Nashville_at_night.JPG), OSM 267480813 and 15.2 m lidar height.
+
+Independent rubric-only result **72 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 18 | 20 |
+| Height | 15 | 15 |
+| Roof | 8 | 8 |
+| Facade | 8 | 13 |
+| Site | 13 | 21 |
+| Materials | 6 | 8 |
+| Visible defects | 4 | 3 |
+
+The Fourth Avenue blade has no lettering and the main blade medallion label is inferred. Brick scale differs at the doorway, fine sash divisions are simplified and night windows are uniformly lit. Rear facade, distant side bays and mechanical equipment remain unverified.

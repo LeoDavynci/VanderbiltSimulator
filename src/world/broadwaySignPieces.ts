@@ -678,5 +678,50 @@ function friendsBlade(b: Brush): void {
   });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** The blue macaw perches on both the projecting sign and the letters above the door. */
+function margParrot(b: Brush, x: number, y: number, w: number, h: number): void {
+  const feather = (points: P[], color: string, light: string) => {
+    b.line(points.map(([u, v]): P => [x + u * w, y + v * h]), true, true);
+    b.fill(color, 0.76); b.tube(light, 0.009);
+  };
+  feather([[0.49, 0.4], [0.72, 0.49], [0.69, 1.13]], "#188546", "#74ff95");
+  feather([[0, 0.16], [0.11, -0.02], [0.46, 0.05], [0.74, 0.26], [0.68, 0.54], [0.25, 0.42], [0.16, 0.18]], "#144bbc", "#298aff");
+  feather([[0, 0.22], [0.06, 0.064], [0.38, 0.11], [0.14, 0.15], [0.17, 0.25]], "#ffe7c3", "#fff8ed");
+  feather([[0.21, 0.16], [0.54, 0.2], [1.08, 0.7], [0.36, 0.42]], "#149dd3", "#4af6ff");
+}
+
+/** Oversized end capitals, two lines of gold script and a compass between RESTAURANT and BAR. */
+function margEntry(b: Brush): void {
+  const gold = { glow: "#ffbc31", edge: "#6c3308", slant: -0.12 };
+  b.text("Jimmy", 0.38, 0.16, 0.26, 0.38, "script", "#ffcf4b", gold);
+  b.text("Buffett’s", 0.54, 0.32, 0.27, 0.48, "script", "#ffcf4b", gold);
+  margParrot(b, 0.72, 0.015, 0.14, 0.49);
+  const green = { glow: "#28ff62", edge: "#06502d" };
+  b.text("M", 0.093, 0.576, 0.41, 0.178, "west", "#63e785", green);
+  b.text("ARGARITAVILL", 0.53, 0.608, 0.32, 0.704, "west", "#63e785", green);
+  b.text("E", 0.934, 0.59, 0.39, 0.119, "west", "#63e785", green);
+  b.text("RESTAURANT", 0.37, 0.883, 0.166, 0.52, "slab", "#e0c497");
+  b.text("BAR", 0.835, 0.883, 0.166, 0.175, "slab", "#e0c497");
+  b.line(Array.from({ length: 16 }, (_, i): P => {
+    const a = i * Math.PI / 8, r = i % 2 ? 0.012 : 0.034;
+    return [0.687 + r * Math.cos(a), 0.883 + r * b.w / b.h * Math.sin(a)];
+  }), true); b.fill("#174a8d", 0.5);
+}
+
+function margBlade(b: Brush): void {
+  b.line([[0.23, 0.113], [0.77, 0.075], [0.77, 0.91], [0.23, 0.91]], true); b.fill("#102451");
+  b.line([[0.28, 0.126], [0.72, 0.095], [0.72, 0.89], [0.28, 0.89]], true); b.fill("#28191d");
+  const gold = { glow: "#ffba21", edge: "#542a10", slant: -0.24 };
+  b.text("Jimmy", 0.354, 0.071, 0.053, 0.62, "script", "#ffc649", gold);
+  b.text("Buffett’s", 0.401, 0.108, 0.052, 0.75, "script", "#ffc649", gold);
+  margParrot(b, 0.64, 0.005, 0.34, 0.124);
+  [..."MARGARITAVILLE"].forEach((letter, i) => b.text(letter, 0.5, 0.161 + 0.052 * i, 0.066, 0.366, "west", "#56d771", { glow: "#34ff44" }));
+  b.line([[0.024, 0.966], [0.038, 0.897], [0.48, 0.841], [0.96, 0.895], [0.98, 0.966], [0.51, 0.996]], true, true);
+  b.fill("#843912", 0.55); b.tube("#ef8518", 0.016);
+  b.line([[0.1, 0.951], [0.15, 0.908], [0.5, 0.86], [0.85, 0.908], [0.9, 0.951], [0.5, 0.926]], true, true);
+  b.fill("#ffdd84", 0.84);
+  b.text("NASHVILLE", 0.5, 0.957, 0.035, 0.72, "slab", "#ffe398", { glow: "#ffac31" });
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

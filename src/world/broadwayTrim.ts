@@ -186,6 +186,46 @@ function chiefsFront(f: Sculpt): void {
   for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
 }
 
+function margaritavilleFront(lot: Lot, s: Sculpt, f: Sculpt): void {
+  const iron = toneOf("ink"), gold = toneOf("gold"), white = toneOf("trimCream");
+  // Roof follows the shorter eastern storefront instead of bridging the rear notch.
+  for (const [width, depth, x] of [[13.3,40.3,0],[7.5,38.2,13.3]] as const) {
+    s.box(-x-width/2,lot.height,-depth/2,width,0.07,depth,toneOf("steel"));
+    f.box(-x-width/2,lot.height,-depth+0.1,width,0.31,0.2,toneOf("orange"));
+  }
+  for (const w of lot.windows) {
+    if (w.arch && w.y > 9) {
+      for (let i=-2; i<=2; i++) f.box(-w.x+i*0.24,8.88,0.095,0.13,0.32,0.19,toneOf("red"));
+      for (const x of [-0.91,0.91]) f.box(-w.x+x,8.68,0.07,0.19,4.49,0.14,toneOf("orange"));
+    }
+    if (w.y !== 2.84) continue;
+    for (const side of [-1,1]) {
+      const x = -w.x+side*(w.w/2-0.18);
+      f.limb([[x,2.74,0.86,0.019],[x,3.68,0.16,0.019]],5,iron);
+    }
+    const point = (angle: number, r: number): V => [-w.x+r*Math.cos(angle),3.82+r*Math.sin(angle),0.17];
+    f.limb(Array.from({length:17},(_,i)=>[...point(i*Math.PI/8,0.145),0.012] as const),4,gold);
+    for (let i=0;i<8;i++) {
+      const a = i*Math.PI/4;
+      f.face([point(a-0.6,0.045),point(a,i%2 ? 0.14 : 0.24),point(a+0.6,0.045)],[-w.x,3.82,0],gold);
+    }
+  }
+  // Red transom medallion and glazed menu case beside the recessed doorway.
+  f.limb(Array.from({length:25},(_,i)=>[-10.9+0.207*Math.cos(i*Math.PI/12),2.63+0.207*Math.sin(i*Math.PI/12),0.21,0.032] as const),5,[1,0.08,0.12]);
+  f.box(-12.56,0.97,0.08,0.96,1.45,0.14,iron);
+  for (const x of [-9.02,-12.88]) {
+    f.box(x,3.43,0.23,0.09,0.19,0.44,iron);
+    f.box(x,3.44,0.46,0.12,0.12,0.04,white);
+  }
+  // Projecting sign visible obliquely on Fourth Avenue.
+  for (const h of [4.9,8.12]) f.box(0.88,h,-12,1.76,0.075,0.09,iron);
+  s.box(1.08,4.5,-12,1.16,3.95,0.18,toneOf("maroon"));
+  for (const z of [-12.1,-11.9]) {
+    f.box(1.08,4.92,z,0.8,3.19,0.038,toneOf("orangePaint"));
+    f.box(1.08,4.68,z,1.42,0.41,0.05,iron);
+  }
+}
+
 function friendsOasis(lot: Lot, s: Sculpt, f: Sculpt): void {
   const silver = toneOf("roofTin"), blue: Rgb = [0.19,0.36,0.49], iron = toneOf("ink"), y = lot.height+0.12;
   // Fluted metal pier, spandrels and canopy over the two entrances.
@@ -717,6 +757,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
+    if (face === "front" && id === "way/267480813") margaritavilleFront(lot, s, f);
     if (face === "front" && id === "way/289308915") friendsOasis(lot, s, f);
     if (face === "front" && id === "way/267485084") acmeCorner(lot, s, f);
     if (face === "front" && id === "way/464661793") ajTerrace(lot, s, f);

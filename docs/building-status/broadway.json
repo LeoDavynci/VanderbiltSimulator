@@ -236,10 +236,12 @@
       "buildings": [
         "way/267480813"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Corrected stepped rear footprint and Fourth Avenue arches, recessed the Broadway portal and added suspended canopies, compass panels and parrot signage. Independent review 72 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Boot Barn",
