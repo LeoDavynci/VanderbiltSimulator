@@ -17,14 +17,12 @@ export function smoothDt(prev: number, raw: number): number {
 /** The frame cap to use: idleFps while the window is not the one in use (hidden or unfocused), else the player's cap. Never faster than the player's own cap. */
 export const effectiveCap = (userCap: number, idle: boolean): number => (idle ? (userCap > 0 ? Math.min(userCap, F.idleFps) : F.idleFps) : userCap);
 
+/** When the screen refresh this animation frame belongs to began, ms. The callback itself starts late by a varying amount after a busy frame, which would read as stutter. */
+export const refreshTime = (): number => Number(document.timeline?.currentTime ?? performance.now());
+
 /**
- * Frame pacing for a cap of capFps (0 means uncapped). Given the time of this animation frame and the slot of the last drawn
- * one (ms), returns the new slot if this frame should be drawn, or null to skip it. Slots advance by whole intervals so a
- * 120 Hz screen draws every second frame evenly; after a long stall the slot resets to now instead of racing to catch up.
+ * Whether to draw now, sinceMs after the last drawn frame, for a cap of capFps (0 means uncapped). It counts from the refresh the last
+ * frame was really drawn on and never makes up for a late one, so frames stay a whole number of refreshes apart: a quick frame shown
+ * early and the next one late is what stutters. The rate is the screen's own divided evenly, so a 75 Hz screen capped at 60 runs at 75.
  */
-export function paceFrame(now: number, last: number, capFps: number): number | null {
-  if (!capFps) return now;
-  const interval = 1000 / capFps, since = now - last;
-  if (since < interval - F.paceSlackMs) return null;
-  return since < interval * 2 ? last + interval : now;
-}
+export const frameDue = (sinceMs: number, capFps: number): boolean => !capFps || sinceMs >= (1000 / capFps) * F.paceEarliest;

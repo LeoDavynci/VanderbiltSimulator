@@ -3,7 +3,7 @@ import { isShadowCaster, isShadowReceiver, needsShadowTwin } from "../../src/sys
 
 describe("shadow rules", () => {
   it("casts from tree proxies, buildings, and near props, but nothing that moves", () => {
-    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "propShadow_lamp_pole_0", "conditionOfMan", "conditionOfManStone", "christmasTree"]) expect(isShadowCaster(n), n).toBe(true);
+    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "propShadow_lamp_pole_0", "conditionOfMan", "conditionOfManStone"]) expect(isShadowCaster(n), n).toBe(true);
     expect(isShadowCaster("avatarBodyMesh")).toBe(false);
   });
   it("casts for near props through a twin, so the prop itself can be left out off screen", () => {

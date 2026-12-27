@@ -1,6 +1,6 @@
 // Tree shadows use simple proxies, buildings one merged proxy per chunk. Draw-only roof detail and distant props stay out of the shadow pass.
 // Everything here stands still, so the map can be reused. The player gets a soft shadow from the ground shader instead (LampPoolPlugin).
-const CASTER = /^(buildingShadow_|treeShadow_|propShadow_|conditionOfMan(Stone)?$|basketballHoop$|buttrickStatue(Pedestal)?$|christmasTree(Core)?$|testLot_(brick|concrete|wood|steel|roof|tank|slab))/;
+const CASTER = /^(buildingShadow_|treeShadow_|propShadow_|conditionOfMan(Stone)?$|basketballHoop$|buttrickStatue(Pedestal)?$|testLot_(brick|concrete|wood|steel|roof|tank|slab))/;
 /** Props drawn only on screen, whose shadows still have to be there when the camera turns: InstanceSet gives them a shadow twin all around. */
 const PROP = /^(benchL0_|street_(post|rack_0|shrub_0)|lamp_\w+_0$)/;
 /** Hyper redraws its shadow maps all the time, so whatever moves and every prop may join in. */
