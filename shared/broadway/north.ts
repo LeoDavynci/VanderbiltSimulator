@@ -683,21 +683,47 @@ const redneckEast: Lot = {
   doors: rr2Doors, signs: [{ x: 3.9, y: 3.36, w: 6.6, h: 0.68, lines: ["REDNECK RIVIERA", "BAR & BBQ"], bg: "#173a72", ink: "#ffffff", tube: "#ff4b4b", out: 0.28, neon: 1.1, fonts: ["west", "tall"], sizes: [1, 0.6] }],
 };
 
-const chG = (y: number, h: number, arch = 0): Win[] => [...row(1.2, 7.6, 3, y, 1.15, h), ...row(9.4, 16.2, 4, y, 1.15, h), ...row(17.4, 23.4, 4, y, 1.1, h), ...row(24.3, 25.5, 1, y, 0.8, h)].map((w): Win => ({ ...w, cols: 1, panes: "sash", frame: "iron", ...(arch ? { arch, round: true as const } : {}) }));
-const chWin = [chG(4.9, 2.2), chG(8.5, 2.5), chG(12.4, 2.5), chG(16.3, 2.4)].flat();
+// Chief's: three triplets and a narrow end bay. Two floors of colored glass above the marquee.
+const chG = (y: number, h: number, arch = 0): Win[] =>
+  [2.1,4.36,6.62,10.1,12.36,14.62,18.1,20.36,22.62,25].map(x => ({
+    x, y, w: x === 25 ? 0.93 : 1.34, h, cols: 1, panes: "sash", frame: "iron", ...(arch ? { arch, round: true } : {}),
+  }));
+const chGlass = [...chG(8.5, 2.5, 0.22), ...chG(12.4, 2.5)];
 const chDoors = [{ x: 9.2, w: 2.0, h: 2.6, name: "Chief's on Broadway" }, { x: 3.4, w: 1.5, h: 2.5, name: "Chief's on Broadway" }];
 const chiefs: Lot = {
   id: "way/465276079", name: "Chief's on Broadway", side: "N", u: [166.9, 193], front: -16.4, depth: 13.4, height: 20.3, wall: "red",
-  blocks: [{ x: [3, 23], back: [5.5, 13.4], y0: 20.3, top: 24.4, wall: "tan" }],
-  ...join(shopfront(26.1, 3.7, "red", 7, chDoors, { base: 0.7 }), { windows: chWin, ops: [...[7.55, 11.4, 15.3, 19].map((y) => box(13.05, y, 26.1, 0.26, 0.2, "trimCream")), ...[4.7, 8.3, 12.2, 16.1].map((y) => box(13.05, y, 26.1, 0.16, 0.16, "trimCream")), ...[0.45, 8.5, 16.8, 23.85, 25.7].map((x) => box(x, 3.9, 0.8, 15, 0.26, "red")), cornice(19.3, "red", 0.7, 0.4, 30), cornice(20.0, "slate", 0.7, 0.8),
-    { k: "deck", x0: 0.6, x1: 25.5, from: 0.9, to: 5.3, y: 20.3, tone: "roofTin", rail: "slate", umbrellas: { tone: "blue", tone2: "trimWhite", n: 6 }, tables: 8 }, plant(8, 24.4, 9, 4, 1.4, 3), plant(16, 24.4, 9, 4, 1.4, 3)] }),
+  blocks: [{ x: [0, 23.6], back: [6.2, 13.4], y0: 20.3, top: 24.4, wall: "red" }],
+  extra: { windows: row(7.2, 22.9, 4, 20.6, 3.45, 2.42, { cols: 3, panes: "pane", frame: "iron" })
+    .map(w => ({ ...w, u: 166.9 + w.x, at: -22.6, face: "S" as const })) },
+  ...join(shopfront(26.1, 3.77, "ink", 1, chDoors, { x0: 0.75, x1: 8.05, base: 0.47, beam: 0.24 }),
+    shopfront(26.1, 3.77, "ink", 1, chDoors, { x0: 8.06, x1: 15.85, base: 0.47, beam: 0.24 }),
+    shopfront(26.1, 3.77, "ink", 1, [], { x0: 16.85, x1: 25.25, base: 0.47, beam: 0.24 }), {
+    windows: [...chG(4.9, 2.2), ...chGlass, ...chG(16.3, 2.4)],
+    ops: [
+      ...[0.45,8.36,16.36,23.86,25.86].flatMap(x => [
+        box(x,3.87,0.48,16,0.22,"red"), box(x,18.9,0.78,1.78,0.38,"red"),
+        ...[7.44,8.15,11.24,15.28,19].map(y => box(x,y,0.62,0.17,0.3,"trimCream")),
+      ]),
+      ...[7.44,8.15,11.24,15.28,19].map(y => box(13.05,y,26.1,0.16,0.15,"trimCream")),
+      ...chGlass.filter(w => w.arch).map(w => box(w.x,11.03,0.29,0.38,0.22,"trimCream")),
+      cornice(19.4, "red", 0.59, 0.33, 48), cornice(20, "slate", 0.4, 0.56),
+      box(12.3,3.86,19.95,1.31,1.06,"maroon"),
+      { k: "deck", x0: 0.47, x1: 25.63, from: 0.61, to: 6.19, y: 20.3, tone: "concrete", rail: "slate", tables: 9 },
+      ...[4,7,10,13].map(x => plant(x,24.4,10,2.75,1.26,3.1)),
+      ...[7.5,11.35,15.2,19.05,22.9].map((x): Op => ({ k: "unit", x, y: 23.38, back: 6, w: 0.85, d: 0.44, h: 0.23, tone: "ink" })),
+    ],
+  }),
   doors: chDoors,
   signs: [
-    { x: 12.4, y: 3.55, w: 14.2, h: 1.35, lines: ["CHIEF'S"], font: "west", bg: "#121212", ink: "#f7f1e2", tube: "#ffb648", bulbs: true, out: 0.42, neon: 1.1 },
-    { x: 25.6, y: 4.2, w: 1.6, h: 7.4, lines: ["CHIEF'S"], font: "west", blade: 0.35, stacked: true, shape: "arrow", bg: "#151515", ink: "#fff3d8", tube: "#ffb648", bulbs: true, neon: 1.4 },
+    { x: 3.4, y: 2.76, w: 1.26, h: 0.51, lines: ["200"], font: "slab", bg: "transparent", ink: "#eee1bc", out: 0.23, neon: 0.4 },
+    { x: 12.3, y: 3.32, w: 20, h: 2.45, lines: ["CHIEF'S"], art: "chiefMarquee", bg: "transparent", ink: "#fff3d8", out: 1.1, neon: 1.12 },
+    { x: 25.65, y: 4.45, w: 1.7, h: 7.8, lines: ["CHIEF'S"], art: "chiefBlade", blade: 0.35, body: [0.25,0.75,0.08,0.9], bg: "#151515", ink: "#fff3d8", neon: 1.22 },
+    { x: 3.62, y: 21.05, w: 6.16, h: 2.78, lines: ["NASHVILLE"], font: "west", bg: "#638596", ink: "#fff3df", out: -6.1, neon: 0, px: 32 },
+    ...chGlass.map((w,i): Sign => ({ x:w.x, y:w.y+0.1, w:w.w-0.16, h:w.h-0.26, lines: [], art: i%2 ? "chiefGlass" : "chiefRose", bg:"transparent", ink:"#eab542", out:0.12, neon:0.66, px:32 })),
   ],
-  flank: { at: "right", windows: [4.9, 8.5, 12.4, 16.3].flatMap((y) => row(1, 12.8, 4, y, 1.1, 2.3, { cols: 1, panes: "sash", frame: "iron" })), ops: [box(6.7, 20.0, 13.4, 0.7, 0.5, "slate")] },
+  flank: { at: "right", windows: [4.9, 8.5, 12.4, 16.3].flatMap((y) => row(1, 12.8, 4, y, 1.1, 2.3, { cols: 1, panes: "sash", frame: "iron" })), ops: [box(6.7, 20, 13.4, 0.4, 0.5, "slate")] },
 };
+
 
 const sdUp = [2.6, 6.6, 10.6].flatMap((x) => row(x - 0.95, x + 0.95, 2, 7.6, 0.7, 1.5, { cols: 1, panes: "sash", frame: "white" })), sdArch = row(0.7, 12.5, 3, 4.0, 1.9, 2.1, { arch: 0.95, round: true, cols: 2, panes: "grid", frame: "white" });
 const sdDoors = [{ x: 1.6, w: 1.4, h: 2.4, name: "Silver Dollar building" }];

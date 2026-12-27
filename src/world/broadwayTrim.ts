@@ -171,6 +171,21 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   });
 }
 
+// Queue panels leave gaps at the two entrances. Suspended marquee has a red soffit with small bulbs.
+function chiefsFront(f: Sculpt): void {
+  const steel = toneOf("steel");
+  for (const x of [6.44,12.48,14.58,16.68,18.78,20.88]) {
+    f.box(-x,0.17,1.35,1.97,0.73,0.05,[0.09,0.19,0.35]);
+    for (const side of [-1,1]) {
+      f.box(-x+side,0,1.35,0.045,0.94,0.045,steel);
+      f.box(-x+side,0,1.35,0.08,0.05,0.49,steel);
+    }
+    f.box(-x,0.9,1.35,2.03,0.04,0.04,steel);
+  }
+  for (let i=0; i<46; i++) for (const z of [0.28,0.72]) f.box(-2.6-i*0.43,3.8,z,0.06,0.06,0.06,toneOf("trimCream"));
+  for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
+}
+
 /** Looking out from the music room, the booths run along the right wall. */
 function casaTerrace(lot: Lot, solid: Sculpt, detail: Sculpt): void {
   const s = solid.part([0,9.72,0]), f = detail.part([0,9.72,0]);
@@ -481,6 +496,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === "way/465276079") chiefsFront(f);
     if (face === "front" && id === "way/465276098") casaTerrace(lot, s, f);
     if (face === "front" && id === "way/464661811") whiskeyPatio(f);
     if (face === "front" && id === "way/465276096") lookout(s, f);

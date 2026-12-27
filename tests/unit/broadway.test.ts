@@ -42,6 +42,18 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("places the stained glass over both middle rows at Chief's", () => {
+    const lot = LOTS.find(l => l.id === "way/465276079")!;
+    const glass = lot.signs.filter(s => s.art === "chiefRose" || s.art === "chiefGlass");
+    expect(glass).toHaveLength(20);
+    for (const y of [4.9,8.5,12.4,16.3]) {
+      const row = lot.windows.filter(w => w.y === y);
+      expect(row).toHaveLength(10);
+      for (const w of row) {
+        expect(glass.some(g => g.x === w.x && g.y > y && g.y + g.h < y + w.h)).toBe(y === 8.5 || y === 12.4);
+      }
+    }
+  });
   it("preserves the Whiskey Row rear cutout and entries on both streets", () => {
     const lot = LOTS.find(l => l.id === "way/464661811")!;
     const { footprint } = buildings.find(b => b.id === lot.id)!;

@@ -369,10 +369,12 @@
       "buildings": [
         "way/465276079"
       ],
-      "score": null,
+      "score": 89,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Restored the triplets, stained glass, marquee, queue panels and brick rooftop. Independent review 66 to 89."
+      ],
+      "done": true
     },
     {
       "name": "Silver Dollar building",

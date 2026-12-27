@@ -459,5 +459,84 @@ function casaBlade(b: Brush): void {
   b.text("C A N T I N A", b.flip ? 0.41 : 0.582, 0.952, 0.032, 0.399, "sans", ivory, { glow: ivory });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** Chief's arrow, three turquoise points and vertical strips of gold behind the letters. */
+function chiefBlade(b: Brush): void {
+  const outline: P[] = [[0.5, 0.012], [0.974, 0.117], [0.803, 0.138], [0.803, 0.961], [0.5, 0.985], [0.197, 0.961], [0.197, 0.138], [0.026, 0.117], [0.5, 0.012]];
+  b.line(outline, true); b.fill("#12111a", 0.85); b.tube("#cb5b11", 0.072);
+  b.bulbs(outline, 0.095, 0.023);
+  for (const x of [0.3, 0.4, 0.5, 0.6, 0.7]) {
+    const y = 0.078 + Math.abs(x - 0.5) * 0.29;
+    b.line([[x, y], [x, 0.958]], false); b.tube("#a77440", 0.009);
+    if (x === 0.4 || x === 0.6) continue;
+    b.line([[x, y - 0.023], [x + 0.095, y + 0.018], [x, y + 0.009], [x - 0.095, y + 0.018]], true);
+    b.fill("#09c9fc", 0.88); b.tube("#15b4ff", 0.011);
+  }
+  for (const [i, letter] of [..."CHIEFS"].entries()) {
+    const y = 0.204 + i * 0.13;
+    b.text(letter, 0.505, y + 0.008, 0.152, 0.55, "sans", "#09070c", { edge: "#09070c" });
+    b.text(letter, 0.5, y, 0.148, 0.52, "sans", "#ffe5bf", { edge: "#22150f", glow: "#ffbb64" });
+  }
+  b.text("’", b.flip ? 0.32 : 0.68, 0.789, 0.081, 0.13, "sans", "#ffe5bf", { glow: "#ffbb64" });
+  b.line([[0.026, 0.96], [0.13, 0.945], [0.38, 0.995], [0.5, 0.96], [0.62, 0.995], [0.87, 0.945], [0.974, 0.96]], false, true);
+  b.tube("#ffc148", 0.037);
+}
+
+/** Paired changeable letter boards, cap and aviators. The launch date on the boards is temporary. */
+function chiefMarquee(b: Brush): void {
+  const amber = "#d86d1a", red = "#ff4039", cream = "#fff1ce";
+  b.line([[0.006, 0.216], [0.994, 0.216], [0.994, 0.793], [0.006, 0.793]], true);
+  b.fill("#10111b", 0.86);
+  for (const side of [-1, 1]) {
+    const center = 0.5 + side * 0.349;
+    for (const y of [0.36, 0.505, 0.65]) {
+      b.line([[center - 0.136, y], [center + 0.136, y]], false); b.tube("#34313a", 0.011);
+    }
+    ["THE TROUBLE BEGINS", "AT CHIEF'S", "RODNEY SCOTT'S", "WHOLE HOG ROOFTOP BBQ"].forEach((text, i) =>
+      b.text(text, center, 0.299 + 0.141 * i, 0.113, 0.25, "tall", "#fafaff", { glow: "#dfebff" }));
+  }
+  for (const y of [0.216, 0.793]) {
+    const bar: P[] = [[0.006, y], [0.994, y]];
+    b.line(bar, false); b.tube(amber, 0.059); b.bulbs(bar, 0.011, 0.0024);
+  }
+  for (const x of [0.006, 0.293, 0.707, 0.994]) {
+    const post: P[] = [[x, 0.099], [x, 0.795]];
+    b.line(post, false); b.tube(amber, 0.061); b.bulbs(post, 0.011, 0.0024);
+    b.line([[x, 0.008], [x + 0.008, 0.13], [x, 0.105], [x - 0.008, 0.13]], true);
+    b.fill("#18c8fc", 0.94);
+  }
+  b.line([[0.44, 0.85], [0.44, 0.215], [0.5, -0.028], [0.56, 0.215], [0.56, 0.85], [0.5, 0.678]], true, true);
+  b.fill("#f9a20c", 0.82); b.tube(red, 0.015);
+  b.line([[0.447, 0.836], [0.5, 0.656], [0.553, 0.836]], false, true); b.tube(cream, 0.018);
+  for (const side of [-1, 1]) {
+    b.line([[0.5, 0.731], [0.5 + side * 0.016, 0.75], [0.5 + side * 0.061, 0.851],
+      [0.5 + side * 0.047, 0.988], [0.5 + side * 0.017, 0.97]], true, true);
+    b.fill("#0e0d18", 0.95); b.tube(red, 0.018);
+  }
+  for (const [i, letter] of [..."CHIEF’S"].entries()) {
+    const x = [0.332, 0.394, 0.464, 0.527, 0.592, 0.631, 0.666][i]!;
+    b.text(letter, x + 0.004, 0.535, 0.638, 0.062, "sans", "#100c0d", { edge: "#100c0d" });
+    b.text(letter, x, 0.504, 0.61, 0.059, "sans", cream, { glow: "#ffc376", edge: "#18100c" });
+  }
+}
+
+// Leaded glass motifs in the two middle rows, lit from behind.
+function chiefGlass(b: Brush, rose = false): void {
+  const colors = rose ? ["#822847","#fbb14e","#168e96","#525394"] : ["#194a88","#47b4ab","#de5758","#f6bc50"];
+  b.line([[0,0],[1,0],[1,1],[0,1]],true); b.fill("#141821",0.88);
+  for (let i=0; i<4; i++) for (let j=0; j<8; j++) {
+    const x=i/4, y=j/8;
+    b.line([[x+0.015,y+0.009],[x+0.235,y+0.009],[x+0.235,y+0.116],[x+0.015,y+0.116]],true);
+    b.fill(colors[(i+j+Math.floor(j/3))%4]!,0.83);
+  }
+  for (const r of [0.47,0.34,0.21]) {
+    b.line(Array.from({length:16},(_,i):P => {
+      const a=i*Math.PI/8, d=i%2 ? r*0.66 : r;
+      return [0.5+d*Math.sin(a),0.54+d*Math.cos(a)*0.62];
+    }),true);
+    b.fill(r===0.34 ? "#f4c454" : colors[0]!,0.88);
+  }
+}
+function chiefRose(b: Brush): void { chiefGlass(b,true); }
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

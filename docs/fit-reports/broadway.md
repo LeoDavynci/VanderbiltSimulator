@@ -264,3 +264,23 @@ Independent rubric-only result **68 to 88/100**. The reference and game camera a
 | Visible defects | 4 | 5 |
 
 The terrace windows still glow warm at night where the photographs show open bays with pink stage lighting. The rail ornament, upholstery and fringe are simplified. Exact ground-floor proportions, rear elevation and rooftop equipment remain estimates.
+
+## Chief’s on Broadway, 200 Broadway
+
+2026-12-27. [Amy Harris’s photographs](https://thetraveladdict.com/continents/northamerica/take-look-inside-eric-churchs-new-bar-chiefs-on-broadway-in-nashville/) show the paired letterboards, rising arrow, stained glass, blue queue panels and brick rooftop pavilion. [Bell Construction’s dusk photograph](https://bellconstructioncompany.com/work/chiefs/) shows the return on Second Avenue and the open terrace. The marquee substitutes “AT CHIEF’S” for the opening date.
+
+[OpenStreetMap way 465276079](https://www.openstreetmap.org/way/465276079) measures 26 × 13.4 m against the model’s 26.1 × 13.4 m. The main roof is 20.3 m against the earlier lidar height of 20.5 m. The pavilion reaches an estimated 24.4 m.
+
+Independent rubric-only result **66 to 89/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 5 | 8 |
+| Facade | 5 | 12 |
+| Site | 12 | 21 |
+| Materials | 5 | 8 |
+| Visible defects | 4 | 5 |
+
+The stained glass uses repeating geometric motifs. The mural, cream bands and terrace lighting are simplified. Rear elevation and equipment dimensions remain unverified.
