@@ -322,13 +322,15 @@ export interface LayoutFloor {
   solids: { points: Uw[]; y: number; h: number }[];
   furniture: (Omit<FurniturePart, "points" | "seat"> & { points: Uw[] })[];
   /** Seats of the furniture: middle, unit direction faced, height above the floor. */
-  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number } }[];
+  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number }; toilet?: true }[];
+  /** Doors of toilet stalls, which hang from the start of `along`. `height`: their top above the floor, `gap`: the space under them. */
+  stallDoors: { centre: Uw; along: Uw; into: Uw; width: number; height: number; gap: number; color: Color }[];
   rooms: { name: string; at: Uw }[];
   /** Middles of the doorways, open gaps and exits. */
   doors: Uw[];
   /** Named doors use the interaction key. */
   hinged: { name: string; centre: Uw; /** Unit direction of the wall. */ along: Uw; width: number; height: number }[];
-  /** Doors that open by themselves. `hang` is the end of `along` the leaf hangs from, 0 for a pair, and `into` the unit direction it swings. */
+  /** Room doors with a leaf. `hang` is the end of `along` the leaf hangs from, 0 for a pair, and `into` the unit direction it swings. */
   swings: { centre: Uw; along: Uw; into: Uw; hang: -1 | 0 | 1; width: number; height: number; /** Of the wall. */ thick: number }[];
   /** Middles of the room number plaques on the wall face, the unit direction they face and their height above the floor. */
   signs: { text: string; at: Uw; facing: Uw; y: number }[];
@@ -898,12 +900,17 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       slanted: [],
       solids: [...[...(f.prisms ?? []), ...columnPrisms(f.columns, frame.pxPerM, height)].filter((p) => (p.solid || p.glass) && !p.walkable && !p.tier), ...furniture.filter((p) => p.solid)]
         .map((p) => ({ points: onGrid(p.points), y: p.y, h: p.h })),
-      furniture: furniture.map(({ points, y, h, color, solid, unseen }) => ({ points: onGrid(points), y, h, color, solid, unseen })),
+      furniture: furniture.filter((p) => !p.door).map(({ points, y, h, color, solid, unseen }) => ({ points: onGrid(points), y, h, color, solid, unseen })),
       seats: furniture.flatMap(({ points, y, h, seat }) => {
         if (!seat) return [];
         const middle = points.reduce(([a, b], [x, z]): PlanPoint => [a + x / points.length, b + z / points.length], [0, 0]);
         const [x, z] = seat.facing;
-        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h, table: seat.table }];
+        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h, table: seat.table, toilet: seat.toilet }];
+      }),
+      stallDoors: furniture.flatMap(({ points, y, h, color, door }) => {
+        if (!door) return [];
+        const [a, b, c] = onGrid(points) as [Uw, Uw, Uw], width = Math.hypot(b[0] - a[0], b[1] - a[1]), [x, z] = door.into;
+        return [{ centre: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2] as Uw, along: [(b[0] - a[0]) / width, (b[1] - a[1]) / width] as Uw, into: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, width, height: y + h, gap: y, color }];
       }),
       openAbove: (f.openAbove ?? []).map((r) => rectUw(frame, r)),
       canopy: (f.canopy ?? []).map((r) => rectUw(frame, r)),

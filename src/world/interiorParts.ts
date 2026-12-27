@@ -35,12 +35,14 @@ export interface RoomDoor {
 }
 
 /** A room door. x and z are the middle of the doorway, t runs along its wall, n is the way the leaves swing. */
-export interface SwingDoor { x: number; z: number; tx: number; tz: number; nx: number; nz: number; /** The end along t the leaf hangs from, 0 for a pair. */ hang: -1 | 0 | 1; width: number; height: number }
+export interface SwingDoor { x: number; z: number; tx: number; tz: number; nx: number; nz: number; /** The end along t the leaf hangs from, 0 for a pair. */ hang: -1 | 0 | 1; width: number; height: number; /** Of a toilet stall. */ stall?: true }
 
 export interface InteriorBuild extends InteriorLayer {
   roomDoors?: RoomDoor[];
   /** The leaf of the swing doors, one meter wide and high from its hinge. */
   swingLeaf?: MeshData;
+  /** The same for the doors of toilet stalls. */
+  stallLeaf?: MeshData;
   exits: BuildingEntrance[];
   /** Which of the building's outside doors an inside exit comes out of. Without it you return the way you came. */
   outsideFor?: (exit: BuildingEntrance, doors: readonly BuildingEntrance[]) => BuildingEntrance | undefined;

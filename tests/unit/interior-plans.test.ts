@@ -25,8 +25,8 @@ function interiorLoad(built: PlanInteriorBuild): { triangles: number; meshes: nu
     ...layers.flatMap((l) => [l.solid, l.detail, l.glow, l.glass]), built.clear, built.tintedWindows, built.exteriorWindows, built.backdrop, built.decals?.mesh, built.signs?.mesh,
     ...(built.screens ?? []).map((s) => s.mesh), ...(built.roomDoors ?? []).flatMap((d) => d.leaves.map((l) => l.data)), ...(built.elevators ?? []).flatMap((e) => e.cabin.leaves.map((l) => l.mesh)),
   ].filter((m) => m !== undefined && m.indices.length > 0);
-  const swung = layers.map((l) => l.swingDoors?.length ?? 0).filter((doors) => doors > 0), leaf = (built.swingLeaf?.indices.length ?? 0) / 3; // one mesh a floor
-  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, doors) => sum + doors * leaf, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
+  const swung = layers.flatMap((l) => [built.swingLeaf, built.stallLeaf].map((leaf, stall) => (l.swingDoors ?? []).filter((d) => Number(!!d.stall) === stall).length * (leaf?.indices.length ?? 0) / 3)).filter((n) => n > 0); // one mesh a floor for each kind
+  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, n) => sum + n, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
 }
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {

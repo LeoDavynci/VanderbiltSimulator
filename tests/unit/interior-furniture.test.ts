@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FURNITURE_KINDS, furnitureOnPlan, furnitureParts } from "../../shared/interiorFurniture";
 
 const SEATS: Partial<Record<(typeof FURNITURE_KINDS)[number], number>> = {
-  sofa: 3, armchair: 1, loungeChair: 1, chair: 1, diningChair: 1, officeChair: 1, stool: 1, booth: 4,
+  sofa: 3, armchair: 1, loungeChair: 1, chair: 1, diningChair: 1, officeChair: 1, stool: 1, booth: 4, toilet: 1,
 };
 
 const HUNG = ["urinal", "sink", "mirror", "handDryer", "towels"];
@@ -30,6 +30,13 @@ describe("shared furniture", () => {
     for (const x of [-1, 0, 1]) for (const parts of [row, wash]) expect(parts.some((p) => { const xs = p.points.map((q) => q[0]); return Math.min(...xs) < x + 0.28 && Math.max(...xs) > x - 0.28; })).toBe(false);
     expect(furnitureParts({ kind: "sinkCounter", count: 5 }).filter((p) => p.points.length > 4)).toHaveLength(10);
     expect(Math.max(...furnitureParts({ kind: "toilet", size: [0.4, 0.7, 0.8] }).map((p) => p.y + p.h))).toBeCloseTo(0.8);
+  });
+
+  it("gives every stall a door that hangs in its front and swings in, whichever way the row faces", () => {
+    const [door, ...more] = furnitureOnPlan({ kind: "stalls", at: [0, 0], turn: 90, count: 2, size: [2, 1.5] }, 1).filter((p) => p.door);
+    expect(more).toHaveLength(1);
+    expect(door!.points.map(([x]) => x)).toEqual([0.725, 0.725, 0.75, 0.75].map((x) => expect.closeTo(x)));
+    expect(door!.door!.into.map((v) => Math.round(v) + 0)).toEqual([-1, 0]); // the row faces right
   });
 
   it("leaves out only the faces buried in the rest of the piece", () => {

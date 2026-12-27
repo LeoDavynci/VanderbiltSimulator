@@ -15,7 +15,9 @@ export interface FurniturePart {
   /** People cannot walk through it. */
   solid?: boolean;
   /** Its top is a seat. `table`: how far ahead a desk is, and how high its top. */
-  seat?: { facing: PlanPoint; table?: { ahead: number; top: number } };
+  seat?: { facing: PlanPoint; table?: { ahead: number; top: number }; toilet?: true };
+  /** A door, drawn shut, that opens with E. It hangs from the first point of its outline and swings the way of `into`. */
+  door?: { into: PlanPoint };
   /** Faces inside another part of the piece, which need no drawing: UNDER, OVER, or the side from that point of the outline to the next. */
   unseen?: readonly number[];
 }
@@ -40,7 +42,7 @@ const ROUND_SIDES = 20;
 
 const darker = (color: Color, by: number): Color => [color[0] * by, color[1] * by, color[2] * by, color[3]];
 const times = <T>(n: number, make: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => make(i));
-const box = (x: Span, y: Span, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid" | "seat"> = {}): FurniturePart =>
+const box = (x: Span, y: Span, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid" | "seat" | "door"> = {}): FurniturePart =>
   ({ points: [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]], y: z, h, color, ...extra });
 const disc = (x: number, y: number, radius: number, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid" | "seat"> = {}): FurniturePart =>
   ({ points: times(ROUND_SIDES, (i): PlanPoint => [x + radius * Math.cos(i / ROUND_SIDES * 2 * Math.PI), y + radius * Math.sin(i / ROUND_SIDES * 2 * Math.PI)]), y: z, h, color, ...extra });
@@ -52,7 +54,7 @@ export function placed(parts: readonly FurniturePart[], x: number, y: number, tu
   const spin = ([a, b]: PlanPoint): PlanPoint => [a * cos + b * sin, b * cos - a * sin];
   return parts.map((p) => ({
     ...p, points: p.points.map((point): PlanPoint => { const [a, b] = spin(point); return [x + a, y + b]; }),
-    ...(p.seat ? { seat: { ...p.seat, facing: spin(p.seat.facing) } } : {}),
+    ...(p.seat ? { seat: { ...p.seat, facing: spin(p.seat.facing) } } : {}), ...(p.door ? { door: { into: spin(p.door.into) } } : {}),
   }));
 }
 const withTable = (parts: readonly FurniturePart[], ahead: number, top: number): FurniturePart[] =>
@@ -240,15 +242,15 @@ export function fridge(width: number, depth: number, handles: "left" | "right", 
 
 const PORCELAIN: Color = [0.93, 0.93, 0.92, 1], BASIN: Color = [0.72, 0.76, 0.78, 1], CHROME: Color = [0.74, 0.76, 0.78, 1], PARTITION: Color = [0.8, 0.79, 0.75, 1];
 const OVAL_SIDES = 14;
-const oval = (x: number, y: number, rx: number, ry: number, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid"> = {}): FurniturePart =>
+const oval = (x: number, y: number, rx: number, ry: number, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid" | "seat"> = {}): FurniturePart =>
   ({ points: times(OVAL_SIDES, (i): PlanPoint => [x + rx * Math.cos(i / OVAL_SIDES * 2 * Math.PI), y + ry * Math.sin(i / OVAL_SIDES * 2 * Math.PI)]), y: z, h, color, ...extra });
 
-/** Its back to the wall. With a flush valve on the wall, or a tank as high as `tank`. */
+/** Its back to the wall. Not solid, like a chair, or people climb on it instead of sitting down. With a flush valve on the wall, or a tank as high as `tank`. */
 function toilet(width: number, depth: number, tank: number | undefined, color: Color): FurniturePart[] {
   const y = depth / 2, long = depth - (tank ? 0.2 : 0.16), middle = y - long / 2, r = width / 2;
   return [
-    box([-0.1, 0.1], [0.08 - y, y - 0.2], 0, 0.28, color, solid), oval(0, middle, r, long / 2, 0.26, 0.13, color, solid), box([-0.14, 0.14], [0.02 - y, middle], 0.26, 0.13, color),
-    oval(0, middle, r, long / 2, 0.395, 0.022, darker(color, 0.88)), oval(0, middle + 0.01, r * 0.62, long * 0.33, 0.417, 0.003, BASIN),
+    box([-0.1, 0.1], [0.08 - y, y - 0.2], 0, 0.28, color), oval(0, middle, r, long / 2, 0.26, 0.13, color), box([-0.14, 0.14], [0.02 - y, middle], 0.26, 0.13, color),
+    oval(0, middle, r, long / 2, 0.395, 0.022, darker(color, 0.88), { seat: { facing: FRONT, toilet: true } }), oval(0, middle + 0.01, r * 0.62, long * 0.33, 0.417, 0.003, BASIN),
     ...(tank ? [box([-r, r], [-y, 0.19 - y], 0.39, tank - 0.42, color), box([-r - 0.01, r + 0.01], [-y, 0.2 - y], tank - 0.03, 0.03, color)]
       : [box([-0.02, 0.02], [0.05 - y, 0.09 - y], 0.39, 0.3, CHROME), box([-0.035, 0.035], [-y, 0.1 - y], 0.62, 0.08, CHROME), box([0.035, 0.1], [0.06 - y, 0.08 - y], 0.65, 0.02, CHROME)]),
   ];
@@ -285,16 +287,17 @@ function sinkCounter(width: number, depth: number, height: number, count: number
   ];
 }
 
-/** `count` toilet stalls side by side, open to the wall behind, with their doors ajar. The panels stop short of the floor. */
+/** `count` toilet stalls side by side, open to the wall behind, each with a door that swings in. The panels stop short of the floor. */
 function stalls(width: number, depth: number, height: number, count: number, color: Color, metal: Color): FurniturePart[] {
-  const x = width / 2, y = depth / 2, pitch = width / count, t = 0.025, low = 0.3, post = Math.max(0.1, (pitch - 0.62) / 2), door = pitch - 2 * post;
+  const x = width / 2, y = depth / 2, pitch = width / count, t = 0.025, low = 0.3, post = Math.max(0.1, (pitch - 0.8) / 2);
+  const wall = post > 0.2 ? solid : {}; // the narrow strips beside a door would leave too little room to walk in
   return [
     ...times(count + 1, (i) => { const at = Math.min(x - t, Math.max(-x, i * pitch - x - t / 2)); return box([at, at + t], [-y, y], low, height - low, color, solid); }),
     ...times(count, (i) => {
       const from = i * pitch - x;
       return [
-        ...[from, from + pitch - post].flatMap((a) => [box([a, a + post], [y - t, y], low, height - low, color, solid), box([a + post / 2 - 0.02, a + post / 2 + 0.02], [y - t, y], 0, low, metal)]),
-        ...placed([box([0.01, door - 0.01], [-t, 0], low, height - low - 0.05, color), box([door - 0.09, door - 0.05], [-t - 0.02, 0.02], 1, 0.08, metal)], from + post, y, 22),
+        ...[from, from + pitch - post].flatMap((a) => [box([a, a + post], [y - t, y], low, height - low, color, wall), box([a + post / 2 - 0.02, a + post / 2 + 0.02], [y - t, y], 0, low, metal)]),
+        box([from + post, from + pitch - post], [y - t, y], low, height - low - 0.02, color, { door: { into: [0, -1] } }),
       ];
     }).flat(),
     box([-x, x], [y - t - 0.005, y + 0.005], height, 0.03, metal),
@@ -395,7 +398,7 @@ function withUnseen(parts: readonly FurniturePart[]): FurniturePart[] {
   const holds = (s: (typeof solids)[number], [x, y, z]: Corner): boolean => z > s.y - 1e-5 && z < s.y + s.h + 1e-5 && s.sides.every(([a, b, far]) => a * x + b * y < far + 1e-5);
   return solids.map(({ sides, ...p }, i) => {
     const flat = (z: number): Corner[] => p.points.map(([x, y]) => [x, y, z]);
-    const hidden = (face: readonly Corner[], [dx, dy, dz]: Corner): boolean => solids.some((s, j) => j !== i && (s.solid || !p.solid) // what people bump into stays whole
+    const hidden = (face: readonly Corner[], [dx, dy, dz]: Corner): boolean => solids.some((s, j) => j !== i && !s.door && (s.solid || !p.solid) // what people bump into stays whole
       && (face.every(([x, y, z]) => holds(s, [x + dx * 1e-3, y + dy * 1e-3, z + dz * 1e-3])) || (j < i && s.color.join() === p.color.join() && face.every((c) => holds(s, c)))));
     const unseen = sides.flatMap(([a, b], k) => {
       const [x, y] = p.points[k]!, [u, v] = p.points[(k + 1) % p.points.length]!, top = p.y + p.h;
@@ -411,6 +414,6 @@ function withUnseen(parts: readonly FurniturePart[]): FurniturePart[] {
 export function furnitureOnPlan(piece: PlanFurniture, pxPerM: number): FurniturePart[] {
   return placed(furnitureParts(piece), 0, 0, piece.turn ?? 0).map((p) => ({
     ...p, points: p.points.map(([x, y]): PlanPoint => [piece.at[0] + x * pxPerM, piece.at[1] - y * pxPerM]),
-    ...(p.seat ? { seat: { ...p.seat, facing: [p.seat.facing[0], -p.seat.facing[1]] as const } } : {}),
+    ...(p.seat ? { seat: { ...p.seat, facing: [p.seat.facing[0], -p.seat.facing[1]] as const } } : {}), ...(p.door ? { door: { into: [p.door.into[0], -p.door.into[1]] as const } } : {}),
   }));
 }

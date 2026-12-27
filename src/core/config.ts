@@ -3860,8 +3860,8 @@ export const CONFIG = {
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
     // Room doors (src/systems/swingDoors.ts), meters. The player opens and shuts them with E. They also open for other people within othersM who walk through, and go back
-    // after. A door never shuts on someone within clearM of it. stops: shut doors nearby, up to stopM off, that block the player and the camera.
-    swingDoor: { clearM: 0.5, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
+    // after. A door never shuts on someone within clearM of it, or stallClearM in a toilet stall, where there is just room to stand. stops: shut doors nearby, up to stopM off, that block the player and the camera.
+    swingDoor: { clearM: 0.5, stallClearM: 0.36, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
     // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
     // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
     sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
@@ -3872,6 +3872,7 @@ export const CONFIG = {
     // Stair details, in meters: the strip that marks each step edge and how far it hangs over, the boards along the sides, and handrails on walls.
     stair: { strip: 0.05, stripHeight: 0.035, overhang: 0.015, board: 0.045, boardAbove: 0.04, grip: 0.05, gripHeight: 0.92, gripGap: 0.08, bracketPitch: 1.2, markDark: 0.52, markLight: 0.3 },
     spawnStep: 1.2, // how far inside a door you appear
+    stallLeaf: 0.025, // thickness of a toilet stall's door
     unseenBelow: 0.3, // undersides lower than this above their floor are not drawn
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
