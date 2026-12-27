@@ -186,6 +186,49 @@ function chiefsFront(f: Sculpt): void {
   for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
 }
 
+function friendsOasis(lot: Lot, s: Sculpt, f: Sculpt): void {
+  const silver = toneOf("roofTin"), blue: Rgb = [0.19,0.36,0.49], iron = toneOf("ink"), y = lot.height+0.12;
+  // Fluted metal pier, spandrels and canopy over the two entrances.
+  s.box(-1.14,11.7,-0.9,2.26,1.8,2.14,blue);
+  for (let i=0; i<14; i++) f.box(-0.06-i*0.165,-0.26,0.23,0.069,13.76,0.065,blue);
+  for (let i=0; i<98; i++) {
+    const x = -2.38-i*0.168;
+    f.box(x,10.23,0.23,0.061,1.49,0.055,blue);
+    f.box(x,7.18,0.23,0.061,0.37,0.055,blue);
+    f.box(x,3.77,1.22,0.061,0.56,0.055,blue);
+  }
+  for (let i=0;i<=8;i++) f.box(-2.32-i*2.0375,4.43,0.17,0.069,5.77,0.08,silver);
+  for (let i=0;i<9;i++) f.box(-2.98-i*1.86,3.63,0.78,0.16,0.05,0.16,toneOf("trimCream"));
+
+  // Setback lounge overlooking the terrace.
+  s.box(-10.5,y,-10.91,14,2.86,0.16,iron);
+  for (let i=0;i<9;i++) {
+    const x = -4.32-1.55*i;
+    s.box(x,y+0.12,-10.8,1.45,2.56,0.09,[0.18,0.24,0.28]);
+    f.box(x+0.75,y,-10.72,0.057,2.85,0.065,silver);
+  }
+  s.box(-10.5,y+2.86,-10.37,14.3,0.19,1.32,blue);
+  for (const x of [-4,-9.5,-15]) {
+    const z = x === -9.5 ? -7.5 : -4.65;
+    s.box(x,y,z,0.8,0.58,0.8,iron);
+    f.box(x,y+0.56,z,0.84,0.06,0.84,toneOf("blue"));
+    s.limb([[x,y+0.55,z,0.14],[x+0.12,y+2,z,0.095],[x,y+3.1,z,0.09]],7,toneOf("plank"));
+    for (let i=0;i<11;i++) {
+      const a = i*2.4+x, dx = Math.cos(a), dz = Math.sin(a), lift = i%3*0.33;
+      s.limb([[x,y+3,z,0.035],[x+dx*0.53,y+3.55+lift,z+dz*0.53,0.19],
+        [x+dx*1.08,y+3.37+lift,z+dz*1.08,0.16],[x+dx*1.49,y+2.55+lift,z+dz*1.49,0.012]],4,i%2 ? toneOf("teal") : toneOf("green"),0.35);
+    }
+  }
+  for (const x of [-2,-6.5,-12.5,-17]) {
+    s.box(x,y,-6,0.1,1.02,0.1,iron);
+    f.box(x,y+1.02,-6,0.92,0.075,0.92,toneOf("plank"));
+    for (const d of [-0.74,0.74]) {
+      f.box(x,y,-6+d,0.09,0.73,0.09,iron);
+      f.box(x,y+0.73,-6+d,0.39,0.08,0.39,blue);
+    }
+  }
+}
+
 function acmeCorner(lot: Lot, s: Sculpt, f: Sculpt): void {
   const iron = toneOf("ink"), white = toneOf("trimWhite"), red = toneOf("awningRed"), wood = toneOf("plank");
   // The cladding cutouts are rectangular. Keep white paint behind the curved heads.
@@ -674,6 +717,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
+    if (face === "front" && id === "way/289308915") friendsOasis(lot, s, f);
     if (face === "front" && id === "way/267485084") acmeCorner(lot, s, f);
     if (face === "front" && id === "way/464661793") ajTerrace(lot, s, f);
     if (face === "front" && id === "way/464661768") laylaFrontage(f);

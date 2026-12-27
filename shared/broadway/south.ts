@@ -108,17 +108,29 @@ const police: Lot = {
   doors: poDoors, signs: [{ x: 1.55, y: 3.2, w: 2.7, h: 0.7, lines: ["POLICE"], bg: "#12305e", ink: "#ffffff", tube: "#6fb4ff", out: 0.24, neon: 0.9 }],
 };
 
-const frWin = [...row(1.6, 18.2, 8, 7.6, 1.95, 2.6, { cols: 1, panes: "pane", frame: "iron", trim: 0.08 }), ...row(1.6, 18.2, 8, 4.7, 1.95, 1.9, { cols: 1, panes: "pane", frame: "iron", trim: 0.08 })];
-const frDoors = [{ x: 9.8, w: 2.6, h: 2.8, name: "Friends in Low Places Bar & Honky-Tonk" }, { x: 3.4, w: 1.6, h: 2.6, name: "Friends in Low Places Bar & Honky-Tonk" }];
+// 411 Broadway. The two glass bands sit between a corrugated pier and the alley.
+const frWin = [4.55, 7.65].flatMap(y => row(2.32, 18.62, 8, y, 1.99, 2.55,
+  { cols: 1, panes: "pane", frame: "white", trim: 0.047 }));
+const frDoors = [5.35, 10.23].map(x => ({ x, w: 2.02, h: 2.74, name: "Friends in Low Places Bar & Honky-Tonk" }));
 const friends: Lot = {
   id: "way/289308915", name: "Friends in Low Places", side: "S", u: [-60.6, -41.8], front: 15.8, depth: 51, frontDepth: 11, height: 11.8, wall: "slate",
-  blocks: [{ x: [0, 18.8], back: [11, 36], top: 15.4, wall: "slate" }],
-  ...join(shopfront(18.8, 3.9, "slate", 7, frDoors, { base: 0.3, x0: 0.9, x1: 18.6 }), { windows: frWin, ops: [box(9.9, 3.9, 17.6, 0.7, 0.3, "steel"), box(9.9, 6.75, 17.6, 0.7, 0.16, "slate"), box(9.9, 10.3, 17.6, 1.3, 0.2, "slate"), box(0.55, 0, 1.1, 12.2, 0.34, "slate"), box(18.4, 0, 0.8, 12.2, 0.3, "slate"), awning(9.8, 3.1, 4.4, "steel", 1.6, 0.3), cornice(11.6, "steel", 0.3, 0.36),
-    { k: "deck", x0: 0.6, x1: 18.3, from: 0.8, to: 10.6, y: 11.8, tone: "deckWood", rail: "steel", umbrellas: { tone: "teal", n: 3 }, tables: 7 }, ...[4, 8, 12, 16].map((x) => plant(x, 15.4, 22, 2.6, 1.5, 2))] }),
+  blocks: [{ x: [0, 18.8], back: [11, 51], top: 15.4, wall: "slate" }],
+  ...join(shopfront(18.8, 3.72, "steel", 3, frDoors, { x0: 2.3, x1: 18.62, base: 0.4, frame: "white", cols: 1.38 }), {
+    windows: frWin,
+    ops: [
+      box(1.14, 0, 2.28, 13.5, 0.21, "navy"),
+      box(10.55, 10.22, 16.54, 1.58, 0.21, "navy"),
+      box(10.55, 7.1, 16.54, 0.55, 0.21, "navy"),
+      box(10.55, 3.7, 16.54, 0.71, 1.21, "navy"),
+      ...[3.69,4.34,7.1,7.56,10.2,11.74].map(y => box(10.55,y,16.6,0.075,y<5 ? 1.27 : 0.27,"roofTin")),
+      { k: "deck", x0: 0.45, x1: 18.3, from: 0.6, to: 10.95, y: 11.8, tone: "deckWood", rail: "ink", tables: 6 },
+      ...[4, 8, 12, 16].map(x => plant(x, 15.4, 29, 2.6, 1.5, 2)),
+    ],
+  }),
   doors: frDoors,
   signs: [
-    { x: 9.9, y: 3.92, w: 12.4, h: 0.68, lines: ["FRIENDS IN LOW PLACES"], font: "west", bg: "#1e2830", ink: "#f4f8fa", tube: "#ffb84a", out: 0.34, neon: 1.1 },
-    { x: 1.2, y: 4.4, w: 0.91, h: 6.6, lines: ["FRIENDS IN LOW PLACES"], font: "west", blade: 0.45, stacked: true, bg: "#14202a", ink: "#ffe3a6", tube: "#ffb03a", bulbs: true, neon: 1.3 },
+    ...[4.7,16.7].map((x): Sign => ({ x, y: 3.79, w: 0.89, h: 0.48, lines: ["411"], font: "tall", bg: "transparent", ink: "#fff8ea", out: 1.3 })),
+    ...bothWays({ x: 1.65, y: 3.62, w: 1.95, h: 7.8, lines: ["FRIENDS", "IN LOW PLACES"], art: "friendsBlade", blade: 0.41, body: [0.05,0.86,0.09,0.87], bg: "#14202a", ink: "#ffe3a6", neon: 1.25, px: 26 }),
   ],
 };
 

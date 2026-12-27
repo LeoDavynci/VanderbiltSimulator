@@ -358,3 +358,21 @@ Independent rubric-only result **64 to 88/100**. The reference and game camera a
 | Visible defects | 4 | 3 |
 
 Some brick corners still show around the front arches. Paint weathering and rooftop seating are simplified. Rear service access is omitted. Individual height, roof equipment and rear elevation are unverified.
+
+## Friends in Low Places
+
+2026-12-27. [Street view](https://www.terrikerr.com/blog/garth-brooks-friends-in-low-places-bar-honky-tonk-bar/), [blade sign](https://www.garthbrooks.com/news/friends-in-low-places-bar-honky-tonk-proudly-displays-reimagined-historic-sign-the-largest-neon-on-lower-broadway), [terrace](https://nashvillego.com/eat-and-drink/bars/friends-in-low-places), OSM 289308915 and lidar height 15.4 m.
+
+Independent rubric-only result **62 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 13 | 20 |
+| Height | 15 | 15 |
+| Roof | 6 | 9 |
+| Facade | 5 | 12 |
+| Site | 14 | 20 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 4 |
+
+Daylight glazing has triangular reflections and nighttime lighting is too uniform. One planter crowds a stool. Exact door positions, rear elevation and equipment layout remain unverified. Pre-opening window wraps omitted.

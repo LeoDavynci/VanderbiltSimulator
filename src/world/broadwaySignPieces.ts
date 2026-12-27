@@ -646,5 +646,37 @@ function ajBlade(b: Brush): void {
   b.line([[0.492,0.742],[0.489,0.804],[0.857,0.792],[0.845,0.731]],false,true); b.tube(blue,0.026);
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** Friends in Low Places: ribbed blue wing behind a bulb-edged black blade and round g medallion. */
+function friendsBlade(b: Brush): void {
+  const ink = "#090b19", white = "#fff8ef", glow = "#e6eeff";
+  const oval = (x: number, y: number, rx: number, ry: number): P[] =>
+    Array.from({ length: 49 }, (_, i): P => [x + rx * Math.cos(i * Math.PI / 24), y + ry * Math.sin(i * Math.PI / 24)]);
+  b.line([[0.53, 0.21], [0.83, 0.23], [0.98, 0.265], [0.98, 0.995], [0.48, 0.95]], true);
+  b.fill("#101936");
+  for (let i = 0; i < 47; i++) {
+    const y = 0.224 + i * 0.0158;
+    b.line([[0.55, y], [i === 0 ? 0.83 : 0.955, y + 0.032]], false);
+    b.tube("#2387ff", 0.013);
+  }
+  const rim: P[] = [[0.655, 0.782], [0.655, 0.012], [0.36, 0.012], [0.27, 0.018],
+    [0.195, 0.032], [0.15, 0.053], [0.14, 0.075], [0.205, 0.782],
+    ...oval(0.43, 0.87, 0.405, 0.105).slice(0, 32).reverse(), ...oval(0.43, 0.87, 0.405, 0.105).slice(41, 48).reverse()];
+  b.line(rim, true); b.fill(ink); b.bulbs(rim, 0.055, 0.014);
+  [..."FRIENDS"].forEach((letter, i) => b.text(letter, 0.403 + i * 0.004, 0.087 + i * 0.106, 0.116, 0.34, "sans", white, { glow }));
+  b.line(oval(0.43, 0.87, 0.28, 0.071), true); b.fill("#415073", 0.52); b.tube(glow, 0.015);
+  b.text("g", 0.43, 0.852, 0.125, 0.32, "slab", white, { glow, slant: 0.11 });
+  b.line(oval(0.805, 0.302, 0.114, 0.027), true); b.fill(ink); b.tube(white, 0.01);
+  b.text("IN", 0.805, 0.302, 0.032, 0.14, "sans", white, { glow });
+  [..."LOWPLACES"].forEach((letter, i) => {
+    const y = 0.375 + i * 0.048 + (i >= 3 ? 0.016 : 0);
+    b.line(oval(0.805, y, 0.101, 0.024), true); b.fill(ink, 1);
+    if (letter === "O") {
+      b.tube(white, 0.011);
+      b.line([[0.805, y - 0.014], [0.805, y + 0.012], [0.755, y], [0.805, y + 0.012], [0.855, y]], false);
+      b.tube(white, 0.013);
+    } else b.text(letter, 0.805, y, 0.047, 0.18, "sans", white, { glow });
+  });
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

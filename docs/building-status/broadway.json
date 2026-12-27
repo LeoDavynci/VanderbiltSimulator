@@ -455,10 +455,12 @@
       "buildings": [
         "way/289308915"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Extended the building to 51 m, restored the paired glass bands and blue pier, added the double-sided sign, lounge glazing and rooftop palms. Independent review 62 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Nudie's Honky Tonk",
