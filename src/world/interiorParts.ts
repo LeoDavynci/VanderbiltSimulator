@@ -33,7 +33,7 @@ export interface RoomDoor {
   leaves: { data: MeshData; side: number }[];
 }
 
-/** A door that opens by itself. x and z are the middle of the doorway, t runs along its wall, n is the way the leaves swing. */
+/** A room door. x and z are the middle of the doorway, t runs along its wall, n is the way the leaves swing. */
 export interface SwingDoor { x: number; z: number; tx: number; tz: number; nx: number; nz: number; /** The end along t the leaf hangs from, 0 for a pair. */ hang: -1 | 0 | 1; width: number; height: number }
 
 export interface InteriorBuild extends InteriorLayer {
@@ -55,6 +55,8 @@ export interface InteriorBuild extends InteriorLayer {
   /** A storey with more lamps than one surface takes (CONFIG.planInterior.surfaceLamps) lights every spot with all lamps in reach, not just the first few. */
   clusterLights?: boolean;
   walk?: MeshData;
+  /** Unseen copy of the hung ceilings, which stop the player and the camera. */
+  ceilings?: MeshData;
   exteriorWindows?: MeshData;
   tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass

@@ -40,7 +40,7 @@ body.is-title .u-hud { display: none; }
 .u-fps { font-size: 12px; color: var(--fg-2); text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
 .u-gear { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); backdrop-filter: blur(12px); cursor: pointer; padding: 0; }
 .u-gear:hover { background: rgba(255, 255, 255, .16); }
-.u-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 15px; color: var(--fg); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); transition: opacity .25s ease, visibility .25s; }
+.u-prompt { position: absolute; top: calc(50% + 46px); /* clear of the dot */ left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 15px; color: var(--fg); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); transition: opacity .25s ease, visibility .25s; }
 .u-prompt.low { top: auto; bottom: calc(155px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-weight: 700; } body.is-touch .u-prompt.low { bottom: calc(124px + env(safe-area-inset-bottom)); font-size: 14px; }
 .u-prompt.tappable { pointer-events: auto; cursor: pointer; }
 .u-prompt.out { opacity: 0; visibility: hidden; pointer-events: none; }

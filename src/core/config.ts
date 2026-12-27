@@ -2148,11 +2148,12 @@ export const CONFIG = {
         skeptical: { browL: -0.3, browR: 1, smile: -0.25, gazeX: 0.5, eyeClose: 0.2 },
       },
     },
-    // Local player only. Keep the wearable sockets and planted legs at the original rig dimensions.
+    // Local player only. Keep the wearable sockets and the length of the legs at the original rig dimensions.
     player: {
-      headScale: [1.27, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
+      trim: { torso: [0.94, 0.95], armIn: 0.02, legIn: 0.015 }, // makes the player about as wide as the other students: width and depth of the trunk, and meters the arms (standing and on the move, not in an emote or on a ride) and legs sit closer in
+      headScale: [1.1, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
       female: {
-        headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
+        headScale: [1.07, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
         shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
       },
       fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
@@ -2160,7 +2161,7 @@ export const CONFIG = {
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
       pelvis: [0.075, 0.1], shoulders: [0.26, 0.4], roll: [0.0375, 0.0575], bounce: [0.028, 0.049],
-      armBack: 0.13, armOut: 0.16, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
+      armBack: 0.13, armOut: 0.05, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
       idleShift: 0.034, idleSec: 5.6, idleRoll: 0.0425, idleTurn: 0.13, breathe: 0.012,
       glanceAfter: 0.8, glanceSec: 2.1, glanceYaw: 0.9, glancePitch: 0.14, relaxArm: 0.16,
     } as const,
@@ -3177,7 +3178,11 @@ export const CONFIG = {
     moon: { radiusM: 1.5, maxDeg: 16, riseFrom: 0.2, riseSec: 1.3, overHead: 0.5, overSkyline: 0.35, color: [0.86, 0.87, 0.84] as const }, // overHead and overSkyline are shares of its radius. radiusM: its size measured at the player. riseFrom: share of the way to night
     music: { at: 0.45, gain: 0.7, inSec: 0.15, outSec: 0.6 },
   },
-  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  // What the dot in the middle of the screen is on (src/player/pointing.ts), meters. reachM: how far past the player it looks, in steps of stepM. underM: things also
+  // count that far under their foot. doorM: how far off a doorway still counts, doorTallM: least height of one. The rest are half the width and the height of a
+  // seat and of a parked bike or scooter. through: added for an open door seen through its doorway, so a chair behind it comes first.
+  pointing: { reachM: 4, stepM: 0.04, underM: 0.15, doorM: 0.2, doorTallM: 2.3, seat: [0.42, 1.1] as const, ride: [0.7, 1.25] as const, leafM: 0.16, through: 20 },
+  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -3295,6 +3300,9 @@ export const CONFIG = {
     // Near plane (m). A tiny one leaves so little depth precision far away that roofs and walls flicker, so drone, helicopter and
     // flight views higher than airAboveM over the ground use a larger one. On foot it stays small, so walls never clip.
     nearM: 0.1, airNearM: 1, airAboveM: 15,
+    // First person sits at the avatar's own eyes (eyeTarget in src/player/cameraRig.ts). lowM: a pose that takes them this far under standing
+    // height takes the view along, a running crouch does not. minM: lowest view, clear of the floor. rate: 1/s easing between heights.
+    firstEye: { lowM: 0.25, minM: 0.3, rate: 10 },
     // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
     // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
@@ -3851,9 +3859,9 @@ export const CONFIG = {
   planInterior: {
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
-    // Doors that open by themselves (src/systems/swingDoors.ts), meters and seconds. They start for someone on the doorstep, or heading through at more than leastSpeed and
-    // less than nearM + leadSec of walking away, up to reachM, aimed within asideM of the gap. They shut holdM later, past the camera. stops: shut doors nearby that block it.
-    swingDoor: { doorstepM: 0.55, nearM: 0.9, leadSec: 0.6, reachM: 4, asideM: 0.25, leastSpeed: 0.3, holdM: 3.2, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
+    // Room doors (src/systems/swingDoors.ts), meters. The player opens and shuts them with E. They also open for other people within othersM who walk through, and go back
+    // after. A door never shuts on someone within clearM of it. stops: shut doors nearby, up to stopM off, that block the player and the camera.
+    swingDoor: { clearM: 0.5, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
     // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
     // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
     sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
