@@ -41,6 +41,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps Third Avenue glazed on both sides of Kid Rock's door and the blade readable both ways", () => {
+    const lot = LOTS.find(l => l.id === "way/1343827098")!, side = lot.flank!;
+    const door = side.doors![0]!, displays = side.windows.filter(w => w.y < 2);
+    expect(displays.some(w => w.x < door.x)).toBe(true);
+    expect(displays.some(w => w.x > door.x)).toBe(true);
+    for (const w of displays) expect(Math.abs(w.x - door.x)).toBeGreaterThan((w.w + door.w) / 2);
+    const faces = lot.signs.filter(s => s.art === "kidBlade");
+    expect(faces.map(s => s.only).sort()).toEqual([-1, 1]);
+    expect(faces.filter(s => s.flip)).toHaveLength(1);
+  });
   it("keeps The Stage's paired display windows between the two street entrances after sign placement", () => {
     const lot = LOTS.find(l => l.id === "way/464661803")!;
     const { windows } = tidyFace(lot.windows, lot.doors, lot.ops, lot.signs);

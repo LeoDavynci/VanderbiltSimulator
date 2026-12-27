@@ -284,6 +284,41 @@ function oleRed(b: Brush): void {
 /** The big red guitar that turns in front of the Hard Rock. */
 function redGuitar(b: Brush): void { guitar(b, 0.5, 0.7, 0.92, 0, "#c8201c", "#e8dcc0", "#ff3a2e"); b.text("HARD ROCK", 0.5, 0.845, 0.05, 0.42, "slab", "#ffe9b0", { glow: "#ffd35a" }); }
 
+/** Third and Broadway. The arrow and guitar change sides with the observer, the words stay legible. */
+function kidBlade(b: Brush): void {
+  const black = "#18141b", gold = "#ffca32", cream = "#fff4d7", red = "#e52828";
+  const panel = (pts: P[], color: string, light: number, smooth = false): void => {
+    b.line(pts, true, smooth); b.fill(color, light);
+  };
+  // Horned hat and two tiers of gold lettering.
+  panel([[0.13, 0], [0.31, 0.039], [0.72, 0.039], [0.9, 0], [0.83, 0.064], [0.19, 0.064]], red, 0.8);
+  panel([[0.02, 0.075], [0.25, 0.061], [0.31, 0.008], [0.65, 0.008], [0.76, 0.06], [0.98, 0.08], [0.96, 0.164], [0.02, 0.164]], black, 0.4);
+  b.line([[0.28, 0.036], [0.52, 0.023], [0.73, 0.04]], false); b.tube(cream);
+  b.text("KID", 0.5, 0.071, 0.066, 0.65, "west", gold, { glow: gold });
+  b.text("ROCK'S", 0.5, 0.13, 0.067, 0.92, "west", gold, { glow: gold });
+  panel([[0.04, 0.15], [0.69, 0.15], [0.96, 0.29], [0.8, 0.61], [0.31, 0.68], [0.035, 0.68]], black, 0.35);
+  b.line([[0.59, 0.18], [1.07, 0.32], [0.76, 0.51]], false, true); b.tube(gold, 0.054);
+  panel([[0.63, 0.445], [0.74, 0.535], [0.99, 0.47]], gold, 1);
+  panel([[0.5, 0.17], [0.62, 0.17], [0.61, 0.56], [0.5, 0.56]], "#355db3", 0.95);
+  b.bulbs([[0.55, 0.18], [0.55, 0.55]], 0.056, 0.016);
+  panel([[0.28, 0.53], [0.48, 0.47], [0.56, 0.54], [0.65, 0.48], [0.97, 0.55], [0.78, 0.78], [0.38, 0.79]], red, 0.86, true);
+  b.tube("#ff6751", 0.018);
+  b.line([[0.32, 0.58], [0.45, 0.63], [0.56, 0.602], [0.68, 0.63], [0.89, 0.585]], false, true); b.tube(cream);
+  for (const [i, letter] of [..."HONKY TONK"].entries())
+    b.text(letter, 0.16, 0.188 + i * 0.051, 0.056, 0.195, "slab", cream, { glow: "#aedefa" });
+  panel([[0.29, 0.252], [0.99, 0.308], [0.89, 0.34], [0.97, 0.39], [0.28, 0.335]], cream, 0.9);
+  b.text("BIG", 0.59, 0.318, 0.078, 0.51, "slab", black, { slant: b.flip ? -0.26 : 0.26 });
+  // Record grooves and a backlit steakhouse ribbon.
+  for (const r of [0.44, 0.39, 0.34, 0.29]) {
+    b.g.beginPath(); b.g.arc(b.x(0.52), 0.813 * b.h, r * b.w, 0, Math.PI * 2);
+    b.fill("#37191e", 0.7); b.tube("#d65532", 0.011);
+  }
+  b.text("Rock", 0.45, 0.766, 0.09, 0.63, "script", cream, { glow: cream });
+  b.text("& Roll", 0.56, 0.85, 0.085, 0.62, "script", cream, { glow: cream });
+  panel([[0.02, 0.895], [0.99, 0.895], [0.93, 0.94], [0.99, 0.99], [0.02, 0.99], [0.08, 0.94]], gold, 1);
+  b.text("STEAKHOUSE", 0.5, 0.943, 0.069, 0.86, "tall", black);
+}
+
 function centralBlade(b: Brush): void {
   b.line([[0.02, 0.27], [0.98, 0.04], [0.98, 0.55], [0.02, 0.78]], true);
   b.fill("#111328", 0.75);
@@ -296,5 +331,5 @@ function centralBlade(b: Brush): void {
   b.text("CENTRAL", 0.5, 0.9, 0.135, 0.9, "west", "#fff3d8", { glow: "#ffdaa1" });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

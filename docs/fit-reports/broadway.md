@@ -160,3 +160,25 @@ Independent rubric-only result **58 to 84/100**. The diagonal entrance, eight pr
 | Visible defects | 2 | 4 |
 
 The ten flush upper openings on Fourth lack railings. The corner entrance sign and bins are missing. At oblique angles the diagonal mullions appear interrupted. The angled panes stay darker at night than the windows on either side. Actual night lighting and roof equipment remain unverified.
+
+## Kid Rock's Big Honky Tonk & Steakhouse, 221 Broadway
+
+2026-12-27. The [venue](https://www.kidrockshonkytonkandsteakhouse.com/) shows the neon sign at night. [Nashville MLS](https://www.nashvillesmls.com/downtown-real-estate) shows the reverse face and street-level window frames. [Take Me to TN](https://takemetotn.com/8-nashville-honky-tonks-that-define-the-citys-music-scene/) shows the open folding windows, rails and divided panes. The [night view](https://carolinemcbride.com/f/nashville-city-lights-country-vibes-and-a-whole-lotta-swagger) shows the corner post and lit upper bays. The reference cameras differ from the in-game views.
+
+[OpenStreetMap way 1343827098](https://www.openstreetmap.org/way/1343827098) measures approximately 16.6 × 36.8 m. The model keeps its 16.6 × 37 m footprint. The rear rooftop bar reaches 20.4 m against 21 m in the Broadway lidar data. The terrace stays at 16.6 m.
+
+Red masonry now extends to the back below the inset rooftop bar. Third Avenue has ground-floor glazing around its door. The upper windows have four divisions and black guardrails on floors two and three. The corner sign uses two hand-drawn faces with readable lettering in each direction. The model uses 56 pixels per meter for the sign to keep the street within three texture sheets.
+
+Independent rubric-only result **70 to 86/100**. Street-level references include the [Third Avenue corner](https://www.foxnews.com/lifestyle/long-weekend-nashville-music-city-tourism-boom-led-thriving-nightife).
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 7 | 8 |
+| Facade | 5 | 12 |
+| Site | 15 | 20 |
+| Materials | 5 | 7 |
+| Visible defects | 3 | 4 |
+
+The sign omits the donkey motif. Upper bays still look closed, the night windows are uniformly yellow and thin mullions break up at oblique angles. The rear, rooftop furnishings and full extent of the brickwork along Third remain unverified.

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "places": [
     {
       "name": "The Place at Fifth + Broadway",
@@ -570,10 +570,12 @@
       "buildings": [
         "way/1343827098"
       ],
-      "score": null,
+      "score": 86,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Two-sided corner sign, brickwork, iron rails and Third Avenue storefront"
+      ],
+      "done": true
     },
     {
       "name": "219 Broadway",
