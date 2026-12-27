@@ -105,6 +105,7 @@ export function strideLen(speed: number, mul = 1): number {
 export const JOINT_REST = {
   chestLift: 0, chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, turnL: 0, turnR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
   thumbL: 0, thumbR: 0, indexL: 0, indexR: 0, curlL: 0, curlR: 0, toeL: 0, toeR: 0,
+  armIn: 0, // meters both arms sit closer to the body than their joints
   cape: 0, // how far a cape is out, 0 none to 1 streaming in the wind
   ...FACE_REST,
 };
@@ -552,7 +553,7 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
     hipX, sway: -Math.asin(Math.min(Math.max(hipX / (hip - B.ankle), -0.5), 0.5)), // legs roll under the shifted hips so the feet stay put
     lean, drop, look, nod, bank,
     chestX, neckX: -chestX, // the head stays level over a folding chest
-    chestLift, chestY, neckY, turnL, turnR,
+    chestLift, chestY, neckY, turnL, turnR, armIn: player ? P.trim.armIn : 0,
     toeL: toe(uL, aL.pitch), toeR: toe(uR, aR.pitch),
   };
 }

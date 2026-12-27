@@ -37,9 +37,10 @@ import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { BIKES, hillPitch, isBike, isScooter, kindOf, type RideKind, type RideModel, SCOOTERS } from "./rideFit";
 import { climbPull, gradeAlong, hillPull, wheelY } from "../vehicles/slope";
-import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
+import { blendedDistance, blendedFov, lerp, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
-import { CameraFollow, ease, recenterYaw, shoulderAt } from "./cameraRig";
+import { CameraFollow, ease, eyeTarget, recenterYaw, shoulderAt } from "./cameraRig";
+import type { Pointer } from "./pointing";
 import { FixedStep, lerpAngle } from "./fixedStep";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
 import { type Body, SolidTris } from "./freeSpot";
@@ -235,6 +236,7 @@ export class Walker implements System {
   dolly = 1; // third person distance multiplier for door transitions
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
+  private firstEye: number = S.eyeHeight; // eased height of the first person view over the feet
   /** A scene's own shot of us standing still: where to put the camera, given it where the player has it. */
   shot: ((camera: UniversalCamera) => void) | null = null;
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
@@ -1358,8 +1360,8 @@ export class Walker implements System {
   }
 
 
-  /** A moving barrier may have cleared a previously blocked push. */
-  clearWallStop(): void { this.wall.clear(); }
+  /** A moving barrier may have cleared a previously blocked push, or come between the player and the camera. */
+  clearWallStop(): void { this.wall.clear(); this.camWallMemo = null; }
 
   /** Something upright just ahead of the body, across its width, the way d pushes. */
   private wallAhead(d: Vector3): boolean {
@@ -1465,9 +1467,15 @@ export class Walker implements System {
   get aim(): { origin: Vector3; dir: Vector3 } {
     const cp = Math.cos(this.pitch);
     return {
-      origin: this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0)),
+      origin: this.body.position.add(new Vector3(0, lerp(S.eyeHeight, this.firstEye, this.blend) - S.height / 2, 0)),
       dir: new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp),
     };
+  }
+
+  /** The line through the dot in the middle of the screen, from the camera. */
+  get pointer(): Pointer {
+    const { x, y, z } = this.camera.position, d = this.aim.dir, b = this.body.position;
+    return { x, y, z, dx: d.x, dy: d.y, dz: d.z, skip: (b.x - x) * d.x + (b.z - z) * d.z };
   }
 
   setBullPose(yaw: number, pose: Partial<AvatarPose>): void {
@@ -2138,6 +2146,19 @@ export class Walker implements System {
     this.fixedView = view && { pos: new Vector3(...view.pos), target: new Vector3(...view.target) };
   }
 
+  /** Moves the first person view toward the avatar's eyes, for the body and the pose it has now. */
+  private easeFirstEye(): void {
+    const a = this.avatar, k = this.ride ? 1 : a.restScale, standing = a.eyeRest * k;
+    const steady = !!this.furniture || (!!this.ride && !this.ride.seated), low = this.grounded && this.rollT === 0 && !this.swimDepth; // a flip or a stroke does not throw the view about
+    let to = this.ride?.seated ? S.eyeHeight : steady || low ? eyeTarget(standing, a.eyePosed * k, steady) : standing;
+    if (this.blend > 0 && to > S.height - C.nearM) { // eyes above the collider: keep them under a low ceiling
+      const hit = this.solids.pick(new Ray(this.body.position, Vector3.Up(), to - S.height / 2 + C.nearM), this.solid);
+      if (hit?.hit) to = Math.min(to, S.height / 2 + hit.distance - C.nearM);
+      this.firstEye = Math.min(this.firstEye, to); // at once, never a frame through it
+    }
+    this.firstEye = ease(this.firstEye, to, C.firstEye.rate, this.camDt);
+  }
+
   private placeCamera(): void {
     if (this.fixedView) {
       this.camera.position.copyFrom(this.fixedView.pos);
@@ -2150,7 +2171,9 @@ export class Walker implements System {
     }
     const seat = this.furniture?.seat;
     const kart = this.kartNo === null ? null : CONFIG.kart;
-    const eye = kart ? kart.camHeight + (kart.eye - kart.camHeight) * this.blend : seat ? seat.height + CONFIG.furniture.seatedEyeLift : this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight - this.swimDepth * (S.eyeHeight - CONFIG.swim.eye);
+    this.easeFirstEye();
+    const standing = lerp(S.eyeHeight, this.firstEye, this.blend);
+    const eye = kart ? lerp(kart.camHeight, kart.eye, this.blend) : seat ? lerp(seat.height + CONFIG.furniture.seatedEyeLift, this.firstEye, this.blend) : this.squirrel ? Q.eyeHeight + Q.camLift : standing - this.swimDepth * (standing - CONFIG.swim.eye);
     const head = this.body.position.add(new Vector3(0, eye - S.height / 2, 0));
     if (kart) { // first person: at the driver's eyes, behind the point the physics drives
       const back = CONFIG.kartModel.rider.back * this.blend, h = this.drawnHeading;

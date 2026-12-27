@@ -76,7 +76,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   if (layout.problems.length) console.warn(`${plan.slug} interior: ${layout.problems.join("; ")}`);
   const colors = { ...P.colors, ...plan.finish };
   const { grid, elevation } = plan, finishes = planFinishSheet(plan);
-  const walk = emptyMesh(), guardExtensions = emptyMesh(), tintedWindows = emptyMesh(), exteriorWindows = emptyMesh();
+  const walk = emptyMesh(), ceilings = emptyMesh(), guardExtensions = emptyMesh(), tintedWindows = emptyMesh(), exteriorWindows = emptyMesh();
   const box: Box = (m, r, y, h, c) => uwBox(m, grid, r.u[0], r.u[1], r.w[0], r.w[1], y, h, c);
   const world = (at: Uw): { x: number; z: number } => {
     const [x, z] = gridPoint(grid, at[0], at[1]);
@@ -247,7 +247,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const color = p.kind === "door" ? colors.door : pane ? colors.glass : colors.wall;
       whole(target, floor.y + p.y, p.h, "color" in p && p.color ? p.color : color);
     }
-    drawFinishes(m, spec, floor, grid, finishes, holes, layout.stairs.filter((s) => s.from === n).map((s) => s.well));
+    drawFinishes({ ...m, ceilings }, spec, floor, grid, finishes, holes, layout.stairs.filter((s) => s.from === n).map((s) => s.well));
     // Lamps shine through walls, so where many small rooms lie together each lamp gives less. A plan with its own range was lit by eye.
     const crowded = floor.lights.length > P.surfaceLamps && plan.lightRange === undefined;
     const lights = floor.lights.map(({ at, height = floor.height - P.slab, unseen }) => {
@@ -337,6 +337,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     signs: roomSigns(layout.floors, grid),
     screens: arena?.screens,
     walk,
+    ceilings: ceilings.positions.length ? ceilings : undefined,
     guardExtensions: guardExtensions.positions.length ? guardExtensions : undefined,
     tintedWindows: tintedWindows.positions.length ? tintedWindows : undefined,
     exteriorWindows: exteriorWindows.positions.length ? exteriorWindows : undefined,

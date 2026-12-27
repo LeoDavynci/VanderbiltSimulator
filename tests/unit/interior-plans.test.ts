@@ -43,6 +43,7 @@ function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[
   };
   const built = buildPlanInterior(plan);
   collider("walk", built.walk);
+  collider("ceilings", built.ceilings);
   collider("guardExtensions", built.guardExtensions);
   collider("clear", built.clear);
   collider("exteriorWindows", built.exteriorWindows);
