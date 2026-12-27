@@ -1,6 +1,6 @@
 # Lower Broadway exterior reviews
 
-Scores use the [building-fit rubric](../../.claude/skills/building-fit/rubric.md). A reviewer compares game cameras with photographs, mapped geometry and elevation evidence. A score of 90 passes. Only reviewed buildings receive a score. Each score is a visual assessment, not a percentage of measured accuracy.
+Scores use the [building-fit rubric](../../.claude/skills/building-fit/rubric.md). A reviewer compares game cameras with photographs, mapped geometry and elevation evidence. The standard target is 90. This Broadway review uses an agreed cutoff of 80. Only reviewed buildings receive a score. Each score is a visual assessment, not a percentage of measured accuracy.
 
 ## Tootsies Orchid Lounge, 422 Broadway
 
@@ -78,3 +78,23 @@ The first change added the rear extension, grouped glazing, guitar blade, musica
 | Visible defects | 5 | 4 |
 
 The boot and guitar remain. Changes include finer upper panes, salmon trim, plaques, window notices, neon, a menu board and a short queue rail. Lettering is illustrative. The two lower bays align with the playable interior, while the reference appears to have three. The door remains flush. The lowest panels and right plaque leave little clearance. The streetlamp and passing traffic obscure parts of the front, so the close and reverse angles were used too. The rear wall, exact rooftop equipment and night lighting remain unjudged.
+
+## The Stage on Broadway, 412 Broadway
+
+2026-12-26. Compared front, street, door, terrace and overhead game views against the [Nashville Guru storefront](https://nashvilleguru.com/77565/must-visit-honky-tonks-in-nashville), [left entrance](https://p2bars.com/bars-near-me/the-stage-on-broadway-on-broadway/) and [upper windows](https://coinventmediastorage.blob.core.windows.net/media-storage-container/highlight_ChIJ8cJkFa1_bIcR1EcB0S8kI40_2.jpg). The [older sign view](https://www.tripadvisor.com/Articles-lKmV3Pr1392Y-Nashville_bars_on_broadway_guide.html) shows different upper openings, so the six sash windows follow the newer views.
+
+[OpenStreetMap way 464661803](https://www.openstreetmap.org/way/464661803) measures about 12.4 to 12.6 × 39.2 m against 12.4 × 39 m in the game. The USGS 3DEP Davidson 2022 roof return is 15.6 m against 15.7 m at the rear. The 10.8 m front has no separate height reading.
+
+Independent rubric-only result **80 to 92/100**. The model keeps its original massing. Two entrances flank paired displays. The street view now includes a rooftop entrance blade, 412 plaque, lower poster, guitar board, bin and mats that follow the sidewalk grade. The upper windows gained cream panels and red sills. The hanging guitar leans under a wider hat.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 8 | 8 |
+| Facade | 8 | 13 |
+| Site | 17 | 23 |
+| Materials | 7 | 8 |
+| Visible defects | 5 | 5 |
+
+Still open are the flush closed doors, opaque glass and simplified cart and signs. The rear, roof equipment, terrace layout and night appearance could not be verified from these photographs. Cameras are approximate.

@@ -41,6 +41,20 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps The Stage's paired display windows between the two street entrances after sign placement", () => {
+    const lot = LOTS.find(l => l.id === "way/464661803")!;
+    const { windows } = tidyFace(lot.windows, lot.doors, lot.ops, lot.signs);
+    const displays = windows.filter(w => w.y < 2);
+    expect(lot.doors).toHaveLength(2);
+    expect(displays).toHaveLength(4);
+    for (const x of [4, 8]) {
+      expect(displays.filter(w => Math.abs(w.x - x) < 2)).toHaveLength(2);
+    }
+    expect(lot.doors.some(d => d.x < 2)).toBe(true);
+    expect(lot.doors.some(d => d.x > 10)).toBe(true);
+    const paving = specs.get(lot.id)?.massing?.groundPaint;
+    expect(paving?.filter(p => p.tone === "iron" && p.layer > 1)).toHaveLength(2);
+  });
   it("keeps neighbours apart", () => {
     for (const a of LOTS) for (const b of LOTS) if (a !== b && a.side === b.side && Math.abs((a.front ?? 0) - (b.front ?? 0)) < 5) expect(a.u[1] <= b.u[0] + 0.02 || b.u[1] <= a.u[0] + 0.02, `${a.name} and ${b.name}`).toBe(true);
   });

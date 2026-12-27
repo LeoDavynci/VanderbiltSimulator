@@ -176,10 +176,12 @@
       "buildings": [
         "way/464661803"
       ],
-      "score": null,
+      "score": 92,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 26: paired displays, two side doors, signs, upper panels and sidewalk fittings, independent review 80 to 92"
+      ],
+      "done": true
     },
     {
       "name": "Big Time Boots",

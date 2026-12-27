@@ -149,8 +149,12 @@ function boot(b: Brush, x0: number, y0: number, w: number, h: number, leather: s
 
 /** The Stage: a guitar in a cowboy hat on top of a brown oval, "on Broadway" on a second one hung below. */
 function stage(b: Brush): void {
-  guitar(b, 0.5, 0.31, 0.36, 0.12, "#d8b06a", "#7a1d16", "#ffb14a");
-  b.line([[0.36, 0.055], [0.45, 0.035], [0.47, 0.0], [0.56, 0.012], [0.63, 0.004], [0.64, 0.05], [0.76, 0.07], [0.66, 0.095], [0.5, 0.09]], true, true); b.fill("#cbb48a", 0.5); b.line([[0.45, 0.056], [0.64, 0.062]], false); b.tube("#5a3a1e", 0.012);
+  guitar(b, 0.43, 0.305, 0.4, 0.44, "#f1d492", "#8b301d", "#ffb14a");
+  // The upturned brim straddles the headstock, which leans toward the end of the blade.
+  b.line([[0.41, 0.02], [0.54, 0.04], [0.58, 0], [0.66, 0.022], [0.75, 0.025], [0.73, 0.086], [0.84, 0.09], [0.76, 0.14], [0.56, 0.104]], true, true);
+  b.fill("#ede4d1", 0.65);
+  b.line([[0.54, 0.045], [0.62, 0.078], [0.735, 0.09]], false, true);
+  b.tube("#30251d", 0.018);
   const oval = (cx: number, cy: number, rx: number, ry: number): P[] => Array.from({ length: 40 }, (_, i): P => [cx + rx * Math.cos((i / 40) * Math.PI * 2), cy + ry * Math.sin((i / 40) * Math.PI * 2)]);
   b.line([[0.14, 0.76], [0.86, 0.76], [0.93, 0.84], [0.84, 0.95], [0.5, 0.985], [0.16, 0.95], [0.07, 0.84]], true, true); b.fill("#3b2a1f", 0.6); b.tube("#e2b85c", 0.012); b.text("ON BROADWAY", 0.5, 0.895, 0.075, 0.7, "tall", "#f0d596", { glow: "#ffcf70" });
   b.line(oval(0.5, 0.6, 0.485, 0.225), true); b.fill("#4a3426", 0.6); b.tube("#e2b85c", 0.018); b.line(oval(0.5, 0.6, 0.45, 0.2), true); b.fill("#1f1712", 0.7); b.tube("#8d6a35", 0.007);

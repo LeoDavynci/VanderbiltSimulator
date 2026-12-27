@@ -54,6 +54,9 @@ export function compileLot(lot: Lot): Override {
     const rect = (x0: number, x1: number, a: number, b: number): P[] => [at(x0, -b), at(x1, -b), at(x1, -a), at(x0, -a)];
     const panels: GroundPaint[] = [];
     if (!l.frame && l.id !== "way/959201343") for (let x = 1.1; x < W - 1; x += 4.6) panels.push({ tone: "brick", layer: 1, points: rect(x, Math.min(W - 0.5, x + 2.9), out - 2.3, out - 0.75) });
+    for (const d of l.doors) {
+      if (d.matDepth) panels.push({ tone: "iron", layer: 2, points: rect(d.x - d.w / 2, d.x + d.w / 2, 0, d.matDepth) });
+    }
     return [{ tone: "rowConcrete", layer: 0, points: rect(-0.02, W + 0.02, -0.1, out) }, ...(l.notch ? [{ tone: "rowConcrete" as const, layer: 0 as const, points: rect(l.notch.x[0] - 0.3, l.notch.x[1] + 0.1, -l.notch.back - 0.1, 0) }] : []), ...panels];
   }
 }

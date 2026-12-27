@@ -261,25 +261,48 @@ const jacks: Lot = {
 // between brick piers.
 const stageWin = row(0.5, 11.9, 6, 5.75, 1.1, 1.95, { cols: 1, panes: "sash", frame: "limestone" });
 const glassRows = (xs: readonly number[], w: number, low = 0.62, frame: Win["frame"] = "limestone"): Win[] => xs.flatMap((x): Win[] => [{ x, y: low, w, h: 2.32 - low, cols: 1, panes: "pane", frame, trim: 0.14 }, { x, y: 2.72, w, h: 0.72, cols: 1, panes: "pane", frame, trim: 0.14 }]);
-const stageGlass = [...glassRows([1.05, 2.98, 9.42, 11.35], 1.55), { x: 6.2, y: 2.86, w: 1.8, h: 0.58, cols: 2, panes: "pane" as const, frame: "limestone" as const, trim: 0.12 }];
+const stageDoors = [1.1, 11.3].map((x) => ({ x, w: 1.56, h: 2.32, matDepth: 1.03, name: "The Stage on Broadway" }));
+const stageGlass = [
+  ...glassRows([3.02, 4.98, 7.42, 9.38], 1.67, 0.73),
+  ...stageDoors.map(({ x }): Win => ({ x, y: 2.72, w: 1.03, h: 0.72, cols: 1, panes: "pane", frame: "limestone", trim: 0.12 })),
+];
 const planks = (x0: number, x1: number, y: number, h: number, out: number): Op[] => [box((x0 + x1) / 2, y, x1 - x0, h, out, "brown"), ...Array.from({ length: Math.round((x1 - x0) / 0.42) - 1 }, (_, i): Op => box(x0 + (i + 1) * 0.42, y, 0.035, h, out + 0.012, "ink"))];
 const rails = (l: readonly Win[]): Op[] => l.flatMap((w) => [box(w.x, w.y + 0.34, w.w + 0.1, 0.05, 0.24, "ink", -0.2), ...[-0.5, -0.25, 0, 0.25, 0.5].map((d) => box(w.x + d * w.w, w.y - 0.02, 0.035, 0.38, 0.24, "ink", -0.2))]);
-const stageDoors = [{ x: 6.2, w: 1.8, h: 2.5, name: "The Stage on Broadway" }];
 const stage: Lot = {
   id: "way/464661803", name: "The Stage on Broadway", side: "N", u: [-62.8, -50.4], depth: 39, frontDepth: 9, height: 10.8, wall: "red",
   blocks: [{ x: [0, 12.4], back: [9, 39], top: 15.7, wall: "white" }],
   ...join({ windows: [...stageWin, ...stageGlass, ...row(0.8, 11.6, 3, 12, 2.6, 2.2, { cols: 2, panes: "pane", deep: -9.0 })],
-    ops: [...sills(stageWin, "trimCream"), ...rails(stageWin),
-      ...planks(0, 12.4, 3.68, 1.5, 0.2), box(6.2, 3.56, 12.5, 0.14, 0.3, "trimCream"), box(6.2, 5.18, 12.5, 0.12, 0.3, "trimCream"),
-      ...([[0, 4.0], [8.4, 12.4]] as const).flatMap(([a, b]): Op[] => [box((a + b) / 2, 2.44, b - a, 0.18, 0.1, "brown"), box((a + b) / 2, 0, b - a, 0.46, 0.16, "brown"), box((a + b) / 2, 0.42, b - a, 0.07, 0.2, "trimCream")]),
-      ...[4.3, 8.1].map((x) => box(x, 0, 0.6, 3.56, 0.18, "orange")), ...[4.95, 7.45].map((x) => box(x, 0, 0.62, 3.5, 0.12, "brown")), box(6.2, 2.58, 1.9, 0.14, 0.12, "trimCream"),
+    ops: [...rails(stageWin),
+      ...stageWin.flatMap(({ x, w }) => [
+        box(x, 5.42, w, 0.32, 0.07, "trimCream"), box(x, 5.47, w - 0.14, 0.21, 0.09, "tan"),
+        box(x, 5.31, w + 0.22, 0.11, 0.22, "red"),
+      ]),
+      ...planks(0, 12.4, 3.68, 1.5, 0.2), box(6.2, 3.56, 12.4, 0.14, 0.3, "trimCream"), box(6.2, 5.18, 12.4, 0.12, 0.3, "trimCream"),
+      // Leave the brick exposed between the two pairs of display windows and below their cream aprons.
+      ...[4, 8.4].flatMap(x => [
+        box(x, 0.46, 3.9, 0.16, 0.11, "trimCream"), box(x, 2.44, 3.9, 0.16, 0.08, "brown"),
+        box(x, 0.62, 0.11, 2.92, 0.1, "trimCream"),
+      ]),
+      box(6.2, 0, 0.46, 3.56, 0.14, "red"), box(10.25, 0, 0.21, 3.56, 0.16, "red"),
+      ...stageDoors.map(({ x }) => box(x, 2.52, 1.76, 0.97, 0.07, "brown")),
+      // Sidewalk board and bin sit inside the bollards, to the left of the busker.
+      { k: "tank", x: 2.32, back: -3.64, y: -0.2, h: 1.15, r: 0.31, tone: "ink" },
+      { k: "tank", x: 2.32, back: -3.64, y: 0.95, h: 0.07, r: 0.35, dome: 0.08, tone: "steel" },
+      ...[3.41, 3.86].map(out => box(3.56, 0, 0.74, 0.82, out, "brown", 0.02 - out)),
+      box(3.56, 0.82, 0.82, 0.08, 3.88, "brown", -3.37),
       cornice(10.0, "red", 0.8, 0.35, 16), { k: "deck", x0: 0.3, x1: 12.1, from: 0.7, to: 8.8, y: 10.8, tone: "copperRed", rail: "ink", tables: 6 }, plant(3, 15.7, 18, 2.6), plant(8, 15.7, 24, 2.4)] }),
   doors: stageDoors,
   signs: [
-    { x: 2.0, y: 4.1, w: 3.2, h: 0.56, lines: ["LIVE MUSIC, LOUD FEET"], font: "west", bg: "#2b1d14", ink: "#f0d596", out: 0.24, neon: 0.6 },
-    { x: 1.05, y: 2.84, w: 1.0, h: 0.46, lines: ["COLD BEER"], font: "script", bg: "#10151a", ink: "#7fd0ff", tube: "#4aa3ff", out: 0.06, neon: 1.3 }, { x: 2.98, y: 2.84, w: 1.0, h: 0.46, lines: ["OPEN"], font: "slab", bg: "#160d0d", ink: "#ff6a5a", tube: "#ff3a2e", out: 0.06, neon: 1.3 }, { x: 11.35, y: 2.84, w: 1.1, h: 0.46, lines: ["ROOF THIS WAY"], font: "tall", bg: "#141410", ink: "#ffd35a", tube: "#ffb347", out: 0.06, neon: 1.2 },
-    { x: 9.42, y: 0.85, w: 0.95, h: 1.15, lines: ["ROOF", "TOP", "BAR"], font: "slab", bg: "#a8351f", ink: "#fff1d0", out: 0.06, neon: 0.4 },
-    { x: 6.4, y: 3.9, w: 3.2, h: 4.8, lines: ["THE STAGE", "ON BROADWAY"], art: "stage", blade: 0.35, body: [0.12, 0.88, 0.06, 0.5], bg: "#1f1712", ink: "#f7e6b4", tube: "#ffb347", neon: 1.2 },
+    { x: 1.1, y: 2.49, w: 0.4, h: 0.19, lines: ["412"], bg: "#eadaba", ink: "#211910", out: 0.13 },
+    ...[1.1, 3.02, 4.98, 7.42, 9.38, 11.3].map((x, i): Sign => ({
+      x, y: 2.89, w: i === 0 || i === 5 ? 0.76 : 1.05, h: 0.38, lines: [["OPEN"], ["Cold Beer"], ["Live"], ["On Tap"], ["Beer"], ["Rooftop"]][i]!,
+      font: i === 0 ? "slab" : "script", bg: "#111720", ink: i % 2 ? "#a3d6fc" : "#ffd0a3", tube: i % 2 ? "#4aa3ff" : "#ff5144", out: 0.09, neon: 1.2,
+    })),
+    { x: 9.38, y: 0.89, w: 1.22, h: 1.27, lines: ["ROOFTOP", "BAR", "LIVE MUSIC", "ENTER HERE →"], font: "tall", bg: "#b83e1c", ink: "#fff1d0", out: 0.07, neon: 0.4 },
+    { x: 10.25, y: 2.36, w: 0.71, h: 0.65, lines: ["ROOFTOP", "ENTRANCE"], font: "west", bg: "#31201a", ink: "#f6e6c9", blade: 0.2 },
+    { x: 3.56, y: 0.16, w: 0.66, h: 0.63, lines: ["THE", "STAGE", "LIVE MUSIC"], font: "west", bg: "#e8dac1", ink: "#322018", out: 3.89 },
+    { x: 3.56, y: 0.89, w: 0.76, h: 0.53, shape: "guitar", lines: ["★"], bg: "#7c4930", ink: "#edd5a0", out: 3.86 },
+    { x: 6.2, y: 3.9, w: 3.2, h: 4.8, lines: ["THE STAGE", "ON BROADWAY"], art: "stage", blade: 0.35, body: [0.12, 0.88, 0.06, 0.5], bg: "#1f1712", ink: "#f7e6b4", tube: "#ffb347", neon: 1.2 },
   ],
 };
 

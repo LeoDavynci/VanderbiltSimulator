@@ -9,7 +9,7 @@ export type Tone = Wall | "plum" | "ink" | "steel" | "trimWhite" | "trimCream" |
 export type P2 = readonly [number, number];
 
 export interface Win { x: number; y: number; w: number; h: number; arch?: number; round?: true; cols?: number; panes?: "sash" | "colonial" | "grid" | "pane" | "slim"; bar?: number; frame?: "white" | "limestone" | "iron" | "door" | "commonsRed" | "teal"; trim?: number; deep?: number }
-export interface Door { x: number; w: number; h: number; name?: string; y?: number; unseen?: true; /** This far in from the wall, at the end of a notch. */ back?: number; /** Walking into it is enough, no key. */ walkIn?: true } // unseen: a way in with nothing drawn, for openings painted or modelled otherwise
+export interface Door { /** Street entrance mat depth in meters, following the sidewalk grade. */ matDepth?: number; x: number; w: number; h: number; name?: string; y?: number; unseen?: true; /** This far in from the wall, at the end of a notch. */ back?: number; /** Walking into it is enough, no key. */ walkIn?: true } // unseen: a way in with nothing drawn, for openings painted or modelled otherwise
 export type Op =
   | { k: "box"; x: number; y: number; w: number; h: number; out: number; tone: Tone; back?: number; ground?: boolean }
   | { k: "awning"; x: number; y: number; w: number; h: number; out: number; tone: Tone; stripe?: Tone; barrel?: true }
