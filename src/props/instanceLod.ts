@@ -5,6 +5,26 @@ import { CHUNK_SIZE } from "../../shared/world";
 export interface Vec3 { x: number; y: number; z: number }
 export interface Buckets { matrices: Float32Array[]; colors: Float32Array[]; counts: number[] }
 
+/** A view cone round the screen, for things of one shape: center and half size of the unit box, before each instance's own scale. */
+export interface ViewCone { cos: number; sin: number; pad: number; center: Vec3; half: Vec3 }
+
+/** Pure: the cone round the whole screen, corners included, widened by margin. Null when that is too wide to be worth it. Angles in radians. */
+export function screenCone(fovY: number, aspect: number, margin: number): number | null {
+  const t = Math.tan(fovY / 2), a = Math.atan(Math.hypot(t, t * aspect)) + margin;
+  return a < Math.PI * 0.45 ? a : null;
+}
+
+/** Whether any of instance m (a matrix offset) can be on screen: the ball round it against the cone, so a tree overhead stays while its foot is out of view. */
+function inCone(t: Float32Array, m: number, cam: Vec3, f: Vec3, { cos, sin, pad, center: c, half: h }: ViewCone): boolean {
+  const row = (o: number) => t[m + o]! ** 2 + t[m + o + 1]! ** 2 + t[m + o + 2]! ** 2;
+  const r = Math.sqrt(h.x ** 2 * row(0) + h.y ** 2 * row(4) + h.z ** 2 * row(8)) + pad;
+  const x = c.x * t[m]! + c.y * t[m + 4]! + c.z * t[m + 8]! + t[m + 12]! - cam.x;
+  const y = c.x * t[m + 1]! + c.y * t[m + 5]! + c.z * t[m + 9]! + t[m + 13]! - cam.y;
+  const z = c.x * t[m + 2]! + c.y * t[m + 6]! + c.z * t[m + 10]! + t[m + 14]! - cam.z;
+  const along = x * f.x + y * f.y + z * f.z, side = Math.sqrt(Math.max(0, x * x + y * y + z * z - along * along));
+  return side * cos - along * sin <= r;
+}
+
 /** Preallocate one packed buffer per level, each big enough for every instance (no overflow possible). */
 export function allocBuckets(instanceCount: number, levels: number): Buckets {
   return {
@@ -57,11 +77,13 @@ export function indexInstances(matrices: Float32Array): (eye: Vec3, radius: numb
  * Sort instances into LOD levels. Level k takes instances with dist <= farDist[k] (first match wins).
  * Skipped: beyond the last far distance, or beyond nearRadius and outside the view cone
  * (dot(toInstance, forward) < cosHalf * dist). Instances within nearRadius are always kept.
+ * With a view cone, only what may be on screen is kept instead.
  * `forward` must be unit length. Returns out.counts.
  */
 export function bucketInstances(
   matrices: Float32Array, colors: Float32Array, cam: Vec3, forward: Vec3,
   farDist: readonly number[], nearRadius: number, cosHalf: number, out: Buckets, nearby: Iterable<number[] | undefined> = [undefined],
+  view: ViewCone | null = null,
 ): number[] {
   const n = matrices.length / 16, levels = farDist.length;
   const far2 = new Array<number>(levels);
@@ -78,15 +100,17 @@ export function bucketInstances(
       const dx = matrices[m + 12]! - cam.x, dy = matrices[m + 13]! - cam.y, dz = matrices[m + 14]! - cam.z;
       const d2 = dx * dx + dy * dy + dz * dz;
       if (!Number.isFinite(d2) || d2 > maxFar2) continue;
-      if (d2 > near2) {
+      let k = 0;
+      while (far2[k]! < d2) k++; // terminates: d2 <= maxFar2
+      if (view) {
+        if (!inCone(matrices, m, cam, forward, view)) continue;
+      } else if (d2 > near2) {
         const dot = dx * fx + dy * fy + dz * fz;
         const outside = cosHalf >= 0
           ? dot < 0 || dot * dot < cos2 * d2
           : dot < 0 && dot * dot > cos2 * d2;
         if (outside) continue;
       }
-      let k = 0;
-      while (far2[k]! < d2) k++; // terminates: d2 <= maxFar2
       const c = out.counts[k]!++;
       const dstM = out.matrices[k]!, dOff = c * 16;
       for (let q = 0; q < 16; q++) dstM[dOff + q] = matrices[m + q]!;

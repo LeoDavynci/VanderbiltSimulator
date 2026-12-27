@@ -4,6 +4,8 @@
 import { Constants, type DynamicTexture, type Engine, type Scene, Texture } from "@babylonjs/core";
 import { InternalTexture, InternalTextureSource } from "@babylonjs/core/Materials/Textures/internalTexture";
 import { CONFIG } from "../core/config";
+import { isLite, uploadOnce } from "../core/gpuMemory";
+import { moveNormal } from "./proceduralNormals";
 import { type CompressedFormat, compressRgbaMipmaps, type MipLevel } from "./compressedTexels";
 
 interface Budget { textureScale?: number }
@@ -211,4 +213,22 @@ export function tryCompressDynamicTexture(tex: DynamicTexture, invertY = true): 
   compressed.vScale = tex.vScale;
   compressed.anisotropicFilteringLevel = tex.anisotropicFilteringLevel;
   return compressed;
+}
+
+/** Sends a finished opaque drawing to the GPU at an eighth of its size where the graphics chip can read that, and frees its canvas. Use the texture this returns: the drawing may be gone. */
+export function uploadOpaque(tex: DynamicTexture): Texture {
+  const compressed = tryCompressDynamicTexture(tex);
+  if (!compressed) { uploadOnce(tex); return tex; }
+  moveNormal(tex, compressed);
+  const canvas = tex.getContext().canvas as HTMLCanvasElement;
+  canvas.width = canvas.height = 0;
+  tex.dispose();
+  return compressed;
+}
+
+/** The same on phones only. Everywhere else the drawing goes up as it is. */
+export function uploadDrawing(tex: DynamicTexture): Texture {
+  if (isLite(tex.getScene()!)) return uploadOpaque(tex);
+  uploadOnce(tex);
+  return tex;
 }

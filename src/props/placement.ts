@@ -2,6 +2,7 @@
 import { GROUND_USE_HEAD_M } from "../../shared/specRegions";
 import type { Massing } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
+import { cellKey, cellLists } from "./cellLists";
 import { massingKeepOuts } from "./massingKeepOut";
 import { buildSegIndex, clearance, pointInPolygon, type PathLike, type Pt } from "./streetProps";
 
@@ -25,16 +26,20 @@ export function benchPoints(b: { x: number; z: number; yaw: number }, halfSpan =
 type Ring = readonly Pt[];
 /** True inside any of the rings, by a grid of their boxes. */
 function areaTest(areas: readonly { ring: Ring; holes?: readonly Ring[] }[]): (x: number, z: number) => boolean {
-  const cells = new Map<string, (typeof areas)[number][]>();
-  for (const a of areas) {
-    const xs = a.ring.map((p) => p[0]), zs = a.ring.map((p) => p[1]);
-    for (let i = Math.floor(Math.min(...xs) / CELL); i <= Math.floor(Math.max(...xs) / CELL); i++)
-      for (let j = Math.floor(Math.min(...zs) / CELL); j <= Math.floor(Math.max(...zs) / CELL); j++) {
-        const k = `${i},${j}`;
-        (cells.get(k) ?? cells.set(k, []).get(k)!).push(a);
-      }
-  }
-  return (x, z) => cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`)?.some((a) => pointInPolygon(x, z, a.ring) && !a.holes?.some((h) => pointInPolygon(x, z, h))) ?? false;
+  const boxes = new Float64Array(areas.length * 4);
+  areas.forEach(({ ring }, i) => { const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]); boxes.set([Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], i * 4); });
+  const { at, items } = cellLists(areas.length, (a, put) => {
+    const [x0, x1, z0, z1] = [0, 1, 2, 3].map((k) => Math.floor(boxes[a * 4 + k]! / CELL)) as [number, number, number, number];
+    for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) put(i, j);
+  });
+  return (x, z) => {
+    const start = at.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (start !== undefined) for (let i = start + 1, end = start + items[start]!; i <= end; i++) {
+      const a = areas[items[i]!]!;
+      if (pointInPolygon(x, z, a.ring) && !a.holes?.some((h) => pointInPolygon(x, z, h))) return true;
+    }
+    return false;
+  };
 }
 
 /** A box of a fit in world x, z, turned about its own middle. */

@@ -15,15 +15,24 @@ import { noteDrawn } from "./doorLeaves";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
 import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
-import { packMesh, type CachedBuildingChunk } from "./chunkCache";
+import { packMesh, type CachedBuildingChunk, type PackedMesh } from "./chunkCache";
+import { coarseMesh } from "./meshCoarse";
 import { addBronzeTree } from "./bronzeTree";
 import { facadeId, facadeKey, isUniformBrick, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
 import { separateCoplanar } from "./coplanarFix";
-import { levelTiles, packPlain } from "./levelTiles";
+import { cutLevels, levelTiles, packPlain } from "./levelTiles";
 import { addFarFields } from "./farFields";
 import { blankColumn } from "../../shared/facadeVariety";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
+/** A packed mesh with its close corners merged, or undefined when that saves too little to be worth a second copy. */
+function distantMesh(m: PackedMesh): PackedMesh | undefined {
+  const parts = [[m.positions, 3], [m.normals, 4], [m.uvs, 2], [m.colors, 4]] as const, far = coarseMesh(parts, m.indices, CONFIG.meshCoarse.buildings.sizeM);
+  if (!far) return undefined;
+  const [positions, normals, uvs, colors] = far.parts.map(([data]) => data);
+  return { positions, normals, uvs, colors, indices: new Uint32Array(far.index) } as PackedMesh; // coarseMesh keeps the array types it was given
+}
+
 // Terrain-level walks and paving belong to surfaceLayout. Raised landings and ramps retain their fitted elevations.
 function rowShell(mass: Massing): Massing {
   const concrete = <T extends { tone?: string }>(part: T) =>
@@ -307,15 +316,20 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     packedWalls.push({ id, key: w.key, mesh: packMesh(w.data) });
     yield;
   }
+  const packedRoofs = packMesh(roofs), roofDetail = roofs.detail?.indices.length ? packMesh(roofs.detail) : null, solid = roofs.solid?.indices.length ? packMesh(roofs.solid) : undefined;
+  yield;
+  const { tileM, levels } = CONFIG.lite.cut, bare = (m: PackedMesh): PackedMesh => ({ ...m, uvs: new Float32Array(0) }); // only the trim has a texture
   return {
     walls: packedWalls,
-    roofs: packMesh(roofs),
+    roofs: lite ? { ...bare(packedRoofs), colors: new Uint8Array(0) } : packedRoofs,
+    cuts: lite ? { roofs: cutLevels(bare(packedRoofs), tileM, levels), roofDetail: roofDetail ? cutLevels(roofDetail, tileM, levels) : [] } : undefined,
+    distant: lite ? { solid: solid && distantMesh(solid) } : { roofs: distantMesh(packedRoofs), roofDetail: roofDetail ? distantMesh(roofDetail) : undefined, solid: solid && distantMesh(solid) },
     lamps: roofs.lamps?.indices.length ? packMesh(roofs.lamps) : undefined,
     glass: roofs.glass?.indices.length ? packMesh(roofs.glass) : undefined,
     windows: roofs.windows?.indices.length ? packMesh(roofs.windows) : undefined,
-    solid: roofs.solid?.indices.length ? packMesh(roofs.solid) : undefined,
+    solid,
     tiles: tiles.length ? tiles : undefined,
-    roofDetail: roofs.detail?.indices.length ? packMesh(roofs.detail) : null,
+    roofDetail: lite ? null : roofDetail,
     roofAccent: roofs.accent?.indices.length ? packMesh(roofs.accent) : null,
     signs,
     casters: casters.indices.length ? { positions: new Float32Array(casters.positions), normals: new Float32Array(casters.normals), colors: new Float32Array(casters.colors), indices: new Uint32Array(casters.indices) } : null,

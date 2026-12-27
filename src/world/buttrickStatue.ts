@@ -2,6 +2,7 @@ import { Color3, DynamicTexture, Mesh, StandardMaterial, VertexData, type Scene 
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { dropCpuCopy, uploadOnce } from "../core/gpuMemory";
+import { lightenFar } from "./phoneLevels";
 import { rng } from "./boulderGeometry";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import type { MeshData } from "./buildingGeometry";
@@ -47,6 +48,7 @@ function toMesh(name: string, data: MeshData, mat: StandardMaterial, scene: Scen
   mesh.isPickable = false;
   mesh.receiveShadows = true;
   mesh.addLODLevel(S.drawDistance, null);
+  lightenFar(mesh);
   dropCpuCopy(mesh);
   return mesh;
 }

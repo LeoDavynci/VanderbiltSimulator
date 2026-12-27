@@ -1,6 +1,5 @@
-import { makeNormal, moveNormal } from "./proceduralNormals";
-import { tryCompressDynamicTexture } from "./compressedTextureUpload";
-import { uploadOnce } from "../core/gpuMemory";
+import { makeNormal } from "./proceduralNormals";
+import { uploadOpaque } from "./compressedTextureUpload";
 import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 
@@ -27,16 +26,7 @@ function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, 
   tex.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
   const t = CONFIG.realism.textures;
   makeNormal(tex, name === "grass" ? t.grassBumpLevel : t.pathBumpLevel, name === "brickWalk");
-  const compressed = tryCompressDynamicTexture(tex, true);
-  if (compressed) {
-    moveNormal(tex, compressed);
-    const canvas = tex.getContext().canvas as HTMLCanvasElement;
-    canvas.width = canvas.height = 0;
-    tex.dispose();
-    return compressed;
-  }
-  uploadOnce(tex);
-  return tex;
+  return uploadOpaque(tex);
 }
 
 /** Mottled lawn: soft color blobs for patches plus short blade strokes. Average color is near the config grass color. */

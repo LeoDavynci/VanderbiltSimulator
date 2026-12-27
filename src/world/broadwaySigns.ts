@@ -57,10 +57,16 @@ export function packSigns(signs: readonly Sign[], sheet: number = S.atlas): Slot
   return out;
 }
 
+/** Pure: the part of sheet k that holds signs. The texture is cut to it, since most strips fill a few percent of a full sheet. Even, so the half sized night sheet lines up. */
+export function sheetSize(slots: readonly Slot[], k: number): readonly [w: number, h: number] {
+  const on = slots.filter((s) => s.sheet === k), even = (n: number) => Math.ceil(n / 2) * 2;
+  return [even(Math.max(...on.map((s) => s.x + s.w))), even(Math.max(...on.map((s) => s.y + s.h)))];
+}
+
 /** The face or faces of a sign as quads, and the box of a blade. */
-export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshData, bodies: MeshData, sheet: number = S.atlas, arms = true): void {
+export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshData, bodies: MeshData, [sheetW, sheetH]: readonly [number, number], arms = true): void {
   const { sign, at: [x, z], yaw, m } = p, s = new Sculpt(bodies, [x, floor, z], yaw), y = sign.y;
-  const inset = 0.5, u0 = (slot.x + inset) / sheet, u1 = (slot.x + slot.w - inset) / sheet, v1 = 1 - (slot.y + inset) / sheet, v0 = 1 - (slot.y + slot.h - inset) / sheet;
+  const inset = 0.5, u0 = (slot.x + inset) / sheetW, u1 = (slot.x + slot.w - inset) / sheetW, v1 = 1 - (slot.y + inset) / sheetH, v0 = 1 - (slot.y + slot.h - inset) / sheetH;
   const quad = (corners: readonly V[], normal: V): void => { // corners: lower left, lower right, upper right, upper left as read
     const ids = corners.map((c, i) => vert(faces, s.point(c), normal, [i === 0 || i === 3 ? u0 : u1, i < 2 ? v0 : v1]));
     tri(faces, ids[0]!, ids[1]!, ids[2]!, normal); tri(faces, ids[0]!, ids[2]!, ids[3]!, normal);
@@ -104,33 +110,34 @@ function buildSigns(scene: Scene, groundAt: HeightAt, placed: readonly Placed[],
   iron.specularColor = new Color3(0.1, 0.1, 0.1);
   const designs = [...new Set(placed.map((p) => p.sign))], packed = packSigns(designs, atlas), slots = placed.map((p) => packed[designs.indexOf(p.sign)]!), painted = new Set<Slot>(), sheets = Math.max(...slots.map((s) => s.sheet)) + 1, bodies = emptyMesh();
   for (let k = 0; k < sheets; k++) {
-    const day = new DynamicTexture(`broadwaySigns${tag}${k}`, { width: atlas, height: atlas }, scene, true), night = new DynamicTexture(`broadwayNeon${tag}${k}`, { width: atlas / 2, height: atlas / 2 }, scene, true);
+    const size = sheetSize(packed, k), [width, height] = size;
+    const day = new DynamicTexture(`broadwaySigns${tag}${k}`, { width, height }, scene, true), night = new DynamicTexture(`broadwayNeon${tag}${k}`, { width: width / 2, height: height / 2 }, scene, true);
     const a = day.getContext() as unknown as CanvasRenderingContext2D, b = night.getContext() as unknown as CanvasRenderingContext2D, faces = emptyMesh(), spinners: { p: Placed; slot: Slot }[] = [];
-    b.fillStyle = "#000"; b.fillRect(0, 0, atlas, atlas); b.scale(0.5, 0.5);
+    b.fillStyle = "#000"; b.fillRect(0, 0, width, height); b.scale(0.5, 0.5);
     placed.forEach((p, i) => {
       const slot = slots[i]!;
       if (slot.sheet !== k) return;
       if (!painted.has(slot)) for (const [g, dark] of [[a, false], [b, true]] as const) { g.save(); g.beginPath(); g.rect(slot.x, slot.y, slot.w, slot.h); g.clip(); g.translate(slot.x, slot.y); paintSign(g, p.sign, slot.w, slot.h, dark); g.restore(); }
       painted.add(slot);
-      if (p.sign.spin) spinners.push({ p, slot }); else signGeometry(p, p.foot(groundAt), slot, faces, bodies, atlas);
+      if (p.sign.spin) spinners.push({ p, slot }); else signGeometry(p, p.foot(groundAt), slot, faces, bodies, size);
     });
     uploadOnce(day); uploadOnce(night);
     day.hasAlpha = true;
     const mat = new StandardMaterial(`broadwaySigns${tag}${k}`, scene);
     mat.diffuseTexture = day; mat.emissiveTexture = night; mat.specularColor = new Color3(0.08, 0.08, 0.08); mat.metadata = { glow: [1, 1, 1], glowTextureLevel: S.glow };
     show(scene, `broadway_signs_${tag}${k}`, faces, mat);
-    for (const { p, slot } of spinners) turning.push(spinner(scene, p, p.foot(groundAt), slot, atlas, mat, iron, bodies));
+    for (const { p, slot } of spinners) turning.push(spinner(scene, p, p.foot(groundAt), slot, size, mat, iron, bodies));
   }
   show(scene, `broadway_blades${tag}`, bodies, iron);
 }
 
 /** The turning part of a sign round its own middle, and the bracket that holds it top and bottom, which stays put with the other blades. */
-function spinner(scene: Scene, p: Placed, floor: number, slot: Slot, atlas: number, mat: StandardMaterial, iron: StandardMaterial, bodies: MeshData): Turning {
+function spinner(scene: Scene, p: Placed, floor: number, slot: Slot, size: readonly [number, number], mat: StandardMaterial, iron: StandardMaterial, bodies: MeshData): Turning {
   const { sign } = p, s = new Sculpt(bodies, [p.at[0], floor, p.at[1]], p.yaw), mid = sign.blade! + sign.w / 2, cx = p.m * sign.x, ink = CONFIG.broadway.tones.ink!;
   for (const y of [sign.y - 0.12, sign.y + sign.h + 0.04]) s.box(cx, y, mid / 2, 0.08, 0.08, mid, ink);
   s.box(cx, sign.y - 0.12, mid, 0.09, sign.h + 0.24, 0.09, ink);
   const face = emptyMesh(), body = emptyMesh(), [x, , z] = s.point([cx, 0, mid]);
-  signGeometry({ ...p, at: [0, 0], yaw: p.yaw, m: 1, sign: { ...sign, x: 0, y: 0, blade: -sign.w / 2 } }, 0, slot, face, body, atlas, false);
+  signGeometry({ ...p, at: [0, 0], yaw: p.yaw, m: 1, sign: { ...sign, x: 0, y: 0, blade: -sign.w / 2 } }, 0, slot, face, body, size, false);
   const meshes = [show(scene, `broadway_turning_${sign.lines[0]}`, face, mat), show(scene, `broadway_turning_body_${sign.lines[0]}`, body, iron)].filter((q): q is Mesh => q !== null);
   for (const mesh of meshes) { mesh.unfreezeWorldMatrix(); mesh.position.set(x, floor + sign.y, z); }
   return { x, z, seconds: sign.spin!, meshes };
