@@ -1,7 +1,7 @@
 import { type AbstractMesh, Engine, Scene } from "@babylonjs/core";
 import { CONFIG } from "./config";
 import { EventBus } from "./events";
-import { effectiveCap, paceFrame, smoothDt } from "./frameTime";
+import { effectiveCap, frameDue, refreshTime, smoothDt } from "./frameTime";
 
 // A System is one feature (player, chunks, npc, audio...). Game calls update(dt) in registration order.
 export interface System {
@@ -110,17 +110,15 @@ export class Game {
   }
 
   start(): void {
-    let slot = performance.now(), drawn = slot, dt = 0;
+    let drawn = refreshTime(), dt = 0;
     this.engine.runRenderLoop(() => {
       if (document.hidden) return; // hidden tab: skip updates and rendering completely
-      const now = performance.now();
+      const now = refreshTime();
       const resting = this.mobile && !this.idle && now - this.lastInputAt > CONFIG.frame.mobileIdleAfterSec * 1000;
       const cap = resting ? (this.fpsCap > 0 ? Math.min(this.fpsCap, CONFIG.frame.mobileIdleFps) : CONFIG.frame.mobileIdleFps) : this.fpsCap;
       this.resting = resting;
       this.effectiveFpsCap = effectiveCap(cap, this.idle);
-      const next = paceFrame(now, slot, this.effectiveFpsCap);
-      if (next === null) return; // early for the cap: skip, the last frame stays on screen
-      slot = next;
+      if (!frameDue(now - drawn, this.effectiveFpsCap)) return; // early for the cap: skip, the last frame stays on screen
       this.frameMs = now - drawn; drawn = now;
       dt = smoothDt(dt, this.frameMs / 1000);
       const preparing = this.preparing();
