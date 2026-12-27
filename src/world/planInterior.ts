@@ -225,10 +225,10 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const pane = p.kind === "glass" || p.kind === "exteriorWindow";
       if (p.kind === "door" || pane) {
         const { length, depth, part } = along(p);
-        const d = P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
+        const d = pane && plan.windowRows ? P.casing / 3 : P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
         const storefront = p.fullHeightGlass;
         // A curved pane comes in short lengths, so its bars go by length too.
-        const panels = storefront || (slant && pane) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
+        const panels = storefront || (slant && pane && !plan.windowRows) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
           : pane || length > P.doubleDoor ? 2 : 1;
         for (let i = 0; i <= panels; i++) {
           const a = length * i / panels;
@@ -236,9 +236,17 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         }
         part(m.detail, all, across, floor.y + p.y + p.h - d, d, colors.rail);
         if (p.kind === "door") {
-          part(m.detail, [length - 3 * d, length - 2 * d], across, floor.y + P.handle, d, colors.stair);
+          if (plan.leverColor) {
+            const lock = length - 2 * d;
+            part(m.detail, [lock - d / 2, lock + d / 2], across, floor.y + P.handle, d, plan.leverColor);
+            part(m.detail, [lock - 1.6 * d, lock + d / 3], across, floor.y + P.handle - d / 4, d / 3, plan.leverColor);
+            part(m.detail, [lock - d / 3, lock + d / 3], across, floor.y + P.handle + 1.7 * d, d * 0.7, plan.leverColor);
+          } else part(m.detail, [length - 3 * d, length - 2 * d], across, floor.y + P.handle, d, colors.stair);
         } else if (storefront) {
           part(m.detail, all, across, floor.y, d, colors.rail);
+        } else if (plan.windowRows) {
+          for (let row = 1; row < plan.windowRows; row++)
+            part(m.detail, all, across, floor.y + p.y + p.h * row / plan.windowRows, d, colors.rail);
         } else {
           part(m.detail, all, across, floor.y + p.y + p.h * P.transom, d, colors.rail);
         }
@@ -334,7 +342,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     clusterLights: true,
     decals: arena?.decals,
     finishes,
-    signs: roomSigns(layout.floors, grid),
+    signs: roomSigns(layout.floors, grid, plan.plaque),
     screens: arena?.screens,
     walk,
     guardExtensions: guardExtensions.positions.length ? guardExtensions : undefined,

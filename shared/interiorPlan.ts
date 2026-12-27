@@ -248,6 +248,11 @@ export interface InteriorPlan {
   /** Floor to ceiling slab height of the top floor, meters. Lower floors use the next floor's y. */
   storey: number;
   frame: PlanFrame;
+  /** Exact plan units and measured window openings can differ from scan defaults. */
+  dimensions?: Partial<Pick<InteriorDims, "snapPx" | "windowSill" | "windowHead">>;
+  windowRows?: number;
+  leverColor?: Color;
+  plaque?: { back: string; ink: string; edge: string; stripe: string };
   floors: readonly PlanFloor[];
   stairs?: readonly PlanStair[];
   elevators?: readonly PlanElevator[];
@@ -865,6 +870,7 @@ export const lampLight = (at: Uw, lamps: readonly { at: Uw }[], range: number): 
 
 export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): InteriorLayout {
   const problems: string[] = [];
+  if (plan.dimensions) dims = { ...dims, ...plan.dimensions };
   const lightRange = plan.lightRange ?? dims.lightRange;
   const exits: LayoutExit[] = [];
   const sorted = [...plan.floors].sort((a, b) => a.y - b.y);

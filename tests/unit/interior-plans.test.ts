@@ -113,6 +113,26 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       });
     }
 
+    if (plan.slug === "ebiResidence") {
+      it("walks from the second-floor lift through the lounge and west passage to the suite bedrooms and back", () => {
+        const scene = world(plan);
+        const path = ([
+          [-26.6, -3.6], [-25.65, -6], [-25.65, -11.15], [-23.5, -11.15],
+          [-25.65, -11.15], [-25.65, -5.8], [-41.05, -5.8], [-41.05, -9],
+          [-41.05, -7.8], [-33.7, -7.8],
+        ] as const).map(point => toUw(plan.frame, point));
+        try {
+          for (const way of [path, [...path].reverse()]) {
+            const result = scene.walk(layout.floors[1]!.y, way);
+            expect(result.stuck).toBeUndefined();
+            expect(result.y).toBeCloseTo(layout.floors[1]!.y, 1);
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
     if (plan.slug === "stevenson") {
       const at = (x: number, y: number) => toUw(plan.frame, [x, y]);
 

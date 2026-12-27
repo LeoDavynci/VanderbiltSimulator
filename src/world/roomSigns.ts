@@ -1,6 +1,6 @@
 // Pure: the room number plaques of one interior, all on one sheet and in one mesh, so any number of them is one draw call.
 import { gridPoint } from "../../shared/grid";
-import type { LayoutFloor } from "../../shared/interiorPlan";
+import type { InteriorPlan, LayoutFloor } from "../../shared/interiorPlan";
 import { CONFIG } from "../core/config";
 import { label } from "./arenaPrint";
 import { emptyMesh, tri, vert, type V } from "./buildingGeometry";
@@ -8,7 +8,7 @@ import type { InteriorBuild } from "./interiorParts";
 
 const S = CONFIG.planInterior.sign, [CW, CH] = S.cell;
 
-export function roomSigns(floors: readonly Pick<LayoutFloor, "y" | "signs">[], grid: number): InteriorBuild["signs"] {
+export function roomSigns(floors: readonly Pick<LayoutFloor, "y" | "signs">[], grid: number, plaque?: InteriorPlan["plaque"]): InteriorBuild["signs"] {
   const texts = [...new Set(floors.flatMap((f) => f.signs.map((s) => s.text)))];
   if (!texts.length) return undefined;
   let size: number = S.sheet[0];
@@ -31,11 +31,17 @@ export function roomSigns(floors: readonly Pick<LayoutFloor, "y" | "signs">[], g
   }
   const paint = (g: CanvasRenderingContext2D): void => {
     for (const [text, [x, y]] of cells) {
-      g.fillStyle = S.edge;
+      const palette = plaque ?? S;
+      g.fillStyle = palette.edge;
       g.fillRect(x, y, CW, CH);
-      g.fillStyle = S.back;
+      g.fillStyle = palette.back;
       g.fillRect(x + 3, y + 3, CW - 6, CH - 6);
-      label(g, text, x + CW / 2, y + CH / 2 + 2, S.font, CW - 16, S.ink);
+      const stripe = plaque ? CW / 10 : 0;
+      if (plaque) {
+        g.fillStyle = plaque.stripe;
+        g.fillRect(x + CW - stripe - 3, y + 3, stripe, CH - 6);
+      }
+      label(g, text, x + (CW - stripe) / 2, y + CH / 2 + 2, S.font, CW - stripe - 16, palette.ink);
     }
   };
   return { mesh, size, paint };

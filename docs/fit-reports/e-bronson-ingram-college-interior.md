@@ -6,7 +6,13 @@ This pass covers floors 1 through 4. The fifth sheet lists mechanical rooms and 
 
 The courtyard arcade is the only campus entrance to the residence. The public lobby and library passage return to outdoor doors. There is no interior link to the public wing. Private bedrooms have numbered, shut doors.
 
-The plan simplifies the Ready drawings in the exterior's 58.9 degree grid. The anchor is the courtyard side of the lift lobby. The West End wing, east court and Alumni Lawn run set the corridor lengths. Storeys use an estimated 4 m spacing from the outer window bands. The door positions and corridor jogs are approximate. The numbered doors represent a subset of the floor listings. No residential photos were available for matching finishes. Carpet tile, painted walls, wood trim, ceiling lights and the arrangement of lounge and study furniture are inferred.
+The plan simplifies the Ready drawings in the exterior's 58.9 degree grid. The anchor is the courtyard side of the lift lobby. The West End wing, east court and Alumni Lawn run set the corridor lengths. Storeys use an estimated 4 m spacing from the outer window bands. The door positions and corridor jogs are approximate. The numbered doors represent a subset of the floor listings. The first two reviews predate the residential photos.
+
+## Side corridors and shared rooms
+
+Five private reference views cover the second-floor lift lobby, lounge entrance and seating, a suite living room and a Barnard door. The other four inform the distinction between public carpet, private flooring and bedroom doors. [Vanderbilt Student Affairs](https://www.vanderbilt.edu/student-affairs/housing/residential-colleges/) lists four-person suites. The same tour links appear on each college tab, so the room-specific evidence comes from the drawings and supplied photos. No reference images ship with the game.
+
+The latest plan has 56 route markers on four floors. The west wing and its stair connect floors 2 and 3. The west lift bank sits in a recess, with a cased side passage, waste sorting bins, a bulletin board and a five-window lounge opposite. The suite hall leads to a wood-floored living room and four shut bedrooms. The third floor repeats the suite finishes by inference. Both second-floor kitchens, the entrance lounge and additional studies are furnished by use. Other floor lounges borrow their palette and seating from the second floor.
 
 ## Review
 
@@ -14,12 +20,38 @@ The initial independent review scored 66/100. The checker compared four drawings
 
 The second review scored 83/100 across 33 inferred spaces and eight circulation units. All 25 sheets were available. Layout earned 12.1/20, doors 11.4/15, circulation 13.1/15, furniture 15/15, finishes 12.5/15, lighting 8.75/10 and defects 10/10. Simplified junctions, alcoves, door spacing and plain walls account for most of the remaining difference. No registered overlay was available to verify exact offsets.
 
+With the new evidence, the independent photo baseline was 52/100. It identified a hole opposite the main lifts, a missing lift recess and west branch, misplaced lounges and mismatched seating. The old alignment tolerance allowed a lift to cut a second opening through a wall four meters away. The plan now uses a one-centimeter tolerance. The 100 baseline cameras were replayed, including the affected lift lobby on all four floors.
+
+The first photo revision earned 82.6/100 across 59 spaces, five photographed, and ten circulation units. Furniture earned 14.7/15, finishes 14.8/15 and lighting 9.2/10. Layout earned 15.3/20, doors 11.6/15, stairs and elevators 9/15 and visible defects 8/10.
+
+The follow-up extends the third-floor west wing about 12 m and adds the 1.7 m west court offset. The two studies now occupy the south bays, including the short branch to the eastern study. The room listing identifies 3026 as a double bedroom, so it stays closed. Both lift banks serve the courtyard level. S7 has a shut door on the second floor to prevent a shortcut into public space. S8 remains shut on the third floor. The last render covered four plan previews and 159 views on 41 sheets.
+
+An independent recheck judged all 100 points and scored 80.3. It found a gap on each side of the entrance to study 3036 and identified kitchen 2055 on the wrong corridor. It also found that the floor 4 study stopped short of its bay. The review included 59 spaces and eight active circulation units. It excluded the two intentionally closed stairs. These ratings cover the version before the following corrections.
+
+The next pass closes both gaps, moves 2055 beside the west lifts and extends the floor 4 link to its bay study. It moves the south hall and its two stair cores 2 m south, shifts the east end studies north and adds swinging doors to studies and kitchens. Automated checks sample both flanks of the 3036 entrance and its clear center.
+
+The final focused review scored **87.8/100**, rounded to 88. It used full-size views of the affected rooms and retained earlier ratings for unchanged rooms. The reviewer estimated uncertainty of about one point and briefly saw portions of the earlier notes. The review found no remaining serious defect or failed door, stair or lift. The score falls short of the 90-point target.
+
+| Item | Points | Evidence |
+| --- | --- | --- |
+| Layout | 15.4/20 | Correct kitchen and south halls. The fourth-floor bay study is still too short. |
+| Doors | 14.2/15 | Study and kitchen leaves are present. Several openings are centered instead of near corners. |
+| Stairs and lifts | 12.2/15 | Both south stairs are closer to the drawing. Their exact offsets remain estimates. |
+| Furniture | 14.1/15 | The photographed group matched. The annexes and small kitchen remain sparse. |
+| Finishes | 14.9/15 | The carpet weave is approximate. |
+| Lighting | 9/10 | Several views lack a visible fixture. |
+| Visible defects | 8/10 | The entry wall in 3036 is closed. Thin seams remain at bay corners. |
+
 ## Playability
 
-The automated plan checks cover room and floor reachability, exit alignment, stair collision in both directions and mesh, lamp and triangle budgets. A separate test checks the courtyard door against every fitted EBI entrance. A Radeon Chromium run placed the walker at the courtyard threshold and lift, used the interaction and floor keys to visit floor 4 and return, then exited to the courtyard. This tested the interaction points individually.
+The automated plan checks cover room and floor reachability, exit alignment, stair collision in both directions and mesh, lamp and triangle budgets. A separate test checks the courtyard door against every fitted EBI entrance. A Radeon Chromium run placed the walker at the courtyard threshold and lift, used the interaction and floor keys in E2 to visit floor 4 and return, then exited to the courtyard. This tested the interaction points individually.
+
+The collision test walks from the second-floor west lift bank through the lounge, into the annex and back, then through the cased west passage into the suite living room and along the hall to the end bedroom. It also walks the reverse route. A separate check confirms the wall across from the main lifts blocks passage except at the second-floor kitchen door. All authored signs were compared with the floor listings. The four floors use 118,641 triangles, 49 meshes and 126 lamps against limits of 300,000, 150 and 128 respectively.
 
 ## Still open
 
-1. The first-floor side wings, remaining private doors and some shared spaces are omitted. Secondary stairs and lifts only serve the mapped corridors. Confirm the less regular junctions and stair shapes before treating the plan as a complete survey.
-2. Verify wall finishes, stair rails, ceiling heights and furniture against residential photos.
+1. The first-floor side wings, remaining private doors and some shared spaces are omitted. Secondary stairs only serve the mapped corridors. Confirm the less regular junctions and stair shapes before treating the plan as a complete survey.
+2. Verify the stair rails, ceiling heights and inferred study and kitchen furnishings. The photographs establish the main hall palette and lounge layout. The exact carpet weave, views outside and personal decorations are simplified.
 3. A continuous manual walk from the campus approach and frame rate on a laptop remain unchecked.
+4. Check the dotted joins at the bay corners in studies 3028, 3036 and 4144 and lounge 3102. The final review found no opening to the void.
+5. Verify the north wall of 4144, the alcoves outside 3136 and 4134 and the south stair offsets against a registered overlay. The review estimates a 3 m discrepancy at 4144 and 0.5 to 1.5 m at several doorways.

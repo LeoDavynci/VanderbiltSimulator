@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
 import { EBI_INTERIOR_PLAN } from "../../shared/ebiInteriorPlan";
 import { gridPoint, toGrid } from "../../shared/grid";
-import { buildPlanInterior } from "../../src/world/planInterior";
+import { layoutInterior, toUw } from "../../shared/interiorPlan";
+import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
 import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
 import { interiorForDoor } from "../../src/systems/buildingAccess";
 import { CONFIG } from "../../src/core/config";
@@ -88,6 +89,29 @@ describe("EBI 1st-floor interior", () => {
     }
   });
 
+  it("keeps the wall opposite the lift bank intact except for the second-floor kitchen", () => {
+    const layout = layoutInterior(EBI_RESIDENCE, PLAN_DIMS);
+    for (const floor of layout.floors) {
+      const [u, w] = toUw(floor.frame, [4.8, -8.7]);
+      const blocked = floor.pieces.some(p => p.kind === "wall" && p.y < 1 && p.y + p.h > 1 &&
+        p.u[0] <= u && u <= p.u[1] && p.w[0] <= w && w <= p.w[1]);
+      expect(blocked, floor.id).toBe(floor.id !== "2");
+    }
+  });
+
+  it("opens the shared lounge and suite hall while keeping the numbered bedrooms shut", () => {
+    const floor = EBI_RESIDENCE.floors.find(f => f.id === "2")!;
+    const openings = floor.walls.flatMap(w => w.openings ?? []);
+    for (const number of ["2018", "2020", "2020A", "2024", "2114", "2126"]) {
+      expect(openings.find(o => o.sign?.text === number)?.kind, number).toBe("door");
+    }
+    for (const letter of "ABCDE") {
+      expect(openings.find(o => o.sign?.text === "2018" + letter)?.kind, letter).toBe("shut");
+    }
+    const layout = layoutInterior(EBI_RESIDENCE, PLAN_DIMS);
+    expect(layout.floors.find(f => f.id === "2")!.signs.map(s => s.text)).toContain("2018D");
+  });
+
   it("only admits residents through the courtyard and returns to that same door", () => {
     const massing = CAMPUS_FITS_WEST[EBI_ID]!;
     const doors = planBuildingEntrances({ id: EBI_ID, massing }, 0, [], () => 0);
@@ -103,6 +127,30 @@ describe("EBI 1st-floor interior", () => {
     expect(toGrid(massing.grid, court.nx, court.nz)[0]).toBeCloseTo(-1);
     for (const door of doors.filter(d => d !== court)) expect(interiorForDoor(door)?.name).toBe("ebiInterior");
     expect(interiorForDoor({ ...court, name: undefined })?.name).toBe("ebiInterior");
+  });
+
+  it("connects both lift banks to the courtyard level and keeps the south studies off the bedroom hall", () => {
+    for (const car of EBI_RESIDENCE.elevators!) expect(car.floors).toEqual(["1", "2", "3", "4"]);
+    const third = EBI_RESIDENCE.floors.find(f => f.id === "3")!;
+    const doors = third.walls.flatMap(w => w.openings ?? []);
+    expect(doors.find(o => o.sign?.text === "3026")?.kind).toBe("shut");
+    for (const name of ["3028 study", "3036 study"]) {
+      expect(third.rooms?.find(r => r.name === name)?.at[1]).toBeGreaterThan(44);
+    }
+  });
+
+  it("closes both ends of the entry wall in study 3036 and puts the kitchen beside the west lifts", () => {
+    const layout = layoutInterior(EBI_RESIDENCE, PLAN_DIMS);
+    const third = layout.floors.find(f => f.id === "3")!;
+    for (const x of [3, 4.8, 6.6]) {
+      const [u, w] = toUw(third.frame, [x, 50]);
+      const wall = third.pieces.some(p => p.kind === "wall" && p.y < 1 && p.y + p.h > 1 &&
+        p.u[0] <= u && u <= p.u[1] && p.w[0] <= w && w <= p.w[1]);
+      expect(wall, String(x)).toBe(x !== 4.8);
+    }
+    const kitchen = EBI_RESIDENCE.floors[1]!.rooms!.find(r => r.name === "2055 kitchen")!;
+    expect(kitchen.at[1]).toBeGreaterThan(-4.9);
+    expect(kitchen.at[1]).toBeLessThan(0);
   });
 
   it("pairs the vestibule, library passage and courtyard lobby with their own exterior doors", () => {
