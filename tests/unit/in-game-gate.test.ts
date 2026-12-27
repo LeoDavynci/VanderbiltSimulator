@@ -13,7 +13,7 @@ it("offers no squirrel and no seat during a game, leaves E alone, and brings bot
   try {
     let playing = false;
     const pressed = vi.fn(() => false), input = { pressed } as unknown as Input;
-    const walker = { inGame: () => playing, canSit: true, sitting: null, indoors: false, pose: { x: 0, y: 0, z: 0, yaw: 0 } } as unknown as Walker;
+    const walker = { inGame: () => playing, canSit: true, sitting: null, indoors: false, pose: { x: 0, y: 0, z: 0, yaw: 0 }, pointer: { x: 0, y: 1.6, z: -1, dx: 0, dy: -0.77, dz: 0.64, skip: 0 } } as unknown as Walker;
     const seat = { x: 0, y: 0, z: 0, yaw: 0, height: 0.45, kind: "bench" } as FurnitureSeat;
     const shown = { feed: "", seat: "" };
     events.on("feedPrompt", ({ text }) => { shown.feed = text; });

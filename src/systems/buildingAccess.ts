@@ -18,6 +18,7 @@ import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import type { RoomLayout } from "./roomStrollers";
 import { DoorTransition } from "./doorTransition";
 import { SwingDoors } from "./swingDoors";
+import { doorway, pointedAt, pointedOf } from "../player/pointing";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import type { MeshData } from "../world/buildingGeometry";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
@@ -461,7 +462,7 @@ export class BuildingAccess implements System {
       if (this.room.trackGuard) this.room.trackGuard.checkCollisions = this.walker.kart !== null;
       this.lightFloor(this.room, pose.y);
       this.slideDoors(this.room, dt);
-      this.room.swinging?.update(pose, this.passersby(), dt);
+      if (this.room.swinging?.update(pose, this.passersby(), dt)) this.walker.clearWallStop();
       const shutter = this.room.shutter;
       if (shutter && shutter.progress !== Number(shutter.open)) {
         const step = dt / shutter.seconds;
@@ -489,13 +490,19 @@ export class BuildingAccess implements System {
       return;
     }
     const shutter = this.room?.shutter;
-    if (walking && shutter && walkingDoor([shutter.target], pose, CONFIG.alumniInterior.cafe.hatchReach)) {
+    if (walking && shutter && this.pointedDoor([shutter.target], pose, CONFIG.alumniInterior.cafe.hatchReach)) {
       if (this.input.pressed(E.interaction.key)) shutter.open = !shutter.open;
       this.setPrompt(shutter.open ? "Close café hatch" : "Open café hatch");
       return;
     }
-    const unit = walking && this.room?.unitDoors ? walkingDoor(this.room.unitDoors, pose, E.interaction.walkInReach) : undefined;
-    const target: BuildingEntrance | undefined = unit ?? (walking ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined);
+    const swing = walking ? this.room?.swinging?.pointed(this.walker.pointer, pose) : undefined;
+    if (swing && swing.far < this.seatFar) {
+      this.setPrompt(swing.open ? "Close door" : "Open door");
+      if (this.input.pressed(E.interaction.key)) swing.use();
+      return;
+    }
+    const unit = walking && this.room?.unitDoors ? this.pointedDoor(this.room.unitDoors, pose, E.interaction.walkInReach) : undefined;
+    const target: BuildingEntrance | undefined = unit ?? (walking ? this.pointedDoor(this.room ? this.room.exits : this.entrances, pose) : undefined);
     if (target && !this.room && !target.travel && !interiorForDoor(target)) {
       this.setPrompt("Interior coming soon", true);
       return;
@@ -577,7 +584,7 @@ export class BuildingAccess implements System {
     }
 
     const walking = this.walker.enabled && !this.walker.sitting && !this.walker.riding && !this.walker.flying && !this.walker.squirrel;
-    const at = walking ? walkingDoor(room.elevators, pose) : undefined;
+    const near = walking ? walkingDoor(room.elevators, pose) : undefined, at = session ? near : walking ? this.pointedDoor(room.elevators, pose) : undefined;
     if (session) {
       const { stop, open } = session.door;
       const dx = pose.x - stop.cabin.x, dz = pose.z - stop.cabin.z;
@@ -644,7 +651,8 @@ export class BuildingAccess implements System {
 
   private roomDoors(room: Lobby, pose: Position, dt: number): boolean {
     let nearest: Lobby["hinged"][number] | undefined;
-    let distance: number = E.interaction.reach;
+    let distance = Infinity;
+    const pointer = this.walker.pointer;
     const p = CONFIG.planInterior;
     for (const state of room.hinged) {
       const { door, panels, angle, target } = state;
@@ -652,9 +660,9 @@ export class BuildingAccess implements System {
       const along = dx * door.tx + dz * door.tz;
       const across = dz * door.tx - dx * door.tz;
       const sameLevel = Math.abs(pose.y - door.y) < E.interaction.heightReach;
-      if (sameLevel && Math.abs(along) < door.width / 2 + E.interaction.sideReach && Math.abs(across) < distance) {
-        nearest = state;
-        distance = Math.abs(across);
+      if (sameLevel && Math.abs(along) < door.width / 2 + E.interaction.sideReach && Math.abs(across) < E.interaction.reach) {
+        const { x, y, z, tx, tz, width } = door, far = pointedAt(pointer, doorway({ x, y, z, nx: -tz, nz: tx, width, height: door.height }));
+        if (far < distance) { nearest = state; distance = far; }
       }
       if (angle === target) continue;
       const step = dt / p.swingSeconds;
@@ -668,16 +676,28 @@ export class BuildingAccess implements System {
       });
       if (blocked) continue;
       state.angle = next;
+      if (next === target) this.walker.clearWallStop();
       panels.forEach((mesh, i) => {
         mesh.rotation.y = Math.atan2(-door.tz, door.tx) - door.leaves[i]!.side * next * Math.PI / 2;
         mesh.computeWorldMatrix(true);
       });
     }
-    if (!nearest || !this.walker.enabled || this.walker.sitting || this.walker.riding || this.walker.flying || this.walker.squirrel) return false;
+    if (!nearest || distance >= this.seatFar || !this.walker.enabled || this.walker.sitting || this.walker.riding || this.walker.flying || this.walker.squirrel) return false;
     const d = nearest.door;
     this.setPrompt(`${nearest.target ? "Close" : "Open"} ${d.name}`);
     if (this.input.pressed(E.interaction.key)) this.swing(nearest);
     return true;
+  }
+
+  /** The seat the dot is on, which main hands over: with one in front of a door, E sits down. */
+  pointedSeat: () => { far: number } | undefined = () => undefined;
+  /** Asked only with a door to compare: it looks through every seat around. */
+  private get seatFar(): number { return this.pointedSeat()?.far ?? Infinity; }
+
+  /** The doorway in reach that the dot is on. One people just walk through only has to be in reach. */
+  private pointedDoor<T extends BuildingEntrance>(doors: readonly T[], pose: Position, reach?: number): T | undefined {
+    const near = doors.filter((d) => walkingDoor([d], pose, reach)), on = pointedOf(this.walker.pointer, near.filter((d) => !d.walkIn), doorway);
+    return on && on.far < this.seatFar ? on.one : walkingDoor(near.filter((d) => d.walkIn), pose, reach);
   }
 
   private setPrompt(text: string, info = false): void {
@@ -804,10 +824,12 @@ export class BuildingAccess implements System {
     // Painted scenery behind clear glass. It never collides, and it goes dark with the exterior panes at night.
     const backdrop = built.backdrop && buildMesh(`${source.name}Backdrop`, built.backdrop, this.exteriorMaterial, this.scene, y, false);
     if (backdrop) meshes.push(backdrop);
-    for (const [name, data] of [["Walk", built.walk], ["GuardExtensions", built.guardExtensions]] as const) {
+    let ceilings: Mesh | undefined;
+    for (const [name, data] of [["Walk", built.walk], ["Ceilings", built.ceilings], ["GuardExtensions", built.guardExtensions]] as const) {
       const collider = data && buildMesh(source.name + name, data, this.material, this.scene, y, true);
       if (!collider) continue;
       collider.isVisible = false;
+      if (name === "Ceilings") ceilings = collider;
       if (name === "GuardExtensions") collider.metadata = { cameraPassThrough: true };
       meshes.push(collider);
     }
@@ -835,11 +857,15 @@ export class BuildingAccess implements System {
     const swinging = (built.storeys ? [built, ...built.storeys] : [built]).flatMap((part, n) => {
       if (!part.swingDoors?.length) return [];
       const floorY = y + ((part as Partial<InteriorStorey>).y ?? 0);
-      const mesh = buildMesh(`${source.name}${parts[n]!.id}Leaves`, built.swingLeaf!, this.material, this.scene, floorY, false)!;
-      partMeshes[n]!.push(mesh);
-      return [{ mesh, y: floorY, doors: part.swingDoors }];
+      return ([["Leaves", built.swingLeaf], ["StallLeaves", built.stallLeaf]] as const).flatMap(([name, leaf], stall) => {
+        const doors = part.swingDoors!.filter((d) => Number(!!d.stall) === stall);
+        if (!leaf || !doors.length) return [];
+        const mesh = buildMesh(`${source.name}${parts[n]!.id}${name}`, leaf, this.material, this.scene, floorY, false)!;
+        partMeshes[n]!.push(mesh);
+        return [{ mesh, y: floorY, doors }];
+      });
     });
-    const stops = swinging.length ? Array.from({ length: CONFIG.planInterior.swingDoor.stops }, (_, i) => buildMesh(`${source.name}DoorStop${i}`, built.swingLeaf!, this.material, this.scene, 0, true)!) : [];
+    const stops = swinging.length ? Array.from({ length: CONFIG.planInterior.swingDoor.stops }, (_, i) => buildMesh(`${source.name}DoorStop${i}`, (built.swingLeaf ?? built.stallLeaf)!, this.material, this.scene, 0, true)!) : [];
     meshes.push(...swinging.map((f) => f.mesh), ...stops);
     const isolate = built.isolateLights === true;
     const perPart = parts.map((part, floor) => ({
@@ -889,7 +915,7 @@ export class BuildingAccess implements System {
     const arrival = resume ?? built.spawn(door);
     const outsideDoors = this.doorsTo(door.building, source);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
-    const leaves = new Set([...hinged.flatMap((h) => h.panels), ...swinging.map((f) => f.mesh), ...stops]);
+    const leaves = new Set([...hinged.flatMap((h) => h.panels), ...swinging.map((f) => f.mesh), ...stops, ...(ceilings ? [ceilings] : [])]);
     const unitDoors = source === INTERIORS[EBI_RESIDENCE.buildingId] ? EBI_UNIT_DOORS : source === publicEbi ? publicRestrooms : undefined;
     this.room = { unitDoors, hallReturn, layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, swinging: swinging.length ? new SwingDoors(swinging, stops) : undefined, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);

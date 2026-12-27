@@ -327,13 +327,15 @@ export interface LayoutFloor {
   solids: { points: Uw[]; y: number; h: number }[];
   furniture: (Omit<FurniturePart, "points" | "seat"> & { points: Uw[] })[];
   /** Seats of the furniture: middle, unit direction faced, height above the floor. */
-  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number } }[];
+  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number }; toilet?: true }[];
+  /** Doors of toilet stalls, which hang from the start of `along`. `height`: their top above the floor, `gap`: the space under them. */
+  stallDoors: { centre: Uw; along: Uw; into: Uw; width: number; height: number; gap: number; color: Color }[];
   rooms: { name: string; at: Uw }[];
   /** Middles of the doorways, open gaps and exits. */
   doors: Uw[];
   /** Named doors use the interaction key. */
   hinged: { name: string; centre: Uw; /** Unit direction of the wall. */ along: Uw; width: number; height: number }[];
-  /** Doors that open by themselves. `hang` is the end of `along` the leaf hangs from, 0 for a pair, and `into` the unit direction it swings. */
+  /** Room doors with a leaf. `hang` is the end of `along` the leaf hangs from, 0 for a pair, and `into` the unit direction it swings. */
   swings: { centre: Uw; along: Uw; into: Uw; hang: -1 | 0 | 1; width: number; height: number; /** Of the wall. */ thick: number }[];
   /** Middles of the room number plaques on the wall face, the unit direction they face and their height above the floor. */
   signs: { text: string; at: Uw; facing: Uw; y: number }[];
@@ -362,6 +364,8 @@ export interface LayoutStair {
   handrails: boolean;
   /** Nothing comes up from below, so the space under the first flight is shut off. */
   closed: boolean;
+  /** Another stair comes up below it in the same well, so there is no floor to walk under it. */
+  stacked: boolean;
   /** Walking route from the lower floor to the upper one. */
   path: Uw[];
 }
@@ -462,7 +466,7 @@ interface SignSpot { floor: LayoutFloor; text: string; at: Uw; along: Uw; facing
 
 function placeSign({ floor, text, at, along, facing, half, face, head, hang }: SignSpot, { sign, casing }: InteriorDims): void {
   const wallAt = (p: Uw, y: number): boolean => {
-    const covers = (w: { y: number; h: number; kind: Piece["kind"] }): boolean => w.kind !== "rail" && w.y < y && w.y + w.h > y;
+    const covers = (w: { y: number; h: number; kind: Piece["kind"] }): boolean => w.kind !== "rail" && w.kind !== "door" && w.y < y && w.y + w.h > y;
     return floor.pieces.some((w) => covers(w) && inRect(w, p)) || floor.slanted.some((w) => covers(w) && nearPolygon(w.points, p));
   };
   const beside = half + casing + sign.gap + sign.width / 2, first = hang > 0 ? -1 : 1;
@@ -766,7 +770,7 @@ function layoutStair(stair: PlanStair, floors: LayoutFloor[], from: number, to: 
       return { start, end, steps: r.steps, y0, y1: y, landing, open: [open[0]!, open[1]!] as [boolean, boolean], edges: [] as LandingEdge[] };
     });
     if (!stair.openSteel) for (const run of runs) if (run.landing) run.edges = landingEdges(run.landing.outline, runs.flatMap((r) => [r.start, r.end]), low, run.y1 - low.y + dims.rail);
-    return { from, to, shape: stair.shape, openSteel: stair.openSteel, runner: stair.runner, cheek: stair.cheek, handrails: stair.handrails ?? true, well, closed: false, path, flights: [], runs };
+    return { from, to, shape: stair.shape, openSteel: stair.openSteel, runner: stair.runner, cheek: stair.cheek, handrails: stair.handrails ?? true, well, closed: false, stacked: false, path, flights: [], runs };
   }
   const up = dirOf(low.frame, stair.up);
   const axis: "u" | "w" = up[0] !== 0 ? "u" : "w";
@@ -785,7 +789,7 @@ function layoutStair(stair: PlanStair, floors: LayoutFloor[], from: number, to: 
     const open = ([-1, 1] as const).map((side, n) => !walled(low, point(a0, across[n]!), point(a1, across[n]!), point(0, side), [top(y0), top(y1)]));
     return { axis, a0, y0, a1, y1, across, open: [open[0]!, open[1]!], steps: Math.max(1, Math.ceil((y1 - y0) / dims.riser - 1e-6)) };
   };
-  const base = { from, to, shape: stair.shape, openSteel: stair.openSteel, runner: stair.runner, handrails: stair.handrails ?? true, well, closed: false };
+  const base = { from, to, shape: stair.shape, openSteel: stair.openSteel, runner: stair.runner, handrails: stair.handrails ?? true, well, closed: false, stacked: false };
   if (stair.shape === "straight") {
     return {
       ...base,
@@ -902,12 +906,17 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       slanted: [],
       solids: [...[...(f.prisms ?? []), ...columnPrisms(f.columns, frame.pxPerM, height)].filter((p) => (p.solid || p.glass) && !p.walkable && !p.tier), ...furniture.filter((p) => p.solid)]
         .map((p) => ({ points: onGrid(p.points), y: p.y, h: p.h })),
-      furniture: furniture.map(({ points, y, h, color, solid }) => ({ points: onGrid(points), y, h, color, solid })),
+      furniture: furniture.filter((p) => !p.door).map(({ points, y, h, color, solid, unseen }) => ({ points: onGrid(points), y, h, color, solid, unseen })),
       seats: furniture.flatMap(({ points, y, h, seat }) => {
         if (!seat) return [];
         const middle = points.reduce(([a, b], [x, z]): PlanPoint => [a + x / points.length, b + z / points.length], [0, 0]);
         const [x, z] = seat.facing;
-        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h, table: seat.table }];
+        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h, table: seat.table, toilet: seat.toilet }];
+      }),
+      stallDoors: furniture.flatMap(({ points, y, h, color, door }) => {
+        if (!door) return [];
+        const [a, b, c] = onGrid(points) as [Uw, Uw, Uw], width = Math.hypot(b[0] - a[0], b[1] - a[1]), [x, z] = door.into;
+        return [{ centre: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2] as Uw, along: [(b[0] - a[0]) / width, (b[1] - a[1]) / width] as Uw, into: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, width, height: y + h, gap: y, color }];
       }),
       openAbove: (f.openAbove ?? []).map((r) => rectUw(frame, r)),
       canopy: (f.canopy ?? []).map((r) => rectUw(frame, r)),
@@ -976,7 +985,8 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       problems.push(`stair ${s.from} to ${s.to}: invalid flights or missing landing`);
     } else stairs.push(layoutStair(s, floors, from, to, dims, flightLength(s, plan, floors, dims)));
   }
-  for (const s of stairs) s.closed = !s.runs && !stairs.some((o) => o.to === s.from && overlaps(o.well, s.well));
+  for (const s of stairs) s.stacked = stairs.some((o) => o.to === s.from && overlaps(o.well, s.well));
+  for (const s of stairs) s.closed = !s.runs && !s.stacked;
   for (const s of stairs) if (!s.runs) stairPieces(s, floors, stairs, dims);
 
   return { floors, stairs, elevators, exits, lightRange, problems };

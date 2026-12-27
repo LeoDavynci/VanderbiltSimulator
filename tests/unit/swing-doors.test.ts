@@ -2,11 +2,14 @@ import { Mesh, NullEngine, Ray, Scene, Vector3, VertexData } from "@babylonjs/co
 import { afterEach, describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { SwingDoors, writeDoor } from "../../src/systems/swingDoors";
+import type { Pointer } from "../../src/player/pointing";
 import type { SwingDoor } from "../../src/world/interiorParts";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { addBox } from "../../src/world/buildingParts";
 
 const S = CONFIG.student, D = CONFIG.planInterior.swingDoor;
+/** From eye height at (x, z) toward a point. */
+const look = (x: number, z: number, tx: number, tz: number, ty = 1.2): Pointer => { const d = new Vector3(tx - x, ty - 1.65, tz - z).normalize(); return { x, y: 1.65, z, dx: d.x, dy: d.y, dz: d.z, skip: 0 }; };
 /** A doorway at the origin in a wall that runs along `turn` degrees from +x, leaves swinging to the wall's left. */
 const door = (hang: SwingDoor["hang"], width = 0.95, turn = 0, side = 1): SwingDoor => {
   const a = turn * Math.PI / 180, [tx, tz] = [Math.cos(a), Math.sin(a)];
@@ -44,30 +47,45 @@ function walk(system: SwingDoors, from: [number, number], to: [number, number], 
   return { seen, end: body.position };
 }
 
-describe("doors that open by themselves", () => {
-  it.each([["left hung", door(-1)], ["right hung", door(1)], ["a pair", door(0, 1.8)], ["swinging the other way", door(1, 0.95, 0, -1)], ["in a slanted wall", door(-1, 0.95, 37)]] as const)("lets people through both ways, walking and sprinting: %s", (_, d) => {
+describe("room doors", () => {
+  it.each([["left hung", door(-1)], ["right hung", door(1)], ["a pair", door(0, 1.8)], ["swinging the other way", door(1, 0.95, 0, -1)], ["in a slanted wall", door(-1, 0.95, 37)]] as const)("block people until opened, then let them through both ways: %s", (_, d) => {
     for (const way of [1, -1]) for (const speed of [S.walk, S.sprint]) {
-      const { system } = doors([d]), at = (m: number): [number, number] => [d.nx * m * way, d.nz * m * way];
-      const { seen, end } = walk(system, at(5), at(-5), speed);
+      const { system } = doors([d]), at = (m: number): [number, number] => [d.nx * m * way, d.nz * m * way], [x, z] = at(1.2);
+      const shut = walk(system, at(5), at(-5), speed);
+      expect(shut.end.x * d.nx * way + shut.end.z * d.nz * way).toBeGreaterThan(0);
+      expect(system.open).toBe(0);
+      const here = { x, y: 0, z }, on = system.pointed(look(x, z, 0, 0), here)!;
+      expect(on.open).toBe(false);
+      on.use();
+      expect(system.update(here, [], 1)).toBe(true);
+      const { end } = walk(system, at(5), at(-5), speed);
       expect(Math.hypot(end.x - at(-5)[0], end.z - at(-5)[1])).toBeLessThan(0.05); // nothing slowed or pushed them
-      expect(seen.filter((s) => s.far < 0.6).every((s) => s.open === 1), `${way} at ${speed} m/s`).toBe(true);
-      expect(seen[0]!.open).toBe(0);
-      for (let i = 0; i < 60; i++) system.update({ x: at(-5)[0], y: 0, z: at(-5)[1] }, [], 1 / 60);
+      expect(system.open).toBe(1); // and it stays open
+      system.pointed(look(x, z, 0, 0), here)!.use();
+      system.update({ x: 0, y: 0, z: 0 }, [], 1);
+      expect(system.open).toBe(1); // not on someone in the doorway
+      expect(system.update(here, [], 1)).toBe(true); // the camera has to look again: the door may be in its way now
       expect(system.open).toBe(0);
     }
   });
 
-  it("stays shut for someone walking past in the corridor, on another floor, or standing about", () => {
-    const { system } = doors([door(-1)]);
-    expect(walk(system, [-5, 0.9], [5, 0.9], S.walk).seen.some((s) => s.open)).toBe(false);
-    system.update({ x: 0, y: 4, z: 0 }, [], 0.1);
-    expect(system.open).toBe(0);
+  it("opens the door the dot is on, not the nearest one, and none on another floor", () => {
+    const { system } = doors([door(-1), { ...door(-1), x: 1.3 }]), here = { x: 0.2, y: 0, z: 1.2 };
+    system.pointed(look(0.2, 1.2, 1.3, 0), here)!.use();
+    system.update(here, [], 0.1);
+    const other = system.pointed(look(0.2, 1.2, 0, 0), here)!;
+    expect(other.open).toBe(false);
+    expect(system.pointed(look(0.2, 1.2, 1.3, 0), here)!.open).toBe(true);
+    expect(system.pointed(look(0.2, 1.2, 0.2, 3), here)).toBeUndefined();
+    expect(system.pointed({ ...look(0.2, 1.2, 0, 0), y: 5.65 }, { ...here, y: 4 })).toBeUndefined();
   });
 
   it("opens for other people who walk through it", () => {
     const { system } = doors([door(-1)]), player = { x: 5, y: 0, z: 5 };
     system.update(player, [{ x: 0, z: 0.5, walking: true }], 0.1);
     expect(system.open).toBe(1);
+    system.update(player, [{ x: 0, z: 3, walking: true }], 1);
+    expect(system.open).toBe(0);
   });
 
   it("hangs shut leaves in the gap and swings them to the side drawn", () => {
@@ -86,14 +104,14 @@ describe("doors that open by themselves", () => {
     }
   });
 
-  it("is one mesh for 200 doors, and shut ones stop the camera but not a body", () => {
+  it("is one mesh for 200 doors, and the shut ones near stop the camera and a body", () => {
     const { system, leaves, stops } = doors(Array.from({ length: 200 }, (_, i) => ({ ...door(-1), x: i * 2 })));
     expect(leaves.thinInstanceCount).toBe(200);
     system.update({ x: 0, y: 0, z: 1.2 }, [], 0.1);
     const back = new Ray(new Vector3(0, 1.5, 1.2), new Vector3(0, 0, -1), 3);
     expect(stops.some((m) => back.intersectsMesh(m).hit)).toBe(true);
-    system.update({ x: 0, y: 0, z: 0.2 }, [], 0.1);
+    system.pointed(look(0, 1.2, 0, 0), { x: 0, y: 0, z: 1.2 })!.use();
+    system.update({ x: 0, y: 0, z: 1.2 }, [], 0.1);
     expect(stops.some((m) => back.intersectsMesh(m).hit)).toBe(false);
-    expect(stops.every((m) => m.collisionGroup === 0)).toBe(true);
   });
 });

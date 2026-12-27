@@ -137,7 +137,7 @@ export function drawStair(m: StairMeshes, s: LayoutStair, floorY: number): void 
       if (drop) addPolygon(m.detail, grid, [lift(start[side], y0), lift(end[side], y1), lift(end[side], y1 - drop - rise / 2), lift(start[side], y0 - drop - rise / 2)], colors.stair);
       else drawBoard(m, run, side, s.openSteel?.band ?? colors.stair);
     }
-    if (!s.openSteel) for (const side of [0, 1] as const) shutUnder(m, start[side], end[side], y0 - floorY - depth, y1 - floorY - depth, floorY, run.open[side]);
+    if (!s.openSteel && !s.stacked) for (const side of [0, 1] as const) shutUnder(m, start[side], end[side], y0 - floorY - depth, y1 - floorY - depth, floorY, run.open[side]);
     if (landing) {
       if (s.runner) addPrism(m.detail, grid, landing.outline, y1, y1 + s.runner.thickness, s.runner.color);
       addPrism(solid, grid, landing.outline, y1 - P.slab / 2, y1, colors.stair);

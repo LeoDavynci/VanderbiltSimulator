@@ -24,6 +24,7 @@ const PACK: RGB = [0.72, 0.22, 0.15], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_
 
 // Rig proportions in meters at scale 1, total height about 1.76. Pivots sit at the hip and shoulders. CONFIG.riderBody mirrors these.
 const LIPS = new Vector3(0, 0.128, 0.102); // on the head, of the bodies that have no moving face
+const EYES = new Vector3(0, 0.197, 0.092); // on the head, where no face joint says otherwise
 const HIP_Y = 0.85, SHOULDER_Y = 0.5, SHOULDER_X = 0.2, HIP_X = 0.1, NECK_Y = 0.58;
 const THIGH = 0.43, SHIN = 0.34, UPPER_ARM = 0.3; // knee sits THIGH below the hip, ankle SHIN below the knee, elbow UPPER_ARM below the shoulder
 const HAND = 0.36; // fingers below the elbow; the palm centers about riderBody.forearm down
@@ -128,6 +129,7 @@ export class Avatar {
   /** Talk and express through this; the body pose (emotes) sets the face underneath. */
   readonly face = new FaceState(++faces);
   private faceRig: FaceRig | null = null;
+  private eyes = EYES; // between the two, on the head
   private faceMoved = false;
   private tongue?: Mesh; // built the first time it is stuck out
   /** Set while a scene performance (actorCue.ts) has this character: lays its pose over the owner's, who should not walk them off. */
@@ -160,6 +162,7 @@ export class Avatar {
     this.chest = node("avatarChest", this.torso, 0, CHEST_Y);
     this.neck = node("avatarNeck", this.chest, 0, NECK_JOINT_Y - CHEST_Y);
     this.head = node("avatarHead", this.neck, 0, NECK_Y - NECK_JOINT_Y);
+    const legIn = this.player && !(realPeople() && isHyper(scene)) ? A.player.trim.legIn : 0; // the scanned bodies keep their own joints
     const arm = (side: -1 | 1): [TransformNode, TransformNode, TransformNode, TransformNode] => {
       const cl = node("avatarClavicle", this.chest, side * CLAVICLE_X, SHOULDER_Y - CHEST_Y);
       const sh = node("avatarArm", cl, side * (SHOULDER_X - CLAVICLE_X), 0), el = node("avatarElbow", sh, 0, -UPPER_ARM), wr = node("avatarWrist", el, 0, -WRIST);
@@ -167,7 +170,7 @@ export class Avatar {
       return [cl, sh, el, wr];
     };
     const leg = (side: -1 | 1): [TransformNode, TransformNode, TransformNode] => {
-      const hip = node("avatarLeg", this.body, side * HIP_X, 0), kn = node("avatarKnee", hip, 0, -THIGH);
+      const hip = node("avatarLeg", this.body, side * (HIP_X - legIn), 0), kn = node("avatarKnee", hip, 0, -THIGH);
       return [hip, kn, node("avatarFoot", kn, 0, -SHIN)];
     };
     const [c0, a0, e0, w0] = arm(-1), [c1, a1, e1, w1] = arm(1), [l0, k0, f0] = leg(-1), [l1, k1, f1] = leg(1);
@@ -252,7 +255,8 @@ export class Avatar {
     };
     const skin = (joint: TransformNode, g: Geo) => ({ joint, parts: [paint(geoMesh(scene, "hand", g), handColor, 0, 0, 0, true)] });
     if (this.player) {
-      groups.push(skin(this.neck, female ? scaleGeo(PLAYER_NECK, A.player.female.neckScale, [0, 0, 0]) : PLAYER_NECK));
+      const [nx, ny, nz] = female ? A.player.female.neckScale : [1, 1, 1], [tx, tz] = A.player.trim.torso; // trimmed like the trunk, or its foot shows through the shirt
+      groups.push(skin(this.neck, scaleGeo(PLAYER_NECK, [nx * tx, ny, nz * tz], [0, 0, 0])));
       groups.find((g) => g.joint === this.torso)!.bind = (part) => {
         // The waistband stays with the pelvis. Each side of the hem follows its own thigh.
         if (part.name === "torso.skirt") return (v) => {
@@ -299,6 +303,8 @@ export class Avatar {
   private wearFace(face: FaceRig, m: Mesh): void {
     const scene = this.root.getScene();
     this.faceRig = face;
+    const eyes = face.joints.filter((n) => /^(avatar_eye|eye[LR])$/.test(n.name));
+    if (eyes.length === 2) this.eyes = Vector3.Center(eyes[0]!.position, eyes[1]!.position);
     m.layerMask = CONFIG.render.sharedLayerMask;
     this.meshes = [...this.meshes, m];
     face.pose(FACE_REST); // closes the dark mouth, which is bound at full size
@@ -361,6 +367,16 @@ export class Avatar {
     for (const n of [this.root, this.body, this.torso, this.chest, this.neck, this.head]) n.computeWorldMatrix(true);
     const at = (n: TransformNode): Vector3 => { n.computeWorldMatrix(true); return n.getAbsolutePosition(); };
     return this.real ? Vector3.Center(at(this.real.get("cornerL")), at(this.real.get("cornerR"))) : this.faceRig?.mouth ? at(this.faceRig.mouth).clone() : Vector3.TransformCoordinates(LIPS, this.head.getWorldMatrix());
+  }
+
+  /** Eye height over the feet standing straight, in the rig's own meters: times restScale on foot, as is on a ride. */
+  get eyeRest(): number { return HIP_Y + NECK_Y + this.eyes.y * (this.headless ? this.headSize : this.head.scaling).y; }
+
+  /** The same in the pose shown. Joint by joint, not from the world matrix: a lean, tip or squash of the whole root stays out, and so does a hidden head. */
+  get eyePosed(): number {
+    const at = this.eyes.multiply(this.headless ? this.headSize : this.head.scaling);
+    for (const n of [this.head, this.neck, this.chest, this.torso, this.body]) at.applyRotationQuaternionInPlace(Quaternion.FromEulerVector(n.rotation)).addInPlace(n.position);
+    return at.y;
   }
 
   /** World position of the chest joint, which leans and rides with the body. */
@@ -469,6 +485,7 @@ export class Avatar {
     const sides = [[-1, p.shrugL, p.turnL, p.twistL, p.wristL, p.thumbL, p.indexL, p.curlL, p.toeL], [1, p.shrugR, p.turnR, p.twistR, p.wristR, p.thumbR, p.indexR, p.curlR, p.toeR]] as const;
     sides.forEach(([side, shrug, turn, twist, wrist, thumb, index, mitten, toe], i) => {
       this.clavicles[i]!.rotation.z = side * clamp(shrug, L.shrug);
+      this.arms[i]!.position.x = side * (SHOULDER_X - CLAVICLE_X - (this.real ? 0 : p.armIn));
       this.arms[i]!.rotation.y = side * clamp(turn, L.turn); // the raised arm swinging in or out across the chest
       this.wrists[i]!.rotation.x = 0; // only reach() bends it this way
       this.wrists[i]!.rotation.y = side * clamp(twist, L.twist); // about the forearm: turns the palm

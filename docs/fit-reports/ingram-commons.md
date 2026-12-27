@@ -85,14 +85,18 @@ Checked the district as an architect (geometry) and as a student (walking it), t
 - Patio walls crossed the walk along every house. The patios now reach out as far as the aerials show (9 to 13 m), with open sides for the walk and the wall only round the lawn end.
 - Porch steps at East and West stood in that walk. Crawford's landing, and two new back doors, had hidden ledges of 0.6 to 0.8 m.
 - The ramp's inner rails met at its turns. The landings are longer and the ramp is 1.8 m wide.
-- Hank Ingram's two blank recesses are arched doors. Stambaugh's garden patio has a door. West, East, Memorial, Gillette, Murray, Crawford, Sutherland and Hank Ingram have a second way out. Memorial's and Gillette's follow the aerials, the others are assumed.
+- Hank Ingram's two blank recesses are arched doors. Stambaugh's garden patio has a door. West, East, Memorial, Gillette, Murray, Crawford, Sutherland and Hank Ingram have a second way out. Memorial's and Gillette's follow the aerials, the others are assumed. (Sutherland's was wrong, see 2026-12-27.)
 - `public/world/paths.json` carries the retraced walks, so students, routes, lamps and the map follow them. 149 lidar trees moved up to 4 m, off walks, roads and patios (`tools/build/commonsTrees.ts`).
 
 `tests/unit/commons-logic.test.ts` keeps these rules: a way in for every building, no crossing rails or walls, no walk through a wall, clear widths for the avatar, no ledges at doors, no tree in a walk. `tests/e2e/commonsWalk.ts` walks to every door and along every house.
 
+## 2026-12-27: Sutherland's stair doors
+
+The floor plans show three ways into Sutherland House, and no door in the rear wall. The assumed rear door is gone, with its stoop, steps and walk. Each stair now has a single metal door in the end wall: west on floor 1 (u -879.87, sill 1 m) and east on floor 2 (u -878.7, sill 3.92 m, one storey above the front door). Sills are above the footprint datum. The west sill is 0.7 m above floor 1, so that the baked ground stays below it. The plans give the positions; the door finish, stoops and canopies are assumed. This correction was not re-scored.
+
 ## Still open
 
-- No Commons building has an interior. Their doors say "Interior coming soon".
+- Only Sutherland House has an interior ([report](sutherland-house-interior.md)). The other doors say "Interior coming soon".
 - Stair riser counts, wall heights and planting are estimates from the aerials.
 - Hank Ingram's projecting bay window is left out.
 - North House's side stairs and the stairs between the upper and lower quads keep their mapped shape.
