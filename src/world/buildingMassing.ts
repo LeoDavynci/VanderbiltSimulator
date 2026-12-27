@@ -683,6 +683,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     return [frame, { ...frame, nx: -nx, nz: -nz }];
   });
   const thresholds = [...doorFrames, ...passageFrames];
+  const windowless = [...facade.entrances.filter((d) => !d.inWindow).map(doorOpening), ...passageFrames];
   const candidates = (mass.featureWindows ?? []).flatMap((window) => {
     const p = featureWindowFace(mass.grid, window, baseY);
     if (!p.profile) return [p];
@@ -701,7 +702,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   const panels: typeof candidates = [];
   for (const p of candidates) {
     const depth = (p.depth ?? M.collegiate.window.depth) + M.collegiate.window.reveal * 3;
-    if (thresholds.some((o) => openingsOverlap(p, o))) rejected?.("opening-overlap");
+    if (windowless.some((o) => openingsOverlap(p, o))) rejected?.("opening-overlap");
     else if (panels.some((o) => openingsOverlap(p, o))) rejected?.("window-overlap");
     else if (windowBeyondWall(p, volumes) || windowAgainstCorner(p, volumes, depth)) rejected?.("wall-obstruction");
     else panels.push(p);

@@ -246,10 +246,10 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const pane = p.kind === "glass" || p.kind === "exteriorWindow";
       if (p.kind === "door" || pane) {
         const { length, depth, part } = along(p);
-        const d = P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
+        const d = pane && plan.windowRows ? P.casing / 3 : P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
         const storefront = p.fullHeightGlass;
         // A curved pane comes in short lengths, so its bars go by length too.
-        const panels = storefront || (slant && pane) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
+        const panels = storefront || (slant && pane && !plan.windowRows) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
           : pane || length > P.doubleDoor ? 2 : 1;
         for (let i = 0; i <= panels; i++) {
           const a = length * i / panels;
@@ -257,9 +257,17 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         }
         part(m.detail, all, across, floor.y + p.y + p.h - d, d, colors.rail);
         if (p.kind === "door") {
-          part(m.detail, [length - 3 * d, length - 2 * d], across, floor.y + P.handle, d, colors.stair);
+          if (plan.leverColor) {
+            const lock = length - 2 * d;
+            part(m.detail, [lock - d / 2, lock + d / 2], across, floor.y + P.handle, d, plan.leverColor);
+            part(m.detail, [lock - 1.6 * d, lock + d / 3], across, floor.y + P.handle - d / 4, d / 3, plan.leverColor);
+            part(m.detail, [lock - d / 3, lock + d / 3], across, floor.y + P.handle + 1.7 * d, d * 0.7, plan.leverColor);
+          } else part(m.detail, [length - 3 * d, length - 2 * d], across, floor.y + P.handle, d, colors.stair);
         } else if (storefront) {
           part(m.detail, all, across, floor.y, d, colors.rail);
+        } else if (plan.windowRows) {
+          for (let row = 1; row < plan.windowRows; row++)
+            part(m.detail, all, across, floor.y + p.y + p.h * row / plan.windowRows, d, colors.rail);
         } else {
           part(m.detail, all, across, floor.y + p.y + p.h * P.transom, d, colors.rail);
         }
@@ -286,11 +294,13 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const [tx, tz] = gridPoint(grid, ...way), [nx, nz] = gridPoint(grid, ...into);
       swingDoors.push({ ...world(centre), tx, tz, nx, nz, hang: -1, width, height, stall: true });
     }
-    return { ...m, seats, lights, swingDoors, id: floor.id, y: floor.y };
+    return { ...m, seats, lights, swingDoors, id: floor.id, y: floor.y, ...(plan.closedStairs ? { ownDetail: true as const } : {}) };
   });
+  /** Steps and handrails show from both floors of a stair, so they stay out of what is drawn for one floor alone. */
+  const stairwell = plan.closedStairs && emptyMesh();
 
   for (const s of layout.stairs) {
-    const { solid, detail } = floors[s.from]!;
+    const { solid } = floors[s.from]!, detail = stairwell || floors[s.from]!.detail;
     drawStair({ solid, detail, walk, grid, colors, guard: (...args) => guard(detail, ...args) }, s, layout.floors[s.from]!.y);
   }
 
@@ -337,6 +347,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   // The floor at height 0 is the base part; the others are storeys.
   const ground = floors.find((f) => f.y === 0) ?? floors[0]!;
   const storeys: InteriorStorey[] = floors.filter((f) => f !== ground);
+  if (stairwell) storeys.push({ id: "stairs", y: ground.y, solid: emptyMesh(), detail: stairwell, glass: emptyMesh(), glow: emptyMesh(), lights: [] });
   const arena = plan.arena && buildArena(plan.arena, grid, elevation);
   if (arena) {
     storeys.push(...arena.storeys);
@@ -363,7 +374,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     clusterLights: true,
     decals: arena?.decals,
     finishes,
-    signs: roomSigns(layout.floors, grid),
+    signs: roomSigns(layout.floors, grid, plan.plaque),
     screens: arena?.screens,
     walk,
     ceilings: ceilings.positions.length ? ceilings : undefined,

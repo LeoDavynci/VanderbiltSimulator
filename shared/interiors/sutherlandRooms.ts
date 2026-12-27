@@ -17,25 +17,39 @@ const CEILING = 2.95, ENTRY = 2.45;
 /** Inside and outside walls, pixels. */
 const T = 2.5, OUTER = 8;
 /** Loft beds: mattress height in meters, length and width in pixels. */
-const DECK = 1.45, LONG = 41.2, WIDE = 19.4;
+const DECK = 1.45, WIDE = 19.4;
+export const LONG = 41.2;
 const BEDDING: readonly Color[] = [[0.14, 0.17, 0.2, 1], [0.62, 0.5, 0.26, 1], [0.5, 0.55, 0.6, 1], [0.32, 0.12, 0.16, 1], [0.24, 0.36, 0.3, 1], [0.7, 0.66, 0.6, 1], [0.2, 0.32, 0.46, 1]];
 const RUGS: readonly Color[] = [[0.2, 0.22, 0.26, 1], [0.5, 0.46, 0.38, 1], [0.34, 0.15, 0.14, 1], [0.18, 0.3, 0.32, 1]];
 const POSTERS: readonly Color[] = [[0.68, 0.55, 0.24, 1], [0.24, 0.4, 0.5, 1], [0.55, 0.22, 0.18, 1], [0.3, 0.42, 0.3, 1], [0.62, 0.58, 0.68, 1]];
 
 export interface StudentRooms { walls: PlanWall[]; areas: FinishArea[]; fixtures: PlanFixture[]; beams: PlanBeam[]; furniture: PlanFurniture[]; rooms: PlanRoom[] }
 
-/** How a drawn plan lies on the floor: where its origin goes, and the way its own right and down point. */
-export interface Place { x: number; y: number; right: 1 | -1; down: 1 | -1 }
+/** How a drawn plan lies on the floor: where its origin goes, and the way its own right and down point. `scale`: plan units a pixel here is, for a
+ * plan that is not 20 px per meter. `turned`: its right runs down the plan and its down across it, for rooms along an upright hall. */
+export interface Place { x: number; y: number; right: 1 | -1; down: 1 | -1; scale?: number; turned?: true }
 const OPPOSITE: Record<Side, Side> = { top: "bottom", bottom: "top", left: "right", right: "left" };
+const TURNED: Record<Side, Side> = { top: "left", bottom: "right", left: "top", right: "bottom" };
 const TURNS: Record<Side, number> = { top: 0, right: 90, bottom: 180, left: 270 };
 
+type RoomOpening = { span: Span } & Pick<PlanOpening, "kind" | "hinge" | "into" | "sign">;
 /** Collects one room, drawn in its own pixels. `seed` picks its bedding, rug and posters. */
 export class Room {
   readonly out: StudentRooms = { walls: [], areas: [], fixtures: [], beams: [], furniture: [], rooms: [] };
   constructor(private readonly place: Place, private readonly seed: number) {}
 
-  private at([a, b]: PlanPoint): PlanPoint { return [this.place.x + this.place.right * a, this.place.y + this.place.down * b]; }
-  private side(s: Side): Side { return (s === "left" || s === "right" ? this.place.right : this.place.down) < 0 ? OPPOSITE[s] : s; }
+  private at([a, b]: PlanPoint): PlanPoint {
+    const { x, y, right, down, scale = 1, turned } = this.place, across = right * a * scale, along = down * b * scale;
+    return turned ? [x + along, y + across] : [x + across, y + along];
+  }
+  private side(s: Side): Side {
+    const way = (s === "left" || s === "right" ? this.place.right : this.place.down) < 0 ? OPPOSITE[s] : s;
+    return this.place.turned ? TURNED[way] : way;
+  }
+  /** A room door in the room's own directions: the end it hangs from is the low or the high one of its span. */
+  door(dir: "x" | "y", span: Span, hinge: "low" | "high", into: Side, sign?: string): RoomOpening {
+    return { kind: "door", span, hinge: (hinge === "low") === ((dir === "x" ? this.place.right : this.place.down) > 0) ? "a" : "b", into: this.side(into), ...(sign ? { sign: { text: sign, on: this.side(OPPOSITE[into]) } } : {}) };
+  }
   rect(a: Span, b: Span): PlanRect {
     const p = this.at([a[0], b[0]]), q = this.at([a[1], b[1]]);
     return [Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1])];
@@ -43,10 +57,11 @@ export class Room {
   pick<V>(from: readonly V[], n = 0): V { return from[(this.seed * 3 + n * 3) % from.length]!; }
 
   /** A wall filling a rectangle, along its long side. */
-  wall(dir: "x" | "y", a: Span, b: Span, ...openings: ({ span: Span } & Pick<PlanOpening, "kind" | "hinge" | "into">)[]): void {
-    const [x0, x1, y0, y1] = this.rect(a, b), level = dir === "x", origin = level ? this.place.x : this.place.y, way = level ? this.place.right : this.place.down;
+  wall(dir: "x" | "y", a: Span, b: Span, ...openings: RoomOpening[]): void {
+    const { x, y, right, down, scale = 1, turned } = this.place;
+    const [x0, x1, y0, y1] = this.rect(a, b), level = (dir === "x") !== !!turned, origin = level ? x : y, way = (dir === "x" ? right : down) * scale;
     this.out.walls.push({
-      dir, at: level ? (y0 + y1) / 2 : (x0 + x1) / 2, t: level ? y1 - y0 : x1 - x0, from: level ? x0 : y0, to: level ? x1 : y1,
+      dir: level ? "x" : "y", at: level ? (y0 + y1) / 2 : (x0 + x1) / 2, t: level ? y1 - y0 : x1 - x0, from: level ? x0 : y0, to: level ? x1 : y1,
       openings: openings.map(({ span, ...as }) => { const ends = span.map((v) => origin + way * v).sort((p, q) => p - q); return { ...as, a: ends[0]!, b: ends[1]! }; }).sort((p, q) => p.a - q.a),
     });
   }
@@ -75,14 +90,14 @@ export class Room {
     for (const y of [1, 1.85]) this.box(a, b, y, 0.025, WIRE);
   }
   /** White blinds, down over the upper part of a window. `along` is its span on the wall, `face` the inside of that wall, `room` the way into the room. */
-  blinds(wall: "a" | "b", along: Span, face: number, room: 1 | -1, low: number): void {
+  blinds(wall: "a" | "b", along: Span, face: number, room: 1 | -1, low: number, [sill, head]: Span = [0.84, 2.44]): void {
     const flat = (depth: number, from: number, to: number, color: Color, inset = 0): void => {
       const across: Span = room > 0 ? [face, face + depth] : [face - depth, face], span: Span = [along[0] + inset, along[1] - inset];
       this.box(wall === "a" ? span : across, wall === "a" ? across : span, from, to - from, color);
     };
-    flat(0.5, low, 2.44, WHITE);
+    flat(0.5, low, head, WHITE);
     for (let y = low + 0.09; y < 2.3; y += 0.3) flat(0.65, y, y + 0.014, CREAM, 0.4);
-    flat(1.3, 0.84, 0.9, OAK, -0.8);
+    flat(1.3, sill, sill + 0.06, OAK, -0.8);
   }
   poster(wall: "a" | "b", along: number, face: number, room: 1 | -1, n: number): void {
     const half = 4 + (n % 2) * 1.5, across: Span = room > 0 ? [face, face + 0.3] : [face - 0.3, face], span: Span = [along - half, along + half];
@@ -210,11 +225,11 @@ export function joinRooms(all: readonly StudentRooms[]): StudentRooms {
   return { walls: joined("walls"), areas: joined("areas"), fixtures: joined("fixtures"), beams: joined("beams"), furniture: joined("furniture"), rooms: joined("rooms") };
 }
 
-/** Neighbors both bring the wall between them: keep one, as long as the longer. */
-function once(walls: readonly PlanWall[]): PlanWall[] {
+/** Neighbors both bring the wall between them: keep one, as long as the longer. `px` is a pixel of the drawing in the plan's units. */
+export function once(walls: readonly PlanWall[], px = 1): PlanWall[] {
   const kept: PlanWall[] = [];
   for (const w of walls) {
-    const i = kept.findIndex((k) => k.dir === w.dir && Math.abs(k.at - w.at) < 1 && Math.abs((k.t ?? 0) - (w.t ?? 0)) < 1 && Math.min(k.to, w.to) - Math.max(k.from, w.from) > 10);
+    const i = kept.findIndex((k) => k.dir === w.dir && Math.abs(k.at - w.at) < px && Math.abs((k.t ?? 0) - (w.t ?? 0)) < px && Math.min(k.to, w.to) - Math.max(k.from, w.from) > 10 * px);
     if (i < 0) kept.push(w);
     else kept[i] = { ...kept[i]!, from: Math.min(kept[i]!.from, w.from), to: Math.max(kept[i]!.to, w.to), openings: [...(kept[i]!.openings ?? []), ...(w.openings ?? [])].sort((a, b) => a.a - b.a) };
   }

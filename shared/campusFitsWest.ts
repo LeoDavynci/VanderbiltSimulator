@@ -10,9 +10,11 @@ const EBI_ARCADE_COVER = 8.95;
 const EBI_PORTAL_TOP = 9.2;
 const EBI_WEST_COURT_FLOOR = 4.34;
 const EBI_NORTH_LINK: [number, number] = [-96.15, -92.55];
+const EBI_EAST_LINK: [number, number] = [-93.07, -89.93]; // on the middle of the first cloister bay
 const EBI_EAST_STAIR_LINK: [number, number] = [-81.12, -77.58];
 const EBI_EAST_STAIR_FOOT = 4.77;
 const EBI_EAST_LAWN = 4.98;
+const EBI_LAWN_FRONT = -61.37;
 const EBI_EAST_APRON_END = -12.8;
 const EBI_TERRACE_TOP = 4.43;
 const EBI_TERRACE_STAIR = { u: -92.92, w: -40.56, y0: 3.66 };
@@ -60,8 +62,8 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-64.72, -50.7], w: [-59.35, -45.49], eave: EBI_PORTAL_TOP, roof: "flat" },
       { u: [-66.29, -64.72], w: [-68.62, -64.01], eave: 14.9, roof: "flat", roofColor: "slate", chamfer: 0.45 },
       { u: [-29.5, -17.08], w: [-94.85, -44.94], y0: EBI_PORTAL_TOP, eave: 20.45, roof: "gable", ridge: 5.75, ridgeAlong: "w", dormers: 6, gableTrim: 0.16, bands: [12.2, 16.35, 16.91, 20.2] },
-      { u: [-29.5, -17.08], w: [-94.85, -92.5], eave: EBI_PORTAL_TOP, roof: "flat" },
-      { u: [-29.5, -17.08], w: [-88.6, EBI_EAST_STAIR_LINK[0]], eave: EBI_PORTAL_TOP, roof: "flat" },
+      { u: [-29.5, -17.08], w: [-94.85, EBI_EAST_LINK[0]], eave: EBI_PORTAL_TOP, roof: "flat" },
+      { u: [-29.5, -17.08], w: [EBI_EAST_LINK[1], EBI_EAST_STAIR_LINK[0]], eave: EBI_PORTAL_TOP, roof: "flat" },
       { u: [-29.5, -17.08], w: [EBI_EAST_STAIR_LINK[1], -44.94], eave: EBI_PORTAL_TOP, roof: "flat" },
       // The long Kirkland wall owns the whole exposed 22.45 line between its two stepped corner bays.
       // Ref 03 shows transverse gables at the ends. The inside cross wing meets u=10.49, clear of the flank.
@@ -127,15 +129,40 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
     ],
     hoods: ebiSouth.hoods,
     dormers: ebiSouth.dormers,
+    // Ground floor doors follow Ready sheet 1. An unnamed one opens into the public rooms, openAir ones stay shut.
     doors: [
       // Refs 08/09: camera (32.94, -78.95), bearing ~264 to the timber door on the +u wall.
-      { u: 22.45, w: -83.95, y: 3.65, width: 1.85, height: 3.25, arch: 0.78, pointed: true, hood: true, glazed: true },
+      { name: "EBI apartment 1114", u: 22.45, w: -83.95, y: 3.65, width: 1.85, height: 3.25, arch: 0.78, pointed: true, hood: true, glazed: true },
       // Ref 13 separates the timber door from this taller iron screen and its six-riser flight.
-      { u: 22.45, w: -77.55, y: 3.65, width: 2.05, height: 3.75, arch: 0.94, pointed: true, iron: true },
+      { openAir: true, u: 22.45, w: -77.55, y: 3.65, width: 2.05, height: 3.75, arch: 0.94, pointed: true, iron: true },
+      // The painted door beside the iron gate on the lawn side.
+      { name: "EBI apartment 1120", u: 2.69, w: EBI_LAWN_FRONT, y: 4.18, width: 1.31, height: 2.4, axis: "w", visual: false },
+      // Main courtyard cloister, clockwise from the lobby.
+      { u: -49.639, w: -59, y: EBI_ARCADE_FLOOR, width: 1.008, height: 2.7, axis: "w", flip: true, glazed: true },
+      { u: -46.2, w: -59, y: EBI_ARCADE_FLOOR, width: 1, height: 2.7, axis: "w", flip: true, glazed: true },
+      { u: -36.85, w: -59, y: EBI_ARCADE_FLOOR, width: 1, height: 2.7, axis: "w", flip: true, glazed: true },
+      { openAir: true, u: -33.7, w: -59, y: EBI_ARCADE_FLOOR, width: 1, height: 2.4, axis: "w", flip: true },
+      { u: -29.5, w: -60.875, y: EBI_ARCADE_FLOOR, flip: true, width: 0.95, height: 2.4, glazed: true },
+      { name: "EBI game room", u: -29.5, w: -85.5, y: EBI_ARCADE_FLOOR, flip: true, width: 0.95, height: 2.4, glazed: true },
+      // East court: the residence porch, stair 5 and the terrace of apartment 1114.
+      { name: "EBI residential halls", u: -5.9, w: -94.5, y: EBI_EAST_LAWN, axis: "w", width: 1.2, height: 2.5, glazed: true },
+      { openAir: true, u: 9.2, w: -75.17, y: EBI_EAST_LAWN, axis: "w", flip: true, width: 1, height: 2.4 },
+      { openAir: true, u: 9.37, w: -84.05, y: EBI_EAST_LAWN, flip: true, width: 1.85, height: 2.7, glazed: true },
+      // West courts: the bridge walk to the residence, servery, dining hall, stairs and the office hall.
+      { name: "EBI residential halls", u: -64.72, w: -83.525, y: EBI_WEST_COURT_FLOOR, flip: true, width: 1, height: 2.4, glazed: true },
+      { u: -78.44, w: -69.17, y: EBI_WEST_COURT_FLOOR, width: 1.8, height: 2.65, glazed: true },
+      { u: -67.67, w: -57.92, y: EBI_WEST_COURT_FLOOR, axis: "w", flip: true, width: 1.1, height: 2.6, glazed: true },
+      { openAir: true, u: -66.29, w: -67.4, y: EBI_WEST_COURT_FLOOR, flip: true, width: 1, height: 2.4 },
+      { openAir: true, u: -78.44, w: -83.525, y: EBI_WEST_COURT_FLOOR, width: 1, height: 2.4 },
+      { name: "EBI office restroom", u: -80.14, w: -95.5, y: EBI_WEST_COURT_FLOOR, width: 1, height: 2.4 },
       // Alumni-facing entrance under the dining wing's projecting oriel.
       { u: -56.7, w: -44, y: 5.13, width: 2.75, height: 3.15, axis: "w", arch: 0.85, pointed: true, glazed: true },
+      // Dining terrace, in the middle light of a window and proud of its sill, and great room terrace, between two windows.
+      { u: -86.11, w: -42.32, y: EBI_TERRACE_TOP, width: 1.1, height: 2.7, axis: "w", glazed: true, inWindow: true },
+      { u: -70.06, w: -42.32, y: EBI_TERRACE_TOP, width: 1.1, height: 2.7, axis: "w", glazed: true, inWindow: true },
+      { u: -13.54, w: -52.52, y: 4.46, width: 1.1, height: 2.7, glazed: true, inWindow: true },
       // Ref 10: the recessed outer 23rd door at the north end, beyond the tall stone window bays.
-      { u: -92.47, w: -101.0, y: 0.59, width: 2.25, height: 3.85, flip: true, arch: 1.05, pointed: true },
+      { openAir: true, u: -92.47, w: -101.0, y: 0.59, width: 2.25, height: 3.85, flip: true, arch: 1.05, pointed: true },
     ],
     // The five short bays and ten long bays follow the piers on sheets 1 and 2.
     arcade: [
@@ -143,28 +170,41 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-32.11, -31.63], w: [-93.08, -62.69], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 10, axis: "w", cover: [-31.63, -29.5] },
       { u: [-47.74, -32.11], w: [-93.56, -93.08], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 5, cover: [-94.85, -93.56] },
       { u: [-47.74, -32.11], w: [-62.69, -62.21], y: EBI_ARCADE_FLOOR, top: EBI_ARCADE_COVER, bays: 5, cover: [-62.21, -59] },
-      { u: [-78.44, -64.72], w: [-84.78, -82.27], y: EBI_WEST_COURT_FLOOR, top: 7.16, bays: 5 },
+      // Sheet 1: the walk between the west courts runs between two rows of piers, from door to door. No vault: over a walk this low it would hang across the arches.
+      { u: [-78.44, -64.72], w: [-84.78, -84.3], y: EBI_WEST_COURT_FLOOR, top: 7.16, bays: 5 },
+      { u: [-78.44, -64.72], w: [-82.75, -82.27], y: EBI_WEST_COURT_FLOOR, top: 7.16, bays: 5 },
     ],
     passages: [
       // Campus portal turns onto the east cloister. In the rotated grid u'=w, w'=-u.
       { bearingOffset: 90, u: [-59, -44.16], w: [29.5, 32.27], floor: [EBI_ARCADE_FLOOR, 5.13], top: EBI_PORTAL_TOP,
         mouth: { width: 2.31, spring: 2.77, height: 3.76 }, vault: { width: 2.47, spring: 2.80, height: 3.84 },
-        bands: [], foundation: true, lanterns: [0.32, 0.68], recesses: [] },
+        bands: [], foundation: true, lanterns: [0.32, 0.68],
+        recesses: [
+          { u: -47.13, side: 1, depth: 0.28, width: 1.74, height: 2.7, rise: 0.36 },
+          { u: -47.13, side: -1, depth: 0.28, width: 1.74, height: 2.7, rise: 0.36 },
+        ] },
       // The lower covered links join the main court to the west and east courts.
       { u: [-62.83, -50.7], w: EBI_NORTH_LINK, floor: [EBI_WEST_COURT_FLOOR, EBI_ARCADE_FLOOR], top: EBI_PORTAL_TOP,
         mouth: { width: 2.65, spring: 2.35, height: 3.22 }, vault: { width: 2.95, spring: 2.42, height: 3.38 },
-        bands: [], foundation: true, lanterns: [0.5], recesses: [] },
+        bands: [], foundation: true, lanterns: [0.5], recesses: [
+          { name: "EBI residential halls", u: -57.6, side: -1, depth: 0.32, width: 1.01, height: 2.5, rise: 0.42 }] },
       { u: [-64.72, -50.7], w: [-62.75, -59.35], floor: [EBI_WEST_COURT_FLOOR, EBI_ARCADE_FLOOR], top: EBI_PORTAL_TOP,
         mouth: { width: 2.65, spring: 2.35, height: 3.22 }, vault: { width: 2.95, spring: 2.42, height: 3.38 },
-        bands: [], foundation: true, lanterns: [0.5], recesses: [] },
-      { u: [-29.5, -17.08], w: [-92.5, -88.6], floor: [EBI_ARCADE_FLOOR, 5.04], top: EBI_PORTAL_TOP,
-        mouth: { width: 2.8, spring: 2.43, height: 3.25 }, vault: { width: 3.3, spring: 2.47, height: 3.4 },
-        bands: [], foundation: true, lanterns: [0.5], recesses: [] },
+        bands: [], foundation: true, lanterns: [0.5], recesses: [
+          { name: "EBI residential halls", u: -58.9, side: -1, depth: 0.32, width: 1.01, height: 2.5, rise: 0.42 }] },
+      { u: [-29.5, -17.08], w: EBI_EAST_LINK, floor: [EBI_ARCADE_FLOOR, 5.04], top: EBI_PORTAL_TOP,
+        mouth: { width: 2.3, spring: 2.43, height: 3.25 }, vault: { width: 2.7, spring: 2.47, height: 3.4 },
+        bands: [], foundation: true, lanterns: [0.28, 0.72], recesses: [
+          { name: "EBI residential halls", u: -23.25, side: -1, depth: 0.3, width: 1.01, height: 2.5, rise: 0.42 },
+          { name: "EBI game room", u: -23.2, side: 1, depth: 0.3, width: 1.01, height: 2.5, rise: 0.42 }] },
       // Sheet 1 shows the second eastern link with a short flight at the court end.
       { u: [-29.5, -17.08], w: EBI_EAST_STAIR_LINK, floor: [EBI_ARCADE_FLOOR, EBI_EAST_STAIR_FOOT], top: EBI_PORTAL_TOP,
         steps: { start: -19.87, tread: 0.32, risers: 3 },
         mouth: { width: 2.75, spring: 2.43, height: 3.25 }, vault: { width: 3.05, spring: 2.47, height: 3.4 },
-        bands: [], foundation: true, lanterns: [0.3, 0.72], recesses: [] },
+        bands: [], foundation: true, lanterns: [0.3, 0.72],
+        recesses: [
+          { u: -23.22, side: 1, depth: 0.32, width: 1.01, height: 2.7, rise: 0.42 },
+          { name: "EBI game room", u: -23.2, side: -1, depth: 0.32, width: 1.01, height: 2.5, rise: 0.42 }] },
     ],
     stairs: [
       { ...EBI_TERRACE_STAIR, flip: true, width: 2.7, minW: 2.7, rise: EBI_TERRACE_TOP - EBI_TERRACE_STAIR.y0,
@@ -221,7 +261,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-78.44, -64.72], w: [-82.5, -82.27], y0: 7.45, h: 0.19, tone: "stone" },
       ...[-75.7, -72.95, -70.21, -67.46].flatMap((u, i): NonNullable<Massing["slabs"]> => [
         { u: [u - 0.37, u + 0.37], w: [-84.91, -82.14], y0: 2.87 + i * 0.17, h: 0.29, tone: "stone" },
-        { u: [u - 0.37, u + 0.37], w: [-84.86, -82.19], y0: 5.78, h: 0.26, tone: "stone" },
+        ...([[-84.86, -84.22], [-82.83, -82.19]] as const).map((w) => ({ u: [u - 0.37, u + 0.37] as [number, number], w: [...w] as [number, number], y0: 5.78, h: 0.26, tone: "stone" as const })),
       ]),
     ],
     patioTables: [-87.9, -83.2, -78.5, -73.8, -69.1].map((u) => ({ u, w: -39.67, y: EBI_TERRACE_TOP, tone: "stone" })),

@@ -3753,9 +3753,6 @@ export const CONFIG = {
     wallThicknessMin: 0.16,
     corridorHeight: 3.75,
     lobbyHeight: 4.3,
-    greatRoomHeight: 5.6,
-    diningEaveHeight: 5.2,
-    diningRidgeHeight: 8.1,
     serveryHeight: 3.8,
     windowSill: 0.9,
     windowHead: 3.25,
@@ -3770,6 +3767,56 @@ export const CONFIG = {
     glassEmissive: [0.68, 0.72, 0.76] as const,
     glassDiffuse: [0.78, 0.82, 0.86] as const,
     fixtureEmissive: [1.0, 0.88, 0.64] as const,
+    // The dining hall, lobby and great room (src/world/ebiHalls.ts). u and w are grid meters from the architects' published
+    // plan, fitted to the extracted walls. Heights are read off published photos against door and seat heights.
+    halls: {
+      sill: 0.95, table: 0.76, lobbySouth: -50.05, leaf: [0.9, 2.45] as const, // the size the swing doors are drawn at, stretched to each doorway
+      herringbone: [1.36, 1.36] as const, paper: [1.6, 1.6] as const, // meters one repeat covers
+      dining: {
+        west: -86.46, east: -64.9, north: -56.37, mid: -51.92, glassNorth: -57.4, // the faces of the piers and gable walls, and the north windows. The south side mirrors the north
+        piers: [-81.1, -75.75, -70.36] as const, bays: [[-85.5, -82.1], [-80.1, -76.75], [-74.75, -71.36], [-69.36, -65.97]] as const,
+        head: 5.2, eave: 6.6, ridge: 10.7, wainscot: 3.1,
+        servery: [-85.1, -82.5] as const, trays: [-79.7, -77.1] as const, door: [-52.85, -50.9] as const, bayArch: 2.62, bayNorth: -55.28,
+        octagon: [[-91.94, -47.9], [-93.95, -49.96], [-93.95, -53.86], [-91.9, -55.9]] as const,
+        rows: [-83.3, -81, -78.7, -76.4, -74.1, -71.8, -69.5, -67.2] as const, files: [-54.45, -49.92] as const, // the first and last rows have no north table, in front of the servery and the terrace door
+      },
+      lobby: {
+        west: -58.55, east: -48.17, north: -59.1, desk: [-57.36, -56.5] as const, link: [-53.2, -50.5] as const, meeting: [-51.8, -50.87] as const,
+        courtyard: [-50.143, -49.135] as const, vestibule: [-57.6, -55.72] as const, closets: [[-53.5, -52.57], [-50, -49.05]] as const,
+        windows: [[-57.67, -56.85], [-56.66, -55.84], [-54.27, -53.45], [-53.26, -52.44]] as const,
+        piers: [[-55.18, -54.67], [-51.45, -50.9]] as const, counters: [[-58.05, -55.18], [-54.67, -51.45]] as const, tables: [[-53.07, -52.88], [-49.75, -52.88]] as const,
+      },
+      great: {
+        west: -27.915, east: -18.375, north: -65.03, south: -44.87, screen: -59.55, top: 6.2, library: 3.5,
+        gallery: [-48, -46.26] as const, windows: [[-58.46, -56.6], [-48.06, -46.2]] as const, cloister: [-61.35, -60.4] as const, study: [-63.55, -62.67] as const, terrace: [-53.95, -50.55] as const,
+        oriel: [-25.13, -21.22] as const, southWindows: [[-19.94, -19.08], [-27.18, -26.36]] as const, corridor: [-23.7, -22.56] as const, piers: [-25.1, -21.27] as const,
+        hearth: -52.24, readers: [-26.55, -24.8, -21.95, -20.2] as const, reading: -62.75, group: [-25.1, -52.24] as const, rounds: [[-22, -47.4]] as const,
+        pairs: [[-26.5, -58.5, 1], [-26.5, -56.35, -1], [-19.85, -58.5, 1], [-19.85, -56.35, -1], [-19.85, -48.45, 1], [-26.5, -45.75, -1], [-19.85, -45.75, -1]] as const,
+      },
+      // The halls between those rooms. u and w spans are the faces of their walls, the rest doors and windows in them.
+      cross: { u: [-63.78, -58.81] as const, w: [-53.42, -50.34] as const, north: [[-61.566, -60.606], [-60.007, -59.047]] as const, south: [-63.43, -62.47] as const },
+      vestibule: { neck: [-57.72, -55.68] as const, room: [-58.4, -55.1] as const, w: [-49.89, -48.16, -46.13, -44.25] as const, gallery: [-48, -46.3] as const },
+      gallery: {
+        u: [-54.9, -32.05] as const, w: [-48.3, -46.05] as const, first: -51.81, bay: 3.02, meeting: [[-46.58, -45.68], [-37.3, -36.4]] as const, exit: [-48, -46.26] as const,
+        lancet: { width: 0.52, pitch: 0.7, arch: [2.3, 3.3] as const },
+      },
+      meeting: {
+        u: [-47.25, -35.65] as const, w: [-59.2, -48.72] as const, exits: [[-46.7, -45.7], [-37.35, -36.35]] as const, windows: [[-43.59, -42.58], [-40.44, -39.43]] as const,
+        closets: [[-57.85, -56.9], [-50.75, -49.8]] as const, stubs: [-42, -41] as const, tables: [[-44.2, -56], [-44.2, -52.9], [-38.8, -56], [-38.8, -52.9]] as const,
+      },
+      hall: {
+        u: [-24.04, -22.18] as const, w: [-77.5, -65.45] as const, alcove: { u: -17.45, w: [-70.25, -67.75] as const }, west: [[-76, -75], [-74.6, -73.6], [-69.25, -68.25], [-67.8, -66.8]] as const,
+        exit: [-23.7, -22.7] as const, stair: [-20.05, -19.05] as const, guest: [-69.3, -68.3] as const,
+      },
+      // u, w, height, range, intensity
+      lamps: [[-83.8, -51.92, 5, 15, 0.7], [-75.8, -51.92, 5, 15, 0.7], [-67.7, -51.92, 5, 15, 0.7], [-90.3, -51.92, 4.4, 9, 0.5], [-55.6, -53.3, 3.5, 11, 0.6], [-50.6, -54, 3.5, 11, 0.55], [-23.1, -56, 4.6, 13, 0.7], [-23.1, -48.5, 4.6, 13, 0.7], [-23.1, -62.6, 3, 9, 0.55],
+        [-61.3, -51.9, 3, 9, 0.5], [-56.7, -47.2, 3.4, 7, 0.5], [-49, -47.2, 3, 12, 0.6], [-38, -47.2, 3, 12, 0.6], [-41.5, -54, 3.6, 16, 0.75], [-23.1, -74, 3, 11, 0.5], [-21, -68.8, 3, 9, 0.45]] as const,
+      tones: {
+        sapele: [0.53, 0.24, 0.135] as const, hallOak: [0.56, 0.33, 0.2] as const, hallFloor: [0.44, 0.21, 0.135] as const, hallSage: [0.63, 0.68, 0.47] as const, hallRed: [0.62, 0.2, 0.17] as const,
+        diningPaper: [0.62, 0.62, 0.47] as const, greatPaper: [0.35, 0.37, 0.29] as const, hallCeiling: [1.12, 1.12, 1.1] as const, hallTerrazzo: [0.62, 0.6, 0.57] as const, exitLeaf: [0.17, 0.17, 0.14] as const,
+        clubLeather: [0.42, 0.19, 0.09] as const, chairRed: [0.5, 0.09, 0.1] as const, tubGrey: [0.5, 0.51, 0.47] as const, marble: [0.38, 0.36, 0.37] as const, rugRed: [0.55, 0.19, 0.12] as const, rugBlue: [0.1, 0.13, 0.22] as const,
+      },
+    },
     tones: {
       plaster: [0.90, 0.86, 0.77] as const,
       limestone: [0.80, 0.76, 0.68] as const,

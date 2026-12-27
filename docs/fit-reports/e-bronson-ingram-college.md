@@ -106,3 +106,63 @@ In headless Chromium, the player walked up both Kirkland Circle stairs and follo
 ## Alumni-facing entrance and terrace follow-up
 
 The user's oblique reference shows a doorway below the dining-side gable, a direct approach from the cross-campus sidewalk, and a walled terrace along the dining windows. The updated approach links the sidewalk, door and terrace ramp. The ramp grade follows the baked terrain and the terrace height is approximate. In headless Chromium, the player walked both routes from the sidewalk with prop collisions enabled and entered and exited at the new doorway. This follow-up was checked separately from the three scored rounds.
+
+## December 27, 2026 public wing and courtyard
+
+The first-floor plan places a glazed lobby door under the south arcade and the end of the library hall beside the stepped east passage. The lobby now opens onto the main court. The library exit uses a recess in the passage before the steps. The recess depth and arch profile are estimates. As at Warren and Moore, the exit used determines the outdoor landing. Unmatched exterior entrances retain their original inbound destinations.
+
+Matched in-game views showed the two new courtyard doors where a stock window and a blank wall previously appeared. A cutaway and three interior arrival views were checked. Unit tests match all three public exits to exterior doors, check opposing normals and sample wall clearance from spawn to threshold. Manual playthrough and laptop performance remain unchecked. The prior exterior score predates this change.
+
+## December 27, 2026: dining hall, lobby and great room
+
+The interior is not scored yet. The [interior rubric](../../.claude/skills/interior-fit/rubric.md) needs a checker who did not build the rooms, and none was used for this pass.
+
+The three rooms are drawn by `src/world/ebiHalls.ts` in place of the traced wall fragments. The other public rooms keep their extracted walls. Plan positions come from the first floor plan published with the project, fitted to the extracted dining piers, lobby walls and great room corners. The two agree to about 0.3 m. The bay at the west end follows the published plan's eight sided outline where the extracted windows bent differently.
+
+Sources, used for study only: [Architect Magazine gallery and plans](https://www.architectmagazine.com/project-gallery/vanderbilt-university-e-bronson-ingram-college_o/), [David M. Schwarz Architects](https://www.dmsas.com/project/e-bronson-ingram-college/), [Vanderbilt News, October 2018](https://news.vanderbilt.edu/2018/10/10/life-at-bronson/).
+
+| Room | Seen in photos or on the plan | Inferred |
+| --- | --- | --- |
+| Dining hall | Canted piers, four bays, trusses with arched braces, boarded roof, printed frieze, green walls, panelling, arch to the bay, blind arch at the doors, wheel chandeliers and bracket lamps, window benches, long tables, zigzag floor | Exact table count and spacing, tray return fittings, round tables' places |
+| Lobby | Room shape, piers, two desk sections, windows, closets, eight armchairs round two tables (plan) | All finishes, from the south gallery photo next door. Chair colors from the great room. Desk height and equipment |
+| Great room | Panelling, red walls, green printed frieze, ceiling grid, lanterns, bay with bench, leather and red seating, library piers, shelves and lower ceiling, reading tables, hearth position | Hearth design, books, lantern count, rug pattern, side of each wing chair |
+
+Heights are read off the photos against door, seat and window widths: dining panelling 3.1 m, window heads 5 m, roof 6.6 to 10.7 m, great room 6.2 m, library ceiling 3.5 m. Expect errors of a few tenths of a meter.
+
+### Checks
+
+- Matched before and after views at saved cameras, and two views beside the photos they copy. Rendered on the AMD GPU. Views from six neighboring rooms show closed joins, including doorways that used to show sky above them.
+- `tests/unit/ebi-interior.test.ts` samples the public routes against the built collision mesh, with the player's radius, including the staff side of the desk.
+- With collision on, the player walked from the vestibule to the dining bay, into the servery, to the multi-purpose room, from the courtyard door to the cross hall, and from the gallery through the great room to the north hall.
+- The interior has about 65,000 triangles, up from about 42,000. The test limit went from 50,000 to 75,000. A Warren or Moore floor has up to about 104,000, and the shared limit is 300,000.
+
+### First floor doors and halls, December 27, 2026
+
+Ready sheet 1 was laid over the game grid by its own walls (11.32 m per sheet unit, mean offset 0.12 m) and every ground floor door was read off it. The published first floor plan shows the same doors.
+
+- **Doors.** The courtyard cloister, vaults, terraces and west courts now have the doors on the plan: two for the multi-purpose room, three for the great room, three for the dining hall, one each for the lobby, gallery, servery and library hall, and the campus entrance. Leaving by any of them comes out at that door. Stairs 1, 2, 5 and 7 and the terrace of apartment 1114 are drawn but stay shut.
+- **Gallery and great room.** The gallery used to run through the open vault. Each side now ends at a pair of doors, and the way between them is outside.
+- **Vault 5.** It moved about 1 m to the plan's position, which is the middle of the first cloister bay.
+- **Walk between the west courts.** Its piers were solid across the walk. They are now two rows, open from door to door.
+- **Halls.** The way from the lounge to the dining hall, the vestibule, gallery, multi-purpose room and library hall are drawn like the lobby. The gallery copies its published photo: triple lancets, brackets, timbered ceiling and dark gridded doors. The other four borrow its finishes.
+
+A Radeon Chromium run went through every open door with the interaction key, checked which rooms loaded and came back out at the same door. The player was placed at each door, so it was not one continuous walk. `tests/unit/ebi-interior.test.ts` holds the door list and samples the walking routes.
+
+### Windows and arches repaired, December 27, 2026
+
+The pass above took three tall windows away, two of the dining hall and one of the great room: a fitted window that a door touches was left out. The two terrace doors of the dining hall are now marked `inWindow`, which keeps the window round them, and the great room's door stands between two windows. The vault over the walk between the west courts sprang at head height and hung across its arches. It is gone, and both rows are open brick arches under a flat ceiling. The player walked from court to court through three of the five bays, both ways.
+
+### Doors between the public rooms, December 27, 2026
+
+Seven doorways between the public rooms now have doors people open and shut, like the bedrooms upstairs: the pair into the dining hall, the library's door to its hall, the pairs from the vestibule to the lobby and to the gallery, and the three into the multi-purpose room. Hinges, pairs and the side they swing to are read off Ready sheet 1. The red wood leaf with gridded glass and a black lever follows the side door in the gallery photo, and is used for all seven. The way into the servery and the one between the lobby and the cross hall have no door on the plan and stay open. Closets, music rooms and stair 6 have nothing built behind them, so their doors stay shut.
+
+In a Radeon Chromium run each of the seven blocked the player when shut, opened with E, let the player through and shut again, from both sides. One of 40 passes through an open door stopped short, at the west door from the gallery to the multi-purpose room. 16 repeats at that door did not show it again.
+
+## Still open
+
+1. **Residential access from the courtyard.** The new courtyard door serves floors 1 to 4 independently of the public rooms. See the [residential report](e-bronson-ingram-college-interior.md) for coverage and remaining gaps.
+2. **Lobby finishes.** No photo of the lobby was found. A photo from the vestibule and one of the desk would settle them. Deferred.
+3. **Hearth.** The plan gives its place, no photo shows it. Deferred.
+4. **Door offsets outside.** The dining and great room wings stand up to 3.7 m further out than on the plan, so their terrace doors sit in the nearest bay instead of on the measured spot. The two apartment and office doors use the painted or nearest door. Moving the wings needs a new exterior pass. Deferred.
+5. **Servery and vault 6.** The servery keeps its extracted walls, now in the lighter wood. Vault 6, from the east court to the lawn, is still a painted iron gate. Deferred.
+6. **Manual checks.** Frame rate on the laptop, and sitting on the new benches and chairs.

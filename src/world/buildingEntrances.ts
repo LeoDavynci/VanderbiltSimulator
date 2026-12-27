@@ -35,6 +35,7 @@ export interface BuildingEntrance {
   fanlight?: true;
   iron?: boolean;
   hood?: boolean;
+  inWindow?: true;
   visual?: false;
   walkIn?: true; // a way in without a door: walking into it is enough
   openAir?: true; // you are already inside: no prompt
@@ -65,7 +66,7 @@ function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: 
   const t = door.travel;
   const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: door.name ?? b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,
-    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual, walkIn: door.walkIn, openAir: door.openAir, buttrick: door.buttrick,
+    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, inWindow: door.inWindow, visual: door.visual, walkIn: door.walkIn, openAir: door.openAir, buttrick: door.buttrick,
     travel: t && destination ? { x: destination[0], y: baseY + t.y, z: destination[1], yaw: (grid + t.turn) * Math.PI / 180, prompt: t.prompt } : undefined };
 }
 
@@ -172,9 +173,9 @@ export function entranceApproach(plan: GablePlan, y: number): EntranceApproach {
   return { x, z, nx, nz, y };
 }
 
-export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; y: number; z: number }, reach: number = E.interaction.reach): BuildingEntrance | undefined {
+export function walkingDoor<T extends BuildingEntrance>(doors: readonly T[], p: { x: number; y: number; z: number }, reach: number = E.interaction.reach): T | undefined {
   const options = E.interaction;
-  let best: BuildingEntrance | undefined, distance = Infinity;
+  let best: T | undefined, distance = Infinity;
   for (const door of doors) {
     if (door.openAir) continue;
     if (Math.abs(p.y - door.y) > options.heightReach) continue;

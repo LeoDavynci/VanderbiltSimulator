@@ -16,6 +16,8 @@ export interface InteriorLight { x: number; y: number; z: number; range: number;
 export interface InteriorLayer {
   /** Floors sharing an open stair or atrium can opt into a common visibility group. */
   renderGroup?: string;
+  /** Its detail and doors are drawn only while the player is on this floor. Walls and slabs always are, they show from the stairs. */
+  ownDetail?: true;
   solid: MeshData;
   detail: MeshData;
   glass: MeshData;
