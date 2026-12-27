@@ -50,6 +50,14 @@ export function compileLot(lot: Lot): Override {
     volumes: [...main(), ...(lot.blocks ?? []).map((b) => block(b.x, b.back, b.y0 === undefined ? 0 : round(floor + b.y0), b.top, b.wall, b.roof))],
     featureWindows: windows, doors, groundPaint: paving(lot),
   };
+  if (lot.id === "way/465276096") {
+    // Ole Red's Broadway entrance rises three treads above the kerb.
+    mass.slabs = Array.from({ length: 3 }, (_, i) => {
+      const [u,w] = at(14.42, -0.2 - 0.36 * i);
+      return { u: span(u - 1.28, u + 1.28), w: span(w - 0.18, w + 0.18),
+        y0: floor - 0.1, h: round(0.1 + (3 - i) * 0.16), tone: "shopTan", facadeGrade: true };
+    });
+  }
   return { family: "F9", recipe: `broadway-${lot.id.replace(/\W+/g, "-")}`, wall: wallKind(lot.wall), levels: Math.max(1, Math.round(lot.height / 4)), floorHeight: 4, roof: "flat", parapet: false, parts: [], confidence: "high", needsPhoto: false, massing: mass };
 
   /** The front block, in pieces when something is cut out of its ground floor. */

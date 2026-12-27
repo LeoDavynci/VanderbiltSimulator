@@ -171,6 +171,47 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   });
 }
 
+/** The Lookout. Slatted shade on the west, open counter along Broadway and a glazed bar wrapping onto Third. */
+function lookout(s: Sculpt, f: Sculpt): void {
+  const iron = toneOf("ink"), timber = toneOf("deckWood"), seat = toneOf("steel"), aqua: Rgb = [0.15,0.6,0.58];
+  const oak: Rgb = [0.72,0.56,0.37], strip: Rgb = [0.78,0.88,1];
+  for (const sign of [-1,1]) {
+    const x = -14.42 + sign * 1.23;
+    f.limb([[x,1.38,0.12,0.037],[x,0.87,1.18,0.037]], 8, iron);
+    for (const i of [0,1]) f.box(x, 0.04, 0.12 + i * 1.06, 0.07, 1.34 - i * 0.51, 0.07, iron);
+  }
+  const deck = s.part([0,19.6,0]), trim = f.part([0,19.6,0]);
+  // Projecting canopy with a light strip at its outer edge.
+  deck.box(-7.15,3.6,-10.65,13.9,0.22,1.52,iron);
+  deck.box(-13.34,3.6,-17.1,1.52,0.22,11.36,iron);
+  trim.box(-7.15,3.71,-9.86,13.92,0.09,0.06,strip);
+  trim.box(-14.13,3.71,-16.35,0.06,0.09,12.95,strip);
+  for (const x of [-1.1,-7.4]) for (const z of [-4.8,-9.7]) {
+    deck.box(x,0.12,z,0.11,3.02,0.11,iron);
+    deck.box(x,0.12,z,0.65,0.36,0.65,aqua);
+  }
+  for (const x of [-1.1,-7.4]) deck.box(x,3.03,-7.25,0.13,0.14,5.25,iron);
+  for (let i=0; i<31; i++) trim.box(-4.25,3.16,-4.7-i*0.17,6.67,0.09,0.094,timber);
+  for (const z of [-5.08,-9.32]) {
+    deck.box(-4.25,0.15,z,3.7,0.44,0.85,seat);
+    deck.box(-4.25,0.55,z + (z < -7 ? -0.38 : 0.38),3.7,0.52,0.1,iron);
+  }
+  for (const x of [-3.16,-5.35]) {
+    trim.box(x,0.12,-7.2,0.83,0.44,0.7,timber);
+    deck.box(x,0.56,-7.2,1.48,0.1,1.24,oak);
+  }
+  deck.box(-9,1.04,-1.13,16.8,0.1,0.55,oak);
+  for (let i=0;i<14;i++) {
+    const x = -1.2-i*1.19;
+    trim.box(x,0.1,-1.86,0.09,0.69,0.09,iron);
+    trim.box(x,0.79,-1.86,0.44,0.07,0.44,seat);
+  }
+  for (const z of [-12,-16,-20]) {
+    deck.box(-15.7,0.12,z,0.16,0.96,0.16,iron);
+    deck.box(-15.7,1.08,z,1.25,0.095,1.25,oak);
+  }
+}
+
 /** The bank's cornice and divided transom follow the quarter-circle on the map. */
 function bankCorner(lot: Lot, s: Sculpt, f: Sculpt): void {
   const r = lot.frontLeftRadius!, stone = toneOf("stone"), pale = shade(stone, 1.12), dark = toneOf("ink");
@@ -375,6 +416,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === "way/465276096") lookout(s, f);
     if (face === "front" && lot.frontLeftRadius) bankCorner(lot, s, f);
     if (face === "front" && lot.frontRightCut) centralCorner(lot, s, f);
     if (face === "front" && id === CONFIG.aldean.buildingId) {

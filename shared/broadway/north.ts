@@ -522,26 +522,72 @@ const bootCountry: Lot = {
   signs: [{ x: 4.2, y: 3.66, w: 6.8, h: 0.68, lines: ["BOOT COUNTRY"], font: "west", bg: "#1f5a45", ink: "#fff2d0", out: 0.3, neon: 0.7 }, ...bothWays({ x: 7.5, y: 4.5, w: 1.9, h: 3.8, lines: ["BOOTS", "BUY ONE PAIR GET TWO PAIR FREE"], art: "bootCountry", blade: 0.35, body: [0.12, 0.88, 0.02, 0.37], bg: "#f5f0e2", ink: "#b3281c", tube: "#ff6b3d", neon: 1.2 })],
 };
 
-const orTop = [9.9, 14.2].flatMap((y) => row(1.1, 16.9, 5, y, 1.55, 2.4, { cols: 1, panes: "sash", frame: "commonsRed", trim: 0.16 }));
-const orBase: Win[] = [3.57, 7.17, 10.82, 14.42].flatMap((x): Win[] => [{ x, y: 1.5, w: 2.5, h: 2.35, cols: 2, panes: "pane", frame: "commonsRed", trim: 0.12 }, { x, y: 4.3, w: 2.5, h: 2.3, cols: 2, panes: "pane", frame: "commonsRed", trim: 0.12 }]);
-const orDoors = [{ x: 1.0, w: 1.1, h: 2.5, name: "Ole Red" }, { x: 14.42, w: 2.3, h: 2.6, name: "Ole Red" }];
-// A bar in the old Broadway National Bank: the bank's name is still cut in the stone, everything that glows is the bar's.
+// Ole Red occupies the Broadway National Bank. The limestone colonnade ends before the Lookout entrance on Third.
+const orDoors = [{ x: 1, w: 1.54, h: 2.5, name: "Ole Red" }, { x: 14.42, w: 2.3, h: 2.6, name: "Ole Red" }];
+const orSideDoors = [{ x: 26.5, w: 2.2, h: 2.72, y: 0.38, name: "The Lookout at Ole Red" }];
+const orFront = [3.57, 7.17, 10.82], orThird = [3, 6.5, 10, 13.5, 17];
+function orUpper(length: number, n: number) {
+  const windows = [9.58, 13.9].flatMap(y => row(0.97, length - 0.97, n, y, 1.57, 2.67, { cols: 1, panes: "sash", frame: "commonsRed", trim: 0.1 }));
+  const ops: Op[] = [
+    ...sills(windows, "stone", 0.13, 0.16),
+    ...row(0.97, length - 0.97, n, 0, 1, 1).map(w => box(w.x, 17.04, 2.22, 0.14, 0.13, "cream")),
+    ...Array.from({ length: n + 1 }, (_, i) => box(0.97 + (length - 1.94) * i / n, 8.6, 0.88, 9.57, 0.15, "cream")),
+    cornice(18.15, "cream", 0.46, 0.37), cornice(18.61, "copperRed", 0.45, 0.62), box(length / 2, 19.1, length, 0.55, 0.16, "copperRed"),
+  ];
+  return { windows, ops };
+}
+function orBank(length: number, bays: number[], piers: number[]) {
+  const windows: Win[] = bays.map(x => ({ x, y: 1.26, w: 2.4, h: 5.39, cols: 2, panes: "pane", bar: 0.54, frame: "commonsRed", trim: 0.09 }));
+  const ops: Op[] = [
+    box(length / 2, 0, length, 8.6, 0.1, "stone"), box(length / 2, 0, length, 1.14, 0.24, "stone"),
+    box(length / 2, 7.1, length, 0.97, 0.36, "stone"), cornice(8.07, "stone", 0.53, 0.65, 25, 0, length),
+    ...piers.flatMap((x): Op[] => [
+      box(x, 0, 0.96, 1.39, 0.43, "stone"), box(x, 1.39, 0.81, 5.32, 0.33, "stone"),
+      box(x, 6.71, 0.93, 0.24, 0.42, "stone"), box(x, 6.95, 1.24, 0.16, 0.49, "stone"),
+      box(x, 4.73, 0.14, 0.32, 0.52, "ink"),
+    ]),
+    ...bays.flatMap((x): Op[] => [
+      box(x, 1.11, 2.59, 0.13, 0.36, "stone"),
+      ...Array.from({ length: 13 }, (_, i) => box(x - 1.14 + 0.19 * i, 1.24, 0.035, 0.54, 0.31, "ink", -0.26)),
+      box(x, 1.77, 2.41, 0.05, 0.32, "ink", -0.24),
+    ]),
+  ];
+  return { windows, ops };
+}
+const orShop = shopfront(33, 4.24, "brown", 5, orSideDoors, { x0: 20, x1: 33, base: 0.66, cols: 0.66, transom: 0.8, frame: "commonsRed" });
 const oleRed: Lot = {
-  id: "way/465276096", name: "Ole Red", side: "N", u: [98.4, 116.4], depth: 33, frontDepth: 12, height: 19.6, wall: "cream",
-  blocks: [{ x: [0, 18], back: [12, 33], top: 23.8, wall: "dark" }],
-  windows: [...orTop, ...orBase.filter((w) => w.x !== 14.42 || w.y > 4)],
-  ops: [box(9, 0, 18, 8.6, 0.1, "stone"), box(7.3, 0, 11.6, 1.35, 0.22, "stone"), box(16.85, 0, 2.3, 1.35, 0.22, "stone"), ...[1.8, 5.35, 9, 12.65, 16.2].map((x) => box(x, 1.35, 0.7, 5.6, 0.3, "stone")), box(9, 6.9, 18, 1.15, 0.34, "stone"), cornice(8.05, "stone", 0.55, 0.62, 24), box(0.3, 8.6, 0.6, 9.6, 0.18, "cream"), ...[4.25, 7.42, 10.58, 13.75].map((x) => box(x, 9.0, 0.34, 9, 0.14, "cream")), box(17.7, 8.6, 0.6, 9.6, 0.18, "cream"), ...sills(orTop, "stone", 0.2, 0.2), box(14.42, 3.9, 2.6, 0.36, 0.12, "maroon"), ...[3.57, 7.17, 10.82].flatMap((x): Op[] => [box(x, 3.9, 2.6, 0.36, 0.12, "maroon"), box(x, 1.35, 2.7, 0.14, 0.34, "stone"), ...[-0.9, 0, 0.9].map((d, i) => box(x + d, 3.62, 0.86, 0.3 - 0.1 * Math.abs(d), 0.16, i === 1 ? "trimWhite" : i === 0 ? "awningRed" : "navy")), ...Array.from({ length: 9 }, (_, i) => box(x - 1.2 + i * 0.3, 1.5, 0.03, 0.5, 0.18, "ink")), box(x, 1.98, 2.5, 0.04, 0.2, "ink")]), box(15.2, 2.95, 5.4, 0.36, 1.7, "ink"), box(15.2, 3.05, 5.44, 0.1, 1.73, "awningRed"), cornice(18.7, "cream", 0.35, 0.36), cornice(19.05, "copperRed", 0.75, 0.62),
-    { k: "deck", x0: 0.5, x1: 17.5, from: 0.9, to: 11.6, y: 19.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "awningRed", n: 5 }, tables: 6 }, plant(6, 23.8, 20, 4, 1.5, 3), plant(12, 23.8, 24, 4, 1.5, 3)],
+  id: "way/465276096", name: "Ole Red", side: "N", u: [98.4, 116.4], depth: 33, height: 19.6, wall: "cream",
+  blocks: [{ x: [0.3, 13.4], back: [11.3, 32.7], y0: 19.6, top: 23.8, wall: "dark" }],
+  extra: { windows: [
+    ...row(0.52, 13.18, 5, 19.91, 2.36, 2.94, { cols: 2, panes: "pane", frame: "iron", bar: 0.8 }).map(w => ({ ...w, u: 98.4 + w.x, at: -27.3, face: "S" as const })),
+    ...row(11.55, 22.9, 4, 19.91, 2.63, 2.94, { cols: 3, panes: "pane", frame: "iron", bar: 0.8 }).map(w => ({ ...w, u: 111.8, at: -16 - w.x, face: "E" as const })),
+  ] },
+  ...join(orUpper(18, 5), orBank(18, orFront, [2.02, 5.35, 9, 12.65, 16.2]), {
+    windows: [1, 14.42].map(x => ({ x, y: 3.36, w: x === 1 ? 1.45 : 2.38, h: 3.27, cols: 2, panes: "pane", frame: "commonsRed", bar: 0.45 })),
+    ops: [
+      { k: "deck", x0: 0.52, x1: 17.5, from: 0.77, to: 23.1, y: 19.6, tone: "deckWood", rail: "ink" },
+      ...[2.1, 5.55, 9, 12.45, 15.9].map((x): Op => ({ k: "umbrella", x, y: 19.72, back: 2.55, r: 1.51, tone: "tan", tone2: "trimCream" })),
+      plant(3.5, 23.8, 26, 3, 1.15, 3), plant(9, 23.8, 29, 2.5, 1.16, 2.4),
+      box(1, 2.7, 1.6, 0.55, 0.2, "brown"), box(15.52, 3.02, 4.94, 0.26, 1.72, "ink"), box(15.52, 3.28, 4.94, 0.07, 1.75, "brown")],
+  }),
   doors: orDoors,
   signs: [
-    { x: 9, y: 7.1, w: 9.6, h: 0.56, lines: ["BROADWAY NATIONAL BANK"], font: "sans", bg: "transparent", ink: "#5a5346", out: 0.36, neon: 0 },
-    { x: 12.62, y: 3.7, w: 1.7, h: 7.4, lines: ["OLE RED"], art: "oleRed", blade: 0.45, body: [0.04, 0.96, 0.01, 0.99], bg: "#141416", ink: "#ff4b3a", tube: "#ff4b3a", neon: 1.3 },
-    ...([[3.57, "LOVE"], [7.17, "GOT ME"], [10.82, "IN HERE"]] as const).map(([x, word]): Sign => ({ x, y: 4.7, w: 2.1, h: 0.78, lines: [word], font: "tall", bg: "#14181a", ink: "#8ff0d8", tube: "#8ff0d8", out: 0.06, neon: 1.3 })),
-    { x: 14.42, y: 4.6, w: 2.2, h: 1.1, lines: ["LIVE MUSIC", "BAR, NOT BANK"], font: "tall", sizes: [1, 0.7], bg: "#14181a", ink: "#ffd35a", tube: "#ff4b3a", out: 0.06, neon: 1.3 },
-    { x: 9, y: 21.4, w: 6, h: 1.5, lines: ["OLE RED", "NASHVILLE"], bg: "#f0ebe0", ink: "#b3231b", out: -11.86, neon: 0.8 },
+    { x: 9, y: 7.23, w: 10.9, h: 0.61, lines: ["BROADWAY NATIONAL BANK"], font: "sans", bg: "transparent", ink: "#514333", out: 0.41, neon: 0 },
+    ...["LOVE", "GOT ME", "IN HERE"].map((word, i): Sign => ({ x: orFront[i]!, y: 4.9, w: 2.13, h: 0.88, lines: [word], font: "tall", bg: "#14181a", ink: "#baf4ff", out: 0.19, neon: 1.1, px: 60 })),
+    { x: 17, y: 1.6, w: 1.05, h: 1.44, lines: ["OLE RED"], art: "oleRed", bg: "#141416", ink: "#ff4b3a", out: 0.39, neon: 1.2 },
   ],
-  flank: { at: "right", windows: [...[9.9, 14.2].flatMap((y) => row(1, 32, 9, y, 1.4, 2.4, { cols: 1, panes: "sash", frame: "commonsRed" })), ...row(2, 32, 7, 1.6, 2.2, 4.6, { cols: 2, panes: "pane" })], ops: [box(16.5, 0, 33, 1.3, 0.14, "stone"), box(16.5, 6.9, 33, 1.15, 0.2, "stone"), box(16.5, 19, 33, 0.7, 0.4, "copperRed")],
-    signs: [{ x: 0.9, y: 3.4, w: 2.0, h: 8.6, lines: ["OLE RED"], art: "oleRed", blade: 0.5, body: [0.04, 0.96, 0.01, 0.99], bg: "#141416", ink: "#ff4b3a", tube: "#ff4b3a", neon: 1.4 }] },
+  flank: {
+    at: "right", doors: orSideDoors,
+    ...join(orUpper(33, 9), orBank(20, orThird, [1.22, 4.75, 8.25, 11.75, 15.25, 18.75]), orShop, {
+      windows: row(20, 33, 4, 5.02, 1.51, 2.55, { cols: 1, panes: "sash", frame: "commonsRed" }),
+      ops: [box(0.88, 3.02, 1.76, 0.26, 1.12, "ink"), cornice(4.23, "brown", 0.27, 0.38, 0, 20, 33)],
+    }),
+    signs: [
+      { x: 0.9, y: 3.7, w: 2, h: 5.4, lines: ["OLE RED"], art: "oleRed", blade: 0.5, body: [0.04, 0.96, 0.01, 0.99], bg: "#141416", ink: "#ff4b3a", neon: 1.3 },
+      { x: 10, y: 7.23, w: 6.2, h: 0.58, lines: ["OLE RED"], font: "sans", bg: "#191519", ink: "#ff4638", out: 0.4, neon: 1.1, px: 42 },
+      { x: 26.5, y: 5.35, w: 2, h: 0.91, blade: 0.18, lines: ["THE", "LOOKOUT"], sizes: [0.52, 1], font: "tall", bg: "#10131c", ink: "#fffcf0", tube: "#e83633", neon: 1.1 },
+    ],
+  },
 };
 
 // Raising Cane's, after a photo of April 2026 and Google Earth: orange brick, a narrow, a wide and a narrow window twice on every floor with white

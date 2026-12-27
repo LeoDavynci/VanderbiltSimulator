@@ -273,13 +273,24 @@ function twelveThirty(b: Brush): void {
   b.line(edge(0), true); b.fill("#17302b", 0.6); b.line(edge(0.06), true); b.tube("#e8dcb8", 0.016); b.text("the", 0.5, 0.052, 0.045, 0.4, "script", "#f2e7c6", { glow: "#ffe2a0" }); b.text("club", 0.5, 0.945, 0.045, 0.4, "script", "#f2e7c6", { glow: "#ffe2a0" });
   [..."TWELVE"].forEach((c, i) => b.text(c, 0.5, 0.115 + i * 0.066, 0.066, 0.5, "slab", "#f2e7c6", { glow: "#ffe2a0" })); [..."THIRTY"].forEach((c, i) => b.text(c, 0.5, 0.545 + i * 0.066, 0.066, 0.5, "slab", "#f2e7c6", { glow: "#ffe2a0" }));
 }
-/** Ole Red: red neon letters above and below a white card with a hound that has heard the song before. */
+/** Ole Red's cropped bloodhound over two lines of white lettering. */
 function oleRed(b: Brush): void {
-  b.line([[0.02, 0.005], [0.98, 0.005], [0.98, 0.995], [0.02, 0.995]], true); b.fill("#141416", 0.7); b.tube("#ff3b2c", 0.024);
-  ["O", "L", "E"].forEach((c, i) => b.text(c, 0.5, 0.075 + i * 0.118, 0.13, 0.66, "slab", "#ff4433", { glow: "#ff3b2c", edge: "#ffd9d0" })); ["R", "E", "D"].forEach((c, i) => b.text(c, 0.5, 0.69 + i * 0.118, 0.13, 0.66, "slab", "#ff4433", { glow: "#ff3b2c", edge: "#ffd9d0" }));
-  b.line([[0.1, 0.385], [0.9, 0.385], [0.9, 0.62], [0.1, 0.62]], true); b.fill("#f4f1e6", 0.95);
-  b.line([[0.3, 0.42], [0.5, 0.405], [0.7, 0.42], [0.68, 0.5], [0.64, 0.575], [0.5, 0.605], [0.36, 0.575], [0.32, 0.5]], true, true); b.fill("#a5552e", 1); for (const s of [-1, 1]) { b.line([[0.5 + s * 0.2, 0.42], [0.5 + s * 0.33, 0.45], [0.5 + s * 0.35, 0.545], [0.5 + s * 0.24, 0.55], [0.5 + s * 0.2, 0.48]], true, true); b.fill("#6b3018", 1); b.line([[0.5 + s * 0.07, 0.485], [0.5 + s * 0.16, 0.495]], false); b.tube("#1a100c", 0.03); }
-  b.line([[0.42, 0.535], [0.58, 0.535], [0.5, 0.57]], true, true); b.fill("#1a100c", 1);
+  const ink = "#130e15", scarlet = "#ff3327";
+  b.line([[0.01,0.005],[0.99,0.005],[0.99,0.995],[0.01,0.995]], true);
+  b.fill(ink, 0.5); b.tube("#b72223", 0.022);
+  b.line([[0.11,0.745],[0.11,0.49],[0.22,0.45],[0.31,0.23],[0.5,0.11],[0.9,0.045],[0.9,0.745]], true);
+  b.fill(scarlet, 0.94);
+  const fold = (pts: P[]) => { b.line(pts, false, true); b.g.lineWidth = b.w * 0.025; b.g.strokeStyle = ink; b.g.stroke(); };
+  fold([[0.2,0.55],[0.39,0.37],[0.24,0.55],[0.4,0.74]]);
+  fold([[0.41,0.73],[0.32,0.55],[0.45,0.4],[0.65,0.39],[0.75,0.29]]);
+  fold([[0.49,0.73],[0.43,0.54],[0.63,0.41],[0.75,0.44]]);
+  fold([[0.81,0.19],[0.71,0.16],[0.54,0.23]]);
+  fold([[0.88,0.29],[0.79,0.21],[0.65,0.24]]);
+  fold([[0.86,0.53],[0.75,0.5],[0.59,0.61],[0.61,0.73]]);
+  b.line([[0.41,0.33],[0.61,0.31],[0.74,0.26],[0.61,0.38]], true, true); b.fill(ink, 1);
+  b.line([[0.68,0.68],[0.73,0.56],[0.9,0.55],[0.9,0.71]], true, true); b.fill(ink, 1);
+  for (const [i, line] of ["OLE", "RED"].entries())
+    b.text(line, 0.5, 0.812 + i * 0.093, 0.116, 0.84, "sans", "#ffffff", { glow: "#cceaff" });
 }
 /** The big red guitar that turns in front of the Hard Rock. */
 function redGuitar(b: Brush): void { guitar(b, 0.5, 0.7, 0.92, 0, "#c8201c", "#e8dcc0", "#ff3a2e"); b.text("HARD ROCK", 0.5, 0.845, 0.05, 0.42, "slab", "#ffe9b0", { glow: "#ffd35a" }); }

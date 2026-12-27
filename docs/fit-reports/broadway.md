@@ -204,3 +204,23 @@ Independent rubric-only result **51 to 86/100**.
 | Visible defects | 2 | 4 |
 
 The new corner glass stays dark at night. The straight treads approximate a curved approach. The capitals and neon sign are simplified. Rear equipment was not visible in the references.
+
+## Ole Red, 300 Broadway
+
+2026-12-27. [Seth Parker's architectural photographs](https://sethparker.net/ole-red-nashville-tn-commercial-architecture/) show the former bank, corner canopy, single hound blade, smaller plaque, five glazed bays on Third and separate Lookout entrance. The head-on photograph confirms the existing three window signs. [Opry Events](https://www.opryevents.com/olered/nashville/) shows the slatted pergola, dark bar frame, light strip and seating. The [official rooftop gallery](https://olered.com/nashville/the-lookout/) shows the counter along the edge. The older photos include red floodlighting that [NewsChannel 5 reported was banned](https://www.newschannel5.com/news/broadway-honky-tonk-ole-red-banned-from-lighting-exterior-with-red-lights). It was excluded from the score.
+
+[OpenStreetMap way 465276096](https://www.openstreetmap.org/way/465276096) measures approximately 18 × 33 m, matching the model. The rear roof is 23.8 m against 24 m in the Broadway lidar data. The terrace remains at 19.6 m. The pale upper floors now continue down Third below the separate glazed pavilion. Three walkable treads rise 16 cm each to the main Broadway doorway.
+
+Independent rubric-only result **67 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 6 | 9 |
+| Facade | 6 | 12 |
+| Site | 11 | 20 |
+| Materials | 6 | 8 |
+| Visible defects | 3 | 4 |
+
+The twin lamp and bin sit farther from the corner than in the photographs. The bank inscription is small, the hound is simplified and the lounge seating sparse. The rear equipment and pavilion dimensions are estimates. This review covers the exterior.

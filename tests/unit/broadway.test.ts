@@ -42,6 +42,19 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps the Lookout entry on Third and the three Ole Red steps on Broadway", () => {
+    const lot = LOTS.find(l => l.id === "way/465276096")!;
+    const building = buildings.find(b => b.id === lot.id)!;
+    const doors = site(lot.id).doors;
+    const side = doors.find(d => d.name === "The Lookout at Ole Red")!;
+    const [x,z] = lotAt(lot, 18, 26.5);
+    expect(Math.hypot(side.x - x, side.z - z)).toBeLessThan(0.2);
+    expect(doors.filter(d => d.name === "Ole Red")).toHaveLength(2);
+    const walk = buildingWalkSurfaces([building], specs, groundAt);
+    const steps = [-0.92, -0.56, -0.2].map(back => walk(...lotAt(lot, 14.42, back)));
+    expect(steps[1]! - steps[0]!).toBeCloseTo(0.16, 2);
+    expect(steps[2]! - steps[1]!).toBeCloseTo(0.16, 2);
+  });
   it("climbs the five treads on the rounded bank corner at Luke's", () => {
     const lot = LOTS.find(l => l.id === "way/464661828")!, r = lot.frontLeftRadius!;
     const building = buildings.find(b => b.id === lot.id)!;
