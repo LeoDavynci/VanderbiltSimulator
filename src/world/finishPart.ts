@@ -27,8 +27,8 @@ export function planFinishSheet(plan: InteriorPlan): FinishSheet | undefined {
 interface Print { pattern: PatternName; repeat: readonly [number, number]; from: readonly [number, number]; turned?: boolean }
 
 /** A flat convex shape drawn from one side. It is cut where its pattern starts over, since a sheet of patterns cannot wrap. */
-function surface(m: MeshData, sheet: FinishSheet, shape: Flat, at: (a: number, b: number) => V, normal: V, color: Color, print: Print | "paint" | "trim" = "paint"): void {
-  const put = (points: Flat, uv: (p: readonly [number, number]) => [number, number], c: Color): void => {
+export function surface(m: MeshData, sheet: FinishSheet, shape: readonly (readonly [number, number])[], at: (a: number, b: number) => V, normal: V, color: Color, print: Print | "paint" | "trim" = "paint"): void {
+  const put = (points: readonly (readonly [number, number])[], uv: (p: readonly [number, number]) => [number, number], c: Color): void => {
     if (points.length < 3) return;
     const ids = points.map((p) => vert(m, at(p[0], p[1]), normal, uv(p), c));
     for (let i = 1; i < ids.length - 1; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, normal);

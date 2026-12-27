@@ -113,6 +113,34 @@ The first-floor plan places a glazed lobby door under the south arcade and the e
 
 Matched in-game views showed the two new courtyard doors where a stock window and a blank wall previously appeared. A cutaway and three interior arrival views were checked. Unit tests match all three public exits to exterior doors, check opposing normals and sample wall clearance from spawn to threshold. Manual playthrough and laptop performance remain unchecked. The prior exterior score predates this change.
 
+## December 27, 2026: dining hall, lobby and great room
+
+The interior is not scored yet. The [interior rubric](../../.claude/skills/interior-fit/rubric.md) needs a checker who did not build the rooms, and none was used for this pass.
+
+The three rooms are drawn by `src/world/ebiHalls.ts` in place of the traced wall fragments. The other public rooms keep their extracted walls. Plan positions come from the first floor plan published with the project, fitted to the extracted dining piers, lobby walls and great room corners. The two agree to about 0.3 m. The bay at the west end follows the published plan's eight sided outline where the extracted windows bent differently.
+
+Sources, used for study only: [Architect Magazine gallery and plans](https://www.architectmagazine.com/project-gallery/vanderbilt-university-e-bronson-ingram-college_o/), [David M. Schwarz Architects](https://www.dmsas.com/project/e-bronson-ingram-college/), [Vanderbilt News, October 2018](https://news.vanderbilt.edu/2018/10/10/life-at-bronson/).
+
+| Room | Seen in photos or on the plan | Inferred |
+| --- | --- | --- |
+| Dining hall | Canted piers, four bays, trusses with arched braces, boarded roof, printed frieze, green walls, panelling, arch to the bay, blind arch at the doors, wheel chandeliers and bracket lamps, window benches, long tables, zigzag floor | Exact table count and spacing, tray return fittings, round tables' places |
+| Lobby | Room shape, piers, two desk sections, windows, closets, eight armchairs round two tables (plan) | All finishes, from the south gallery photo next door. Chair colors from the great room. Desk height and equipment |
+| Great room | Panelling, red walls, green printed frieze, ceiling grid, lanterns, bay with bench, leather and red seating, library piers, shelves and lower ceiling, reading tables, hearth position | Hearth design, books, lantern count, rug pattern, side of each wing chair |
+
+Heights are read off the photos against door, seat and window widths: dining panelling 3.1 m, window heads 5 m, roof 6.6 to 10.7 m, great room 6.2 m, library ceiling 3.5 m. Expect errors of a few tenths of a meter.
+
+### Checks
+
+- Matched before and after views at saved cameras, and two views beside the photos they copy. Rendered on the AMD GPU. Views from six neighboring rooms show closed joins, including doorways that used to show sky above them.
+- `tests/unit/ebi-interior.test.ts` samples the public routes against the built collision mesh, with the player's radius, including the staff side of the desk.
+- With collision on, the player walked from the vestibule to the dining bay, into the servery, to the multi-purpose room, from the courtyard door to the cross hall, and from the gallery through the great room to the north hall.
+- The interior has about 65,000 triangles, up from about 42,000. The test limit went from 50,000 to 75,000. A Warren or Moore floor has up to about 104,000, and the shared limit is 300,000.
+
 ## Still open
 
 1. **Residential access from the courtyard.** The available public-wing plan ends before the residential entrances. Confirm their locations and the connected stairs, elevators, hallways and community spaces against the missing full plans. Keep the residential route separate from the public rooms.
+2. **Lobby finishes.** No photo of the lobby was found. A photo from the vestibule and one of the desk would settle them. Deferred.
+3. **Hearth.** The plan gives its place, no photo shows it. Deferred.
+4. **Terrace, courtyard and cloister doors.** The plan shows doors from the dining hall to the terrace and the west court, and from the great room to the cloister and the lawn. They are drawn shut, since they have no matching way in or out yet. Decision needed.
+5. **Wood color at the joins.** The cross hall, gallery, servery and multi-purpose room keep their darker panelling, which stops at the doorways. They were outside this pass.
+6. **Manual checks.** Frame rate on the laptop, and sitting on the new benches and chairs.

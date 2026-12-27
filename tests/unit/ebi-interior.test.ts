@@ -15,7 +15,7 @@ function rectBlocked(u: number, w: number, radius = 0.35): boolean {
 }
 
 describe("EBI 1st-floor interior", () => {
-  it("extracts the public rooms, walls, windows, and stays under the 50k triangle budget", () => {
+  it("extracts the public rooms, walls, windows, and stays under the 75k triangle budget", () => {
     expect(EBI_INTERIOR_PLAN.grid).toBe(58.9);
     expect(EBI_INTERIOR_PLAN.rooms.length).toBeGreaterThanOrEqual(8);
     expect(EBI_INTERIOR_PLAN.floorRects.length).toBeGreaterThan(50);
@@ -29,7 +29,7 @@ describe("EBI 1st-floor interior", () => {
         built.glow.indices.length) /
       3;
     expect(tris).toBeGreaterThan(2000);
-    expect(tris).toBeLessThan(50000);
+    expect(tris).toBeLessThan(75000);
   });
 
   it("connects every public room without wall obstructions along key doorways", () => {
@@ -53,6 +53,35 @@ describe("EBI 1st-floor interior", () => {
     ];
     for (const [label, u, w] of waypoints) {
       expect(rectBlocked(u, w), `blocked at ${label} (${u}, ${w})`).toBe(false);
+    }
+  });
+
+  it("leaves the public routes clear of the walls and furniture that are really built", () => {
+    const { solid } = buildEbiInterior(), P = solid.positions, reach = CONFIG.student.radius;
+    // Triangles between knee and head height, on the grid. The nearest edge of one is where a walker would stop.
+    const blocks: [number, number][][] = [];
+    for (let i = 0; i < solid.indices.length; i += 3) {
+      const at = solid.indices.slice(i, i + 3), ys = at.map((k) => P[k * 3 + 1]!);
+      if (Math.max(...ys) > 0.3 && Math.min(...ys) < 1.8) blocks.push(at.map((k) => toGrid(EBI_INTERIOR_PLAN.grid, P[k * 3]!, P[k * 3 + 2]!)));
+    }
+    const gap = (u: number, w: number): number => Math.min(...blocks.flatMap((t) => t.map((a, i) => {
+      const b = t[(i + 1) % 3]!, du = b[0] - a[0], dw = b[1] - a[1], along = Math.max(0, Math.min(1, ((u - a[0]) * du + (w - a[1]) * dw) / (du * du + dw * dw || 1)));
+      return Math.hypot(u - a[0] - along * du, w - a[1] - along * dw);
+    })));
+    const routes: Record<string, [number, number][]> = {
+      "vestibule to dining bay": [[-56.67, -46.2], [-56.67, -51.8], [-88.4, -51.9]],
+      "dining hall to servery": [[-83.8, -51.9], [-83.8, -60.3]],
+      "vestibule to multi-purpose room": [[-56.67, -50.9], [-49, -50.75], [-48.65, -51.1], [-48.17, -51.33], [-46.5, -51.33]],
+      "courtyard door to cross hall": [[-49.64, -58.8], [-49.64, -55.4], [-55.3, -55.4], [-55.3, -51.9], [-60, -51.9]],
+      "behind the lobby desk": [[-50.1, -57.9], [-50.9, -58.02], [-52, -58.13], [-54, -58.13]],
+      "gallery through the great room to the north hall": [[-30, -47.1], [-24.5, -47.1], [-24, -48.6], [-22.4, -49.6], [-22.4, -59], [-23.14, -61], [-23.14, -71]],
+    };
+    for (const [name, points] of Object.entries(routes)) for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1]!, points[i]!], steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2);
+      for (let k = 0; k <= steps; k++) {
+        const u = a[0] + (b[0] - a[0]) * k / steps, w = a[1] + (b[1] - a[1]) * k / steps;
+        expect(gap(u, w), `${name} at ${u.toFixed(2)}, ${w.toFixed(2)}`).toBeGreaterThan(reach);
+      }
     }
   });
 

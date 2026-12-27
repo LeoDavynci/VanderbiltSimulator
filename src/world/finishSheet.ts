@@ -67,6 +67,23 @@ const PATTERNS = {
     const tone = (0.78 + 0.13 * board + 0.12 * (grain - 0.5)) * (1 - 0.4 * seam) + 0.02;
     return [tone * 0.98, tone * (0.95 + 0.02 * board), tone * (0.92 + 0.04 * board)];
   } },
+  // Blocks four times as long as wide, laid in zigzags that run along x.
+  herringbone: { repeat: [1.36, 1.36], mean: [0.788, 0.788, 0.788], scan: "plaster", paint: (x, y) => {
+    const n = 4, p = x * 2 * Math.SQRT2 * n, q = y * 2 * Math.SQRT2 * n, a = (p + q) / Math.SQRT2, b = (p - q) / Math.SQRT2, i = Math.floor(a), j = Math.floor(b), mod = (v: number, by: number): number => ((v % by) + by) % by;
+    const k = mod(i - j, 2 * n), flat = k < n, back = flat ? k : 2 * n - 1 - k, at = flat ? [i - back, j] as const : [i, j - back] as const, long = (back + (flat ? a - i : b - j)) / n, wide = flat ? b - j : a - i;
+    const id = hash(mod(at[0] + at[1], 4 * n), mod(at[0] - at[1], 4 * n) + (flat ? 0 : 4 * n), 31), seam = Math.max(line(wide, 0.012, 0.03), line(long, 0.003, 0.0075));
+    return grey((0.74 + 0.16 * id + 0.05 * (hash(Math.floor(wide * 12), Math.floor(id * 997), 32) - 0.5)) * (1 - 0.35 * seam));
+  } },
+  // Printed paper: pale willow leaves crossing on a darker ground, with small red fruit.
+  foliage: { repeat: [1.6, 1.6], mean: [0.617, 0.653, 0.536], scan: "plaster", paint: (x, y) => {
+    let tone: Rgb = [0.4, 0.46, 0.4];
+    for (const [n, seed] of [[18, 41], [22, 42], [26, 43]] as const) {
+      const i = Math.floor(x * n), j = Math.floor(y * n), turn = hash(i, j, seed) * Math.PI, u = x * n - i - 0.5, v = y * n - j - 0.5, along = u * Math.cos(turn) + v * Math.sin(turn), across = v * Math.cos(turn) - u * Math.sin(turn);
+      if ((along / 0.48) ** 2 + (across / 0.17) ** 2 < 1) { const t = 0.72 + 0.26 * hash(i, j, seed + 5); tone = Math.abs(across) < 0.025 ? [0.5, 0.56, 0.44] : [t * 0.94, t, t * 0.8]; }
+    }
+    const i = Math.floor(x * 13), j = Math.floor(y * 13);
+    return hash(i, j, 47) > 0.55 && Math.hypot(x * 13 - i - 0.5, y * 13 - j - 0.5) < 0.17 ? [0.92, 0.45, 0.4] : tone;
+  } },
   concrete: { repeat: [4, 4], mean: [0.879, 0.879, 0.879], scan: "concrete", paint: (x, y) => grey(0.8 + 0.09 * noise(x, y, 5, 5, 15) + 0.06 * noise(x, y, 17, 17, 16) + 0.03 * noise(x, y, 61, 61, 17)) },
   // Chips of stone in several tones, one to a cell of a jittered grid.
   terrazzo: { repeat: [1.2, 1.2], mean: [0.909, 0.9, 0.89], scan: "concrete", paint: (x, y) => {
