@@ -8,6 +8,7 @@ import { checkInterior, type CheckOptions } from "../../shared/interiorChecks";
 import { layoutInterior, toPlanPx, toUw, type InteriorPlan, type PlanFrame, type PlanStair, type Uw } from "../../shared/interiorPlan";
 import { EBI_UNIT_DOORS, ebiRoom } from "../../shared/interiors/ebiRooms";
 import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
+import { EBI_GAME } from "../../shared/interiors/ebiGame";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { fittedInteriorDoors } from "../../shared/interiorExterior";
@@ -85,7 +86,7 @@ function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[
   return { walk, dispose: () => engine.dispose() };
 }
 
-for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INTERIOR || p.slug === process.env.INTERIOR)) {
+for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !process.env.INTERIOR || p.slug === process.env.INTERIOR)) {
   describe(`${plan.slug} interior`, () => {
     const layout = layoutInterior(plan, PLAN_DIMS);
 

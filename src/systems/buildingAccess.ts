@@ -38,7 +38,8 @@ import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior
 import { applyFinishes, litLike } from "../world/finishMaterial";
 import { tagSurface } from "../world/hyperMaterial";
 import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
-import { EBI_UNIT_DOORS, ebiPublicDoors, ebiRoom } from "../../shared/interiors/ebiRooms";
+import { EBI_GAME } from "../../shared/interiors/ebiGame";
+import { EBI_OUTSIDE_UNITS, EBI_UNIT_DOORS, ebiPublicDoors, ebiRoom } from "../../shared/interiors/ebiRooms";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
 
@@ -215,8 +216,9 @@ const planSource = (plan: InteriorPlan): InteriorSource => ({
   networkRoom: plan.networkRoom, name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor, glass: plan.glass,
   entranceNames: plan.entranceNames, inProgress: plan.inProgress,
 });
-// EBI shares a footprint with its public halls. Only the courtyard door enters the residence.
+// EBI holds separate interiors: the residence, the game room and a few units, each behind doors of its own name. Its other doors lead to the public halls.
 const publicEbi = INTERIORS[I.buildingId]!;
+const ebiNamed = [EBI_GAME, ...Object.entries(EBI_OUTSIDE_UNITS).map(([name, code]) => ({ ...ebiRoom(code), entranceNames: [name] }))].map(planSource);
 const publicRestrooms = ebiPublicDoors(I.elevation);
 for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
 // Snapshot the playable buildings before any temporary editor previews register plans.
@@ -225,6 +227,8 @@ export const interiorBuildingIds: ReadonlySet<string> = new Set(Object.keys(INTE
 const allowsEntrance = (source: InteriorSource | undefined, door: BuildingEntrance): boolean =>
   !!source && (!source.entranceNames || source.entranceNames.includes(door.name ?? ""));
 export function interiorForDoor(door: BuildingEntrance): InteriorSource | undefined {
+  const named = door.building === I.buildingId && ebiNamed.find((source) => allowsEntrance(source, door));
+  if (named) return named;
   const source = INTERIORS[door.building];
   if (allowsEntrance(source, door)) return source;
   return door.building === I.buildingId ? publicEbi : undefined;

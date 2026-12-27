@@ -4,12 +4,12 @@ import {
   type EbiInteriorPlan,
   type InteriorRoomSpec,
 } from "../../shared/ebiInteriorPlan";
-import { gridPoint, toGrid } from "../../shared/grid";
+import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { addCylinder } from "./buildingParts";
-import { buildEbiHalls, EBI_FINISHES, inHalls, overHalls, rgba } from "./ebiHalls";
+import { buildEbiHalls, EBI_FINISHES, overHalls, rgba } from "./ebiHalls";
 import { uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
 
 export type { InteriorBuild } from "./interiorParts";
@@ -17,9 +17,8 @@ export type { InteriorBuild } from "./interiorParts";
 const I = CONFIG.ebiInterior;
 const RAD = Math.PI / 180;
 const WALL_BASE_Y = 0;
-/** Rooms with their own ceiling in ebiHalls.ts. The lobby's beams are there too, under this file's slab. */
+/** Rooms with their own ceiling in ebiHalls.ts. The beams of the lower halls are there too, under this file's slab. */
 const DRAWN: ReadonlySet<string> = new Set(["dining", "octagon", "greatRoom"]);
-const COURTYARD_DOOR = -59.398; // north edge of the glazed lobby door, which stays as extracted
 
 function addCofferedBeams(detail: MeshData, grid: number, room: InteriorRoomSpec): void {
   const ceil = room.ceilingHeight;
@@ -84,21 +83,6 @@ function buildEbiFurniture(plan: EbiInteriorPlan, solid: MeshData, detail: MeshD
     addChandelier(detail, glow, g, muMid + 3.6, mwMid, mpr.ceilingHeight, 3.15, 0.7);
   }
 
-  // South Gallery (1000C6) transverse ceiling ribs, terrazzo edge stripe, & wall sconces
-  const gallery = plan.rooms.find((r) => r.id === "gallery");
-  if (gallery) {
-    const du = Math.abs(gallery.u[1] - gallery.u[0]);
-    uwBox(detail, g, gallery.u[0] + 0.3, gallery.u[1] - 0.3, gallery.w[0] + 0.18, gallery.w[0] + 0.34, 0, 0.008, rgba("terrazzoStripe"));
-    uwBox(detail, g, gallery.u[0] + 0.3, gallery.u[1] - 0.3, gallery.w[1] - 0.34, gallery.w[1] - 0.18, 0, 0.008, rgba("terrazzoStripe"));
-    for (let i = 1; i < 8; i++) {
-      const u = gallery.u[0] + (du * i) / 8;
-      uwBox(detail, g, u - 0.11, u + 0.11, gallery.w[0], gallery.w[1], gallery.ceilingHeight - 0.22, 0.22, rgba("limestone", 0.95));
-      if (i % 2 === 1) {
-        uwBox(detail, g, u - 0.06, u + 0.06, gallery.w[0], gallery.w[0] + 0.14, 2.05, 0.18, rgba("brass"));
-        uwBox(glow, g, u - 0.07, u + 0.07, gallery.w[0] + 0.05, gallery.w[0] + 0.16, 2.23, 0.16, [1, 0.92, 0.72, 1]);
-      }
-    }
-  }
 }
 
 /** Pure builder for EBI's isolated 1st-floor interior map. */
@@ -117,26 +101,14 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
       uwBox(solid, g, rect.u[0], rect.u[1], rect.w[0], rect.w[1], rect.ceilingHeight, 0.22, rgba("ceilingTile"));
     }
   }
-  for (const room of plan.rooms) {
-    if (room.ceilingKind === "coffered" && !DRAWN.has(room.id) && room.id !== "lobby") addCofferedBeams(detail, g, room);
-  }
+  const servery = plan.rooms.find((r) => r.id === "servery")!;
+  if (servery.ceilingKind === "coffered") addCofferedBeams(detail, g, servery);
 
   // 2. Extracted PDF walls with unified wainscoting matched cleanly by wing
   for (const w of plan.walls) {
-    if (inHalls(w.zone, w.w)) continue;
-    uwBox(solid, g, w.u[0], w.u[1], w.w[0], w.w[1], WALL_BASE_Y, 1.2, rgba("mahogany"));
+    if (w.zone !== "servery") continue;
+    uwBox(solid, g, w.u[0], w.u[1], w.w[0], w.w[1], WALL_BASE_Y, 1.2, rgba("sapele"));
     uwBox(solid, g, w.u[0], w.u[1], w.w[0], w.w[1], 1.2, w.h - 1.2, rgba("plaster"));
-  }
-
-  // Interior doorway transoms bridging ceiling height transitions (keeps tall halls sealed above lower corridors)
-  const mprRoom = plan.rooms.find((r) => r.id === "multipurpose");
-  const galleryRoom = plan.rooms.find((r) => r.id === "gallery");
-  if (mprRoom && galleryRoom) {
-    uwBox(solid, g, mprRoom.u[0], mprRoom.u[1], mprRoom.w[1] - 0.16, mprRoom.w[1] + 0.16, 2.75, mprRoom.ceilingHeight - 2.75, rgba("plaster"));
-  }
-  const entranceRoom = plan.rooms.find((r) => r.id === "entrance");
-  if (entranceRoom && galleryRoom) {
-    uwBox(solid, g, entranceRoom.u[1] - 0.18, entranceRoom.u[1] + 0.18, galleryRoom.w[0], galleryRoom.w[1], 2.75, entranceRoom.ceilingHeight - 2.75, rgba("plaster"));
   }
 
   // 3. Perimeter windows (knee wall + recessed lit glass + spandrel + mullions)
@@ -169,7 +141,7 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
 
   // 4. Sealed private/exterior doors
   for (const d of plan.closedDoors) {
-    if (overHalls((d.u[0] + d.u[1]) / 2, (d.w[0] + d.w[1]) / 2) && d.w[0] !== COURTYARD_DOOR) continue;
+    if (overHalls((d.u[0] + d.u[1]) / 2, (d.w[0] + d.w[1]) / 2)) continue;
     uwBox(solid, g, d.u[0], d.u[1], d.w[0], d.w[1], d.h, d.ceil - d.h, rgba("plaster"));
     if (d.kind === "glass") {
       uwBox(glass, g, d.u[0], d.u[1], d.w[0], d.w[1], 0, d.h, glassColor);
@@ -185,11 +157,24 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
   const hallLamps = buildEbiHalls({ solid, detail, glass, glow }, seats, plan);
 
   // 6. Interactive exit portals and spawn points
-  // The glazed lobby door opens under the south arcade.
-  const portals = [...plan.portals, {
-    u: -49.639, w: -59.297, axis: "w", flip: false, width: 1.008, height: 2.7,
-    label: "Exit to Main Courtyard", spawnU: -49.639, spawnW: -57.5, spawnTurn: 90,
-  }];
+  // The gallery and the great room face each other across an open vault, so each has its own way out to it.
+  const door = (label: string, u: number, w: number, axis: "u" | "w", flip: boolean, width: number, step = 1.6) => ({
+    label, u, w, axis, flip, width, height: 2.5, spawnTurn: axis === "u" ? (flip ? 180 : 0) : flip ? -90 : 90,
+    spawnU: axis === "u" ? u + (flip ? -step : step) : u, spawnW: axis === "w" ? w + (flip ? -step : step) : w,
+  });
+  const portals = [...plan.portals,
+    door("Exit to Main Courtyard", -49.639, -59.1, "w", false, 1.008),
+    door("Exit to Main Courtyard", -46.2, -59.2, "w", false, 1),
+    door("Exit to Main Courtyard", -36.85, -59.2, "w", false, 1),
+    door("Outside to Great Room", -32.05, -47.13, "u", true, 1.74),
+    door("Outside to Gallery and Lounge", -28.95, -47.13, "u", false, 1.74, 2),
+    door("Exit to Main Courtyard", -28, -60.875, "u", false, 0.95),
+    door("Exit to Great Room Terrace", -17.9, -52.25, "u", true, 1.2, 1.9),
+    door("Exit to North Dining Terrace", -67.67, -57.4, "w", false, 1.2),
+    door("Exit to Dining Terrace", -83.8, -46.44, "w", true, 1.2),
+    door("Exit to Dining Terrace", -67.67, -46.44, "w", true, 1.2),
+    door("Exit to West Courtyard", -78.66, -69.17, "u", true, 1.8),
+  ];
   const exits: BuildingEntrance[] = portals.map((p) => {
     const [x, z] = gridPoint(g, p.u, p.w);
     const sign = p.flip ? -1 : 1;
@@ -214,17 +199,17 @@ export function buildEbiInterior(plan: EbiInteriorPlan = EBI_INTERIOR_PLAN): Int
 
   lights.push(...hallLamps);
 
-  const matches = (a: BuildingEntrance, b: BuildingEntrance) =>
-    Math.hypot(a.x - b.x, a.z - b.z) < a.width / 2;
+  /** The nearest door that faces the other way. The terrace doors stand up to 4.6 m from their inside ones. */
+  const across = (a: BuildingEntrance, doors: readonly BuildingEntrance[]): BuildingEntrance | undefined => {
+    const far = (b: BuildingEntrance): number => Math.hypot(a.x - b.x, a.z - b.z);
+    return doors.filter((b) => a.nx * b.nx + a.nz * b.nz < -0.9 && far(b) < 5).sort((b, c) => far(b) - far(c))[0];
+  };
   const spawn = (outside: BuildingEntrance) => {
-    const index = exits.findIndex((exit) => matches(exit, outside));
-    // Unpaired Kirkland entrances still use the library hall, other entrances the vestibule.
-    const [u] = toGrid(g, outside.x, outside.z);
-    const portal = portals[index >= 0 ? index : u > 0 ? 1 : 0]!;
+    const exit = across(outside, exits), portal = portals[exit ? exits.indexOf(exit) : 0]!;
     const [x, z] = gridPoint(g, portal.spawnU, portal.spawnW);
     return { x, y: I.elevation, z, yaw: (g + portal.spawnTurn) * RAD };
   };
 
-  const outsideFor: InteriorBuild["outsideFor"] = (exit, doors) => doors.find((door) => matches(exit, door));
+  const outsideFor: InteriorBuild["outsideFor"] = across;
   return { solid, detail, glass, glow, exits, lights, spawn, outsideFor, seats, finishes: EBI_FINISHES, clusterLights: true };
 }

@@ -54,16 +54,21 @@ export const EBI_UNIT_DOORS = halls.floors.flatMap(floor => floor.walls.flatMap(
       x, z, y: halls.elevation + floor.y, nx, nz, width: b - a, height: 2.1 }];
   })));
 
-// Existing sealed leaves in the dining cross hall and servery, in the public plan grid.
+/** Rooms with a door of their own to the outside, by the name of that door. */
+export const EBI_OUTSIDE_UNITS = { "EBI apartment 1114": "1114", "EBI apartment 1120": "1120", "EBI office restroom": "1015E" } as const;
+const outdoors: readonly string[] = Object.values(EBI_OUTSIDE_UNITS), publicHalls: readonly string[] = ["1007", "1008", "1009", "1121", "1124"];
+
+// Shut leaves in the dining cross hall and the library hall, in the public plan grid.
 export function ebiPublicDoors(elevation: number) {
   return ([
-    ["1007", -61.086, -53.527, 0, 1],
-    ["1008", -59.527, -53.527, 0, 1],
-    ["1009", -62.952, -50.263, 0, -1],
-    ["1015E", -78.559, -69.173, -1, 0],
+    ["1007", -62.952, -50.34, 0, -1],
+    ["1008", -61.086, -53.42, 0, 1],
+    ["1009", -59.527, -53.42, 0, 1],
+    ["1121", -24.04, -67.3, 1, 0],
+    ["1124", -17.45, -68.8, -1, 0],
   ] as const).map(([code, u, w, du, dw]) => {
     const [x, z] = gridPoint(halls.grid, u, w), [nx, nz] = gridPoint(halls.grid, du, dw);
-    return { building: halls.buildingId, name: "Restroom " + code, code, x, z, y: elevation, nx, nz, width: 1, height: 2.1 };
+    return { building: halls.buildingId, name: (code === "1124" ? "Enter " : "Restroom ") + code, code, x, z, y: elevation, nx, nz, width: 1, height: 2.1 };
   });
 }
 
@@ -71,7 +76,6 @@ const walnut = [0.35, 0.17, 0.11, 1] as const;
 const linen = [0.92, 0.88, 0.8, 1] as const;
 const mint = [0.64, 0.8, 0.77, 1] as const;
 const navy = [0.12, 0.19, 0.31, 1] as const;
-const exit = (at: number): PlanOpening => ({ kind: "exit", a: at - 0.48, b: at + 0.48, name: "Residence hall" });
 const pane = (at: number): PlanOpening => ({ kind: "window", a: at - 0.45, b: at + 0.45 });
 
 // Layouts repeat by occupancy. Dimensions and furnishing positions are estimates from the 2018 photos.
@@ -80,6 +84,8 @@ function floor(code: string, type: string, upstairs = false): PlanFloor {
   const double = type === "double", shared = type === "shared", bath = lav || shared || type === "bath" || type === "wc";
   const suite = !double && !bath && type !== "single";
   const split = code === "3000";
+  const back = outdoors.includes(code) ? "Outside" : publicHalls.includes(code) ? "Public hall" : "Residence hall";
+  const exit = (at: number): PlanOpening => ({ kind: "exit", a: at - 0.48, b: at + 0.48, name: back });
   const width = lower ? 4 : shared || lav ? 5 : double ? 4.6 : bath ? 3 : 3.5;
   const depth = double ? (attached.has(code) ? 7 : 5.6) : bath && !shared && !lav ? 3.3 : 4.8;
   const ensuite = attached.has(code);
@@ -100,7 +106,7 @@ function floor(code: string, type: string, upstairs = false): PlanFloor {
     const left = width * i, right = left + width, mid = left + width / 2;
     if (i) y(left, -depth, 0);
     x(-depth, left, right, double ? [pane(mid - 0.65), pane(mid + 0.65)] : bath || lower ? [] : [pane(mid)]);
-    x(0, left, right, [suite ? { kind: "door", a: mid - 0.48, b: mid + 0.48, into: "top", hinge: "a", sign: { text: name, on: "bottom" } } : { ...exit(mid), name: lav || code === "1008" || code === "1015E" ? "Public hall" : "Residence hall" }]);
+    x(0, left, right, [suite ? { kind: "door", a: mid - 0.48, b: mid + 0.48, into: "top", hinge: "a", sign: { text: name, on: "bottom" } } : exit(mid)]);
     rooms.push({ name: bath || lower ? name + " bath" : name, at: [mid, -depth / 2] });
     if (lav || lower) {
       if (lav || i < 2) {

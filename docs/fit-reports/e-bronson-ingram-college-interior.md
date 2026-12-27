@@ -4,7 +4,7 @@
 
 This pass covers floors 1 through 4. The fifth sheet lists mechanical rooms and a stair. The lower level includes a separate restroom passage. The existing public rooms have a separate builder and are outside the residential review.
 
-The courtyard arcade is the only campus entrance to the residence. The public lobby and library passage return to outdoor doors. There is no interior link to the public wing. Numbered residential doors load a room or suite. Leaving returns the player to the same threshold.
+The residence is entered only from the courtyards and the vaults between them. The public lobby and library passage return to outdoor doors. There is no interior link to the public wing. Numbered residential doors load a room or suite. Leaving returns the player to the same threshold.
 
 The plan simplifies the Ready drawings in the exterior's 58.9 degree grid. The anchor is the courtyard side of the lift lobby. The West End wing, east court and Alumni Lawn run set the corridor lengths. Storeys use an estimated 4 m spacing from the outer window bands. The door positions and corridor jogs are approximate. The residential doors cover the bedroom inventory. The first two reviews predate the residential photos.
 
@@ -59,6 +59,14 @@ The bed, desk, open closet and wood finish use the 2018D photographs. Room sizes
 The Ready inventory includes 96 bathrooms and restrooms across the lower level and floors 1 through 4, including the lavatories and the combined label 4037A. The game retains the inferred bath in 2112. Shared baths have showers and stalls. The two apartment kitchens 1114M and 1120H and the shared kitchens 2024 and 2055 have ranges, refrigerators, sinks and cabinets.
 
 The public cross hall and servery serve 1007, 1008, 1009 and 1015E. These doors return to the public wing. The courtyard-side 1000S1 door loads a short passage to the five lower-level restrooms. That transition, public door assignments, room shapes, stall counts and fixture locations are approximations. Plumbing and appliances are scenery. The isolated room preview assumes a campus exit and flags the internal return door. The route checks use its actual role as a hall connection.
+
+## First floor correction, December 27, 2026
+
+Ready sheet 1 shows five residence doors on the ground floor. They replace the single one on the cloister wall: vault 5 under the lifts, vault 3, vault 2, the walk between the west courts and the east court porch. All open onto a courtyard or a vault between two of them. Vault 3 is open air, so it now cuts the ground floor west wing off from the lifts, and stair 1 runs down to that wing.
+
+Room 1139, called shared living room on the sheet and identified as the game room by a resident, is a separate interior with doors to the cloister, vault 4 and vault 5. Its walls, windows, bay and doors are traced. The pool table is confirmed, its position and the other furniture are estimates.
+
+Apartments 1114 and 1120 have front doors of their own on the plan and are entered from Kirkland and the lawn. Guest suite 1124 and restroom 1121 open off the library hall. Restrooms 1007 and 1009 had each other's doors, now swapped. Restroom 1015E is entered from the west court instead of the servery, which skips the office hall in between. This pass was not scored.
 
 ## Still open
 

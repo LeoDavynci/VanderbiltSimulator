@@ -26,7 +26,7 @@ const cores: { rect: PlanRect; up: "top" | "bottom" | "left" | "right"; first: n
   { rect: [36, 39.8, 21.6, 28], up: "top", first: 2, last: 4 },
   { rect: [-58.8, -52.4, 13, 16.8], up: "right", first: 2, last: 3 },
   { rect: [-53, -49, -4.9, 1.5], up: "bottom", first: 2, last: 4 },
-  { rect: [-39.1, -32.7, 28, 31.8], up: "left", first: 2, last: 3 },
+  { rect: [-39.1, -32.7, 28, 31.8], up: "left", first: 1, last: 3 },
 ];
 
 function floor(level: number): PlanFloor {
@@ -52,7 +52,7 @@ function floor(level: number): PlanFloor {
     [13, -3.5],
     [22.7, -3.5],
     [32, -3.5],
-    [east - 1, -3.5],
+    ...(upper ? [[east - 1, -3.5] as PlanPoint] : []),
   ];
   for (let u = west + 2; u < 2; u += 9) lights.push([u, central && (u === -41 || u === -32) ? -7.8 : -6]);
   const fixtures: PlanFixture[] = [];
@@ -69,7 +69,7 @@ function floor(level: number): PlanFloor {
   const cross: PlanOpening = { kind: "open", a: central ? -31 : -28.7, b: -21.7 };
   const north =
     level === 1
-      ? doors("bottom", [-22, "020"], [-4, "022"], [-26, "031"])
+      ? doors("bottom", [-22, "020"], [-4, "022"])
       : level === 4
         ? doors("bottom", [-55, "013"], [-52, "014"], [-49, "015"], [-43, "016"], [-17, "020"], [-4, "156"], [1, "158"])
         : [...doors("bottom", [-57, "012"], [-53, "014"], [-49, "016"], [-12, "022"], ...(level === 3 ? [[2, "024"] as [number, string]] : [])),
@@ -99,7 +99,7 @@ function floor(level: number): PlanFloor {
       -2.4,
       8.8,
       upper ? 44 : east,
-      doors(
+      [...(upper ? [] : [{ kind: "exit" as const, name: "East courtyard", a: 23.1, b: 24.1 }]), ...doors(
         "top",
         ...(upper ? [[11, "101"] as [number, string]] : []),
         [15, level === 4 ? "105" : "103"],
@@ -109,7 +109,7 @@ function floor(level: number): PlanFloor {
         ...(level === 4 ? [] : [[30, "111"] as [number, string]]),
         [34, "113"],
         [37, "115"],
-      ),
+      )],
     ),
     y(west, -7, -4.9, level >= 3 ? [swing(-6.6, -5.4, "010", "right")] : undefined),
     x(-7, west, 4.8, upper ? [...north, portal(-27.8, -25.2, central ? "020" : "018")] : north),
@@ -128,16 +128,16 @@ function floor(level: number): PlanFloor {
       { kind: "bookcase", at: [u - 2.1, w + 1.3], turn: 90, size: [1.8, 0.35, 1.8] });
   }
   if (!upper) {
-    slabs.push([0, 4.8, 0, 2.8], [4.8, 8.8, -2.4, 2.8]);
+    // A short hall runs from the lifts to the vault between the two courtyards.
+    slabs.push([5.2, 7.2, -2.4, 1.75]);
     walls.push(
-      y(0, 0, 2.8, [{ kind: "exit", name: "EBI courtyard", a: 0.65, b: 2.05 }]),
-      x(0, 0, 4.8, doors("bottom", [3.5, "000S1"])),
-      x(2.8, 0, 8.8, doors("top", [7, "124"], [4.2, "121"])),
-      y(8.8, -2.4, 2.8, doors("left", [-1, "101"], [1.5, "120"])),
-      y(4.8, -4.9, 0),
-      y(east, -4.6, -2.4, doors("left", [-3.5, "114"])),
+      y(4.8, -4.9, -2.4), x(-2.4, 4.8, 5.2), x(-2.4, 7.2, 8.8),
+      y(5.2, -2.4, 1.75, doors("right", [-0.9, "031"], [0.9, "033"])),
+      y(7.2, -2.4, 1.75, doors("left", [-1.2, "101"], [0.8, "035"])),
+      x(1.75, 5.2, 7.2, [{ kind: "exit", name: "Courtyard vault", a: 5.75, b: 6.75 }]),
+      y(east, -4.6, -2.4),
     );
-    lights.push([2, 1.4]);
+    lights.push([6.2, 0]);
   }
   // The lift bank faces a lounge on every level, including the courtyard entrance floor.
   const lounge = upper ? "102" : "100";
@@ -171,12 +171,19 @@ function floor(level: number): PlanFloor {
   walls.push(x(-2.5, -28.7, -21.7), y(-21.7, -4.9, -2.5));
   if (level === 4) walls.push(y(-28.7, -4.9, -2.5));
   if (!upper) {
-    // The ground-floor west return ends before the public gallery.
-    slabs.push([-30.8, -28.7, -4.9, 18]);
-    walls.push(x(-4.9, -30.8, west), y(-30.8, -4.9, 18, doors("right", [0, "037"], [2.5, "038"], [5, "039"], [10, "041"], [15, "043"])),
-      y(-28.7, -2.5, 18, doors("left", [7, "042"], [15, "044"])), x(18, -30.8, -28.7));
-    rooms.push({ name: "West return", at: [-29.75, 12] });
-    lights.push([-29.75, 3], [-29.75, 13]);
+    // An open vault cuts the ground floor west wing off from the lifts, so each side has its own doors outside. Stair 1 joins them upstairs.
+    const outside = (a: number, name: string): PlanOpening => ({ kind: "exit", name, a: a - 0.5, b: a + 0.5 });
+    slabs.push([-30.8, -28.7, -4.9, -1.9], [-30.8, -28.7, 1.4, 32], [-32.7, -30.8, 28, 31.8], [-35.2, -30.8, 9.9, 11.9]);
+    walls.push(x(-4.9, -30.8, west), y(-30.8, -4.9, -1.9), y(-28.7, -2.5, -1.9), x(-1.9, -30.8, -28.7, [outside(-29.75, "North vault")]),
+      x(1.4, -30.8, -28.7),
+      y(-30.8, 1.4, 32, [...doors("right", [3.3, "038"], [6.9, "037"], [15.9, "041"], [21.3, "043"], [24.4, "044"], [27.3, "000S1"]),
+        { kind: "open", a: 9.9, b: 11.9 }, { kind: "open", a: 28, b: 31.8 }]),
+      x(28, -32.7, -30.8), x(31.8, -32.7, -30.8),
+      y(-28.7, 1.4, 32, doors("left", [4.3, "036"], [7.9, "039"], [15.5, "042"])),
+      x(32, -30.8, -28.7, [outside(-29.75, "South vault")]),
+      x(9.9, -35.2, -30.8), x(11.9, -35.2, -30.8), y(-35.2, 9.9, 11.9, [outside(10.9, "West courts")]));
+    rooms.push({ name: "West wing", at: [-29.75, 14] }, { name: "West court door", at: [-33, 10.9] });
+    lights.push([-29.75, 5], [-29.75, 14], [-29.75, 25]);
   }
   if (level === 4) lights.push([-25, -4]);
   rooms.push({ name: "West lift lobby", at: [-25.5, -4] });

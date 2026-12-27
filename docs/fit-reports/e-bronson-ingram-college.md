@@ -136,11 +136,23 @@ Heights are read off the photos against door, seat and window widths: dining pan
 - With collision on, the player walked from the vestibule to the dining bay, into the servery, to the multi-purpose room, from the courtyard door to the cross hall, and from the gallery through the great room to the north hall.
 - The interior has about 65,000 triangles, up from about 42,000. The test limit went from 50,000 to 75,000. A Warren or Moore floor has up to about 104,000, and the shared limit is 300,000.
 
+### First floor doors and halls, December 27, 2026
+
+Ready sheet 1 was laid over the game grid by its own walls (11.32 m per sheet unit, mean offset 0.12 m) and every ground floor door was read off it. The published first floor plan shows the same doors.
+
+- **Doors.** The courtyard cloister, vaults, terraces and west courts now have the doors on the plan: two for the multi-purpose room, three for the great room, three for the dining hall, one each for the lobby, gallery, servery and library hall, and the campus entrance. Leaving by any of them comes out at that door. Stairs 1, 2, 5 and 7 and the terrace of apartment 1114 are drawn but stay shut.
+- **Gallery and great room.** The gallery used to run through the open vault. Each side now ends at a pair of doors, and the way between them is outside.
+- **Vault 5.** It moved about 1 m to the plan's position, which is the middle of the first cloister bay.
+- **Walk between the west courts.** Its piers were solid across the walk. They are now two rows, open from door to door.
+- **Halls.** The way from the lounge to the dining hall, the vestibule, gallery, multi-purpose room and library hall are drawn like the lobby. The gallery copies its published photo: triple lancets, brackets, timbered ceiling and dark gridded doors. The other four borrow its finishes.
+
+A Radeon Chromium run went through every open door with the interaction key, checked which rooms loaded and came back out at the same door. The player was placed at each door, so it was not one continuous walk. `tests/unit/ebi-interior.test.ts` holds the door list and samples the walking routes.
+
 ## Still open
 
 1. **Residential access from the courtyard.** The new courtyard door serves floors 1 to 4 independently of the public rooms. See the [residential report](e-bronson-ingram-college-interior.md) for coverage and remaining gaps.
 2. **Lobby finishes.** No photo of the lobby was found. A photo from the vestibule and one of the desk would settle them. Deferred.
 3. **Hearth.** The plan gives its place, no photo shows it. Deferred.
-4. **Terrace, courtyard and cloister doors.** The plan shows doors from the dining hall to the terrace and the west court, and from the great room to the cloister and the lawn. They are drawn shut, since they have no matching way in or out yet. Decision needed.
-5. **Wood color at the joins.** The cross hall, gallery, servery and multi-purpose room keep their darker panelling, which stops at the doorways. They were outside this pass.
+4. **Door offsets outside.** The dining and great room wings stand up to 3.7 m further out than on the plan, so their terrace doors sit in the nearest bay instead of on the measured spot. The two apartment and office doors use the painted or nearest door. Moving the wings needs a new exterior pass. Deferred.
+5. **Servery and vault 6.** The servery keeps its extracted walls, now in the lighter wood. Vault 6, from the east court to the lawn, is still a painted iron gate. Deferred.
 6. **Manual checks.** Frame rate on the laptop, and sitting on the new benches and chairs.
