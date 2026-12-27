@@ -5,25 +5,47 @@ import { awning, bothWays, box, cornice, hoods, row, shopfront, sills, type Lot,
 const join = (...parts: { windows?: readonly Win[]; ops?: readonly Op[] }[]): { windows: Win[]; ops: Op[] } => ({ windows: parts.flatMap((p) => [...(p.windows ?? [])]), ops: parts.flatMap((p) => [...(p.ops ?? [])]) });
 const plant = (x: number, y: number, back: number, w = 1.8, h = 1.1, d = 1.4): Op => ({ k: "unit", x, y, back, w, h, d, tone: "roofTin" });
 
-const ripUp = row(0.7, 11.9, 6, 5.2, 1.35, 2.3, { cols: 1, panes: "sash", frame: "commonsRed", trim: 0.16 });
-// Rippy's, after a photo and Google Earth: tall glass over red panels edged in white, black posts between, a black tunnel awning out to the kerb,
-// and a roofed gallery along the whole top floor.
-const ripDoors = [{ x: 6.3, w: 1.9, h: 2.5, name: "Rippy's Honky Tonk" }];
-const ripBays = [1.1, 3.05, 9.55, 11.5], ripPanel = (x: number, w: number): Op[] => [box(x, 0.12, w, 0.68, 0.1, "trimWhite"), box(x, 0.18, w - 0.12, 0.56, 0.13, "awningRed")];
-const gallery = (W: number): Op[] => [box(W / 2, 9.4, W + 0.2, 0.55, 0.16, "trimCream"), box(W / 2, 11.35, W + 0.3, 0.55, 0.24, "trimWhite"), ...Array.from({ length: Math.round(W / 1.05) + 1 }, (_, i, n = Math.round(W / 1.05)) => box((i * (W - 0.2)) / n + 0.1, 9.9, 0.16, 1.5, 0.06, "trimCream"))];
+// The open second floor wraps from Broadway to Fifth. Both elevations use
+// the same painted panel system, with the door in the corner Broadway bay.
+const ripBlade: Sign = { x: 8.4, y: 4.05, w: 1.55, h: 5.35, px: 64, lines: ["RIPPY'S", "RIBS", "BARBEQUE HONKY TONK"], art: "rippysBlade", blade: 0.34, body: [0.03, 0.97, 0.015, 0.985], bg: "#131316", ink: "#f4f1ea", tube: "#ff2f2a", neon: 1.2 };
+const ripScript: Sign = { x: 11.3, y: 3.05, w: 1.76, h: 0.8, lines: ["Rippy's"], font: "script", bg: "#151212", ink: "#ff5550", tube: "#ff4136", out: 0.26, neon: 1 };
+function ripFace(w: number, n: number, front: boolean) {
+  const pitch = (w - 0.5) / n;
+  const windows: Win[] = [], ops: Op[] = [
+    box(w/2, 2.88, w, 1.08, 0.15, "ink"), box(w/2, 2.85, w, 0.09, 0.24, "yellow"),
+    box(w/2, 3.94, w, 0.12, 0.21, "steel"), box(w/2, 4.54, w, 0.12, 0.22, "ink"),
+    box(w/2, 8.72, w, 1.06, 0.19, "ink", 0.32), box(w/2, 9.78, w+0.36, 0.38, 0.31, "trimCream"),
+    box(w/2, 10.16, w+0.58, 0.14, 0.43, "trimWhite"),
+  ];
+  for (let i = 0; i <= n; i++) {
+    const x = 0.25 + i*pitch;
+    ops.push(box(x, 0, 0.47, 3.94, 0.22, "ink"), box(x, 0.14, 0.34, 3.7, 0.24, "trimWhite"),
+      box(x, 0.2, 0.24, 3.58, 0.26, "yellow"), box(x, 2.84, 0.49, 0.12, 0.28, "ink"),
+      box(x, 0, 0.52, 0.65, 0.29, "ink"), box(x, 0.1, 0.36, 0.45, 0.31, "yellow"));
+    if (i === n) break;
+    const c = x + pitch/2;
+    ops.push(box(c, 8.85, pitch-0.44, 0.78, 0.21, "yellow"), box(x, 8.85, 0.18, 0.78, 0.21, "yellow"),
+      box(c, 4.6, 0.075, 4.12, -0.21, "ink", 0.26));
+    if (front && i === n-1) continue;
+    windows.push({ x: c, y: 0.62, w: pitch-0.55, h: 2.08, cols: 2, panes: "pane", frame: "iron", trim: 0.08 });
+    ops.push(box(c, 0, pitch-0.46, 0.55, 0.14, "ink"), box(c, 0.1, pitch-0.65, 0.36, 0.16, "yellow"));
+  }
+  return { windows, ops };
+}
 const rippys: Lot = {
-  id: "way/464661795", name: "Rippy's Honky Tonk", side: "S", u: [-119.9, -107.3], front: 15.1, depth: 15.2, height: 9.4, wall: "dark",
-  windows: [...ripUp, ...ripBays.map((x): Win => ({ x, y: 0.86, w: 1.45, h: 2.55, cols: 2, panes: "slim", frame: "iron", trim: 0.08 })), { x: 6.3, y: 2.75, w: 1.7, h: 0.62, cols: 3, panes: "pane", frame: "iron", trim: 0.08 }],
-  ops: [...sills(ripUp, "awningRed"), box(6.3, 3.5, 12.6, 0.3, 0.18, "awningRed"), box(6.3, 3.8, 12.6, 0.9, 0.22, "ink"), box(6.3, 4.7, 12.7, 0.12, 0.3, "awningRed"), box(6.3, 8.2, 12.6, 0.2, 0.2, "trimCream"), box(6.3, 8.4, 12.8, 1.0, 0.3, "tan"),
-    ...[0.18, 2.07, 4.1, 8.5, 10.52, 12.42].map((x) => box(x, 0, 0.34, 3.5, 0.2, "ink")), ...[0.18, 2.07, 4.1, 8.5, 10.52, 12.42].map((x) => box(x, 0.5, 0.16, 2.9, 0.23, "awningRed")), ...ripBays.flatMap((x) => ripPanel(x, 1.5)), ...[4.75, 7.85].flatMap((x) => ripPanel(x, 0.85)), ...[4.75, 7.85].map((x) => box(x, 0.86, 0.85, 2.6, 0.08, "awningRed")), box(6.3, 0, 12.6, 0.14, 0.24, "ink"),
-    ...gallery(12.6), { k: "deck", x0: 0.3, x1: 12.3, from: 0.5, to: 14.6, y: 9.4, tone: "deckWood", rail: "ink", tables: 6 }, box(6.3, 11.7, 12.4, 0.16, 0.1, "tan", 14.8),
-    { k: "awning", x: 6.3, y: 2.65, w: 2.5, h: 1.0, out: 2.7, tone: "ink", barrel: true }, ...[5.15, 7.45].map((x): Op => ({ k: "tank", x, y: 0, back: -2.6, r: 0.04, h: 2.75, tone: "steel" }))],
-  doors: ripDoors,
-  signs: [
-    { x: 6.3, y: 3.9, w: 7.4, h: 0.72, lines: ["Rippy's Honky Tonk"], font: "script", bg: "#151212", ink: "#ffe9d8", tube: "#ff4136", out: 0.26, neon: 1 },
-    { x: 9.6, y: 4.5, w: 1.75, h: 4.7, lines: ["RIPPY'S", "BARBEQUE HONKY TONK"], art: "rippysBlade", blade: 0.4, body: [0.03, 0.97, 0.015, 0.985], bg: "#131316", ink: "#f4f1ea", tube: "#ff2f2a", neon: 1.2 },
+  id: "way/464661795", name: "Rippy's Honky Tonk", side: "S", u: [-119.9, -107.3], front: 15.1, depth: 15.2, height: 10.3, wall: "brown",
+  galleryFloor: 4.55,
+  blocks: [
+    { x: [0, 12.6], back: [0, 15.2], y0: 9.78, top: 10.3, wall: "cream" },
+    { x: [0, 0.55], back: [0, 15.2], y0: 4.55, top: 9.78, wall: "brown" },
+    { x: [0.55, 12.6], back: [14.6, 15.2], y0: 4.55, top: 9.78, wall: "brown" },
+    { x: [11.94, 12.6], back: [0, 0.66], y0: 4.55, top: 9.78, wall: "brown" },
+    { x: [11.94, 12.6], back: [10.1, 10.76], y0: 4.55, top: 9.78, wall: "brown" },
   ],
-  flank: { at: "right", windows: [...row(0.8, 14.6, 5, 5.2, 1.35, 2.3, { cols: 1, panes: "sash", frame: "commonsRed" }), ...row(0.8, 14.6, 5, 0.86, 1.9, 2.5, { cols: 2, panes: "slim", frame: "iron", trim: 0.08 })], ops: [box(7.6, 3.8, 15.2, 0.9, 0.18, "ink"), box(7.6, 3.5, 15.2, 0.3, 0.16, "awningRed"), ...row(0.8, 14.6, 5, 0, 1.9, 1).flatMap((w) => ripPanel(w.x, 2.0)), ...[0.3, 3.56, 6.32, 9.08, 11.84, 14.9].map((x) => box(x, 0, 0.36, 3.5, 0.2, "ink")), box(7.6, 8.4, 15.2, 1.0, 0.26, "tan"), ...gallery(15.2)] },
+  ...ripFace(12.6, 6, true),
+  doors: [{ x: 11.34, w: 1.48, h: 2.72, name: "Rippy's Honky Tonk" }],
+  signs: [ripScript, ripBlade],
+  flank: { at: "right", ...ripFace(15.2, 6, false), signs: [{ ...ripBlade, x: 5.1 }, { ...ripScript, x: 1.48 }] },
 };
 
 const n427Doors = [{ x: 3.05, w: 1.5, h: 2.4, name: "Rippy's Smokin' Bar" }];

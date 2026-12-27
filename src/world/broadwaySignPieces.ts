@@ -272,10 +272,22 @@ function bettyBoots(b: Brush): void {
 }
 /** Rippy's: a black blade with a red edge, a pig in a red moon, three words in white outline. */
 function rippysBlade(b: Brush): void {
-  b.line([[0.02, 0.01], [0.98, 0.01], [0.98, 0.99], [0.02, 0.99]], true); b.fill("#131316", 0.6); b.tube("#ff2f2a", 0.022); b.text("Rippy's", 0.5, 0.075, 0.09, 0.8, "script", "#fff2ea", { glow: "#ff6a5a" });
-  b.line(Array.from({ length: 28 }, (_, i): P => [0.5 + 0.34 * Math.cos((i / 28) * Math.PI * 2), 0.25 + 0.115 * Math.sin((i / 28) * Math.PI * 2)]), true); b.fill("#c4241d", 0.7); b.tube("#ff3a30", 0.012);
-  b.line([[0.24, 0.255], [0.3, 0.215], [0.46, 0.2], [0.6, 0.205], [0.63, 0.18], [0.67, 0.21], [0.75, 0.225], [0.77, 0.25], [0.72, 0.268], [0.68, 0.28], [0.67, 0.325], [0.62, 0.325], [0.6, 0.29], [0.4, 0.29], [0.38, 0.325], [0.33, 0.325], [0.31, 0.285]], true); b.fill("#1a0f10", 1); b.line([[0.24, 0.255], [0.19, 0.235], [0.215, 0.22]], false, true); b.tube("#1a0f10", 0.02);
-  b.text("BARBEQUE", 0.5, 0.42, 0.085, 0.82, "slab", "#f4f1ea", { glow: "#ffffff" }); b.text("HONKY", 0.5, 0.56, 0.15, 0.84, "slab", "#f4f1ea", { glow: "#ffffff" }); b.text("TONK", 0.5, 0.71, 0.15, 0.8, "slab", "#f4f1ea", { glow: "#ffffff" }); b.line([[0.08, 0.83], [0.92, 0.83], [0.92, 0.94], [0.08, 0.94]], true); b.fill("#c4241d", 0.7); b.text("NASHVILLE", 0.5, 0.888, 0.075, 0.74, "tall", "#fff2ea", { glow: "#ffd9d0" });
+  const red = "#df2c30", white = "#fff6e9";
+  b.line([[0.02, 0.01], [0.98, 0.01], [0.98, 0.99], [0.02, 0.99]], true);
+  b.fill("#151416", 0.65); b.tube(red, 0.028);
+  b.line([[0.03, 0.01], [0.97, 0.01], [0.97, 0.15], [0.5, 0.125], [0.03, 0.15]], true);
+  b.fill(red, 0.75);
+  b.text("Rippy's", 0.5, 0.074, 0.11, 0.9, "script", white, { glow: red });
+  b.text("RIBS", 0.5, 0.224, 0.144, 0.86, "slab", white, { glow: white });
+  // Crescent and red pig above the stacked white lettering.
+  b.line([[0.43,0.302],[0.29,0.328],[0.24,0.39],[0.31,0.45],[0.47,0.47],[0.35,0.42],[0.34,0.35]], true);
+  b.fill(white, 1);
+  b.line([[0.4,0.36],[0.53,0.34],[0.65,0.35],[0.7,0.326],[0.73,0.36],[0.85,0.38],[0.84,0.405],[0.74,0.41],[0.7,0.44],[0.64,0.44],[0.62,0.42],[0.49,0.42],[0.46,0.44],[0.4,0.44]], true);
+  b.fill(red, 0.9); b.tube("#ff4936", 0.014);
+  b.text("BARBEQUE", 0.5, 0.53, 0.096, 0.91, "slab", white, { glow: white });
+  b.text("HONKY", 0.5, 0.662, 0.15, 0.9, "slab", white, { glow: white });
+  b.text("TONK", 0.5, 0.813, 0.15, 0.87, "slab", white, { glow: white });
+  b.text("NASHVILLE", 0.5, 0.936, 0.07, 0.84, "tall", red, { glow: red });
 }
 /** Big Time Boots: a clock that is always five o'clock, held up by two boots. */
 function bootClock(b: Brush): void {

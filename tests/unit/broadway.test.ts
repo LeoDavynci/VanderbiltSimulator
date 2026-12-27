@@ -42,6 +42,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps Rippy’s open gallery under one roof and both street signs above the doors", () => {
+    const lot = LOTS.find(l => l.id === "way/464661795")!;
+    expect(lot.galleryFloor).toBe(4.55);
+    expect(lot.blocks).toContainEqual(expect.objectContaining({ y0: 9.78, top: 10.3 }));
+    expect(lot.doors[0]!.x).toBeGreaterThan(10);
+    for (const face of [lot, lot.flank!]) {
+      expect(face.windows.every(w => w.y + w.h < lot.galleryFloor!)).toBe(true);
+      expect(face.signs?.find(s => s.art === "rippysBlade")?.y).toBeGreaterThan(3);
+    }
+  });
   it("preserves Margaritaville’s stepped rear wall and recessed Broadway entry", () => {
     const lot = LOTS.find(l => l.id === "way/267480813")!;
     const { footprint } = buildings.find(b => b.id === lot.id)!;

@@ -394,3 +394,21 @@ Independent rubric-only result **72 to 88/100**. The reference and game camera a
 | Visible defects | 4 | 3 |
 
 The Fourth Avenue blade has no lettering and the main blade medallion label is inferred. Brick scale differs at the doorway, fine sash divisions are simplified and night windows are uniformly lit. Rear facade, distant side bays and mechanical equipment remain unverified.
+
+## Rippy’s Honky Tonk
+
+2026-12-27. [Corner](https://feelinfancy.com/bars-on-broadway-in-nashville/), [Fifth Avenue](https://www.storyblocks.com/video/stock/nashville-tn-december-29-rippys-restaurant-on-corner-of-downtown-in-nashville-tennessee-on-december-29-2022-349121752), [night and entry](https://www.rippyshonkytonk.com/). OSM way 464661795, lidar 10.3 m.
+
+Independent rubric-only result **57 to 87/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 19 | 19 |
+| Height | 7 | 15 |
+| Roof | 7 | 9 |
+| Facade | 3 | 12 |
+| Site | 13 | 19 |
+| Materials | 3 | 8 |
+| Visible defects | 5 | 5 |
+
+Fifth Avenue entry still looks glazed like the other windows. Missing some transom and gallery neon and the Fifth Avenue bin. Rear step simplified, rear finishes and rooftop equipment unverified.

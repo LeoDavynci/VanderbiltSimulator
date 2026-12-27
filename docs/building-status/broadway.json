@@ -395,10 +395,12 @@
       "buildings": [
         "way/464661795"
       ],
-      "score": null,
+      "score": 87,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Opened the second floor on both streets, lowered the roof to 10.3 m, moved the entry toward Fifth and rebuilt the gold storefront and twin signs. Independent review 57 to 87."
+      ],
+      "done": true
     },
     {
       "name": "Rippy's Smokin' Bar",

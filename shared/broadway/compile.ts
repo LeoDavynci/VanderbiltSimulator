@@ -64,7 +64,7 @@ export function compileLot(lot: Lot): Override {
   function main(): Volume[] {
     const deep = lot.frontDepth ?? lot.depth, n = lot.notch;
     if (lot.frontRightCut || lot.frontLeftRadius) return [{ ...block([0, W], [0, deep], 0, lot.height, lot.wall), outline: clippedPlan(lot).map(([x, b]) => at(x, b)) }];
-    return n ? [...(n.x[0] > 0 ? [block([0, n.x[0]], [0, n.back], 0, n.h, lot.wall)] : []), block([n.x[1], W], [0, n.back], 0, n.h, lot.wall), block([0, W], [n.back, deep], 0, n.h, lot.wall), block([0, W], [0, deep], round(floor + n.h), lot.height, lot.wall)] : [block([0, W], [0, deep], 0, lot.height, lot.wall)];
+    return n ? [...(n.x[0] > 0 ? [block([0, n.x[0]], [0, n.back], 0, n.h, lot.wall)] : []), block([n.x[1], W], [0, n.back], 0, n.h, lot.wall), block([0, W], [n.back, deep], 0, n.h, lot.wall), block([0, W], [0, deep], round(floor + n.h), lot.height, lot.wall)] : [block([0, W], [0, deep], 0, lot.galleryFloor ?? lot.height, lot.wall)];
   }
   /** Concrete from the curb to the wall with the brick panels of the sidewalk. */
   function paving(l: Lot): GroundPaint[] {

@@ -146,6 +146,8 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   const rnd = (k: number): number => { const v = Math.sin(seed * 0.0013 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, deck = lot.ops.find((o): o is Extract<Op, { k: "deck" }> => o.k === "deck");
   const parts = [{ x: [0, W] as const, back: [0, lot.frontDepth ?? lot.depth] as const, top: lot.height, wall: lot.wall }, ...(lot.blocks ?? []).filter((b) => !b.roof || b.roof === "flat")];
   parts.forEach((b, i) => {
+    // Only dress the upper roof, never the gallery piers or the floor beneath it.
+    if (lot.galleryFloor !== undefined && (i === 0 || b.top < lot.height)) return;
     if (b.wall === "tower" || b.wall === "glass" || b.top > 60) return;
     const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), some = B.roofs[(lot.frame ? B.campusRoofs : B.roofs.map((_, q) => q))[Math.floor(rnd(i) * (lot.frame ? B.campusRoofs.length : B.roofs.length))]!]!, cover = B.roofs[lot.cover ?? -1] ?? some, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
     if (i === 0 && (lot.frontRightCut || lot.frontLeftRadius)) {
@@ -184,6 +186,28 @@ function chiefsFront(f: Sculpt): void {
   }
   for (let i=0; i<46; i++) for (const z of [0.28,0.72]) f.box(-2.6-i*0.43,3.8,z,0.06,0.06,0.06,toneOf("trimCream"));
   for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
+}
+
+function rippysGallery(lot: Lot, s: Sculpt, f: Sculpt): void {
+  const y = lot.galleryFloor!, iron = toneOf("ink"), wood = toneOf("plank");
+  s.box(-6.3, y, -7.6, 12.5, 0.08, 15.1, wood);
+  for (const side of [false, true]) {
+    const length = side ? 14.6 : 12;
+    for (const h of [0.16, 1.09]) {
+      s.box(side ? -12.16 : -6.3, y+h, side ? -7.6 : -0.44,
+        side ? 0.08 : length, 0.08, side ? length : 0.08, iron);
+    }
+    for (let t = 0.42; t < length; t += 0.19) {
+      f.box(side ? -12.16 : -t, y+0.1, side ? -t : -0.44, 0.032, 1, 0.032, iron);
+    }
+  }
+  for (const x of [2, 5, 8, 10.6]) {
+    s.box(-x, 9.46, -7.6, 0.16, 0.32, 15.1, iron);
+    for (const z of [2, 6, 10]) {
+      f.box(-x, y+0.08, -z, 0.12, 1, 0.12, iron);
+      f.box(-x, y+1.08, -z, 0.88, 0.09, 0.88, wood);
+    }
+  }
 }
 
 function margaritavilleFront(lot: Lot, s: Sculpt, f: Sculpt): void {
@@ -757,6 +781,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
+    if (face === "front" && id === "way/464661795") rippysGallery(lot, s, f);
     if (face === "front" && id === "way/267480813") margaritavilleFront(lot, s, f);
     if (face === "front" && id === "way/289308915") friendsOasis(lot, s, f);
     if (face === "front" && id === "way/267485084") acmeCorner(lot, s, f);
