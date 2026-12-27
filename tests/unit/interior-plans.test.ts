@@ -786,7 +786,7 @@ if (!process.env.INTERIOR || process.env.INTERIOR === EBI_RESIDENCE.slug) {
     }
   });
 
-  it.each(["1022", "1021", "1020", "2018D", "2018E", "3000", "2112", "1114", "1120", "1124", "4037"])("connects EBI %s to its hall door", code => {
+  it.each(["1000S1", "1007", "1008", "1042", "2012", "2026", "1022", "1021", "1020", "2018D", "2018E", "3000", "2112", "1114", "1120", "1124", "4037"])("connects EBI %s to its hall door", code => {
     const plan = ebiRoom(code);
     expect(checkInterior(layoutInterior(plan, PLAN_DIMS), OPTIONS)).toEqual([]);
     expect(buildPlanInterior(plan).exits).toHaveLength(1);

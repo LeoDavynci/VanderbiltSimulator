@@ -38,7 +38,7 @@ import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior
 import { applyFinishes, litLike } from "../world/finishMaterial";
 import { tagSurface } from "../world/hyperMaterial";
 import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
-import { EBI_UNIT_DOORS, ebiRoom } from "../../shared/interiors/ebiRooms";
+import { EBI_UNIT_DOORS, ebiPublicDoors, ebiRoom } from "../../shared/interiors/ebiRooms";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
 
@@ -217,6 +217,7 @@ const planSource = (plan: InteriorPlan): InteriorSource => ({
 });
 // EBI shares a footprint with its public halls. Only the courtyard door enters the residence.
 const publicEbi = INTERIORS[I.buildingId]!;
+const publicRestrooms = ebiPublicDoors(I.elevation);
 for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
 // Snapshot the playable buildings before any temporary editor previews register plans.
 export const interiorBuildingIds: ReadonlySet<string> = new Set(Object.keys(INTERIORS).filter(id => id !== CONFIG.kartRace.buildingId));
@@ -246,7 +247,7 @@ interface LiftSession {
 }
 
 interface Lobby {
-  residence?: boolean;
+  unitDoors?: typeof EBI_UNIT_DOORS;
   hallReturn?: Lobby["arrival"];
   floor?: FloorIndex; // built on the first step inside
   /** The same room for the people who walk about in it. */
@@ -489,7 +490,7 @@ export class BuildingAccess implements System {
       this.setPrompt(shutter.open ? "Close café hatch" : "Open café hatch");
       return;
     }
-    const unit = walking && this.room?.residence ? walkingDoor(EBI_UNIT_DOORS, pose, E.interaction.walkInReach) : undefined;
+    const unit = walking && this.room?.unitDoors ? walkingDoor(this.room.unitDoors, pose, E.interaction.walkInReach) : undefined;
     const target: BuildingEntrance | undefined = unit ?? (walking ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined);
     if (target && !this.room && !target.travel && !interiorForDoor(target)) {
       this.setPrompt("Interior coming soon", true);
@@ -885,7 +886,8 @@ export class BuildingAccess implements System {
     const outsideDoors = this.doorsTo(door.building, source);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
     const leaves = new Set([...hinged.flatMap((h) => h.panels), ...swinging.map((f) => f.mesh), ...stops]);
-    this.room = { residence: source === INTERIORS[EBI_RESIDENCE.buildingId], hallReturn, layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, swinging: swinging.length ? new SwingDoors(swinging, stops) : undefined, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
+    const unitDoors = source === INTERIORS[EBI_RESIDENCE.buildingId] ? EBI_UNIT_DOORS : source === publicEbi ? publicRestrooms : undefined;
+    this.room = { unitDoors, hallReturn, layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, swinging: swinging.length ? new SwingDoors(swinging, stops) : undefined, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true, room: source.networkRoom });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
@@ -967,7 +969,7 @@ export class BuildingAccess implements System {
     const room = this.room;
     this.releaseRoom(room);
     if (via && room.hallReturn) {
-      this.enterFitted(INTERIORS[EBI_RESIDENCE.buildingId]!, room.outside, room.returnTo, undefined, room.hallReturn);
+      this.enterFitted(interiorForDoor(room.outside)!, room.outside, room.returnTo, undefined, room.hallReturn);
       return;
     }
     const matched = via && room.outsideFor?.(via, room.outsideDoors?.length ? room.outsideDoors : this.doorsTo(room.outside.building, interiorForDoor(room.outside))); // sent in from afar, the doors loaded after us

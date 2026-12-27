@@ -2,7 +2,7 @@
 
 ## December 27, 2026
 
-This pass covers floors 1 through 4. The fifth sheet lists mechanical rooms and a stair. The basement has no residential hall in this pass. The existing public rooms have a separate builder and are outside the residential review.
+This pass covers floors 1 through 4. The fifth sheet lists mechanical rooms and a stair. The lower level includes a separate restroom passage. The existing public rooms have a separate builder and are outside the residential review.
 
 The courtyard arcade is the only campus entrance to the residence. The public lobby and library passage return to outdoor doors. There is no interior link to the public wing. Numbered residential doors load a room or suite. Leaving returns the player to the same threshold.
 
@@ -46,13 +46,19 @@ The final focused review scored **87.8/100**, rounded to 88. It used full-size v
 
 The automated plan checks cover room and floor reachability, exit alignment, stair collision in both directions and mesh, lamp and triangle budgets. A separate test checks the courtyard door against every fitted EBI entrance. A Radeon Chromium run placed the walker at the courtyard threshold and lift, used the interaction and floor keys in E2 to visit floor 4 and return, then exited to the courtyard. This tested the interaction points individually.
 
-The collision test walks from the second-floor west lift bank through the lounge, into the annex and back, then through the cased west passage into the suite living room and along the hall to the end bedroom. It also walks the reverse route. A separate check confirms the wall across from the main lifts blocks passage except at the second-floor kitchen door. All authored signs were compared with the floor listings. The four floors use 119,103 triangles, 49 meshes and 128 lamps against limits of 300,000, 150 and 128 respectively.
+The collision test walks from the second-floor west lift bank through the lounge, into the annex and back, then through the cased west passage into the suite living room and along the hall to the end bedroom. It also walks the reverse route. A separate check confirms the wall across from the main lifts blocks passage except at the second-floor kitchen door. All authored signs were compared with the floor listings. The four floors use 120,735 triangles, 49 meshes and 128 lamps against limits of 300,000, 150 and 128 respectively.
 
 ## Bedroom pass
 
-The four Ready listings give 266 singles and 41 doubles, including the lettered bedrooms in suites and apartments. The 213 separate entrances include the bathrooms in 2018 and 3018. The other suites load with working internal doors. Suite 3000 has four bedrooms below and two above. Ready calls 2112 a four-person suite but lists A through E as singles. All five are accessible. The combined bedroom/bath label 4037A is treated as the attached bathroom of 4037.
+The four Ready listings give 266 singles and 41 doubles, including the lettered bedrooms in suites and apartments. The original 213 separate entrances include the bathrooms in 2018 and 3018. The other suites load with working internal doors. Suite 3000 has four bedrooms below and two above. Ready calls 2112 a four-person suite but lists A through E as singles. All five are accessible. The combined bedroom/bath label 4037A is treated as the attached bathroom of 4037.
 
-The bed, desk, open closet and wood finish use the 2018D photographs. Room sizes, double layouts, suite partitions and furnishings are estimates by type. The generic suites share one bathroom layout. The prior score covers the halls and shared rooms only.
+The bed, desk, open closet and wood finish use the 2018D photographs. Room sizes, double layouts, suite partitions and furnishings are estimates by type. Suite bathrooms repeat a common plumbing layout. The prior score covers the halls and shared rooms only.
+
+## Bathrooms and kitchens
+
+The Ready inventory includes 96 bathrooms and restrooms across the lower level and floors 1 through 4, including the lavatories and the combined label 4037A. The game retains the inferred bath in 2112. Shared baths have showers and stalls. The two apartment kitchens 1114M and 1120H and the shared kitchens 2024 and 2055 have ranges, refrigerators, sinks and cabinets.
+
+The public cross hall and servery serve 1007, 1008, 1009 and 1015E. These doors return to the public wing. The courtyard-side 1000S1 door loads a short passage to the five lower-level restrooms. That transition, public door assignments, room shapes, stall counts and fixture locations are approximations. Plumbing and appliances are scenery. The isolated room preview assumes a campus exit and flags the internal return door. The route checks use its actual role as a hall connection.
 
 ## Still open
 

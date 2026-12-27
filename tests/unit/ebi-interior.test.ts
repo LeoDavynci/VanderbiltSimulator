@@ -4,7 +4,7 @@ import { EBI_INTERIOR_PLAN } from "../../shared/ebiInteriorPlan";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { layoutInterior, toUw } from "../../shared/interiorPlan";
 import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
-import { EBI_UNIT_DOORS, ebiRoom } from "../../shared/interiors/ebiRooms";
+import { EBI_UNIT_DOORS, ebiRoom, ebiPublicDoors } from "../../shared/interiors/ebiRooms";
 import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
 import { interiorForDoor } from "../../src/systems/buildingAccess";
 import { CONFIG } from "../../src/core/config";
@@ -123,7 +123,7 @@ describe("EBI 1st-floor interior", () => {
       const pieces = plan.floors.flatMap(f => f.furniture ?? []);
       const beds = pieces.filter(p => p.kind === "bed").length;
       expect(pieces.filter(p => p.kind === "studyDesk"), door.code).toHaveLength(beds);
-      const names = plan.floors.flatMap(f => f.rooms ?? []).map(r => r.name).filter(n => /^\d{4}[A-G]?$/.test(n) && !["2018E", "3018E", "4037A"].includes(n));
+      const names = plan.floors.flatMap(f => f.rooms ?? []).map(r => r.name).filter(n => /^\d{4}[A-G]?$/.test(n));
       for (const name of names) bedrooms.add(name);
       if (names.length === 1 && beds === 2) doubles++;
       else expect(beds, door.code).toBe(names.length);
@@ -131,6 +131,30 @@ describe("EBI 1st-floor interior", () => {
     expect(bedrooms.size).toBe(307);
     expect(doubles).toBe(41);
     expect(bedrooms).toContain("3000F");
+  });
+
+  it("includes the listed bathrooms and kitchens with fixtures and distinct hall approaches", () => {
+    const publicDoors = ebiPublicDoors(CONFIG.ebiInterior.elevation);
+    for (const door of publicDoors) {
+      const approach = { x: door.x + door.nx * 0.85, y: door.y, z: door.z + door.nz * 0.85 };
+      expect(walkingDoor(publicDoors, approach)?.code).toBe(door.code);
+    }
+    const floors = [...EBI_RESIDENCE.floors, ...[...EBI_UNIT_DOORS, ...publicDoors].flatMap(d => ebiRoom(d.code).floors)];
+    const baths: string[] = [], kitchens: string[] = [];
+    for (const floor of floors) {
+      const names = floor.rooms?.map(r => r.name) ?? [];
+      const bathrooms = names.filter(n => n.endsWith(" bath"));
+      const kitchen = names.filter(n => n.endsWith(" kitchen"));
+      const pieces = floor.furniture ?? [];
+      expect(pieces.filter(p => p.kind === "toilet").length).toBeGreaterThanOrEqual(bathrooms.length);
+      expect(pieces.filter(p => p.kind === "sink" || p.kind === "sinkCounter").length).toBeGreaterThanOrEqual(bathrooms.length + kitchen.length);
+      expect(pieces.filter(p => p.kind === "fridge").length).toBeGreaterThanOrEqual(kitchen.length);
+      baths.push(...bathrooms.map(n => n.split(" ")[0]!));
+      kitchens.push(...kitchen);
+    }
+    expect(kitchens.sort()).toEqual(["1114M kitchen", "1120H kitchen", "2024 kitchen", "2055 kitchen"]);
+    expect(new Set(baths).size).toBe(97); // 96 listed plus the inferred bath in 2112
+    expect(baths).toEqual(expect.arrayContaining(["0005", "0018H", "1042EA", "1114H", "1120G", "2018E", "3000G", "4158"]));
   });
 
   it("only admits residents through the courtyard and returns to that same door", () => {
