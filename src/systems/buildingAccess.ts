@@ -213,12 +213,19 @@ const planSource = (plan: InteriorPlan): InteriorSource => ({
   networkRoom: plan.networkRoom, name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor, glass: plan.glass,
   entranceNames: plan.entranceNames, inProgress: plan.inProgress,
 });
+// EBI shares a footprint with its public halls. Only the courtyard door enters the residence.
+const publicEbi = INTERIORS[I.buildingId]!;
 for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
 // Snapshot the playable buildings before any temporary editor previews register plans.
 export const interiorBuildingIds: ReadonlySet<string> = new Set(Object.keys(INTERIORS).filter(id => id !== CONFIG.kartRace.buildingId));
 
 const allowsEntrance = (source: InteriorSource | undefined, door: BuildingEntrance): boolean =>
   !!source && (!source.entranceNames || source.entranceNames.includes(door.name ?? ""));
+export function interiorForDoor(door: BuildingEntrance): InteriorSource | undefined {
+  const source = INTERIORS[door.building];
+  if (allowsEntrance(source, door)) return source;
+  return door.building === I.buildingId ? publicEbi : undefined;
+}
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface LiftDoor {
@@ -476,7 +483,7 @@ export class BuildingAccess implements System {
       return;
     }
     const target = walking ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
-    if (target && !this.room && !target.travel && !allowsEntrance(INTERIORS[target.building], target)) {
+    if (target && !this.room && !target.travel && !interiorForDoor(target)) {
       this.setPrompt("Interior coming soon", true);
       return;
     }
@@ -660,7 +667,7 @@ export class BuildingAccess implements System {
   }
 
   private enter(door: BuildingEntrance, approach: Position, afterEnter?: (room: Lobby) => void): void {
-    const source = INTERIORS[door.building]!;
+    const source = interiorForDoor(door) ?? INTERIORS[door.building]!;
     if (source.build) {
       this.enterFitted(source, door, approach);
       if (this.room) afterEnter?.(this.room);
@@ -723,7 +730,7 @@ export class BuildingAccess implements System {
 
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
     if (!source.build) return;
-    this.onGoingIn(this.doorsTo(door.building));
+    this.onGoingIn(this.doorsTo(door.building, source));
     const built = source.build(door, this.kartBoards);
     const y = source.elevation;
     const parts = [{ id: "", ...built }, ...(built.storeys ?? [])];
@@ -860,7 +867,7 @@ export class BuildingAccess implements System {
       shutter = { target, lift, seconds, panel, open, progress: Number(open) };
     }
     const arrival = built.spawn(door);
-    const outsideDoors = this.doorsTo(door.building);
+    const outsideDoors = this.doorsTo(door.building, source);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
     const leaves = new Set([...hinged.flatMap((h) => h.panels), ...swinging.map((f) => f.mesh), ...stops]);
     this.room = { layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, swinging: swinging.length ? new SwingDoors(swinging, stops) : undefined, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
@@ -933,7 +940,8 @@ export class BuildingAccess implements System {
   }
 
   /** The loaded outside doors that lead into a building's interior. */
-  private doorsTo(building: string): BuildingEntrance[] {
+  private doorsTo(building: string, source = INTERIORS[building]): BuildingEntrance[] {
+    if (building === I.buildingId) return this.entrances.filter(e => e.building === building && interiorForDoor(e) === source);
     return this.entrances.filter((e) => (e.building === building || !!INTERIORS[building]?.shares?.includes(e.building)) && allowsEntrance(INTERIORS[e.building], e));
   }
 
@@ -942,7 +950,7 @@ export class BuildingAccess implements System {
     this.loadingInterior = false;
     if (!this.room) return;
     const room = this.room;
-    const matched = via && room.outsideFor?.(via, room.outsideDoors?.length ? room.outsideDoors : this.doorsTo(room.outside.building)); // sent in from afar, the doors loaded after us
+    const matched = via && room.outsideFor?.(via, room.outsideDoors?.length ? room.outsideDoors : this.doorsTo(room.outside.building, interiorForDoor(room.outside))); // sent in from afar, the doors loaded after us
     const out = matched ?? room.outside;
     const step = matched?.walkIn ? E.interaction.walkInStep : E.interaction.arriveStep;
     const { x, y, z } = matched ? { x: matched.x + matched.nx * step, y: matched.y, z: matched.z + matched.nz * step } : room.returnTo;

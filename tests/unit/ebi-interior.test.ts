@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
 import { EBI_INTERIOR_PLAN } from "../../shared/ebiInteriorPlan";
 import { gridPoint, toGrid } from "../../shared/grid";
+import { buildPlanInterior } from "../../src/world/planInterior";
+import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
+import { interiorForDoor } from "../../src/systems/buildingAccess";
 import { CONFIG } from "../../src/core/config";
 import { planBuildingEntrances, walkingDoor, type BuildingEntrance } from "../../src/world/buildingEntrances";
 import { buildEbiInterior } from "../../src/world/ebiInterior";
@@ -83,6 +86,23 @@ describe("EBI 1st-floor interior", () => {
         expect(gap(u, w), `${name} at ${u.toFixed(2)}, ${w.toFixed(2)}`).toBeGreaterThan(reach);
       }
     }
+  });
+
+  it("only admits residents through the courtyard and returns to that same door", () => {
+    const massing = CAMPUS_FITS_WEST[EBI_ID]!;
+    const doors = planBuildingEntrances({ id: EBI_ID, massing }, 0, [], () => 0);
+    const residential = doors.filter(d => interiorForDoor(d)?.name === "ebiResidenceInterior");
+    expect(residential).toHaveLength(1);
+    const court = residential[0]!;
+    const built = buildPlanInterior(EBI_RESIDENCE);
+    expect(built.exits).toHaveLength(1);
+    expect(built.outsideFor!(built.exits[0]!, doors)).toBe(court);
+    const [u, w] = toGrid(massing.grid, court.x, court.z);
+    expect(u).toBeCloseTo(-29.5);
+    expect(w).toBeCloseTo(-93.5);
+    expect(toGrid(massing.grid, court.nx, court.nz)[0]).toBeCloseTo(-1);
+    for (const door of doors.filter(d => d !== court)) expect(interiorForDoor(door)?.name).toBe("ebiInterior");
+    expect(interiorForDoor({ ...court, name: undefined })?.name).toBe("ebiInterior");
   });
 
   it("pairs the vestibule, library passage and courtyard lobby with their own exterior doors", () => {

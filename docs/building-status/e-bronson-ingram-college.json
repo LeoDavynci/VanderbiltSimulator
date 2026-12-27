@@ -7,13 +7,15 @@
         "relation/10625821"
       ],
       "score": 83.5,
+      "interiorScore": 83,
       "pushes": [
         "Dec 4: direct commit",
         "Dec 5: PR #5 codex/ebi",
         "Dec 5: interior, direct commit",
         "Dec 12: PR #68 codex/campus-wildlife",
         "Dec 22: feat/modeled-windows, every window modeled and lit on its own, not re-scored",
-        "Dec 27: interior/ebi, dining hall, lobby and great room refitted from the published plan and photos, courtyard doors, not re-scored"
+        "Dec 27: interior/ebi, dining hall, lobby and great room refitted from the published plan and photos, courtyard doors, not re-scored",
+        "Dec 27: interior/ebi, courtyard-only residential access and halls on floors 1 to 4, interior scored 83, exterior not re-scored"
       ]
     }
   ]

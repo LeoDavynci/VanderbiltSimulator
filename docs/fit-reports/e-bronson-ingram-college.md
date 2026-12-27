@@ -138,7 +138,7 @@ Heights are read off the photos against door, seat and window widths: dining pan
 
 ## Still open
 
-1. **Residential access from the courtyard.** The available public-wing plan ends before the residential entrances. Confirm their locations and the connected stairs, elevators, hallways and community spaces against the missing full plans. Keep the residential route separate from the public rooms.
+1. **Residential access from the courtyard.** The new courtyard door serves floors 1 to 4 independently of the public rooms. See the [residential report](e-bronson-ingram-college-interior.md) for coverage and remaining gaps.
 2. **Lobby finishes.** No photo of the lobby was found. A photo from the vestibule and one of the desk would settle them. Deferred.
 3. **Hearth.** The plan gives its place, no photo shows it. Deferred.
 4. **Terrace, courtyard and cloister doors.** The plan shows doors from the dining hall to the terrace and the west court, and from the great room to the cloister and the lawn. They are drawn shut, since they have no matching way in or out yet. Decision needed.
