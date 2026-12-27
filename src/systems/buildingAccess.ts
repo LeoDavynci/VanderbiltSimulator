@@ -830,11 +830,15 @@ export class BuildingAccess implements System {
     const swinging = (built.storeys ? [built, ...built.storeys] : [built]).flatMap((part, n) => {
       if (!part.swingDoors?.length) return [];
       const floorY = y + ((part as Partial<InteriorStorey>).y ?? 0);
-      const mesh = buildMesh(`${source.name}${parts[n]!.id}Leaves`, built.swingLeaf!, this.material, this.scene, floorY, false)!;
-      partMeshes[n]!.push(mesh);
-      return [{ mesh, y: floorY, doors: part.swingDoors }];
+      return ([["Leaves", built.swingLeaf], ["StallLeaves", built.stallLeaf]] as const).flatMap(([name, leaf], stall) => {
+        const doors = part.swingDoors!.filter((d) => Number(!!d.stall) === stall);
+        if (!leaf || !doors.length) return [];
+        const mesh = buildMesh(`${source.name}${parts[n]!.id}${name}`, leaf, this.material, this.scene, floorY, false)!;
+        partMeshes[n]!.push(mesh);
+        return [{ mesh, y: floorY, doors }];
+      });
     });
-    const stops = swinging.length ? Array.from({ length: CONFIG.planInterior.swingDoor.stops }, (_, i) => buildMesh(`${source.name}DoorStop${i}`, built.swingLeaf!, this.material, this.scene, 0, true)!) : [];
+    const stops = swinging.length ? Array.from({ length: CONFIG.planInterior.swingDoor.stops }, (_, i) => buildMesh(`${source.name}DoorStop${i}`, (built.swingLeaf ?? built.stallLeaf)!, this.material, this.scene, 0, true)!) : [];
     meshes.push(...swinging.map((f) => f.mesh), ...stops);
     const isolate = built.isolateLights === true;
     const perPart = parts.map((part, floor) => ({

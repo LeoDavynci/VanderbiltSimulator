@@ -84,7 +84,7 @@ export class SwingDoors {
       const here = Math.abs(player.y - f.y) < CONFIG.entrances.interaction.heightReach;
       for (const s of f.states) {
         const d = s.door, within = (p: Spot, m: number): boolean => { const [along, across] = from(d, p.x, p.z); return Math.abs(across) < m && Math.abs(along) < d.width / 2; };
-        const wanted = s.held || here && (others.some((p) => (p.walking || s.open > 0) && within(p, D.othersM)) || s.open > 0 && within(player, D.clearM));
+        const wanted = s.held || here && (others.some((p) => (p.walking || s.open > 0) && within(p, D.othersM)) || s.open > 0 && within(player, d.stall ? D.stallClearM : D.clearM));
         const open = Math.max(0, Math.min(1, s.open + (wanted ? step : -step)));
         if (open !== s.open) {
           changed ||= !s.open || !open;

@@ -25,8 +25,8 @@ function interiorLoad(built: PlanInteriorBuild): { triangles: number; meshes: nu
     ...layers.flatMap((l) => [l.solid, l.detail, l.glow, l.glass]), built.clear, built.tintedWindows, built.exteriorWindows, built.backdrop, built.decals?.mesh, built.signs?.mesh,
     ...(built.screens ?? []).map((s) => s.mesh), ...(built.roomDoors ?? []).flatMap((d) => d.leaves.map((l) => l.data)), ...(built.elevators ?? []).flatMap((e) => e.cabin.leaves.map((l) => l.mesh)),
   ].filter((m) => m !== undefined && m.indices.length > 0);
-  const swung = layers.map((l) => l.swingDoors?.length ?? 0).filter((doors) => doors > 0), leaf = (built.swingLeaf?.indices.length ?? 0) / 3; // one mesh a floor
-  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, doors) => sum + doors * leaf, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
+  const swung = layers.flatMap((l) => [built.swingLeaf, built.stallLeaf].map((leaf, stall) => (l.swingDoors ?? []).filter((d) => Number(!!d.stall) === stall).length * (leaf?.indices.length ?? 0) / 3)).filter((n) => n > 0); // one mesh a floor for each kind
+  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, n) => sum + n, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
 }
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
@@ -97,6 +97,12 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       const load = interiorLoad(buildPlanInterior(plan)), limits = CONFIG.planInterior.limits;
       const numbers = Object.entries(limits).map(([what, limit]) => `${what} ${load[what as keyof typeof limits]} of ${limit}`).join(", ");
       expect(Object.entries(limits).filter(([what, limit]) => load[what as keyof typeof limits] > limit), `${plan.slug}: ${numbers}`).toEqual([]);
+    });
+
+    it("hangs no room number on the door next to its own", () => {
+      const on = layout.floors.flatMap((f) => f.signs.filter(({ at: [u, w], y }) => f.pieces.some((p) => p.kind === "door" && p.y < y && p.y + p.h > y
+        && u > p.u[0] - 0.1 && u < p.u[1] + 0.1 && w > p.w[0] - 0.1 && w < p.w[1] + 0.1)).map((s) => `${f.id}: ${s.text}`));
+      expect(on).toEqual([]);
     });
 
     for (const [i, s] of layout.stairs.entries()) {
