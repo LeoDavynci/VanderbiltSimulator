@@ -186,6 +186,45 @@ function chiefsFront(f: Sculpt): void {
   for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
 }
 
+function acmeCorner(lot: Lot, s: Sculpt, f: Sculpt): void {
+  const iron = toneOf("ink"), white = toneOf("trimWhite"), red = toneOf("awningRed"), wood = toneOf("plank");
+  // The cladding cutouts are rectangular. Keep white paint behind the curved heads.
+  for (const w of lot.windows) f.box(-w.x,w.y-0.13,0.009,w.w+0.26,w.h+0.26,0.008,toneOf("white"));
+  for (const h of [8.02,11.65,12.05]) f.box(-0.92,h,0.73,0.1,0.09,1.46,iron);
+  f.box(-0.92,11.86,1.13,0.06,0.34,0.07,iron);
+  // Painted checks continue around the corner above the side entrance.
+  for (const start of [0,13.92]) for (let i=0;i<3;i++) for (let j=0;j<23;j++) {
+    f.box(-start-0.18-i*0.36,0.36*j,0.08,0.36,0.36,0.026,(i+j)%2 ? red : white);
+  }
+  for (let i=0;i<36;i++) for (let j=0;j<3;j++) {
+    f.box(0.08,3.72+j*0.29,-0.165-0.33*i,0.026,0.29,0.33,(i+j)%2 ? white : red);
+  }
+  for (const x of [-3,-12]) {
+    f.box(x,4.12,0.17,0.36,0.21,0.27,iron);
+    f.box(x,4.1,0.25,0.25,0.07,0.16,white);
+  }
+  // Two low risers from First Avenue, with iron returns clear of the door.
+  for (let i=0;i<2;i++) s.box(0.38+0.18*i,-0.52,-10,0.76+0.36*i,0.52-0.18*i,2.56,toneOf("stone"));
+  for (const z of [-8.78,-11.22]) {
+    f.limb([[0.23,-0.06,z,0.035],[0.23,0.93,z,0.035],[0.68,0.93,z,0.035],[1.25,0.59,z,0.035],[1.25,-0.47,z,0.035]],6,iron);
+  }
+  const y = lot.height+0.12;
+  s.box(-5,y+3.18,-16.5,9.8,0.16,17,white);
+  for (const x of [-0.59,-9.48]) {
+    s.box(x,y+3,-16.5,0.16,0.18,17,iron);
+    for (const z of [-8.3,-12.4,-16.5,-20.6,-24.7]) s.box(x,y,z,0.12,3,0.12,iron);
+  }
+  for (const z of [-8.3,-12.4,-16.5,-20.6,-24.7]) f.box(-5,y+3.02,z,8.85,0.14,0.12,iron);
+  for (const x of [-2.5,-7,-12]) for (const z of [-5,-10,-15,-20]) {
+    s.box(x,y+0.88,z,1.95,0.08,0.88,wood);
+    for (const dx of [-0.68,0.68]) f.box(x+dx,y,z,0.1,0.88,0.66,iron);
+    for (const dz of [-0.78,0.78]) {
+      f.box(x,y+0.51,z+dz,1.92,0.08,0.35,wood);
+      for (const dx of [-0.68,0.68]) f.box(x+dx,y,z+dz,0.1,0.51,0.29,iron);
+    }
+  }
+}
+
 function ajTerrace(lot: Lot, s: Sculpt, f: Sculpt): void {
   const y = lot.height + 0.12, wood = toneOf("plank"), iron = toneOf("ink"), tin = toneOf("roofTin");
   const stool = (x: number, z: number) => {
@@ -635,6 +674,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
+    if (face === "front" && id === "way/267485084") acmeCorner(lot, s, f);
     if (face === "front" && id === "way/464661793") ajTerrace(lot, s, f);
     if (face === "front" && id === "way/464661768") laylaFrontage(f);
     if (face === "front" && id === "way/471355064") nudiesTerrace(lot, s, f);

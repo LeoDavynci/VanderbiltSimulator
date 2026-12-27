@@ -572,6 +572,52 @@ function chiefGlass(b: Brush, rose = false): void {
 function chiefRose(b: Brush): void { chiefGlass(b,true); }
 
 /** AJ's: a Western outfit and acoustic guitar beneath the curved music staff. */
+function acmeRooster(b: Brush, mural: boolean): void {
+  const paint = (points: P[], color: string) => {
+    b.line(points.map(([x,y]): P => mural ? [0.32+x*0.36,0.345+y*0.26] : [0.02+x*0.96,0.01+y*0.26]), true, true);
+    b.fill(color,0.54);
+    if (!mural) b.tube(color,0.024);
+  };
+  const ink = mural ? "#344f60" : "#e23520";
+  for (let i=0; i<3; i++) paint([[0.46,0.65],[0.63,0.07+i*0.11],[0.97,0.12+i*0.18],[1,0.65],[0.81,0.23+i*0.15],[0.55,0.8]],
+    mural ? ["#34556a","#668493","#263a4c"][i]! : ["#397463","#ffbb26","#14a1ab"][i]!);
+  for (const x of [0.36,0.51]) paint([[x,0.71],[x+0.04,0.94],[x-0.12,0.99],[x+0.09,0.97],[x+0.04,0.7]],mural ? ink : "#ffc342");
+  paint([[0.1,0.23],[0.22,0.06],[0.33,0.21],[0.35,0.48],[0.72,0.49],[0.58,0.83],[0.29,0.84],[0.13,0.56]],ink);
+  paint([[0.1,0.21],[0.1,0],[0.18,0.09],[0.25,0],[0.27,0.11],[0.37,0.03],[0.31,0.2]],mural ? "#536374" : "#ff5235");
+  paint([[0,0.32],[0.17,0.21],[0.15,0.33]],mural ? ink : "#ffc342");
+  paint([[0.25,0.45],[0.45,0.56],[0.66,0.5],[0.44,0.8],[0.23,0.68]],mural ? "#b0beb8" : "#ff962b");
+}
+
+function acmeMural(b: Brush): void {
+  const navy = "#233e52", g = b.g;
+  g.fillStyle = "#dddcd3";
+  g.fillRect(0,0,b.w,b.h);
+  g.fillStyle = "#9e3334";
+  for (let r=0;r<22;r++) for (let c=0;c<16;c++) {
+    if ((r+c)%2 && (r<2 || r>19 || c<2 || c>13)) g.fillRect(c*b.w/16,r*b.h/22,b.w/16,b.h/22);
+  }
+  for (let i=0;i<24;i++) {
+    const angle = i*Math.PI/12;
+    const ray = (a: number, r: number): P => [0.5+Math.cos(a)*r,0.475+Math.sin(a)*r*0.62];
+    b.line([[0.5,0.475],ray(angle,0.28),ray(angle+0.12,0.26)],true);
+    b.fill("#dda744");
+  }
+  acmeRooster(b,true);
+  b.text("ACME",0.5,0.22,0.17,0.69,"slab",navy);
+  b.text("FEED & SEED",0.5,0.7,0.105,0.69,"tall",navy);
+  b.line([[0.16,0.79],[0.72,0.79],[0.72,0.76],[0.87,0.84],[0.72,0.91],[0.72,0.88],[0.16,0.88],[0.21,0.84]],true);
+  b.fill(navy);
+  b.text("101 BROADWAY",0.48,0.84,0.044,0.48,"tall","#fff4dc");
+}
+
+function acmeBlade(b: Brush): void {
+  acmeRooster(b,false);
+  b.line([[0.17,0.29],[0.83,0.29],[0.83,0.98],[0.17,0.98]],true);
+  b.fill("#a32523",0.65);
+  b.tube("#ff4833",0.026);
+  [..."ACME"].forEach((letter,i) => b.text(letter,0.5,0.39+i*0.157,0.145,0.5,"slab","#ffdc92",{glow:"#ff7f26"}));
+}
+
 function ajBlade(b: Brush): void {
   const white = "#fff7e5", gold = "#ffb51b", blue = "#279eff", red = "#ff3039";
   function panel(points: P[], color: string, neon: string, smooth=false): void {
@@ -600,5 +646,5 @@ function ajBlade(b: Brush): void {
   b.line([[0.492,0.742],[0.489,0.804],[0.857,0.792],[0.845,0.731]],false,true); b.tube(blue,0.026);
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

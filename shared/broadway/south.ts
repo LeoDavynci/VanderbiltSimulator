@@ -457,16 +457,42 @@ const underground: Lot = {
   note: "Nashville Underground closed 31 May 2026; the Basin Alley building is for sale",
 };
 
-const acWin = [...row(1.7, 13.4, 3, 5.0, 2.1, 3.2, { arch: 0.55, round: true, cols: 2, panes: "grid", frame: "iron" }), ...row(1.7, 13.4, 3, 9.8, 2.1, 3.0, { cols: 2, panes: "grid", frame: "iron" })];
-const acDoors = [{ x: 7.5, w: 2.2, h: 2.7, name: "Acme Feed & Seed" }];
-const checks = (x: number): Op[] => Array.from({ length: 36 }, (_, i): Op => box(x - 0.36 + (i % 3) * 0.36, 4.6 + Math.floor(i / 3) * 0.72, 0.36, 0.36, 0.04, (Math.floor(i / 3) + i) % 2 ? "awningRed" : "trimWhite"));
+// 101 Broadway. The painted street face wraps only the base of the First Avenue corner.
+const acWin = [5, 9.65].flatMap(y => [3, 7.5, 12].map((x): Win => ({
+  x, y, w: x === 7.5 ? 3.02 : 2.46, h: y === 5 ? 3.12 : 2.7, arch: 0.31, round: true,
+  cols: x === 7.5 ? 3 : 2, panes: "grid", frame: "iron", trim: 0.085,
+})));
+const acSide = [0.65, 5, 9.65].flatMap(y => row(y < 1 ? 12 : 7.9, 40.7, y < 1 ? 7 : 8, y, 1.51, 2.88,
+  { cols: 1, panes: "grid", frame: "iron", arch: 0.19, round: true, trim: 0.075 }));
 const acme: Lot = {
-  id: "way/267485084", name: "Acme Feed & Seed", side: "S", u: [265, 280], front: 16.6, depth: 45.5, frontDepth: 14, height: 14.9, wall: "white",
-  blocks: [{ x: [0, 15], back: [14, 45.5], top: 18.6, wall: "white" }],
-  ...join(shopfront(15, 3.9, "wood", 5, acDoors, { base: 0.7, frame: "door", x0: 0.7, x1: 14.3 }), { windows: acWin, ops: [...checks(0.75), ...checks(14.25), ...hoods(acWin, "trimWhite", 0.24, 0.16), ...sills(acWin, "trimWhite"), box(7.5, 3.9, 15, 0.6, 0.22, "ink"), box(7.5, 13.5, 15, 0.24, 0.2, "trimCream"), { k: "poly", pts: [[0, 14.2], [15, 14.2], [15, 14.9], [9.6, 14.9], [9, 15.5], [6, 15.5], [5.4, 14.9], [0, 14.9]], out: 0.14, thick: 0.4, tone: "white" }, { k: "deck", x0: 0.4, x1: 14.6, from: 0.8, to: 13.4, y: 14.9, tone: "deckWood", rail: "steel", umbrellas: { tone: "tan", n: 3, rows: 2 }, tables: 6 }, plant(7, 18.6, 26, 4, 1.6, 3)] }),
-  doors: acDoors,
-  signs: [{ x: 7.5, y: 8.6, w: 6.6, h: 0.85, lines: ["ACME FARM SUPPLY"], font: "slab", bg: "#e9e2d2", ink: "#2c2620", out: 0.1, neon: 0.3 }, { x: 7.5, y: 3.94, w: 8.2, h: 0.54, lines: ["ACME FEED & SEED"], font: "slab", bg: "#1d1a17", ink: "#f2e5c4", tube: "#ffcf5a", out: 0.26, neon: 1 }, { x: 1.0, y: 5.0, w: 1.6, h: 6.6, lines: ["ACME"], font: "slab", blade: 0.4, stacked: true, bg: "#b8281f", ink: "#fff3d6", tube: "#ff5b46", bulbs: true, neon: 1.3 }],
-  flank: { at: "left", windows: [5.0, 9.8].flatMap((y) => row(1, 44, 9, y, 1.9, 2.8, { cols: 2, panes: "grid", frame: "iron" })), ops: [box(22.7, 3.9, 45.4, 0.5, 0.16, "ink")], doors: [{ x: 26, w: 1.8, h: 2.5, name: "Acme Feed & Seed" }] },
+  id: "way/267485084", name: "Acme Feed & Seed", side: "S", u: [265, 280], front: 16.6, depth: 45.5, frontDepth: 25, height: 14.9, wall: "brown",
+  blocks: [{ x: [0, 15], back: [25, 45.5], top: 18.6, wall: "brown" }],
+  windows: [...acWin, ...[3,12].map((x): Win => ({ x, y: 0.6, w: 2.44, h: 3.26, cols: 2, panes: "pane", frame: "iron", bar: 0.72 })),
+    { x: 7.5, y: 2.94, w: 2.65, h: 0.89, cols: 3, panes: "pane", frame: "iron" }],
+  doors: [{ x: 7.5, w: 2.42, h: 2.72, name: "Acme Feed & Seed" }],
+  ops: [
+    box(7.5, 0, 15, 14.9, 0.061, "white"), ...sills(acWin, "trimCream"),
+    ...[6.12,8.88].map(x => box(x, 0, 0.28, 2.92, 0.2, "navy")),
+    box(7.5, 2.72, 3, 0.19, 0.21, "navy"), box(7.5, 4.6, 15, 0.14, 0.15, "trimCream"),
+    box(7.5, 9.36, 15, 0.11, 0.14, "trimCream"), cornice(14.42, "white", 0.5, 0.25, 32),
+    { k: "poly", pts: [[4.6,14.8],[10.4,14.8],[10.4,15.27],[7.5,15.85],[4.6,15.27]], out: 0.29, thick: 0.45, tone: "white" },
+    { k: "deck", x0: 0.4, x1: 14.6, from: 0.8, to: 24.8, y: 14.9, tone: "deckWood", rail: "ink", tables: 6 },
+    plant(7, 18.6, 33, 4, 1.6, 3),
+  ],
+  signs: [
+    { x: 7.5, y: 8.49, w: 5.8, h: 0.7, lines: ["ACME FARM SUPPLY"], font: "slab", bg: "#59768b", ink: "#fff6de", out: 0.17 },
+    { x: 0.92, y: 7.58, w: 1.55, h: 6.2, lines: ["ACME"], art: "acmeBlade", px: 88, blade: 0.35, body: [0.16,0.84,0.03,0.71], bg: "#a62321", ink: "#ffdc89", neon: 1.15 },
+  ],
+  flank: {
+    at: "left", windows: [...acSide, { x: 10, y: 2.6, w: 1.91, h: 0.95, arch: 0.91, round: true, frame: "iron", cols: 2 }],
+    ops: [box(5.93, 0, 11.86, 4.61, 0.061, "white"), ...sills(acSide, "dark", 0.1, 0.13),
+      { k: "arch", x: 10, w: 2.12, y: 2.6, band: 0.14, out: 0.18, flat: 2.6, tone: "plank" }],
+    doors: [{ x: 10, w: 1.85, h: 2.43, name: "Acme Feed & Seed" }],
+    signs: [
+      { x: 4, y: 6.45, w: 5.4, h: 7.5, art: "acmeMural", lines: ["ACME", "FEED & SEED", "101 BROADWAY"], bg: "#e4dfd3", ink: "#273644", px: 32, out: 0.04 },
+      { x: 6.7, y: 3.65, w: 4.25, h: 0.5, lines: ["ACME FARM SUPPLY"], font: "slab", bg: "#59768b", ink: "#fff6de", out: 0.16 },
+    ],
+  },
 };
 
 export const SOUTH: readonly Lot[] = [rippys, rippysAnnex, mellow, ajs, crossroads, adcocks, police, friends, nudies, jbjs, merchants, honkyTonkCentral, centralAnnex, gifts, bettyBoots, mojo, brewhouse, aldean, postys, lukes, kidRock, n219, goodnight, bootleggers, whiskeyRiver, underground, acme];

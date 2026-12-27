@@ -42,6 +42,14 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps the Acme mural clear of First Avenue windows and the side door under its fanlight", () => {
+    const lot = LOTS.find(l => l.id === "way/267485084")!, side = lot.flank!;
+    const mural = side.signs!.find(s => s.art === "acmeMural")!;
+    expect(side.at).toBe("left");
+    expect(side.windows.every(w => w.x - w.w/2 > mural.x + mural.w/2)).toBe(true);
+    expect(side.windows.some(w => w.x === side.doors![0]!.x && w.arch)).toBe(true);
+    expect(lot.windows.filter(w => w.arch)).toHaveLength(6);
+  });
   it("puts AJ’s blade on the yellow frontage and keeps the terrace below the rear roof", () => {
     const lot = LOTS.find(l => l.id === "way/464661793")!;
     expect(lot.signs.find(s => s.art === "ajBlade" && s.blade)?.x).toBeLessThan(7);

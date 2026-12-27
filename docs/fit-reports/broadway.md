@@ -340,3 +340,21 @@ Independent rubric-only result **61 to 87/100**. The reference and game camera a
 | Visible defects | 5 | 4 |
 
 The mural reuses the street artwork. The blade has simplified lettering and neon outlines. Fine cables can disappear at street distance. Door locations, the adjacent storefront boundary and rear equipment remain unverified.
+
+## Acme Feed & Seed
+
+2026-12-27. [National Trust photos](https://savingplaces.org/stories/photos-acme-feed-seed-revitalizing-a-music-city-gem), [First Avenue view](https://commons.wikimedia.org/wiki/File:Acme_Feed_%26_Seed_(Northeast_corner)_1.JPG) and [venue rooftop](https://www.acmefeedandseed.com/about-us). OSM 267485084 and the 20.1 m lidar reading cover both 101 and 105 Broadway. Kept the split and existing heights.
+
+Independent rubric-only result **64 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 6 | 9 |
+| Facade | 5 | 12 |
+| Site | 10 | 21 |
+| Materials | 4 | 8 |
+| Visible defects | 4 | 3 |
+
+Some brick corners still show around the front arches. Paint weathering and rooftop seating are simplified. Rear service access is omitted. Individual height, roof equipment and rear elevation are unverified.

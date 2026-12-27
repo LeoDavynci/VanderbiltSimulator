@@ -638,10 +638,12 @@
       "buildings": [
         "way/267485084"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Rebuilt the checkerboard frontage, rooster blade and mural, First Avenue brickwork and entrance, and covered rooftop seating. Independent review 64 to 88."
+      ],
+      "done": true
     }
   ]
 }
