@@ -1,4 +1,4 @@
-import { awning, bothWays, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Win } from "./kit";
+import { awning, bothWays, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Sign, type Win } from "./kit";
 
 // South side of Broadway, from the arena at Rep. John Lewis Way (5th) down to Acme at 1st. x runs from the left edge as you face the wall,
 // which on this side is the river end. Sources as in north.ts.
@@ -138,17 +138,71 @@ const merchants: Lot = {
   flank: { at: "left", windows: [5.0, 8.9].flatMap((y) => row(0.8, 29.2, 9, y, 1.05, 2.5, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" })), ops: [box(15, 3.8, 30, 0.7, 0.2, "ink"), box(15, 12.6, 30, 0.8, 0.36, "ink"), ...row(1, 29, 6, 0, 1, 1).map((w) => box(w.x, 0.6, 3.2, 3.0, 0.08, "ink"))] },
 };
 
-const hcWin = [4.9, 9.0].flatMap((y) => [2.9, 8.2].map((x): Win => ({ x, y, w: 4.0, h: 3.4, cols: 3, panes: "pane", frame: "iron", trim: 0.12, bar: 0.4 })));
-const hcDoors = [{ x: 5.5, w: 2.2, h: 2.8, name: "Honky Tonk Central" }];
+// 329 Broadway. The corner cuts back to Fourth Avenue between the two projecting signs.
+const hcBays = [2.3, 6.9], hcAvenue = [7.1, 11, 14.4, 17.8, 21.2, 24.6];
+const hcDoors = [{ x: 5.5, w: 2.2, h: 2.8, matDepth: 0.86, name: "Honky Tonk Central" }];
+const hcGlass = (x: number, y: number, w: number, h: number): Win =>
+  ({ x, y, w, h, cols: w > 2.7 ? 3 : 2, panes: "pane", frame: "iron", trim: 0.09, bar: 0.76 });
+const hcBlade = (x: number): Sign => ({
+  x, y: 4.7, w: 2.28, h: 3.12, lines: ["HONKY", "TONK", "CENTRAL"], blade: 0.62, art: "centralBlade",
+  bg: "#151218", ink: "#e3f4ff", tube: "#ff472c", bulbs: true, neon: 1.4,
+});
+const hcBalcony = (x: number, y: number, half: number): Op[] => {
+  const count = Math.round(2 * half / 0.16);
+  const post = (at: number, out: number): Op => ({
+    k: "wedge", y: y + 0.12, h: 0.93, tone: "ink",
+    pts: [[at - 0.016, out - 0.016], [at + 0.016, out - 0.016], [at + 0.016, out + 0.016], [at - 0.016, out + 0.016]],
+  });
+  return [
+    box(x, y, half * 2, 0.12, 0.9, "ink"),
+    box(x, y + 1.05, half * 2, 0.055, 0.9, "ink", -0.89),
+    ...Array.from({ length: count + 1 }, (_, i) => post(x - half + i * 2 * half / count, 0.88)),
+    ...[-half, half].flatMap(dx => [
+      box(x + dx, y + 1.05, 0.055, 0.055, 0.9, "ink"),
+      ...[0.18, 0.36, 0.54, 0.72].map(out => post(x + dx, out)),
+    ]),
+  ];
+};
+const hcCap = (start: number, end: number): Op[] => [
+  box((start + end) / 2, 11.8, end - start, 1.75, 0.18, "ink"),
+  box((start + end) / 2, 12.97, end - start, 0.13, 0.32, "black"),
+  box((start + end) / 2, 13.33, end - start, 0.22, 0.45, "ink"),
+];
 const honkyTonkCentral: Lot = {
   id: "way/464661797", name: "Honky Tonk Central", side: "S", u: [12.5, 26.3], front: 15.6, depth: 35, height: 13.4, wall: "orange",
-  ...join(shopfront(13.8, 4.0, "ink", 4, hcDoors, { base: 0.3, x0: 0.4, x1: 13.4 }), { windows: hcWin, ops: [...[0.35, 5.55, 10.9, 13.45].map((x) => box(x, 0, 0.7, 13.6, 0.36, "orange")), box(6.9, 4.0, 13.8, 0.7, 0.24, "ink"), box(5.5, 8.35, 11, 0.6, 0.22, "ink"), ...[4.75, 8.9].flatMap((y): Op[] => [box(2.9, y, 4.6, 0.12, 0.9, "ink"), box(8.2, y, 4.6, 0.12, 0.9, "ink"), box(2.9, y + 1.0, 4.6, 0.06, 0.9, "ink"), box(8.2, y + 1.0, 4.6, 0.06, 0.9, "ink")]), cornice(12.7, "ink", 0.8, 0.5), plant(4, 13.4, 12, 3, 1.4, 2), plant(9, 13.4, 14, 3, 1.4, 2)] }),
+  frontRightCut: [4.6, 5],
+  extra: { doors: [{ u: 14.8, at: 18.1, face: "N", x: 0, w: 2.1, h: 2.7, unseen: true, name: "Honky Tonk Central" }] },
+  windows: [
+    hcGlass(2.3, 0.34, 3.6, 3.05), hcGlass(5.5, 2.96, 2.2, 0.43), hcGlass(7.8, 0.34, 1.65, 3.05),
+    ...hcBays.flatMap(x => [hcGlass(x, 4.9, 3.6, 3.25), hcGlass(x, 9, 3.6, 2.65)]),
+  ],
+  ops: [
+    ...[0.19, 9.01].map(x => box(x, 0, 0.38, 11.8, 0.29, "orange")),
+    box(4.6, 3.51, 0.68, 8.29, 0.24, "orange"),
+    ...[4.75, 8.9].flatMap(y => hcBays.flatMap(x => hcBalcony(x, y, 1.96))),
+    ...hcCap(0, 9.2), plant(4, 13.4, 9), plant(9, 13.4, 14, 3, 1.4, 2),
+  ],
   doors: hcDoors,
   signs: [
-    { x: 12.2, y: 4.8, w: 2.4, h: 7.4, lines: ["HONKY", "TONK", "CENTRAL"], blade: 0.5, shape: "bigG", bg: "#161616", ink: "#ff7a33", tube: "#ff4b2b", bulbs: true, neon: 1.4 },
-    { x: 5.5, y: 4.04, w: 8.0, h: 0.62, lines: ["HONKY TONK CENTRAL"], font: "west", bg: "#151515", ink: "#fff0d8", tube: "#ff5a36", out: 0.28, neon: 1.1 },
+    hcBlade(8.96),
+    { x: 5.5, y: 3.62, w: 2.02, h: 0.78, lines: ["HONKY TONK", "CENTRAL"], font: "west", bg: "#2d201e", ink: "#fff0d8", out: 0.28, neon: 0.65 },
+    { x: 2.3, y: 2.81, w: 1.4, h: 0.38, lines: ["LIVE MUSIC"], font: "script", bg: "#171625", ink: "#eef2ff", tube: "#42a6ff", out: 0.1, neon: 1.1 },
   ],
-  flank: { at: "right", windows: [4.9, 9.0].flatMap((y) => row(1, 24, 6, y, 2.8, 3.1, { cols: 2, panes: "pane", frame: "iron", bar: 0.4 })).concat(row(1, 24, 6, 0.7, 2.6, 2.6, { cols: 2, panes: "pane" })), ops: [box(12.5, 4.0, 24, 0.7, 0.16, "ink"), box(17.5, 12.7, 35, 0.8, 0.4, "ink")], signs: [{ x: 29.4, y: 6.2, w: 9.6, h: 5.6, lines: ["HONKY", "TONK", "CENTRAL"], shape: "letters", bg: "transparent", ink: "#1d1512", out: 0.04, neon: 0 }] },
+  flank: {
+    at: "right",
+    windows: hcAvenue.flatMap(x => [hcGlass(x, 0.76, 2.6, 2.6), hcGlass(x, 4.9, 2.8, 3.1), hcGlass(x, 9, 2.8, 2.65)]),
+    ops: [
+      ...[5.25, 8.95].map(x => box(x, 0, 0.5, 11.8, 0.27, "orange")),
+      ...[4.75, 8.9].flatMap(y => hcBalcony(7.1, y, 1.55)),
+      ...hcCap(5, 9.2),
+      ...hcAvenue.slice(1).map(x => box(x, 0, 2.8, 0.7, 0.09, "ink")),
+      box(22.1, 13.24, 25.8, 0.17, 0.12, "brown"),
+    ],
+    signs: [
+      hcBlade(5.24),
+      { x: 30.55, y: 5, w: 7.85, h: 6.4, lines: ["HONKY", "TONK", "CENTRAL"], shape: "letters", font: "west", bg: "transparent", ink: "#39231a", out: 0.04, neon: 0 },
+    ],
+  },
 };
 
 // two pairs of tall windows on each floor, after Google Earth

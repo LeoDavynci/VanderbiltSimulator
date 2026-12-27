@@ -1,7 +1,7 @@
 // What stands on the fronts of Lower Broadway beyond walls and windows: awnings, cornices, arched hoods, painted beams, roof decks with their
 // rails and umbrellas. Drawn from the descriptions in shared/broadway (Massing.broadway names the lot). Pure, no Babylon imports.
 import { ALDEAN_STOOLS } from "../../shared/broadway/south";
-import { width, type Lot, type Op, type Tone } from "../../shared/broadway/kit";
+import { clippedPlan, width, type Lot, type Op, type Tone } from "../../shared/broadway/kit";
 import { frameGrid, onFrame } from "../../shared/broadway/frame";
 import { lotPoint, LOTS } from "../../shared/broadway/lots";
 import { levelOf } from "../../shared/broadway/slope";
@@ -148,6 +148,14 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   parts.forEach((b, i) => {
     if (b.wall === "tower" || b.wall === "glass" || b.top > 60) return;
     const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), some = B.roofs[(lot.frame ? B.campusRoofs : B.roofs.map((_, q) => q))[Math.floor(rnd(i) * (lot.frame ? B.campusRoofs.length : B.roofs.length))]!]!, cover = B.roofs[lot.cover ?? -1] ?? some, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
+    if (i === 0 && lot.frontRightCut) {
+      const rim = clippedPlan(lot).map(([x, back]): V => [sign * x, b.top, -back]);
+      s.prism(rim, rim.map(([x, y, z]): V => [x, y + 0.07, z]), cover);
+      // The front and avenue have their own cornices. Keep the other two parapets.
+      f.box(sign * 0.15, b.top, cz, 0.3, 0.42, d, wall);
+      f.box(cx, b.top, 0.15 - d, w, 0.42, 0.3, wall);
+      return;
+    }
     if (!hidden) s.box(cx, b.top, cz, w - 0.3, 0.07, d - 0.3, cover);
     // The taller bar wall closes this deck. A rear parapet would cross the stair door.
     const joinsBar = hidden && lot.id === CONFIG.aldean.buildingId;
@@ -161,6 +169,40 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
       else f.limb([[px - 1.4, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.05, pz, 0.16]], 6, toneOf("roofTin"));
     }
   });
+}
+
+/** Fourth and Broadway. Both bays above the angled entrance project over the sidewalk. */
+function centralCorner(lot: Lot, s: Sculpt, f: Sculpt): void {
+  const [dx, back] = lot.frontRightCut!, span = Math.hypot(dx, back);
+  const center: V = [dx / 2 - width(lot), 0, -back / 2], yaw = -Math.atan2(back, dx);
+  const wall = s.part(center, yaw), detail = f.part(center, yaw);
+  const iron = toneOf("ink"), brick = toneOf("orange"), glass: Rgb = [0.39, 0.43, 0.46];
+  for (const sign of [-1, 1]) {
+    wall.box(sign * (span / 2 - 0.27), 0, 0.12, 0.55, 11.8, 0.35, brick);
+    wall.box(sign * 2.39, 0, 0.24, 0.3, 11.8, 0.56, brick);
+  }
+  wall.box(0, 11.8, 0.08, span + 0.1, 1.62, 0.24, iron);
+  for (const y of [11.8, 13.34]) wall.box(0, y, 0.2, span + 0.36, 0.21, 0.58, iron);
+  // Dark inset glazing and a divided pair of doors under the transom.
+  wall.box(0, -0.15, 0.06, 4.4, 3.54, 0.16, iron);
+  for (const x of [-1.6, -0.54, 0.54, 1.6]) {
+    detail.box(x, 0.22, 0.15, 0.99, 2.42, 0.05, glass);
+    detail.box(x, 2.73, 0.15, 0.99, 0.56, 0.05, toneOf("steel"));
+  }
+  for (const x of [-0.13, 0.13]) detail.box(x, 0.85, 0.22, 0.046, 0.64, 0.09, toneOf("brass"));
+  for (const y of [4.75, 8.9]) {
+    const h = y < 8 ? 3.4 : 2.8;
+    wall.box(0, y, 0.07, 4.38, h, 0.18, iron);
+    for (const x of [-1.4, 0, 1.4]) detail.box(x, y + 0.12, 0.17, 1.33, h - 0.65, 0.06, glass);
+    for (const x of [-1.4, 0, 1.4]) detail.box(x, y + h - 0.45, 0.17, 1.33, 0.36, 0.06, toneOf("steel"));
+    wall.box(0, y, 0.48, 4.58, 0.12, 1.02, iron);
+    detail.box(0, y + 1.05, 0.96, 4.58, 0.06, 0.06, iron);
+    for (let i = -14; i <= 14; i++) detail.box(i * 0.16, y + 0.12, 0.96, 0.035, 0.94, 0.035, iron);
+    for (const x of [-2.24, 2.24]) {
+      detail.box(x, y + 1.05, 0.5, 0.05, 0.06, 0.96, iron);
+      for (let i = 1; i < 6; i++) detail.box(x, y + 0.12, i * 0.16, 0.035, 0.94, 0.035, iron);
+    }
+  }
 }
 
 // Cloth follows the pole along its hoist, then folds away from it in four short panels.
@@ -263,6 +305,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && lot.frontRightCut) centralCorner(lot, s, f);
     if (face === "front" && id === CONFIG.aldean.buildingId) {
       const origin: V = [0, lot.height + 0.12, 0];
       aldeanFlags(f);

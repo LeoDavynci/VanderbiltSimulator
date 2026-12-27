@@ -1,7 +1,7 @@
 // Lower Broadway: OpenStreetMap (data/osm/broadway.json) and lidar roof heights -> the Broadway part of buildings, paths and roads.
 // Run: npm run build:broadway. It replaces only its own entries in public/world, so it works without the campus downloads.
 import { readFileSync, writeFileSync } from "node:fs";
-import { width, type Lot } from "../../shared/broadway/kit";
+import { clippedPlan, width, type Lot } from "../../shared/broadway/kit";
 import { lotPoint, LOTS, SKIPPED_BUILDINGS } from "../../shared/broadway/lots";
 import { BROADWAY, CROSS, curbsAt, downtown, EXTENT, LAWNS, street, toStreet } from "../../shared/broadway/frame";
 import { toLatLon, toLocal } from "../../shared/coords";
@@ -44,6 +44,7 @@ export function broadwayEls(els: readonly El[] = source()): El[] {
 
 /** The outline of a lot: its front block and whatever stands behind it on the same ground. */
 const outline = (l: Lot): P[] => {
+  if (l.frontRightCut) return clippedPlan(l).map(([x, b]) => lotPoint(l, x, b));
   if (l.outline) return l.outline.map(([u, w]): P => [u, w]);
   const xs = [0, width(l), ...(l.blocks ?? []).filter((b) => b.y0 === undefined).flatMap((b) => b.x)], backs = [l.frontDepth ?? l.depth, ...(l.blocks ?? []).filter((b) => b.y0 === undefined).map((b) => b.back[1])];
   const wide = Math.min(...xs) < 0 || Math.max(...xs) > width(l), W = width(l), D = Math.max(...backs), side = (l.blocks ?? []).find((b) => b.x[0] < 0 || b.x[1] > W);

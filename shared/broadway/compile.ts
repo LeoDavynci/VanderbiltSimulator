@@ -2,7 +2,7 @@
 // src/world/broadwayTrim.ts from the same description (Massing.broadway holds the lot's id).
 import type { FeatureWindow, FittedDoor, GroundPaint, Massing, Override, Volume } from "../buildingSpecs";
 import { curbsAt, frameGrid, frameOffset } from "./frame";
-import { width, type Lot, type Wall, type Win } from "./kit";
+import { clippedPlan, width, type Lot, type Wall, type Win } from "./kit";
 import { frontOf, lotPoint, LOTS, sideSign } from "./lots";
 import { levelOf } from "./slope";
 import { STRIPS } from "../strips";
@@ -34,7 +34,7 @@ export function compileLot(lot: Lot): Override {
   }
   const wallOf = { E: { axis: "u" }, W: { axis: "u", flip: true }, S: { axis: "w" }, N: { axis: "w", flip: true } } as const, out = { E: [0.12, 0], W: [-0.12, 0], S: [0, 0.12], N: [0, -0.12] } as const;
   for (const w of lot.extra?.windows ?? []) windows.push(glass(w, round(w.u + GRID_U), round(w.at + GRID_W), w.y, wallOf[w.face]));
-  for (const d of lot.extra?.doors ?? []) doors.push({ name: d.name ?? lot.name, u: round(d.u + out[d.face][0] + GRID_U), w: round(d.at + out[d.face][1] + GRID_W), y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...wallOf[d.face], glazed: true, storefront: "slim" });
+  for (const d of lot.extra?.doors ?? []) doors.push({ name: d.name ?? lot.name, u: round(d.u + out[d.face][0] + GRID_U), w: round(d.at + out[d.face][1] + GRID_W), y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...wallOf[d.face], glazed: true, storefront: "slim", ...(d.unseen ? { visual: false as const } : {}) });
   const mass: Massing = {
     grid: frameGrid(lot.frame), baseH: 0, broadway: lot.id, modeledWindows: true, ...(lot.closed ? {} : { windowsLit: true as const }),
     volumes: [...main(), ...(lot.blocks ?? []).map((b) => block(b.x, b.back, b.y0 === undefined ? 0 : round(floor + b.y0), b.top, b.wall, b.roof))],
@@ -45,6 +45,7 @@ export function compileLot(lot: Lot): Override {
   /** The front block, in pieces when something is cut out of its ground floor. */
   function main(): Volume[] {
     const deep = lot.frontDepth ?? lot.depth, n = lot.notch;
+    if (lot.frontRightCut) return [{ ...block([0, W], [0, deep], 0, lot.height, lot.wall), outline: clippedPlan(lot).map(([x, b]) => at(x, b)) }];
     return n ? [...(n.x[0] > 0 ? [block([0, n.x[0]], [0, n.back], 0, n.h, lot.wall)] : []), block([n.x[1], W], [0, n.back], 0, n.h, lot.wall), block([0, W], [n.back, deep], 0, n.h, lot.wall), block([0, W], [0, deep], round(floor + n.h), lot.height, lot.wall)] : [block([0, W], [0, deep], 0, lot.height, lot.wall)];
   }
   /** Concrete from the curb to the wall with the brick panels of the sidewalk. */
@@ -54,6 +55,10 @@ export function compileLot(lot: Lot): Override {
     const rect = (x0: number, x1: number, a: number, b: number): P[] => [at(x0, -b), at(x1, -b), at(x1, -a), at(x0, -a)];
     const panels: GroundPaint[] = [];
     if (!l.frame && l.id !== "way/959201343") for (let x = 1.1; x < W - 1; x += 4.6) panels.push({ tone: "brick", layer: 1, points: rect(x, Math.min(W - 0.5, x + 2.9), out - 2.3, out - 0.75) });
+    if (l.frontRightCut) {
+      const [dx, b] = l.frontRightCut;
+      panels.push({ tone: "rowConcrete", layer: 0, points: [at(W - dx, 0), at(W, 0), at(W, b)] });
+    }
     for (const d of l.doors) {
       if (d.matDepth) panels.push({ tone: "iron", layer: 2, points: rect(d.x - d.w / 2, d.x + d.w / 2, 0, d.matDepth) });
     }

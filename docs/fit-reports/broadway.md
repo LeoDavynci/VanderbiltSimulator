@@ -138,3 +138,25 @@ Independent rubric-only result **70 to 87/100**. The striped awning and projecti
 | Visible defects | 3 | 5 |
 
 The marquee still reads flatter than the photograph. The doors look closed, the sidewalk ropes are absent and the nighttime windows are bright relative to the dark rooftop. Rear equipment and the real stair arrangement remain unverified. Collision tests cover both stair directions, the landing transition and the outdoor return routes including the right aisle.
+
+## Honky Tonk Central, 329 Broadway
+
+2026-12-26. Main building only. [Welcome to Nashville](https://www.welcometonashville.com/bars/honky-tonk-central) shows the corner entrance, two stacked balconies, dark cornice and projecting signs. [Matt Ward Homes](https://www.mattwardhomes.com/blog/nashvilles-best-views-an-alcove-apartment-tour/) shows the Broadway frontage. The [venue photographs](https://www.honkytonkcentral.com/) show the projecting balcony and five flush bays along Fourth. The comparison uses approximate cameras.
+
+[OpenStreetMap way 464661797](https://www.openstreetmap.org/way/464661797) measures about 13.8 × 35.1 m along the main block. The model measures 13.8 × 35 m with a 4.6 × 5 m corner cut shared by the footprint, walls and roof. The 13.4 m roof is close to the 13.6 m USGS 3DEP Davidson 2022 estimate. The 7.5 m rear return behind the separate annex is omitted.
+
+The new angled entrance connects to the existing front room. Returning outside still uses the original front doorway. Tests check the sidewalk and inside points on either side of the cut, the door position and the interior spawn.
+
+Independent rubric-only result **58 to 84/100**. The diagonal entrance, eight projecting balconies, paired signs and continuous cornice now match the main street silhouette.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 15 | 18 |
+| Height | 15 | 15 |
+| Roof | 6 | 9 |
+| Facade | 5 | 11 |
+| Site | 10 | 20 |
+| Materials | 5 | 7 |
+| Visible defects | 2 | 4 |
+
+The ten flush upper openings on Fourth lack railings. The corner entrance sign and bins are missing. At oblique angles the diagonal mullions appear interrupted. The angled panes stay darker at night than the windows on either side. Actual night lighting and roof equipment remain unverified.

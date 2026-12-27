@@ -284,5 +284,17 @@ function oleRed(b: Brush): void {
 /** The big red guitar that turns in front of the Hard Rock. */
 function redGuitar(b: Brush): void { guitar(b, 0.5, 0.7, 0.92, 0, "#c8201c", "#e8dcc0", "#ff3a2e"); b.text("HARD ROCK", 0.5, 0.845, 0.05, 0.42, "slab", "#ffe9b0", { glow: "#ffd35a" }); }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+function centralBlade(b: Brush): void {
+  b.line([[0.02, 0.27], [0.98, 0.04], [0.98, 0.55], [0.02, 0.78]], true);
+  b.fill("#111328", 0.75);
+  b.tube("#e44935", 0.023);
+  for (const [i, word] of ["HONKY", "TONK"].entries()) {
+    b.text(word, 0.5, 0.295 + i * 0.235, 0.2, 0.92, "slab", "#def4ff", { slant: b.flip ? 0.29 : -0.29, glow: "#519cff" });
+  }
+  b.line([[0.04, 0.81], [0.96, 0.81], [0.96, 0.99], [0.04, 0.99]], true);
+  b.fill("#171419", 0.6);
+  b.text("CENTRAL", 0.5, 0.9, 0.135, 0.9, "west", "#fff3d8", { glow: "#ffdaa1" });
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

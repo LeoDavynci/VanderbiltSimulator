@@ -473,11 +473,13 @@
       "buildings": [
         "way/464661797"
       ],
-      "score": null,
+      "score": 84,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 25: Honky Tonk Central inside"
-      ]
+        "Dec 25: Honky Tonk Central inside",
+        "Dec 26: Angled entrance, stacked balconies and paired signs at Fourth and Broadway"
+      ],
+      "done": true
     },
     {
       "name": "Honky Tonk Central (east)",

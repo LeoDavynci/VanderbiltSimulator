@@ -33,7 +33,7 @@ export interface Sign {
   x: number; y: number; w: number; h: number; lines: readonly string[]; shape?: SignShape;
   blade?: number; // meters from the wall to the near edge
   font?: SignFont; fonts?: readonly SignFont[]; inks?: readonly string[]; sizes?: readonly number[]; // per line: lettering, color and share of the height
-  art?: "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"
+  art?: "centralBlade" | "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"
     | "stage" | "legendsGifts" | "legendsBlade" | "legendsSign" | "legendsMural" | "nudiesBlade" | "bettyBoots" | "rippysBlade" | "bootClock" | "bootCountry" | "redGuitar" | "recordShop" | "twelveThirty" | "oleRed"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
   flip?: true; only?: 1 | -1; // art seen from the other side is a sign of its own: flip mirrors its shapes, only draws one face of a blade (1: seen from the viewer's left)
   body?: readonly [number, number, number, number]; // the solid part of a blade behind its art: from, to, bottom, top as shares of the box, from the wall outward
@@ -45,6 +45,8 @@ export interface Sign {
 export interface Lot {
   /** The street it stands on, when that is not Broadway. */
   frame?: StreetFrame;
+  /** Meters trimmed along the front and right walls to form a diagonal corner. */
+  frontRightCut?: readonly [number, number];
   /** Which covering of CONFIG.broadway.roofs its flat roofs have, when the photos show it. */
   cover?: number;
   id: string; name: string; side: Side; u: readonly [number, number]; /** Front wall, meters from the middle of the street. */ front?: number; depth: number;
@@ -65,6 +67,11 @@ export interface Lot {
   follow?: true; // a long front on a slope: what stands on the sidewalk follows it down
 }
 
+/** Clockwise in local (front, back) coordinates, counterclockwise in the building grid. */
+export function clippedPlan(l: Lot): P2[] {
+  const w = width(l), d = l.frontDepth ?? l.depth, [dx, db] = l.frontRightCut!;
+  return [[0, 0], [0, d], [w, d], [w, db], [w - dx, 0]];
+}
 export const width = (l: Pick<Lot, "u">): number => l.u[1] - l.u[0];
 /** n windows spread evenly over [a, b]. */
 export const row = (a: number, b: number, n: number, y: number, w: number, h: number, more: Partial<Win> = {}): Win[] =>
