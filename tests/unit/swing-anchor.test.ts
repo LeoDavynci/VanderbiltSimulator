@@ -134,7 +134,7 @@ describe("walker swing key", () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     try {
-      const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
+      const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400, subdivisions: 16 }, scene);
       const tower = MeshBuilder.CreateBox("tower", { width: 10, height: 30, depth: 120 }, scene); // a long building east of the street
       tower.position.set(12, 15, 50);
       for (const m of [ground, tower]) { m.checkCollisions = true; m.computeWorldMatrix(true); }

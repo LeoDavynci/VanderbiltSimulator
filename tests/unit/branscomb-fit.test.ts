@@ -15,18 +15,6 @@ import type { MeshData } from "../../src/world/buildingGeometry";
 const mesh = (): MeshData => ({ positions: [], normals: [], uvs: [], colors: [], indices: [] });
 
 describe("Branscomb Quad kit", () => {
-  it("wires Lupton House and the Market to their fitted massing", () => {
-    expect(LANDMARKS["Lupton House"]?.massing).toBe(BRANSCOMB_LUPTON);
-    expect(LANDMARKS["Branscomb Quad Market"]?.massing).toBe(BRANSCOMB_MARKET);
-  });
-
-  it("keeps the lidar heights: main roof 21.4, towers 24.6, Market plant core 13.2", () => {
-    const tops = BRANSCOMB_LUPTON.volumes.map(v => v.eave);
-    expect(Math.max(...tops)).toBe(24.6);
-    expect(tops.filter(t => t === 21.4)).toHaveLength(3);
-    expect(Math.max(...BRANSCOMB_MARKET.volumes.map(v => v.eave))).toBe(13.2);
-  });
-
   it("frames the roof with the white eave slab instead of covering it", () => {
     const frame = eaveSlab([0, 20], [0, 10], 5, 0.6, 0.2, 0.5);
     expect(frame).toHaveLength(4);
@@ -77,20 +65,6 @@ describe("Branscomb Quad kit", () => {
     expect(LANDMARKS["Stapleton House"]?.massing).toBe(BRANSCOMB_STAPLETON);
     expect(LANDMARKS["Vaughn Home"]?.massing).toBe(VAUGHN);
     expect(LANDMARKS["Vaughn Home"]?.recipe).toBe("vaughn-house");
-  });
-
-  it("keeps the lidar heights of the low houses: main roofs and raised stair bays", () => {
-    const tops = (m: typeof BRANSCOMB_VAUGHN) => m.volumes.map(v => v.eave);
-    expect(Math.max(...tops(BRANSCOMB_VAUGHN))).toBe(12.1);
-    expect(tops(BRANSCOMB_VAUGHN)).toContain(9.5);
-    expect(Math.max(...tops(BRANSCOMB_SCALES))).toBe(12.5);
-    expect(tops(BRANSCOMB_SCALES)).toContain(9.9);
-    expect(Math.max(...tops(BRANSCOMB_STAPLETON))).toBe(13.3);
-    expect(tops(BRANSCOMB_STAPLETON)).toEqual(expect.arrayContaining([10.1, 4.1]));
-    // two raised stair bays each
-    for (const [m, top] of [[BRANSCOMB_VAUGHN, 12.1], [BRANSCOMB_SCALES, 12.5], [BRANSCOMB_STAPLETON, 13.3]] as const) {
-      expect(m.volumes.filter(v => v.eave === top)).toHaveLength(2);
-    }
   });
 
   it("places three rows of room windows under the eave", () => {

@@ -317,7 +317,7 @@ function printWindowReport(spec: BuildingSpec, inventory: ReturnType<typeof wind
   for (const warning of [...inventory.warnings, ...cost.warnings]) console.log(`Warning: ${warning}`);
 }
 
-function run(args: string[]) {
+export function run(args: string[]) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: {
     snapshot: { type: "boolean" }, compare: { type: "boolean" }, area: { type: "string" },
     json: { type: "boolean" }, help: { type: "boolean", short: "h" },

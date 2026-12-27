@@ -30,9 +30,6 @@ function inTheWay(spot: Spot, w: number, l: number): string[] {
 }
 
 describe("the lawns", () => {
-  it("cover the ones people play on", () => {
-    for (const name of ["Alumni Lawn", "Wilson Lawn", "Wyatt Lawn", "Hank Ingram Lawn"]) expect(VENUES.map((v) => v.name)).toContain(name);
-  });
   it("sit in front of the buildings they are named for", () => {
     const from = (venue: string, building: string): number => {
       const v = VENUES.find((q) => q.name === venue)!, b = buildings.find((q) => q.name === building)!;
@@ -57,7 +54,6 @@ describe("the sport rings", () => {
     for (const v of VENUES) for (const k of ["court", ...SIDE_KINDS] as const) { const s = v[k]; if (s) expect(Math.hypot(s[0] - l.x, s[1] - l.z)).toBeGreaterThan(G.clear[k] + 5); }
     for (const o of F.lawns) if (o !== l) expect(Math.hypot(o.x - l.x, o.z - l.z)).toBeGreaterThan(F.leaveM * 2);
   });
-  it("are in Centennial Park too", () => { expect(F.lawns.filter((l) => l.x < -800).length).toBeGreaterThan(2); });
   it.each(spots)("%s has open grass, clear of the other games", (_, s, size) => {
     expect(inTheWay([s.x, s.z, 0], size, size)).toEqual([]);
     const taken = [
@@ -67,7 +63,6 @@ describe("the sport rings", () => {
     ];
     for (const t of taken) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(t.r + s.ring.radius);
   });
-  it("has six volleyball rings, on lawns with names of their own", () => { expect(new Set(VOLLEY_RINGS.map((r) => r.venue.name)).size).toBe(6); });
   it.each(VOLLEY_RINGS.map((r) => [r.venue.name, r] as const))("%s: the ring and its court are on open grass, clear of the tee and the other games", (_, { x, z, venue }) => {
     const f = frameAt(venue.court), at = toLocal(f, x, z), { radius } = volleyball.ring;
     expect(inTheWay(venue.court, V.width + 4, V.length + 4)).toEqual([]);

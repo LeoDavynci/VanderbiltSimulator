@@ -3,6 +3,7 @@ import { PROMPTS } from "../../src/modes/rareAnswerBank";
 import { answersOf, depthOf, DIVES, findAnswer, oneOff, pickPrompts, TIERS, tidy } from "../../src/modes/rareAnswers";
 import { cleared, dig, nearby, neighbors, plantLawn, SIDE, SQUIRRELS } from "../../src/modes/squirrelSweeper";
 import { letterMarks, scoreGuess, WORDS } from "../../src/modes/wordGuess";
+import { mulberry32 } from "../../src/props/ambientMath";
 
 const marks = (guess: string, answer: string): string => scoreGuess(guess, answer).map((m) => m[0]).join("");
 
@@ -62,7 +63,7 @@ describe("rare answers", () => {
     expect(oneOff("aa", "a")).toBe(true);
   });
   it("asks seven different things and measures the dive", () => {
-    const dive = pickPrompts(Math.random);
+    const dive = pickPrompts(mulberry32(1));
     expect(new Set(dive).size).toBe(DIVES);
     expect(depthOf([{ name: "x", tier: 5 }, null, { name: "y", tier: 1 }])).toBe(1150);
     expect(depthOf(Array.from({ length: DIVES }, () => ({ name: "x", tier: 5 })))).toBe(7000);
@@ -77,7 +78,7 @@ describe("squirrel sweeper", () => {
   });
   it("never wakes one on the first dig, and is won by opening every safe tile", () => {
     for (let first = 0; first < SIDE * SIDE; first++) {
-      const lawn = plantLawn(first, Math.random);
+      const lawn = plantLawn(first, mulberry32(first));
       expect(lawn.squirrels.size).toBe(SQUIRRELS);
       expect(dig(lawn, first)).toBe(false);
       expect(nearby(lawn, first)).toBe(0);
@@ -87,7 +88,7 @@ describe("squirrel sweeper", () => {
     }
   });
   it("wakes a squirrel that is dug up, unless it is flagged", () => {
-    const lawn = plantLawn(0, Math.random), at = [...lawn.squirrels][0]!;
+    const lawn = plantLawn(0, mulberry32(1)), at = [...lawn.squirrels][0]!;
     lawn.flags.add(at);
     expect(dig(lawn, at)).toBe(false);
     lawn.flags.clear();

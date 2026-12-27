@@ -1,4 +1,4 @@
-import { Mesh, NullEngine, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
@@ -9,6 +9,7 @@ import { taken } from "../../src/props/roomPeopleMath";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
 import { R } from "../../src/world/residenceParts";
 import { buildResidence } from "../../src/world/warrenInterior";
+import { addSolid } from "../support/walk";
 
 type P = [number, number];
 afterEach(() => vi.unstubAllGlobals());
@@ -64,17 +65,7 @@ describe("Warren and Moore", () => {
     try {
       const built = buildResidence(R.warren);
       const mat = new StandardMaterial("m", scene);
-      for (const m of [built.solid, built.storeys!.find((f) => f.id === "2")!.solid, built.walk!]) {
-        const mesh = new Mesh("solid", scene);
-        const v = new VertexData();
-        v.positions = m.positions;
-        v.indices = m.indices;
-        v.normals = m.normals;
-        v.applyToMesh(mesh);
-        mesh.material = mat;
-        mesh.checkCollisions = true;
-        mesh.computeWorldMatrix(true);
-      }
+      for (const m of [built.solid, built.storeys!.find((f) => f.id === "2")!.solid, built.walk!]) addSolid(scene, m)!.material = mat;
       const keys = new EventTarget();
       vi.stubGlobal("window", keys);
       const walker = new Walker(scene, new Input(new EventTarget() as HTMLCanvasElement), { x: 0, y: 0, z: 0 });
@@ -115,5 +106,5 @@ describe("Warren and Moore", () => {
       scene.dispose();
       engine.dispose();
     }
-  }, 30000);
+  });
 });

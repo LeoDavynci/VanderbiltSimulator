@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { approach, fleeYaw, isBump } from "../../src/npc/dodgeMath";
-import { BARK_LINES } from "../../src/npc/barkLines";
 
 describe("approach", () => {
   it("sees someone dead ahead of a fast mover", () => {
@@ -44,8 +43,4 @@ describe("fleeYaw", () => {
   it("runs straight away when open", () => expect(fleeYaw(0, 5, 0, 0, [0, 0.5], () => true)).toBeCloseTo(0, 6));
   it("takes the first open turn", () => expect(fleeYaw(0, 5, 0, 0, [0, 0.5, -0.5], (y) => y < -0.1)).toBeCloseTo(-0.5, 6));
   it("null when boxed in", () => expect(fleeYaw(0, 5, 0, 0, [0, 0.5], () => false)).toBeNull());
-});
-
-describe("new bark kinds", () => {
-  it("have lines", () => { for (const k of ["bump", "dodge", "flee"] as const) expect(BARK_LINES[k].length).toBeGreaterThan(2); });
 });

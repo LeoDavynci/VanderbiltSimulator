@@ -74,7 +74,7 @@ function game(seed: number) {
   vi.stubGlobal("window", keyboard);
   const canvas = new EventTarget() as HTMLCanvasElement;
   vi.stubGlobal("document", Object.assign(new EventTarget(), { pointerLockElement: canvas }));
-  const engine = new NullEngine(), scene = new Scene(engine), ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
+  const engine = new NullEngine(), scene = new Scene(engine), ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400, subdivisions: 16 }, scene);
   ground.material = new StandardMaterial("surface", scene);
   ground.checkCollisions = true;
   ground.position.set(RING.x, 0, RING.z);
