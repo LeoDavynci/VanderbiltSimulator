@@ -132,6 +132,8 @@ Use floor `fixtures` for rectangular pieces and `prisms` for convex footprints. 
 ## Finishes
 Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. `glass: { tint: [r, g, b], alpha }` replaces the default blue pane, for clear modern storefronts. `lightRange` (meters) sets how far the lamps reach, for a building that needs more than the shared value. Sizes shared by all plan interiors are in `CONFIG.planInterior`.
 
+`closedStairs: true` is for a building with walls round every stair. Furniture, trim and door leaves are then drawn only for the player's floor, and only the heaviest floor counts toward the triangle limit. Leave it out where one floor can be seen from another.
+
 On a floor, `finish` and `areas` ask for ready-made surfaces, and `columns` for columns. When to use which, with sizes: [finishes.md](finishes.md). Types: `shared/interiorFinishes.ts`.
 - `finish: { floor, ceiling, wall, base, bands }`, every field optional. What is left out looks as it did before.
   - `floor: { kind, color, size }`. Kinds: `carpet`, `carpetTile`, `tile`, `wood`, `concrete`, `terrazzo`. `size` is the side of a `tile` in meters.

@@ -23,7 +23,7 @@ type Color = readonly [number, number, number, number];
 export interface PlanFrame { px: PlanPoint; uw: readonly [number, number]; pxPerM: number; top: Facing }
 
 export interface PlanOpening {
-  /** "shut" is a closed door to a room nobody enters. */
+  /** "shut" is a fixed leaf. Separate interiors can attach an interaction to it. */
   kind: "door" | "open" | "fullGlass" | "window" | "exteriorWindow" | "exit" | "shut";
   /** Use the wall glazing for an exit leaf and its transom. */
   glazed?: boolean;
@@ -248,8 +248,15 @@ export interface InteriorPlan {
   /** Floor to ceiling slab height of the top floor, meters. Lower floors use the next floor's y. */
   storey: number;
   frame: PlanFrame;
+  /** Exact plan units and measured window openings can differ from scan defaults. */
+  dimensions?: Partial<Pick<InteriorDims, "snapPx" | "windowSill" | "windowHead">>;
+  windowRows?: number;
+  leverColor?: Color;
+  plaque?: { back: string; ink: string; edge: string; stripe: string };
   floors: readonly PlanFloor[];
   stairs?: readonly PlanStair[];
+  /** Every stair is walled in, so nobody sees the furniture of another floor: only that of the player's own is drawn. */
+  closedStairs?: true;
   elevators?: readonly PlanElevator[];
   /** Raked stands round a court, joined to the floors by its back doors and tunnels. */
   arena?: ArenaSpec;
@@ -869,6 +876,7 @@ export const lampLight = (at: Uw, lamps: readonly { at: Uw }[], range: number): 
 
 export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): InteriorLayout {
   const problems: string[] = [];
+  if (plan.dimensions) dims = { ...dims, ...plan.dimensions };
   const lightRange = plan.lightRange ?? dims.lightRange;
   const exits: LayoutExit[] = [];
   const sorted = [...plan.floors].sort((a, b) => a.y - b.y);
