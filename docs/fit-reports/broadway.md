@@ -284,3 +284,23 @@ Independent rubric-only result **66 to 89/100**. The reference and game camera a
 | Visible defects | 4 | 5 |
 
 The stained glass uses repeating geometric motifs. The mural, cream bands and terrace lighting are simplified. Rear elevation and equipment dimensions remain unverified.
+
+## Nudie’s Honky Tonk, 409 Broadway
+
+2026-12-27. [NashvilleGo’s street photograph](https://nashvillego.com/eat-and-drink/bars/nudies) shows the paired windows, stone panels, crest, gold lettering and sidewalk signs. [Eshelman Construction’s rooftop photographs](https://www.eshelman-construction.com/projects/nudies-honky-tonk-rooftop-patio) show alternating wood tiles, tan umbrellas, metal stools and a covered corrugated bar.
+
+[OpenStreetMap way 471355064](https://www.openstreetmap.org/way/471355064) measures about 7.6 × 48.8 m. The model now extends 48.7 m with a 0.23 m inset at the east rear edge to clear the adjoining building. The rear roof now matches the 17.4 m lidar height. The front terrace stays at 11.3 m.
+
+Independent rubric-only result **62 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 18 | 20 |
+| Height | 10 | 15 |
+| Roof | 6 | 8 |
+| Facade | 8 | 12 |
+| Site | 11 | 21 |
+| Materials | 5 | 8 |
+| Visible defects | 4 | 4 |
+
+The canopy is shallower than the photographed bar. The entrance remains flat. The sidewalk boards are simplified and below the comparison frame. A streetlamp overlaps some lettering from this camera. Rear elevation and equipment remain estimates.

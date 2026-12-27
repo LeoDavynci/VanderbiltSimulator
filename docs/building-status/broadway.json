@@ -461,10 +461,12 @@
       "buildings": [
         "way/471355064"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Paired sashes, crest, rear setback, tiled terrace and sheltered bar. Independent review 62 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Merchants",

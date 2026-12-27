@@ -186,6 +186,83 @@ function chiefsFront(f: Sculpt): void {
   for (const x of [2.64,8.36,16.36,22.03]) f.box(-x,7.58,0.29,1.15,0.36,0.53,toneOf("ink"));
 }
 
+/** Nudie's open deck, looking back at the covered bar from Broadway. */
+function nudiesTerrace(lot: Lot, solid: Sculpt, detail: Sculpt): void {
+  // Sidewalk menu boards flank the entrance mat.
+  for (const x of [-2.12,-5.58]) {
+    detail.box(x,0.08,0.79,0.59,0.87,0.085,toneOf("trimWhite"));
+    detail.box(x,0.15,0.84,0.5,0.73,0.03,toneOf("ink"));
+    for (const dx of [-0.25,0.25]) detail.limb([[x+dx,-0.12,0.37,0.038],[x+dx,0.94,0.78,0.038],[x+dx,-0.12,0.86,0.038]],4,toneOf("steel"));
+    for (const y of [0.38,0.47,0.56,0.76]) detail.box(x,y,0.86,0.36,0.032,0.014,toneOf(y > 0.7 ? "gold" : "trimCream"));
+  }
+  const s = solid.part([0,11.42,0]), f = detail.part([0,11.42,0]);
+  const tin: Rgb = [0.51,0.49,0.46], silver: Rgb = [0.65,0.63,0.59], oak: Rgb = [0.7,0.48,0.28];
+  const iron = toneOf("ink"), planks: Rgb = [0.56,0.46,0.39], screen: Rgb = [0.09,0.13,0.17];
+  // Flat strips keep the alternating grain and seams without modelling six sides per board.
+  const pitch = 0.875;
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 13; j++) for (let k = 0; k < 5; k++) {
+    const across = (i+j)%2 === 0, x = -0.3-i*pitch-(across ? k*pitch/5 : 0), z = -0.6-j*pitch-(across ? 0 : k*pitch/5);
+    const w = (across ? pitch/5 : pitch)-0.012, d = (across ? pitch : pitch/5)-0.012;
+    f.face([[x,0.014,z],[x-w,0.014,z],[x-w,0.014,z-d],[x,0.014,z-d]], [x,-1,z], shade(planks,(across ? 0.9 : 1.04)+((i+2*j+3*k)%5)*0.025));
+  }
+  function stool(x: number, z: number): void {
+    f.box(x,0.71,z,0.37,0.055,0.37,silver);
+    for (const dx of [-1,1]) {
+      f.box(x+dx*0.17,0.27,z,0.023,0.025,0.36,tin);
+      f.box(x,0.27,z+dx*0.17,0.36,0.025,0.023,tin);
+      for (const dz of [-1,1]) f.limb([[x+dx*0.205,0,z+dz*0.205,0.025],[x+dx*0.13,0.72,z+dz*0.13,0.025]],4,silver);
+    }
+  }
+  // The local positive z face of each ribbed metal panel looks in toward the deck.
+  function counter(at: V, turn: number, length: number, height: number): void {
+    const wall = s.part(at,turn), ribs = f.part(at,turn), n = Math.round(length/0.105);
+    wall.box(0,0,0,length,height,0.09,tin);
+    for (let i = 0; i < n; i++) ribs.box(((i+0.5)/n-0.5)*length,0,0.05,0.035,height,0.04,silver);
+    wall.box(0,height,0.12,length,0.075,0.42,oak);
+  }
+  counter([-3.8,0,-0.67],Math.PI,6.96,1.04);
+  for (const x of [-1.65,-2.56,-5.04,-5.95]) stool(x,-1.36);
+  for (const side of [-1,1]) {
+    counter([-3.8+side*3.41,0,-6.37],-side*Math.PI/2,11.16,1.04);
+    for (const z of [-2.5,-4.9,-5.85,-7.8,-8.7]) stool(-3.8+side*2.75,z);
+  }
+  for (const u of lot.ops) if (u.k === "umbrella") {
+    const x = -u.x, z = -u.back;
+    s.box(x,1,z,0.92,0.075,0.92,oak);
+    f.box(x,0,z,0.09,1,0.09,iron);
+    f.box(x,0,z,0.54,0.046,0.54,iron);
+    for (const dz of [-0.76,0.76]) stool(x,z+dz);
+  }
+  // Ribbed back bar with timber trim, two monitors, bottle shelf and pendant lights.
+  counter([-3.8,0,-11.91],0,6.68,3.31);
+  counter([-3.8,0,-10.12],0,5.22,1.01);
+  s.box(-3.8,1.08,-10.12,5.32,0.065,0.72,iron);
+  s.box(-3.8,1,-11.61,6.66,0.1,0.58,oak);
+  s.box(-3.8,3.32,-10.49,6.83,0.15,3.02,iron);
+  for (let i = 0; i < 6; i++) stool(-1.7-i*0.84,-9.36);
+  for (const x of [-1.68,-5.92]) {
+    s.box(x,1.68,-11.76,1.68,0.96,0.12,iron);
+    f.box(x,1.73,-11.68,1.58,0.86,0.05,screen);
+  }
+  for (const x of [-0.6,-2.89,-4.71,-7]) {
+    s.box(x,0,-11.74,0.095,3.33,0.13,oak);
+    f.box(x,1.9,-11.62,0.105,0.19,0.1,toneOf("gold"));
+    if (x === -0.6 || x === -7) f.box(x,0,-9.1,0.082,3.34,0.082,iron);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = -1.46-i*1.56;
+    f.box(x,2.8,-10.14,0.028,0.52,0.028,iron);
+    f.lathe(x,2.66,-10.14,[[0.17,0],[0.045,0.16]],8,iron);
+    f.ball(x,2.66,-10.14,0.078,0.092,0.078,toneOf("trimCream"),6);
+  }
+  const bottles = [toneOf("green"),oak,toneOf("copperRed"),toneOf("trimCream")];
+  for (let i = 0; i < 34; i++) {
+    const x = -0.84-0.18*i, h = 0.16+0.04*(i%3), color = bottles[i%4]!;
+    f.box(x,1.1,-11.49,0.1,h,0.1,color);
+    f.box(x,1.1+h,-11.49,0.044,0.085,0.044,color);
+  }
+}
+
 /** Looking out from the music room, the booths run along the right wall. */
 function casaTerrace(lot: Lot, solid: Sculpt, detail: Sculpt): void {
   const s = solid.part([0,9.72,0]), f = detail.part([0,9.72,0]);
@@ -497,6 +574,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
+    if (face === "front" && id === "way/471355064") nudiesTerrace(lot, s, f);
     if (face === "front" && id === "way/465276098") casaTerrace(lot, s, f);
     if (face === "front" && id === "way/464661811") whiskeyPatio(f);
     if (face === "front" && id === "way/465276096") lookout(s, f);

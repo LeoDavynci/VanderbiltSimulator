@@ -34,7 +34,7 @@ export interface Sign {
   blade?: number; // meters from the wall to the near edge
   font?: SignFont; fonts?: readonly SignFont[]; inks?: readonly string[]; sizes?: readonly number[]; // per line: lettering, color and share of the height
   art?: "chiefBlade" | "chiefMarquee" | "chiefGlass" | "chiefRose" | "casaBlade" | "casaPatio" | "whiskeyBlade" | "instrumentAd" | "lukeBlade" | "kidBlade" | "centralBlade" | "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"
-    | "stage" | "legendsGifts" | "legendsBlade" | "legendsSign" | "legendsMural" | "nudiesBlade" | "bettyBoots" | "rippysBlade" | "bootClock" | "bootCountry" | "redGuitar" | "recordShop" | "twelveThirty" | "oleRed"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
+    | "stage" | "legendsGifts" | "legendsBlade" | "legendsSign" | "legendsMural" | "nudiesBlade" | "nudiesCrest" | "bettyBoots" | "rippysBlade" | "bootClock" | "bootCountry" | "redGuitar" | "recordShop" | "twelveThirty" | "oleRed"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
   flip?: true; only?: 1 | -1; // art seen from the other side is a sign of its own: flip mirrors its shapes, only draws one face of a blade (1: seen from the viewer's left)
   body?: readonly [number, number, number, number]; // the solid part of a blade behind its art: from, to, bottom, top as shares of the box, from the wall outward
   cant?: number; // a wall sign turned round its middle, degrees, positive turns its face to the viewer's right

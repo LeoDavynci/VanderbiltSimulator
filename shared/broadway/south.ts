@@ -104,14 +104,43 @@ const friends: Lot = {
   ],
 };
 
-const nuWin = [4.7, 7.6].flatMap((y) => row(0.6, 7.0, 3, y + 0.2, 1.55, 1.75, { cols: 2, panes: "sash", frame: "iron" }));
-const nuDoors = [{ x: 3.8, w: 1.8, h: 2.6, name: "Nudie's Honky Tonk" }];
+// 409 Broadway. The pairs have a full masonry mullion and share a single stone lintel.
+const nuCenters = [1.54, 3.8, 6.06];
+const nuWin = [4.76, 7.86].flatMap(y => nuCenters.flatMap(x => [-0.46,0.46].map((dx): Win => ({
+  x: x+dx, y, w: 0.74, h: 2.02, cols: 1, panes: "sash", frame: "white", trim: 0.065,
+}))));
+const nuDoors = [{ x: 3.8, w: 1.8, h: 2.6, name: "Nudie's Honky Tonk", matDepth: 0.58 }];
 const nudies: Lot = {
-  id: "way/471355064", name: "Nudie's Honky Tonk", side: "S", u: [-41.8, -34.2], front: 15.9, depth: 46, frontDepth: 12, height: 11.3, wall: "white",
-  blocks: [{ x: [0, 7.6], back: [12, 46], top: 15.2, wall: "white" }],
-  ...join(shopfront(7.6, 3.6, "ink", 3, nuDoors, { base: 0.5 }), { windows: nuWin, ops: [...nuWin.map((w) => box(w.x, w.y + w.h + 0.16, 1.7, 0.12, 0.26, "awningRed")), ...sills(nuWin, "trimWhite"), box(3.8, 3.05, 7.6, 0.75, 0.24, "maroon"), box(3.8, 3.85, 7.5, 0.8, 0.2, "teal"), { k: "poly", pts: [[3.1, 10.0], [4.5, 10.0], [4.7, 10.9], [3.8, 10.5], [2.9, 10.9]], out: 0.12, thick: 0.14, tone: "ink" }, cornice(10.95, "ink", 0.35, 0.3), { k: "deck", x0: 0.3, x1: 7.3, from: 0.6, to: 11.6, y: 11.3, tone: "copperRed", rail: "ink", umbrellas: { tone: "trimCream", n: 2, rows: 2 }, tables: 3 }] }),
+  id: "way/471355064", name: "Nudie's Honky Tonk", side: "S", u: [-41.8, -34.2], front: 15.9, depth: 48.7, frontDepth: 12, height: 11.3, wall: "white",
+  // The east edge steps in alongside the rear of way 464659473.
+  outline: [[-34.2,15.9],[-41.8,15.9],[-41.8,64.6],[-34.43,64.6],[-34.43,61.9],[-34.2,61.9]],
+  blocks: [
+    { x: [0, 7.6], back: [12, 46], top: 17.4, wall: "white" },
+    { x: [0.23, 7.6], back: [46, 48.7], top: 17.4, wall: "white" },
+  ],
+  ...join(shopfront(7.6, 3.47, "white", 3, nuDoors, { base: 0.31, beam: 0.24, transom: 0.53, cols: 0.92 }), {
+    windows: nuWin, ops: [
+      ...nuCenters.flatMap(x => [
+        box(x,4.52,1.94,0.16,0.23,"stone"), box(x,6.86,1.91,0.9,0.08,"trimCream"),
+        ...[6.87,7.02,7.6,7.73].map(y => box(x,y,1.94,0.08,0.19,"tan")),
+        box(x,9.96,1.94,0.11,0.23,"stone"),
+        ...[4.76,7.86].map(y => box(x,y,0.16,2.02,0.18,"trimWhite")),
+      ]),
+      box(3.8,10.08,6.77,0.09,0.28,"trimCream"), cornice(11.12,"slate",0.18,0.27),
+      ...[1.43,3.8,6.17].map(x => box(x,4.33,0.18,0.11,0.39,"ink")),
+      box(3.8,3.48,6.48,0.76,0.21,"steel"),
+      { k: "deck", x0: 0.3, x1: 7.3, from: 0.6, to: 11.99, y: 11.3, tone: "deckWood" },
+      ...([[1.85,3],[5.65,3.75],[2.65,7.15]] as const).map(([x,back]): Op => ({ k:"umbrella", x, back, y:11.42, r:1.48, tone:"tan", tone2:"trimCream" })),
+      plant(2,17.4,19,2.6,1.06,2.1), plant(5.1,17.4,29,2.1,0.9,3.4),
+    ],
+  }),
   doors: nuDoors,
-  signs: [{ x: 3.8, y: 3.88, w: 7.2, h: 0.74, lines: ["NUDIE'S HONKY TONK"], font: "slab", bg: "#3f5f5c", ink: "#f3dfae", tube: "#b98a3c", out: 0.24, neon: 1 }, { x: 3.8, y: 3.08, w: 7.2, h: 0.68, lines: ["* ROOFTOP BAR NOW OPEN *"], font: "tall", bg: "#3a1c1e", ink: "#f6e6c2", out: 0.28, neon: 0.7 }, { x: 0.9, y: 4.3, w: 1.35, h: 5.0, lines: ["NUDIE'S"], art: "nudiesBlade", blade: 0.4, body: [0.04, 0.96, 0.02, 0.98], bg: "#15161a", ink: "#f3f0e6", tube: "#f2c230", neon: 1.3 }],
+  signs: [
+    { x: 3.8, y: 3.52, w: 6.4, h: 0.68, lines: ["NUDIE'S HONKY TONK"], font: "slab", bg: "#585856", ink: "#efb454", out: 0.25, neon: 0.7 },
+    { x: 3.8, y: 10.27, w: 1.24, h: 0.7, lines: ["N"], art: "nudiesCrest", bg: "transparent", ink: "#433e3a", out: 0.16, neon: 0 },
+    { x: 3.8, y: 2.84, w: 1, h: 0.26, lines: ["409"], font:"slab", bg:"transparent", ink:"#ffcb78", out:0.17, neon:0.4 },
+    { x: 0.53, y: 4.12, w: 1.35, h: 4.8, lines: ["NUDIE'S"], art: "nudiesBlade", blade: 0.4, body: [0.04, 0.96, 0.02, 0.98], bg: "#15161a", ink: "#f3f0e6", tube: "#f2c230", neon: 1.3 },
+  ],
 };
 
 const jbWin: Win[] = [...[5.3, 9.4].flatMap((y): Win[] => [{ x: 1.35, y, w: 1.3, h: 3.4, cols: 1, panes: "slim" }, { x: 8.85, y, w: 1.3, h: 3.4, cols: 1, panes: "slim" }]), { x: 5.1, y: 5.0, w: 3.7, h: 9.2, arch: 1.3, round: true, cols: 3, panes: "pane", frame: "iron", bar: 0.5 }];

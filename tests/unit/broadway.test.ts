@@ -42,6 +42,14 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps Nudie's paired sashes and steps the rear wall clear of its neighbor", () => {
+    const lot = LOTS.find(l => l.id === "way/471355064")!;
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 3.8, 48.5), footprint)).toBe(true);
+    expect(pointInPolygon(...lotAt(lot, 0.1, 47), footprint)).toBe(false);
+    for (const y of [4.76, 7.86]) expect(lot.windows.filter(w => w.y === y)).toHaveLength(6);
+    expect(lot.ops.filter(op => op.k === "umbrella")).toHaveLength(3);
+  });
   it("places the stained glass over both middle rows at Chief's", () => {
     const lot = LOTS.find(l => l.id === "way/465276079")!;
     const glass = lot.signs.filter(s => s.art === "chiefRose" || s.art === "chiefGlass");

@@ -225,6 +225,13 @@ function legendsMural(b: Brush): void {
   }
 }
 /** Nudie's: a black blade in a loop of yellow rope, letters one over another. */
+function nudiesCrest(b: Brush): void {
+  const bronze = "#443d39";
+  b.g.beginPath(); b.g.ellipse(b.w/2,b.h/2,b.w*0.23,b.h*0.43,0,0,Math.PI*2);
+  b.g.strokeStyle = bronze; b.g.lineWidth = b.h*0.13; b.g.stroke();
+  for (const x of [0.1,0.9]) b.text("H",x,0.5,0.98,0.29,"tall",bronze);
+}
+
 function nudiesBlade(b: Brush): void {
   const rope: P[] = [[0.1, 0.05], [0.5, 0.015], [0.9, 0.05], [0.94, 0.4], [0.9, 0.8], [0.72, 0.9], [0.5, 0.92], [0.28, 0.9], [0.1, 0.8], [0.06, 0.4]];
   b.line([[0.02, 0.02], [0.98, 0.02], [0.98, 0.84], [0.8, 0.9], [0.98, 0.92], [0.98, 0.995], [0.02, 0.995], [0.02, 0.92], [0.2, 0.9], [0.02, 0.84]], true); b.fill("#15161a", 0.6); b.line(rope, true, true); b.tube("#f2c230", 0.03); b.line(rope, true, true); b.tube("#8a6414", 0.008);
@@ -538,5 +545,5 @@ function chiefGlass(b: Brush, rose = false): void {
 }
 function chiefRose(b: Brush): void { chiefGlass(b,true); }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }
