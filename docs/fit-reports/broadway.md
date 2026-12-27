@@ -244,3 +244,23 @@ Independent rubric-only result **64 to 88/100**. The reference and game camera a
 | Visible defects | 3 | 4 |
 
 The game approximates the recessed diagonal corner entry with two flat doors. The round column, inset panel detailing and spotlights are missing. The roof enclosure, rear detailing and night lighting remain estimates. This review covers the exterior.
+
+## Miranda Lambert’s Casa Rosa, 308 Broadway
+
+2026-12-27. [The March 2024 street photograph](https://depositphotos.com/editorial/nashville-usa-march-2024-miranda-lamberts-casa-rosa-located-broadway-707711746.html) shows the segmented black and pink blade, bulb border, slanted plaque and pink sash trim. [TC Restaurant Group](https://tcrestaurantgroup.com/concepts/miranda-lamberts-casa-rosa/) and [Rowdy Bus](https://www.rowdybus.com/miranda-lamberts-casa-rosa/) show the brick terrace wall, winged lettering, openings and speakers. [Nashville.com](https://www.nashville.com/miranda-lamberts-casa-rosa/) shows the concrete paving, pink fringed umbrellas, rail counter, blue chairs and tufted booths.
+
+[OpenStreetMap way 465276092](https://www.openstreetmap.org/way/465276092) measures 8.5 × 33.1 m against the model’s 8.5 × 33 m. The raised roof now reaches 17.2 m in line with the Broadway lidar data, excluding equipment. The existing shared deck sits over the front of the adjoining candy shop, way 465276098. Its windows and umbrella positions align with the interior view. The main, side and terrace doors stay in place.
+
+Independent rubric-only result **68 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 7 | 7 |
+| Facade | 6 | 12 |
+| Site | 11 | 21 |
+| Materials | 5 | 8 |
+| Visible defects | 4 | 5 |
+
+The terrace windows still glow warm at night where the photographs show open bays with pink stage lighting. The rail ornament, upholstery and fringe are simplified. Exact ground-floor proportions, rear elevation and rooftop equipment remain estimates.

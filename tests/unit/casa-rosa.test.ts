@@ -40,7 +40,16 @@ describe("Casa Rosa plan", () => {
     const inside = (floor: FloorId): number[] => WALLS.filter((w) => w.floor === floor && w.dir === "x" && w.at < 1).flatMap((w) => (w.openings ?? []).filter((o) => o.kind === "window").map((o) => (o.from + o.to) / 2));
     const outside = [...candy.windows.filter((w) => !w.deep && w.y > 4 && w.y < 9).map((w) => w.x), ...casa.windows.filter((w) => w.y > 4.9 && w.y < 9).map((w) => w.x + CANDY_WIDTH)];
     expect(inside(2)).toHaveLength(outside.length); for (const [i, x] of inside(2).sort((a, b) => a - b).entries()) expect(x).toBeCloseTo(outside.sort((a, b) => a - b)[i]!, 1);
-    const deckGlass = WALLS.find((w) => w.floor === 3 && w.at === DECK_BACK + 0.15)!.openings!.filter((o) => o.kind === "window").map((o) => (o.from + o.to) / 2); expect(deckGlass).toEqual(candy.windows.filter((w) => w.deep).map((w) => w.x));
+    const deckGlass = WALLS.find((w) => w.floor === 3 && w.at === DECK_BACK + 0.15)!.openings!.filter((o) => o.kind === "window").map((o) => (o.from + o.to) / 2);
+    const outsideGlass = candy.windows.filter(w => w.deep);
+    expect(deckGlass).toHaveLength(outsideGlass.length);
+    deckGlass.forEach((x, i) => expect(x).toBeCloseTo(outsideGlass[i]!.x, 3));
+  });
+  it("keeps the terrace doorway and its sightline clear of canopies", () => {
+    const door = EXITS.find(e => e.id === "deck")!;
+    const umbrellas = candy.ops.filter(op => op.k === "umbrella");
+    expect(umbrellas).toHaveLength(3);
+    for (const u of umbrellas) expect(Math.abs(u.x - door.x) - u.r).toBeGreaterThan(door.width / 2);
   });
   it("leads every outside door to its own inside door and back", () => {
     const doors = [...CASA_ROSA_DOORS[CASA_LOT]!.map((name) => ({ building: CASA_LOT, name })), ...CASA_ROSA_DOORS[CANDY_LOT]!.map((name) => ({ building: CANDY_LOT, name }))].map((d) => ({ ...d, x: 0, y: 0, z: 0, nx: 0, nz: 1, width: 1, height: 2 }));

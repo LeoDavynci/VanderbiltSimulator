@@ -294,11 +294,13 @@
       "buildings": [
         "way/465276092"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 24: Casa Rosa inside"
-      ]
+        "Dec 24: Casa Rosa inside",
+        "Dec 27: MIRANDA blade, pink frames, brick terrace and clear rooftop aisle. Independent review 68 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Whiskey Bent Saloon",

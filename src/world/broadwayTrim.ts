@@ -171,6 +171,46 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   });
 }
 
+/** Looking out from the music room, the booths run along the right wall. */
+function casaTerrace(lot: Lot, solid: Sculpt, detail: Sculpt): void {
+  const s = solid.part([0,9.72,0]), f = detail.part([0,9.72,0]);
+  const navy: Rgb = [0.13,0.2,0.31], piping: Rgb = [0.32,0.44,0.58], iron = toneOf("ink"), wood = toneOf("deckWood");
+  for (const z of [-4.25,-6.98]) {
+    s.box(-0.83,0,z,0.9,0.46,2.62,navy);
+    s.box(-0.51,0.46,z,0.24,0.61,2.62,navy);
+    f.box(-0.52,1.07,z,0.26,0.035,2.62,piping);
+    for (let i = 0; i < 9; i++) f.box(-0.64,0.66+i%2*0.17,z-1.12+i*0.28,0.03,0.04,0.04,piping);
+    s.box(-1.99,0.52,z,0.82,0.075,1.2,wood);
+    for (const dz of [-0.48,0.48]) f.box(-1.99,0,z+dz,0.62,0.52,0.06,iron);
+  }
+  s.box(-4.3,1.03,-0.91,7.98,0.08,0.44,wood);
+  for (let i = 0; i < 32; i++) f.box(-0.42-i*0.25,0,-0.7,0.03,1.03,0.03,iron);
+  function chair(x: number, z: number): void {
+    f.box(x,0.69,z,0.41,0.06,0.41,navy);
+    f.box(x,0.75,z-0.2,0.41,0.37,0.05,navy);
+    for (const dx of [-0.17,0.17]) for (const dz of [-0.17,0.17]) f.box(x+dx,0,z+dz,0.035,dz < 0 ? 1.13 : 0.69,0.035,wood);
+  }
+  for (const x of [1.04,2.69,5.76,7.39]) chair(-x,-1.56);
+  for (const u of lot.ops) if (u.k === "umbrella") {
+    const x = -u.x, z = -u.back;
+    s.box(x,1,z,1.46,0.07,0.77,wood);
+    for (const dx of [-0.48,0.48]) {
+      f.box(x+dx,0,z,0.08,1,0.08,iron);
+      chair(x+dx,z-0.78);
+    }
+    // Two-tone fringe follows each of the eight straight canopy edges.
+    const fringe = f.part([x,B.umbrella.height-0.42,z]);
+    for (let j = 0; j < 8; j++) {
+      const edge = fringe.part([0,0,0],j*Math.PI/4+Math.PI/8);
+      edge.box(0,-0.108,u.r*Math.cos(Math.PI/8),2*u.r*Math.sin(Math.PI/8),0.11,0.026,toneOf("rose"));
+      for (let k = -2; k <= 2; k++) edge.box(k*0.21,-0.156,u.r*Math.cos(Math.PI/8),0.11,0.05,0.026,toneOf("trimCream"));
+    }
+  }
+  for (const x of [-1,-7.6]) s.box(x,3.91,-9.23,0.65,0.48,0.43,iron);
+  f.box(-4.3,4.53,-9.28,8.58,0.04,0.06,iron);
+  for (let i = 0; i < 19; i++) f.box(-0.25-0.45*i,4.43,-9.28,0.067,0.1,0.067,toneOf("rose"));
+}
+
 // Whiskey Row's pale tiled terrace, mushroom heaters and high tables.
 function whiskeyPatio(detail: Sculpt): void {
   const f = detail.part([0,17.12,0]), iron = toneOf("ink"), silver = toneOf("roofTin"), grout = toneOf("steel");
@@ -441,6 +481,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === "way/465276098") casaTerrace(lot, s, f);
     if (face === "front" && id === "way/464661811") whiskeyPatio(f);
     if (face === "front" && id === "way/465276096") lookout(s, f);
     if (face === "front" && lot.frontLeftRadius) bankCorner(lot, s, f);

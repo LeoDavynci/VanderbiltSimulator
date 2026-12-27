@@ -412,5 +412,52 @@ function instrumentAd(b: Brush): void {
   for (let y=0; y<b.h; y+=b.h/75) b.g.fillRect(0,y,b.w,1);
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+function casaPatio(b: Brush): void {
+  const pink = "#ff73bc", white = "#ffefe0";
+  for (const side of [-1,1]) {
+    const wing = (dx: number, y: number): P => [0.5 + side*dx, y];
+    for (let i = 0; i < 4; i++) {
+      const y = 0.16+i*0.048;
+      b.line([wing(0.02,y),wing(0.12,y+0.06),wing(0.39-i*0.054,y-0.12),wing(0.32-i*0.05,y+0.014),wing(0.15,y+0.12)],false,true);
+      b.tube(white,0.009);
+    }
+    b.line([wing(-0.055,0.39),wing(-0.027,0.23),wing(0.117,0.06),wing(0.12,0.1),wing(0,0.26),wing(-0.022,0.41)],true);
+    b.tube(white,0.011);
+  }
+  b.text("Casa Rosa",0.5,0.51,0.46,0.93,"script",pink,{ glow:pink, edge:"#67263d", slant:-0.04 });
+  b.text("MIRANDA LAMBERT’S",0.5,0.86,0.22,0.84,"tall",white,{ glow:white });
+}
+
+/** Casa Rosa: a black round-topped channel over a pink return with an amber bulb chase. */
+function casaBlade(b: Brush): void {
+  const gold = "#ffdd52", pink = "#ff3093", ivory = "#fff8dd", charcoal = "#201c24";
+  b.line([[0.41, 0.047], [0.796, 0.047], [0.898, 0.07], [0.895, 0.135], [0.869, 0.858], [0.4, 0.867]], true, true);
+  b.fill("#efa92f", 0.64);
+  b.line([[0.5, 0.087], [0.786, 0.079], [0.765, 0.798], [0.46, 0.798]], true);
+  b.fill("#ef6599", 0.68);
+  b.bulbs([[0.585, 0.074], [0.785, 0.074], [0.835, 0.093], [0.814, 0.776]], 0.069, 0.019);
+  b.line([[0.138, 0.824], [0.185, 0.066], [0.242, 0.006], [0.557, 0.006], [0.628, 0.066], [0.579, 0.824]], true, true);
+  b.fill(charcoal, 0.54); b.tube("#bda5a9", 0.009);
+  for (const [i, letter] of [..."MIRANDA"].entries()) {
+    const x = 0.393 - i * 0.007, y = 0.095 + i * 0.099;
+    b.text(letter, x, y + 0.009, 0.105, 0.221, "tall", "#ac234f");
+    b.text(letter, x, y, 0.105, 0.221, "tall", ivory, { glow: gold, edge: gold });
+  }
+  for (const [i, letter] of [..."LAMBERT"].entries())
+    b.text(letter, 0.689 - i * 0.004, 0.118 + i * 0.084, 0.065, 0.137, "west", ivory, { glow: "#ffb6de", edge: charcoal });
+  // Two small revolver ornaments below the surname.
+  for (const [x, y, dir] of [[0.71, 0.657, -1], [0.622, 0.723, 1]] as const) {
+    b.line([[x, y], [x + dir * 0.123, y], [x + dir * 0.123, y + 0.01], [x + dir * 0.076, y + 0.01],
+      [x + dir * 0.066, y + 0.022], [x + dir * 0.025, y + 0.022], [x, y + 0.05], [x - dir * 0.032, y + 0.045], [x, y + 0.016]], true);
+    b.fill(charcoal, 0.8); b.tube(ivory, 0.007);
+  }
+  // Keep the cantina script and captions left-to-right on both faces.
+  b.line([[0.052, 0.784], [0.962, 0.754], [0.767, 0.972], [0.033, 0.985]], true);
+  b.fill(charcoal, 0.68); b.tube(gold, 0.009);
+  b.text("T E X - M E X", b.flip ? 0.714 : 0.276, 0.81, 0.032, 0.391, "sans", ivory, { glow: ivory });
+  b.text("Casa Rosa", 0.5, 0.868, 0.142, 0.976, "script", "#ffd8ec", { glow: pink, edge: "#b80e59", slant: -0.287 });
+  b.text("C A N T I N A", b.flip ? 0.41 : 0.582, 0.952, 0.032, 0.399, "sans", ivory, { glow: ivory });
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }
