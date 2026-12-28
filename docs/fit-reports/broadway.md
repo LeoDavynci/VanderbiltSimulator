@@ -484,3 +484,21 @@ Independent rubric-only result **74 to 90/100**. The reference and game camera a
 | Visible defects | 5 | 5 |
 
 The sidewalk board is missing and uniform amber glazing obscures the window signs at night. Roof color and equipment remain unverified. Static views cannot confirm flicker in motion.
+
+## The Second Fiddle
+
+2026-12-27. [Storefront](https://x.com/Thepasttimew/status/2051428907392307350), [blade](https://www.publicdomainpictures.net/es/view-image.php?image=247351&picture=the-second-fiddle-music-bar), [night](https://morethanroute66.com/nashvilles-honky-tonk-country-music-bars/), [closure](https://www.countrystarphotos.com/broadwaybars400.html). OSM 464661799, lidar 14.1 m.
+
+Independent rubric-only result **71 to 91/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 8 | 9 |
+| Facade | 6 | 13 |
+| Site | 14 | 21 |
+| Materials | 5 | 8 |
+| Visible defects | 3 | 5 |
+
+The reviewer excluded a frontal frame captured before the row loaded. A separate recapture confirmed the facade. Glass still looks opaque. Roof finish, canopy position and furniture are approximate.

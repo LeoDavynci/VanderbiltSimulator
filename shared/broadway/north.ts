@@ -161,21 +161,31 @@ const tootsies: Lot = {
   ] },
 };
 
-// The Second Fiddle, closed: two upstairs windows boarded black, a white one between them, a wide navy board with its badge still up.
-const fiddleDoors = [{ x: 1.75, w: 1.5, h: 2.35, name: "The Second Fiddle (closed)" }];
+// The Second Fiddle retains its crossed instruments after closing.
+const fiddleDoors = [{ x: 1.75, w: 1.5, h: 2.35, back: 0.48, name: "The Second Fiddle (closed)" }];
 const secondFiddle: Lot = {
   closed: true, id: "way/464661799", name: "The Second Fiddle", side: "N", u: [-90, -82.3], depth: 34, frontDepth: 16, height: 9.7, wall: "brown",
   blocks: [{ x: [0, 7.7], back: [16, 34], top: 14.1, wall: "gray" }],
-  windows: [{ x: 3.85, y: 5.6, w: 1.6, h: 2.0, cols: 2, panes: "colonial", frame: "white" }, ...[4.02, 5.1, 6.18].map((x): Win => ({ x, y: 1.0, w: 0.96, h: 1.65, cols: 1, panes: "pane", frame: "white", trim: 0.1 })), { x: 1.75, y: 2.5, w: 1.4, h: 0.4, cols: 2, panes: "pane", frame: "iron", trim: 0.06 }],
+  notch: { x: [0.98, 2.52], back: 0.48, h: 2.43 },
+  windows: [{ x: 3.85, y: 5.6, w: 1.6, h: 2.0, cols: 2, panes: "colonial", frame: "white" }, ...[4.02, 5.1, 6.18].map((x): Win => ({ x, y: 1.0, w: 0.96, h: 2.04, cols: 1, panes: "pane", frame: "white", trim: 0.1 })), { x: 1.75, y: 2.5, w: 1.4, h: 0.46, cols: 2, panes: "pane", frame: "iron", trim: 0.06 }],
   ops: [...[1.6, 6.1].flatMap((x) => [box(x, 5.6, 1.6, 2.0, 0.05, "ink"), box(x, 5.42, 1.9, 0.18, 0.16, "trimCream"), box(x, 7.6, 1.9, 0.2, 0.12, "brown")]), box(3.85, 5.42, 1.9, 0.18, 0.18, "trimCream"), box(3.85, 7.6, 1.9, 0.2, 0.12, "brown"),
-    box(3.85, 3.05, 7.6, 1.6, 0.3, "navy"), box(3.85, 4.65, 7.7, 0.1, 0.38, "ink"), box(3.85, 2.95, 7.7, 0.1, 0.36, "ink"), box(5.1, 0, 3.5, 0.9, 0.12, "trimWhite"), ...[4.1, 5.1, 6.1].map((x) => box(x, 0.2, 0.8, 0.5, 0.15, "red")),
-    ...[0.3, 3.0, 7.4].map((x) => box(x, 0, 0.45, 2.95, 0.12, "brown")), box(1.75, 0.9, 0.9, 0.14, 0.05, "tan"), cornice(9.0, "brown", 0.7, 0.28, 10),
-    { k: "deck", x0: 0.3, x1: 7.4, from: 0.8, to: 15.6, y: 9.7, tone: "deckWood", rail: "ink", tables: 4 }, { k: "awning", x: 3.85, y: 13.2, w: 7.6, h: 1.3, out: -8.5, tone: "maroon" }, plant(3.8, 14.1, 26)],
+    // The canvas valance projects over the whole shop, including the recessed left entry.
+    box(3.85, 3.28, 7.66, 0.59, 1.25, "ink"), box(3.85, 3.24, 7.56, 0.04, 1.2, "trimCream"),
+    box(5.1, 0, 3.6, 0.98, 0.16, "trimCream"), box(5.1, 0, 3.64, 0.14, 0.2, "awningRed"),
+    ...[4.02, 5.1, 6.18].map(x => box(x, 0.22, 1, 0.66, 0.19, "awningRed")),
+    ...[0.76, 2.96, 6.89].flatMap(x => [
+      box(x, 0, 0.53, 3.24, 0.21, "trimCream"), box(x, 0.2, 0.41, 0.69, 0.24, "awningRed"),
+      box(x, 1, 0.41, 2.21, 0.24, "maroon"),
+    ]),
+    box(5.1, 3.06, 3.24, 0.18, 0.16, "trimCream"), box(1.75, 2.97, 1.5, 0.27, 0.16, "trimCream"),
+    ...[1.6, 3.85, 6.1].flatMap(x => [-0.83, 0.83].map(dx => box(x+dx, 5.6, 0.07, 2, 0.1, "maroon"))),
+    cornice(9.35, "brown", 0.35, 0.23, 16),
+    { k: "deck", x0: 0.3, x1: 7.4, from: 0.8, to: 15.6, y: 9.7, tone: "deckWood", rail: "ink", tables: 4 }, { k: "awning", x: 3.85, y: 13.2, w: 7.6, h: 1.3, out: -12.8, tone: "maroon" }, plant(3.8, 14.1, 26)],
   doors: fiddleDoors,
   signs: [
-    { x: 3.85, y: 3.14, w: 3.5, h: 1.42, lines: ["THE SECOND", "FIDDLE"], font: "west", shape: "oval", bg: "#1a2230", ink: "#f2efe6", tube: "#f2efe6", out: 0.32, neon: 0.2 },
-    { x: 5.1, y: 1.5, w: 1.3, h: 0.5, lines: ["LAST CALL WAS", "NEW YEAR'S 2026"], bg: "#f4efe2", ink: "#7a1f1c", out: 0.06, neon: 0 },
-    { x: 2.75, y: 4.9, w: 1.1, h: 2.9, lines: ["2ND", "FIDDLE"], blade: 0.35, shape: "guitar", bg: "#8d241c", ink: "#f7e3b2", neon: 0.2 },
+    { x: 2.96, y: 1.2, w: 0.4, h: 1.97, lines: ["ROOFTOP BAR"], stacked: true, font: "slab", bg: "#721817", ink: "#fff3dd", out: 0.26 },
+    { x: 5.1, y: 1.5, w: 1.3, h: 0.5, lines: ["LAST CALL WAS", "NEW YEAR'S 2026"], bg: "#f4efe2", ink: "#7a1f1c", out: 0.11, neon: 0 },
+    { x: 2.75, y: 4.35, w: 1.9, h: 3.24, lines: ["THE SECOND", "FIDDLE", "MUSIC HONKY TONK CITY"], blade: 0.35, art: "fiddleBlade", body: [0.08, 0.92, 0.405, 0.645], bg: "transparent", ink: "#ff483b", neon: 0.35, px: 76 },
   ],
   note: "Closed 1 January 2026",
 };

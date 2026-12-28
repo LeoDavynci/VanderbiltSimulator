@@ -772,6 +772,16 @@ function centralCorner(lot: Lot, s: Sculpt, f: Sculpt): void {
 }
 
 // Cloth follows the pole along its hoist, then folds away from it in four short panels.
+function fiddleFront(s: Sculpt, f: Sculpt): void {
+  // The striped flag hangs vertically beside the entry, under the valance.
+  for (let i = 0; i < 13; i++) {
+    const x = -3.28 - i * 0.057, z = 0.43 + 0.038 * Math.sin(i * 0.8);
+    f.box(x, 1.94, z, 0.059, 1.3, 0.046, toneOf(i % 2 ? "trimWhite" : "awningRed"));
+    if (i < 7) f.box(x, 2.65, z+0.035, 0.059, 0.59, 0.04, toneOf("navy"));
+  }
+  for (const x of [-0.38, -7.32]) s.box(x, 9.7, -12.86, 0.09, 3.61, 0.09, toneOf("ink"));
+}
+
 function bentFront(s: Sculpt, f: Sculpt): void {
   for (const x of [-3.15, -5.65]) {
     s.lathe(x, 0, 0.22, [
@@ -887,6 +897,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === "way/464661799") fiddleFront(s, f);
     if (face === "front" && id === "way/465276108") bentFront(s, f);
     if (face === "front" && id === "way/465276072") kaneTerrace(lot, s, f);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
