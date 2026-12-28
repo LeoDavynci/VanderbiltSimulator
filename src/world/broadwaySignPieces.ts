@@ -291,11 +291,44 @@ function rippysBlade(b: Brush): void {
 }
 /** Big Time Boots: a clock that is always five o'clock, held up by two boots. */
 function bootClock(b: Brush): void {
-  boot(b, 0.0, 0.16, 0.34, 0.56, "#e8dcc0", "#2b66b0", "#ffd98a"); const m = new Brush(b.g, b.w, b.h, b.night, !b.flip); boot(m, 0.0, 0.16, 0.34, 0.56, "#e8dcc0", "#2b66b0", "#ffd98a");
-  const ring = (r: number): P[] => Array.from({ length: 36 }, (_, i): P => [0.5 + r * Math.cos((i / 36) * Math.PI * 2), 0.4 + ((r * b.w) / b.h) * Math.sin((i / 36) * Math.PI * 2)]);
-  b.line(ring(0.31), true); b.fill("#b3231c", 0.6); b.tube("#ff3a30", 0.02); b.line(ring(0.255), true); b.fill("#f6f1e2", 0.75); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, k = b.w / b.h; b.line([[0.5 + 0.2 * Math.sin(a), 0.4 - 0.2 * k * Math.cos(a)], [0.5 + 0.235 * Math.sin(a), 0.4 - 0.235 * k * Math.cos(a)]], false); b.tube("#1b1614", 0.014); }
-  { const k = b.w / b.h, f = b.flip ? -1 : 1; b.line([[0.5, 0.4], [0.5, 0.4 - 0.2 * k]], false); b.tube("#1b1614", 0.016); b.line([[0.5, 0.4], [0.5 + f * 0.13 * Math.sin((5 / 12) * Math.PI * 2), 0.4 - 0.13 * k * Math.cos((5 / 12) * Math.PI * 2)]], false); b.tube("#1b1614", 0.024); }
-  b.line([[0.06, 0.76], [0.94, 0.76], [0.94, 0.98], [0.06, 0.98]], true); b.fill("#17130f", 0.7); b.tube("#ffb347", 0.012); b.text("BIG TIME", 0.5, 0.07, 0.12, 0.7, "west", "#e8302a", { glow: "#ff3b30" }); b.text("BOOTS", 0.5, 0.875, 0.17, 0.78, "west", "#ffd35a", { glow: "#ffcf5a" });
+  // Both sides have a clockwise dial and read left to right.
+  const face = new Brush(b.g, b.w, b.h, b.night, false), k = b.w / b.h;
+  const at = (angle: number, radius: number): P => [0.5 + radius * Math.sin(angle), 0.46 - k * radius * Math.cos(angle)];
+  const ring = (r: number): P[] => Array.from({ length: 48 }, (_, i) => at(i * Math.PI / 24, r));
+  const gold = { edge: "#392410", glow: "#fff188" };
+  face.line(ring(0.308), true); face.fill("#ae2320", 0.88); face.tube("#ff3023", 0.022);
+  face.line(ring(0.268), true); face.fill(b.night ? "#88453f" : "#faf2de", 1);
+  ["XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"].forEach((numeral, i) => {
+    const angle = i * Math.PI / 6, [x, y] = at(angle, 0.217);
+    face.text(numeral, x, y, 0.066, 0.102, "west", "#140f18", { slant: angle });
+  });
+  for (const [angle, radius, width] of [[-0.65, 0.223, 0.125], [2.87, 0.16, 0.2]] as const) {
+    face.line([at(angle, -0.048), at(angle + width, 0.09), at(angle, radius), at(angle - width, 0.09)], true);
+    face.fill("#141326", 1);
+  }
+  face.line(ring(0.023), true); face.fill("#161421", 1);
+  // Inward-facing boots with a blue cuff, flowers and stitched leaves.
+  for (const flip of [false, true]) {
+    const side = new Brush(b.g, b.w, b.h, b.night, flip);
+    side.line([[0.02,0.32],[0.09,0.25],[0.188,0.31],[0.16,0.56],[0.21,0.67],[0.34,0.729],
+      [0.23,0.779],[0.112,0.737],[0.106,0.77],[0.046,0.77],[0.028,0.689],[0.052,0.59]], true, true);
+    side.fill(b.night ? "#bbcdff" : "#d8a156", 0.69); side.tube("#548aff", 0.014);
+    side.line([[0.025,0.33],[0.093,0.27],[0.178,0.319],[0.15,0.624],[0.057,0.617]], true, true);
+    side.fill("#ffe8b4", 0.49);
+    for (const x of [0.067, 0.137]) {
+      side.text("✿", x, 0.413, 0.076, 0.064, "sans", "#bf232d");
+      const dx = (x-0.102)*0.54;
+      side.line([[x,0.55],[x-dx,0.5],[x,0.47],[x+dx,0.5],[x-dx,0.5]], false, true);
+      side.tube("#233958", 0.007);
+    }
+    side.line([[0.032,0.345],[0.093,0.303],[0.166,0.34]], false, true); side.tube("#3563a5", 0.022);
+  }
+  [..."BIG TIME"].forEach((letter, i) => {
+    const angle = (i - 3.5) * 0.202, [x, y] = at(angle, 0.383);
+    face.text(letter, x, y, 0.102, 0.081, "sans", "#efc954", { ...gold, slant: angle });
+  });
+  face.line([[0.157,0.79],[0.843,0.79],[0.843,0.978],[0.157,0.978]], true); face.fill("#1d1411", 0.74);
+  face.text("BOOTS", 0.5, 0.884, 0.176, 0.664, "slab", "#f3ca52", gold);
 }
 /** Boot Country: a red and tan boot on a bracket with the offer on a white card under it. */
 function bootCountry(b: Brush): void {

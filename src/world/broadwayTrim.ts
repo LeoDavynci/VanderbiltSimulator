@@ -783,6 +783,35 @@ function fiddleFront(s: Sculpt, f: Sculpt): void {
 }
 
 /** Exposed brick in the white stucco at 416 Broadway. The left jambs turn into the doorway. */
+function bigTimeEntry(f: Sculpt): void {
+  const red = toneOf("awningRed"), cream = toneOf("trimCream"), iron = toneOf("ink");
+  f.box(-3.15, 0.025, -0.45, 1.86, 0.025, 1.13, iron);
+  f.box(-3.15, 2.81, -0.52, 2.94, 0.05, 1.34, toneOf("wood"));
+  for (const side of [-1, 1]) {
+    const jamb = -3.15 + side * 1.44, display = -3.15 + side * 2.29;
+    f.box(jamb, 0, -0.57, 0.08, 0.55, 1.23, red);
+    f.box(jamb, 0.55, -0.57, 0.08, 2.26, 1.23, cream);
+    f.box(jamb-side*0.05, 0.63, -0.58, 0.03, 2.1, 1, toneOf("slate"));
+    f.box(jamb-side*0.05, 0.12, -0.58, 0.03, 0.32, 1, cream);
+    f.box(jamb-side*0.07, 0.16, -0.58, 0.025, 0.24, 0.9, red);
+    f.box(-3.15+side*1.12, 0, -1.14, 0.59, 2.81, 0.08, red);
+    f.box(-3.15+side*1.12, 0.58, -1.08, 0.48, 2.12, 0.06, toneOf("slate"));
+    f.box(jamb, 3.27, 0.35, 0.14, 0.12, 0.14, iron);
+    f.box(jamb, 3.26, 0.41, 0.1, 0.04, 0.06, cream);
+    // Western hats and short rows of boots in the display bays.
+    for (const y of [0.63, 1.31, 1.99]) f.box(display, y, 0.12, 1.18, 0.04, 0.2, toneOf("wood"));
+    for (const dx of [-0.29, 0.29]) {
+      f.lathe(display+dx, 2.03, 0.18, [[0,0],[0.23,0.03],[0.13,0.045],[0.11,0.17],[0,0.16]], 10, dx*side > 0 ? cream : toneOf("tan"));
+      for (const y of [0.67, 1.35]) {
+        const leather = y < 1 ? toneOf("brown") : dx*side > 0 ? toneOf("brass") : iron;
+        f.box(display+dx, y, 0.16, 0.16, 0.41, 0.13, leather);
+        f.box(display+dx-side*0.08, y, 0.16, 0.3, 0.12, 0.14, leather);
+        f.box(display+dx, y+0.36, 0.16, 0.18, 0.025, 0.15, cream);
+      }
+    }
+  }
+}
+
 function jacksFront(s: Sculpt, f: Sculpt): void {
   const mortar: Rgb = [0.26, 0.21, 0.18], clay: Rgb = [0.41, 0.22, 0.15];
   const brick = (i: number) => shade(clay, 0.95 + 0.23 * Math.sin(17 * i + 0.4));
@@ -929,6 +958,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/464661799") fiddleFront(s, f);
+    if (face === "front" && id === "way/464661778") bigTimeEntry(f);
     if (face === "front" && id === "way/464661765") jacksFront(s, f);
     if (face === "front" && id === "way/465276108") bentFront(s, f);
     if (face === "front" && id === "way/465276072") kaneTerrace(lot, s, f);

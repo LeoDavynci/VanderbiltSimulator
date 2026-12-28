@@ -42,6 +42,17 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("centers the Big Time Boots entry and hangs its clock between the two right windows", () => {
+    const lot = LOTS.find(l => l.id === "way/464661778")!;
+    const door = lot.doors[0]!, displays = lot.windows.filter(w => w.y < 1);
+    expect(door.x).toBeCloseTo((displays[0]!.x + displays[1]!.x) / 2);
+    expect(door.back).toBe(lot.notch!.back);
+    const upper = lot.windows.filter(w => w.y > 5);
+    expect(upper).toHaveLength(3);
+    const clock = lot.signs.find(s => s.art === "bootClock")!;
+    expect(clock.x).toBeGreaterThan(upper[1]!.x + upper[1]!.w / 2);
+    expect(clock.x).toBeLessThan(upper[2]!.x - upper[2]!.w / 2);
+  });
   it("places the closed 416 Broadway entrance under the left arch and the display under the right", () => {
     const lot = LOTS.find(l => l.id === "way/464661765")!;
     expect(lot.closed).toBe(true);

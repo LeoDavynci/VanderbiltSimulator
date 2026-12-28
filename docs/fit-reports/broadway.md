@@ -520,3 +520,21 @@ Independent rubric-only result **73 to 92/100**. The reference and game camera a
 | Visible defects | 3 | 5 |
 
 Historical views predate closure. Current post-sale finishes, notice text and roof equipment are unverified. Glass is opaque by day and lights uniformly at night.
+
+## Big Time Boots, 410 Broadway
+
+2026-12-27. Recessed the shop entry, added display shelves and moved the clock between the center and right windows. [Owner’s entrance photo](https://www.trailwestnashville.com/big-time-boots), [clock and street](https://www.theguardian.com/travel/2015/may/14/the-way-i-see-it-bob-haris), [upper facade](https://media.bizj.us/view/img/12700912/408broadway.jpg). OSM 464661778, 6.3 × 39 m. Model height 10.9 m against lidar 10.3 m.
+
+Independent rubric-only result **73 to 90/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 9 | 9 |
+| Facade | 6 | 13 |
+| Site | 13 | 20 |
+| Materials | 5 | 8 |
+| Visible defects | 5 | 5 |
+
+The owner’s photo guided the sign panels. The standing sign and small clock emblem are missing and the dark mat is indistinct. Glazing looks opaque and night glow obscures details. Roof finish and equipment remain unverified.

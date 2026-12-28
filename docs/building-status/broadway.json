@@ -194,10 +194,12 @@
       "buildings": [
         "way/464661778"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Recessed entrance, cream sign panels, Western displays, slimmer upper trim and redrawn boot clock. Independent review 73 to 90."
+      ],
+      "done": true
     },
     {
       "name": "Lucky Bastard Saloon",

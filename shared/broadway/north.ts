@@ -343,19 +343,49 @@ const stage: Lot = {
   ],
 };
 
-const bigWin = row(0.5, 5.8, 3, 5.6, 1.1, 1.9, { cols: 1, panes: "sash", frame: "limestone" });
-const bigDoors = [{ x: 3.15, w: 1.4, h: 2.4, name: "Big Time Boots" }], bigGlass = glassRows([1.25, 5.05], 1.75, 0.6, "commonsRed");
+// 410 Broadway. The two red posts frame a deep entry under the three sign panels.
+const bigWin = row(0.15, 6.15, 3, 5.58, 1.16, 2.52, { cols: 1, panes: "sash", frame: "door", trim: 0.06 });
+const bigBays = [0.86, 5.44];
 const bigTime: Lot = {
-  id: "way/464661778", name: "Big Time Boots", side: "N", u: [-50.4, -44.1], depth: 39, height: 10.9, wall: "orange",
-  ...join({ windows: [...bigWin, ...bigGlass, { x: 3.15, y: 2.8, w: 1.5, h: 0.64, cols: 1, panes: "pane", frame: "commonsRed", trim: 0.12 }], ops: [...sills(bigWin, "trimCream"), ...hoods(bigWin, "trimCream", 0.18, 0.1),
-    ...[0.12, 2.3, 4.0, 6.18].map((x) => box(x, 0, 0.24, 3.6, 0.24, "awningRed")), ...[1.25, 5.05].flatMap((x): Op[] => [box(x, 2.44, 2.0, 0.18, 0.12, "awningRed"), box(x, 0, 2.0, 0.44, 0.16, "maroon")]), box(3.15, 2.56, 1.5, 0.14, 0.12, "awningRed"),
-    box(3.15, 3.6, 6.3, 1.0, 0.24, "awningRed"), box(3.15, 4.6, 6.4, 0.12, 0.32, "trimCream"), box(3.15, 3.54, 6.4, 0.08, 0.3, "trimCream"), cornice(10.1, "orange", 0.8, 0.32, 8), plant(3, 10.6, 13)] }),
-  doors: bigDoors,
+  id: "way/464661778", name: "Big Time Boots", side: "N", u: [-50.4, -44.1], depth: 39, height: 10.9, wall: "red",
+  notch: { x: [1.68, 4.62], back: 1.2, h: 2.86 },
+  windows: [
+    ...bigWin,
+    ...bigBays.flatMap((x): Win[] => [
+      { x, y: 0.56, w: 1.38, h: 2.22, panes: "pane", frame: "limestone", trim: 0.07 },
+      { x, y: 3.85, w: 1.38, h: 0.85, panes: "pane", frame: "limestone", trim: 0.08 },
+    ]),
+    { x: 3.15, y: 3.85, w: 2.5, h: 0.85, panes: "pane", frame: "limestone", trim: 0.08 },
+  ],
+  ops: [
+    ...sills(bigWin, "steel", 0.1, 0.14),
+    box(3.15, 5.51, 6.3, 0.06, 0.04, "trimCream"), box(3.15, 9.31, 6.3, 0.08, 0.1, "brown"),
+    cornice(10.74, "brown", 0.16, 0.14), plant(3, 10.6, 13),
+    box(3.15, 2.86, 6.3, 0.99, 0.15, "awningRed"),
+    box(3.15, 2.86, 6.3, 0.065, 0.19, "trimCream"),
+    box(3.15, 4.7, 6.3, 0.53, 0.17, "maroon"),
+    ...[4.71, 5.17].map(y => box(3.15, y, 6.3, 0.065, 0.24, "trimCream")),
+    ...[0.075, 6.225].map(x => box(x, 0, 0.15, 4.71, 0.19, "awningRed")),
+    ...[1.68, 4.62].flatMap(x => [
+      box(x, 0, 0.23, 4.71, 0.29, "awningRed"),
+      ...[0.02, 0.84, 2.8, 4.64].map(y => box(x, y, 0.28, 0.06, 0.32, "trimCream")),
+    ]),
+    ...bigBays.flatMap(x => [
+      box(x, 0, 1.45, 0.55, 0.17, "awningRed"), box(x, 0.1, 1.3, 0.35, 0.19, "trimCream"),
+      box(x, 0.14, 1.21, 0.27, 0.21, "maroon"), box(x, 0.51, 1.45, 0.055, 0.25, "trimCream"),
+      box(x, 2.78, 1.45, 0.08, 0.16, "awningRed"),
+    ]),
+  ],
+  doors: [{ x: 3.15, w: 1.65, h: 2.68, back: 1.2, name: "Big Time Boots" }],
   signs: [
-    { x: 3.15, y: 3.75, w: 5.4, h: 0.78, lines: ["BOOTS * HATS"], font: "west", bg: "#7d1a16", ink: "#ff6a4c", tube: "#ff5b3d", out: 0.26, neon: 1.1 },
-    { x: 1.0, y: 4.4, w: 2.3, h: 2.5, lines: ["BIG TIME", "BOOTS"], art: "bootClock", blade: 0.3, body: [0.22, 0.78, 0.02, 0.84], bg: "#17130f", ink: "#ffd35a", tube: "#ff7043", neon: 1.1 },
+    { x: 3.15, y: 3.97, w: 2.26, h: 0.62, lines: ["Hats ★ Boots", "• APPAREL •"], font: "slab", bg: "#423935", ink: "#f3c787", out: 0.13, px: 60 },
+    { x: 3.15, y: 3.09, w: 2.37, h: 0.59, lines: ["BIG TIME", "BOOTS"], font: "west", bg: "#fff2d4", ink: "#302e39", out: 0.2, px: 60 },
+    ...bigBays.map((x, i): Sign => ({ x, y: 3.1, w: 1.21, h: 0.57, lines: i ? ["DAN POST", "LUCCHESE", "BOOTS"] : ["STETSON", "HATS"], font: "slab", bg: "#fff2d4", ink: "#8b312b", out: 0.2, px: 54 })),
+    { x: 4.62, y: 1.58, w: 0.16, h: 0.52, lines: ["410"], stacked: true, bg: "#a33429", ink: "#ffe0b9", out: 0.31, px: 56 },
+    { x: 4.04, y: 5.21, w: 1.93, h: 1.85, lines: ["BIG TIME", "BOOTS"], art: "bootClock", blade: 0.24, body: [0.22, 0.78, 0.02, 0.84], bg: "#17130f", ink: "#ffd35a", tube: "#ff7043", neon: 1.1, px: 86 },
   ],
 };
+
 
 // 408 Broadway. The paired arches narrow into a triplet under the curved metal crown.
 const luckyArches = [
