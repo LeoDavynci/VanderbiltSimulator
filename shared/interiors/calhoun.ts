@@ -92,6 +92,10 @@ function storey(id: string, elevation: number, height: number) {
     fixtures.push(box([c-11,c+11,844,866],height-0.235,0.06,ivory),
       box([c-10,c+10,845,865],height-0.242,0.02,light,"glow"));
   }
+  // Stepped bronze and opal glass ceiling light outside the elevator.
+  fixtures.push(box([582,614,936,968],height-0.205,0.06,bronze),
+    box([584,612,938,966],height-0.24,0.045,brass),
+    box([586,610,940,964],height-0.302,0.064,light,"glow"));
   signs.push({ at:[570,952], faces:"right", text:"Level " + id, style:"number", y:2.51, width:0.87, height:0.33 });
   if (id !== "B") {
     // The stalls back onto the long corridor, opposite the paired mirrors.
@@ -138,11 +142,7 @@ function lectureHall(f: Storey): void {
   f.signs.push({ at:[1000,559.5], faces:"bottom", width:5.3, height:1.35, y:0.92,
     style:"chalk", text:"The economics of waiting in line\nHow long is too long for a biscuit?\nCompare the morning rush with an afternoon visit." });
   f.rooms.push({ name: "109", at: [1000, 725] });
-  parts.push(box([679,1320,555,819],0,0.012,navy), box([820,1180,819,868],0,0.012,navy));
-  // Alternating carpet tile seams and the ceiling grid run between the two beams.
-  for (let c=699; c<1320; c+=22) parts.push(box([c,c+0.8,555,819],0.012,0.003,[0.19,0.21,0.25,1]));
-  for (let c=729; c<1320; c+=54.5) parts.push(box([c-0.5,c+0.5,555,819],3.86,0.03,steel));
-  for (let r=561; r<819; r+=25.67) parts.push(box([679,1320,r-0.5,r+0.5],3.86,0.03,steel));
+  parts.push(box([820,1180,819,868],0,0.012,navy));
   for (const side of [-1, 1]) for (let row=0; row<4; row++) for (let i=0; i<9; i++) {
     const c = 1000+side*(36+i*27), r = 666+row*42;
     parts.push(
@@ -168,7 +168,27 @@ function lectureHall(f: Storey): void {
   }
   for (const c of [795,1205]) {
     parts.push(box([c-5,c+5,555,820],3.56,0.32,ivory), box([c-30,c+30,810,814],2.15,0.86,black));
+    f.signs.push({ at:[c,809.5], faces:"top", width:1.36, height:0.78, y:2.19,
+      style:"screen", text:"Calhoun 109\nPair discussion\nTwo minutes remaining" });
   }
+  // Ceiling diffusers, grille blades, downturned projector lens and a row
+  // of speakers along the two beams in the lecture room panorama.
+  for (const c of [755, 925, 1075, 1245]) for (const r of [638, 790]) {
+    parts.push(box([c-11,c+11,r-11,r+11],3.805,0.046,steel));
+    for (const k of [9,6,3]) parts.push(box([c-k,c+k,r-k,r+k],3.77 + k*0.003,0.012,ivory));
+  }
+  parts.push(box([988,996,703,706],3.235,0.085,black), box([990,994,702,704],3.25,0.05,light,"glow"));
+  for (const c of [795,1205]) for (const r of [587, 765])
+    parts.push(box([c-4,c+4,r-4,r+4],3.36,0.2,black), box([c-3,c+3,r+4,r+5],3.38,0.16,navy));
+  // Equipment rack, podium monitor, control pad and flexible microphone.
+  parts.push(box([1200,1226,615,617],0.12,0.85,black),box([1205,1223,611,612],1.22,0.23,navy),
+    box([1194,1203,601,611],1.115,0.025,steel),box([1195,1202,602,610],1.14,0.01,navy));
+  for (const h of [0.21,0.38,0.55,0.72,0.89])
+    parts.push(box([1201,1225,617,618],h,0.085,navy),box([1203,1205,618,619],h+0.03,0.018,light,"glow"));
+  f.beams.push({from:[1226,596,1.11],to:[1226,598,1.49],size:[0.022,0.022],color:black},
+    {from:[1226,598,1.49],to:[1222,610,1.56],size:[0.026,0.026],color:black});
+  for (const c of [950,1050]) parts.push(box([c-21,c-8,597,606],0.78,0.04,oak),
+    box([c-20,c-9,597,605],0.82,0.01,ivory),box([c-19,c-12,602,603],0.83,0.014,black));
   for (let c=728; c<1300; c+=109) for (let r=600; r<810; r+=77) parts.push(box([c-24,c+24,r-11,r+11],3.77,0.07,light,"glow"));
 }
 
@@ -255,7 +275,7 @@ function upper(n: 2 | 3 | 4): PlanFloor {
       x(744,1040,1229),y(1214,744,907,door(768,"215A")),x(790,1214,1324,door(1255,"215")),
     );
     room("201",[0,133,903,1100],"left");room("202",[0,133,1100,1290],"left");
-    room("203",[133,488,743,1050],"bottom","classroom");room("204",[133,488,1156,1456],"left","classroom");
+    room("203",[133,488,743,1050],"bottom","classroom");room("204",[133,488,1156,1456],"left","classroom",undefined,{aisle:1.05});
     room("204A",[175,355,1050,1156],"top");room("218",[1508,1860,1156,1456],"right","classroom",undefined,{aisle:1.1});
     room("219",[1508,1860,743,1050],"right","classroom");room("220",[1860,2000,903,1290],"right","office",[1930,1100]);
     room("209",[778,1040,634,907],"right","seminar");

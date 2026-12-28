@@ -11,6 +11,8 @@ import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { fittedInteriorDoors } from "../../shared/interiorExterior";
 import { CONFIG } from "../../src/core/config";
 import type { MeshData } from "../../src/world/buildingGeometry";
+import { planFinishSheet } from "../../src/world/finishPart";
+import { planSigns } from "../../src/world/planSigns";
 import { buildPlanInterior, PLAN_DIMS, type PlanInteriorBuild } from "../../src/world/planInterior";
 import { SIGNED_PLAN, TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior";
 
@@ -114,6 +116,40 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
     }
 
     if (["garland-hall", "calhoun-hall", "furman-hall"].includes(plan.slug)) {
+      it("prints floor rugs flat, shares the wall art sheet and includes the specified masonry", () => {
+        const sheet = planFinishSheet(plan)!;
+        expect(sheet.patterns).toEqual(expect.arrayContaining(["carpetTile", "ceilingLong", "wood", "tile"]));
+        if (plan.slug !== "calhoun-hall") expect(sheet.patterns).toContain("brick");
+        const prints = plan.floors.flatMap(f => (f.signs ?? []).map(sign => ({ floor: f, sign })));
+        expect(prints.map(p => p.sign.style)).toEqual(expect.arrayContaining(["art", "directory", "notice", "rug"]));
+        const { mesh } = planSigns(plan)!;
+        expect(mesh.indices).toHaveLength(prints.length * 6);
+        expect(mesh.uvs.every(n => n >= 0 && n <= 1)).toBe(true);
+        prints.forEach(({ floor, sign }, i) => {
+          if (sign.style !== "rug") return;
+          const v = i * 12;
+          for (let k = v; k < v + 12; k += 3) {
+            expect(mesh.normals.slice(k, k + 3)).toEqual([0, 1, 0]);
+            expect(mesh.positions[k + 1]).toBeCloseTo(floor.y + sign.y);
+          }
+          const length = (k: number) => Math.hypot(mesh.positions[v]! - mesh.positions[v + k]!, mesh.positions[v + 2]! - mesh.positions[v + k + 2]!);
+          expect(length(3)).toBeCloseTo(sign.width);
+          expect(length(9)).toBeCloseTo(sign.height);
+        });
+      });
+
+      if (plan.slug === "garland-hall") {
+        it("keeps slats and hanging lights out of the straight stair above the lower lobby", () => {
+          const stair = plan.stairs!.find(s => s.from === "B" && s.shape === "straight")!;
+          const [l, r, t, b] = stair.rect;
+          const lobby = plan.floors.find(f => f.id === stair.from)!;
+          expect(lobby.fixtures!.filter(({ y, rect: [x0, x1, z0, z1] }) =>
+            y > 3 && x1 > l && x0 < r && z1 > t && z0 < b)).toEqual([]);
+          expect(lobby.tubes!.filter(({ from: [x, z, y] }) =>
+            y > 3 && x > l && x < r && z > t && z < b)).toEqual([]);
+        });
+      }
+
       it("pairs each entrance with a distinct return door and serves all five storeys", () => {
         const outside = fittedInteriorDoors(plan)!;
         expect(layout.floors.map(f => f.id)).toEqual(["B", "1", "2", "3", "4"]);

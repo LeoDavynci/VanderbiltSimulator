@@ -79,6 +79,8 @@ export interface PlanFixture {
   surface?: "solid" | "platform" | "exteriorWindow" | "glass" | "glow" | "detail";
   /** Draw only the two exposed faces parallel to this wall, leaving elevator doors clear. */
   trimAlong?: "x" | "y";
+  /** A masonry veneer on this face, including where a wall spans a floor opening. */
+  brickFace?: Side;
 }
 
 /** Convex floor outlines, furniture and sloping rails. Points use the floor plan frame. */
@@ -141,15 +143,15 @@ export interface PlanGuard extends GuardFinish {
   /** Lowers the band, to line up with a stringer that leaves the stone showing. */
   drop?: number;
 }
-/** Flat printed artwork. The anchor is the bottom centre in the plan. Sizes are meters. */
+/** Printed artwork in meters. Wall art uses the bottom centre. Floor art uses the centre and runs along the plan's x axis. */
 export interface PlanSign {
   at: PlanPoint;
-  faces: Side;
+  faces: Side | "up";
   y: number;
   width: number;
   height: number;
   text: string;
-  style: "number" | "exit" | "chalk" | "marker" | "screen";
+  style: "number" | "exit" | "chalk" | "marker" | "screen" | "notice" | "art" | "directory" | "rug" | "panel";
 }
 export interface PlanFloor {
   signs?: readonly PlanSign[];

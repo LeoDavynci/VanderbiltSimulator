@@ -61,6 +61,8 @@ function envelope(id: string, footprint: PlanRect[]): PlanWall[] {
 function level(id: string, elevation: number, height: number) {
   const walls: PlanWall[] = [], rooms: PlanRoom[] = [], fixtures: PlanFixture[] = [], tubes: PlanTube[] = [];
   const signs: PlanSign[] = [], guards: PlanGuard[] = [], beams: PlanBeam[] = [], furniture: AcademicRoom[] = [];
+  // The glazed addition encloses the old gable. It still separates the offices from the gallery.
+  if (["1", "2", "3"].includes(id)) walls.push(x(680, 1785, 2010));
   const mark = (name: string, at: PlanPoint) => rooms.push({ name, at });
   const room = (name: string, rect: PlanRect, kind: AcademicRoom["kind"], front: Side) => {
     mark(name, [(rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2]);
@@ -103,7 +105,7 @@ function first() {
   room("102", [20, 340, 680, 1005], "classroom", "bottom");
   room("120", [490, 625, 780, 1008], "restroom", "left");
   room("126", [836, 930, 904, 1008], "restroom", "right");
-  room("132", [1188, 1352, 805, 944], "restroom", "top");
+  room("132", [1188, 1330, 805, 944], "restroom", "left");
   room("134", [1352, 1640, 780, 1008], "seminar", "left");
   for (const [name, a, b] of [["123", 550, 688], ["125", 688, 810], ["127", 810, 990], ["131", 1125, 1234], ["133", 1234, 1345]] as const) {
     room(name, [a, b, 1121, 1245], "office", "bottom");
@@ -121,7 +123,7 @@ function first() {
     room(high, [a, b, 1145, 1275], "office", front);
     room(low, [a, b, 1275, 1425], "office", front);
   }
-  room("140", [1785, 1960, 842, 992], "lounge", "left");
+  room("140", [1785, 1960, 891, 1033], "lounge", "left");
   mark("128 Lobby", [1058, 895]);
   // Low oak seats and a campus directory leave the centre of the entry clear.
   for (const u of [947, 1170]) {
@@ -192,10 +194,10 @@ function upper(n: 2 | 3) {
     room("228A", [1054, 1188, 780, 896], "office", "top");
   }
   room(label(20), [490, 580, 910, 1008], "restroom", "left");
-  room(label(22), [490, 645, 780, 910], "restroom", "top");
+  room(label(22), [490, 631, 780, 910], "restroom", "left");
   room(label(26), [768, lab ? 875 : 911, 780, 1008], lab ? "office" : "lab", lab ? "top" : "right");
   room(label(28), [lab ? 875 : 911, lab ? 1054 : 1188, 780, 1008], lab ? "office" : "lab", lab ? "top" : "left");
-  room(label(32), [1188, 1352, 794, 928], "restroom", "top");
+  room(label(32), [1188, 1330, 794, 928], "restroom", "left");
   room(label(34), [1352, 1640, 780, 1008], "seminar", "left");
   const bays = lab ? [550, 666, 777, 895, 1009, 1126, 1235, 1345] : [550, 666, 777, 895, 1126, 1235, 1345];
   const doors: PlanOpening[] = [];
@@ -252,7 +254,7 @@ function basement() {
   room("002", [20, 340, 680, 971], "classroom", "bottom");
   room("020", [490, 832, 876, 1008], "restroom", "top");
   room("022", [890, 980, 860, 1008], "restroom", "top");
-  room("024", [980, 1090, 780, 1008], "lounge", "top");
+  room("024", [980, 1090, 780, 1008], "lounge", "right");
   room("023", [707, 1070, 1097, 1245], "classroom", "bottom");
   room("029", [1070, 1345, 1150, 1245], "restroom", "bottom");
   // McCormack Lecture Hall, glass transom over the prefunction area and service rooms at the far end.
@@ -310,19 +312,29 @@ export const GARLAND_INTERIOR: InteriorPlan = {
 // windows sit in brick between the pale structural columns. The light wells span the gallery.
 function gallery(f: Level, n: number) {
   const { fixtures, guards, tubes } = f;
-  const brick: Color = [0.54, 0.31, 0.215, 1], mortar: Color = [0.74, 0.57, 0.46, 1];
-  for (const c of [705, 845, ...(n === 1 ? [] : [990, 1132]), 1270, 1415, 1552]) {
-    const lo = c - 70, hi = c + 70;
+  const brick: Color = [0.59, 0.39, 0.30, 1];
+  const bays = [705, 845, ...(n === 1 ? [] : [990, 1132]), 1270, 1415, 1552];
+  for (const [i,c] of bays.entries()) {
+    // Split the brick veneer at the midpoint of each neighbouring bay.
+    const lo = i && c - bays[i - 1]! < 150 ? (bays[i - 1]! + c) / 2 : c - 70;
+    const hi = i + 1 < bays.length && bays[i + 1]! - c < 150 ? (bays[i + 1]! + c) / 2 : c + 70;
     for (const [a, b, z, h] of [[lo, hi, 0, 0.9], [lo, hi, 2.4, 1.74], [lo, c - 52, 0.9, 1.5], [c + 52, hi, 0.9, 1.5],
       [c - 22, c - 15, 0.9, 1.5], [c + 15, c + 22, 0.9, 1.5]] as const) {
-      fixtures.push(box([a, b, 775, 778.3], z, h, brick));
-      for (let j = 0; j < h - 0.05; j += 0.12) fixtures.push(box([a, b, 774.3, 775.1], z + j, 0.012, mortar));
+      fixtures.push({ ...box([a, b, 775, 778.3], z, h, brick), brickFace: "top" });
     }
     fixtures.push(box([c - 56, c + 56, 770, 778], 0.81, 0.09, cream));
     for (const d of [-37, 0, 37]) {
       fixtures.push(box([c + d - 15, c + d + 15, 774, 780], 2.37, 0.07, dark));
       for (const side of [-15, 15]) fixtures.push(box([c + d + side - 1, c + d + side + 1, 774, 780], 0.9, 1.5, dark));
     }
+  }
+  // The recessed bays over the old sash groups have a dark linear return
+  // grille, short panel joints and three pin lights on the brick side.
+  for (const u of [660, 916, 1120, 1390]) {
+    if (n === 3) continue;
+    fixtures.push(box([u, u + 111, 541, 545], 3.856, 0.025, slate));
+    for (const v of [542, 544]) fixtures.push(box([u, u + 111, v, v + 0.5], 3.848, 0.012, nickel));
+    for (let a = 1; a < 5; a++) fixtures.push(box([u + 22*a, u + 22*a + 0.46, 546, 598], 3.837, 0.15, nickel));
   }
   // Framed geometric studies on the solid wall opposite the historic facade.
   // The doors and the glass sidelights lie outside these three stretches.
@@ -365,7 +377,6 @@ function gallery(f: Level, n: number) {
 // Two-storey study room with sage swivel chairs, a communal desk and a suspended mobile.
 function pavilion(f: Level) {
   const { fixtures, tubes } = f;
-  fixtures.push(box([1740, 2025, 157, 349], 0.002, 0.015, teal));
   for (const x of [1805, 1948]) {
     for (const [a, b, faces] of [[x - 29, 238, "right"], [x + 29, 238, "left"], [x, 196, "bottom"], [x, 282, "top"]] as const) {
       const dx = Math.sign(a - x) * 10, dy = Math.sign(b - 238) * 10;
@@ -399,12 +410,14 @@ function pavilion(f: Level) {
 function lecture(f: Level) {
   const { fixtures, tubes } = f;
   // Twenty eight-seat collaboration tables, paired projection screens, acoustical carpet and linear pendants.
-  for (let i = 0; i < 20; i++) for (let j = 0; j < 16; j++) {
-    const v = ((3 * i + j * 5 + i * j) % 7) * 0.018;
-    fixtures.push(box([874 + i * 37, 911 + i * 37, 103 + j * 37, 140 + j * 37], 0.004, 0.01, [0.33 + v, 0.36 + v, 0.38 + v, 1]));
-  }
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
     const u = 973 + i * 136, v = 187 + j * 134;
+    // Flush power modules, brass sockets, and shared table stationery.
+    fixtures.push(box([u - 5, u + 5, v - 2, v + 2], 0.77, 0.018, slate));
+    for (const a of [-3, 0, 3]) fixtures.push(box([u + a - 1, u + a + 1, v - 1, v + 1], 0.789, 0.006, nickel));
+    if ((i + j) % 2 === 0) fixtures.push(box([u + 10, u + 23, v - 12, v - 3], 0.77, 0.026, teal),
+      box([u + 11, u + 22, v - 11, v - 4], 0.797, 0.008, cream),
+      box([u + 13, u + 20, v - 6, v - 5.4], 0.805, 0.014, bronze));
     fixtures.push(box([u - 32, u + 32, v - 27, v + 27], 0.717, 0.05, cream, "solid"), box([u - 1, u + 1, v - 27, v + 27], 0.761, 0.008, nickel));
     for (const d of [-1, 1]) {
       fixtures.push(box([u + d * 21 - 2, u + d * 21 + 2, v - 18, v + 18], 0.02, 0.7, slate));
@@ -412,9 +425,12 @@ function lecture(f: Level) {
         const a = u + d * (end ? 45 : 16), b = v + side * (end ? 14 : 41);
         const faces = end ? d > 0 ? "left" : "right" : side > 0 ? "top" : "bottom";
         fixtures.push({ ...box([a - 8, a + 8, b - 8, b + 8], 0.4, 0.06, slate), seat: { rise: 0, faces, table: { ahead: 0.52, top: 0.767 } } },
-          box([a - 7, a + 7, b - 2, b + 2], 0.025, 0.045, nickel),
+          box([a - 8, a + 8, b - 1, b + 1], 0.05, 0.035, nickel),
+          box([a - 1, a + 1, b - 8, b + 8], 0.05, 0.035, nickel),
           box([a - 1, a + 1, b - 1, b + 1], 0.07, 0.34, slate),
           box(end ? [a + d * 8 - 1, a + d * 8 + 1, b - 7, b + 7] : [a - 7, a + 7, b + side * 8 - 1, b + side * 8 + 1], 0.46, 0.43, dark));
+        for (const [dx, dy] of [[7, 0], [-7, 0], [0, 7], [0, -7]] as const)
+          fixtures.push(box([a + dx - 1, a + dx + 1, b + dy - 1, b + dy + 1], 0, 0.054, dark));
       }
     }
   }
@@ -430,8 +446,16 @@ function lecture(f: Level) {
     f.signs.push({ at: [1610.5, v], faces: "left", width: 2.15, height: 1.26, y: 1.28, style: "screen",
       text: v === 414 ? welcome : prompt });
   }
-  for (let v = 113; v < 690; v += 5) fixtures.push(box([670, 1617, v, v + 3.5], 3.8, 0.12, oak));
+  // Keep the soffit and pendants out of the open stair to the atrium.
+  for (let v = 113; v < 690; v += 5) {
+    const start = v + 3.5 >= 594 && v <= 645 ? 819 : v < 500 ? 348 : 670;
+    fixtures.push(box([start, 1617, v, v + 3.5], 3.8, 0.12, oak));
+  }
+  for (const u of [420, 534, 642])
+    for (const v of [135, 255, 375]) fixtures.push(box([u, u + 3, v, v + 86], 3.74, 0.065, light, "glow"));
+  fixtures.push(box([842, 846, 499, 583], 3.68, 0.06, light, "glow"));
   for (let u = 735; u < 1610; u += 110) for (let v = 131; v < 622; v += 115) {
+    if (u <= 816 && v + 100 >= 594) continue;
     fixtures.push(box([u, u + 3, v, v + 85], 3.68, 0.06, light, "glow"));
     tubes.push({ from: [u, v + 100, 3.82], to: [u, v + 100, 3.45], color: dark, radius: 0.045, endRadius: 0.14 });
   }
