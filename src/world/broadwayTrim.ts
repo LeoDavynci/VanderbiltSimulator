@@ -772,19 +772,35 @@ function centralCorner(lot: Lot, s: Sculpt, f: Sculpt): void {
 }
 
 // Cloth follows the pole along its hoist, then folds away from it in four short panels.
-function aldeanFlags(f: Sculpt): void {
-  const iron = toneOf("ink"), white = toneOf("trimWhite");
-  for (const x of [-9.67, -11.98, -14.29]) {
-    f.limb([[x, 4.9, 0.15, 0.045], [x, 7.15, 1.85, 0.035]], 6, iron);
-    const at = (t: number, v: number): V =>
-      [x + t * 0.92, 7.1 - v * 1.16 - t * 0.87, 1.81 - v * 0.875 + 0.17 * Math.sin(7 * t)];
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 13; j++) {
-      const a = i / 4, b = a + 0.25, top = j / 13, low = (j + 1) / 13;
-      const color = i < 2 && j < 7 ? toneOf("navy") : j % 2 ? white : toneOf("awningRed");
-      const panel = [at(a, top), at(a, low), at(b, low), at(b, top)];
-      for (const side of [-1, 1]) f.face(panel, [x, 7, 1.8 + 5 * side], color);
-    }
+function bentFront(s: Sculpt, f: Sculpt): void {
+  for (const x of [-3.15, -5.65]) {
+    s.lathe(x, 0, 0.22, [
+      [0.19,0], [0.19,0.19], [0.15,0.23], [0.17,0.38], [0.12,0.51],
+      [0.13,2.55], [0.17,2.62], [0.14,2.72], [0.2,2.79], [0.2,2.95],
+    ], 12, toneOf("wood"));
+    for (const dx of [-0.08, 0, 0.08]) f.box(x+dx, 0.55, 0.32, 0.025, 1.96, 0.04, toneOf("gold"));
+    s.box(x, 2.95, 0.18, 0.33, 0.68, 0.38, toneOf("wood"));
+    streetFlag(f.part([x, 0.48, 0.32], 0, 0.57), 0);
   }
+  for (const y of [3.82, 4.2]) s.box(-4.4, y, 0.27, 8.62, 0.055, 0.05, [1,0.05,0.02]);
+}
+
+function streetFlag(f: Sculpt, x: number): void {
+  const iron = toneOf("ink"), white = toneOf("trimWhite");
+  f.limb([[x, 4.9, 0.15, 0.045], [x, 7.15, 1.85, 0.035]], 6, iron);
+  const at = (t: number, v: number): V =>
+    [x + t * 0.92, 7.1 - v * 1.16 - t * 0.87, 1.81 - v * 0.875 + 0.17 * Math.sin(7 * t)];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 13; j++) {
+    const a = i / 4, b = a + 0.25, top = j / 13, low = (j + 1) / 13;
+    const color = i < 2 && j < 7 ? toneOf("navy") : j % 2 ? white : toneOf("awningRed");
+    const panel = [at(a, top), at(a, low), at(b, low), at(b, top)];
+    for (const side of [-1, 1]) f.face(panel, [x, 7, 1.8 + 5 * side], color);
+  }
+}
+
+function aldeanFlags(f: Sculpt): void {
+  const iron = toneOf("ink");
+  for (const x of [-9.67, -11.98, -14.29]) streetFlag(f, x);
   for (const x of [-2, -12.7]) {
     f.box(x, 13.9, -1, 0.08, 4.65, 0.08, iron);
     for (let i = 0; i < 5; i++) {
@@ -871,6 +887,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === "way/465276108") bentFront(s, f);
     if (face === "front" && id === "way/465276072") kaneTerrace(lot, s, f);
     if (face === "front" && id === "way/465276079") chiefsFront(f);
     if (face === "front" && id === "way/464661795") rippysGallery(lot, s, f);

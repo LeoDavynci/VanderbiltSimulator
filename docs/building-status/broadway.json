@@ -317,10 +317,12 @@
       "buildings": [
         "way/465276108"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Recessed entrance, turned columns, barrel blade, flags, transoms, stepped limestone heads and gold cornice. Independent review 74 to 90."
+      ],
+      "done": true
     },
     {
       "name": "Boot Country",

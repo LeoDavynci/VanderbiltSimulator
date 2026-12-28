@@ -664,7 +664,7 @@ const trio = (W: number): { windows: Win[]; ops: Op[] } => {
   const lower = row(0.45, W - 0.45, 3, 5.0, 1.15, 2.7, { cols: 1, panes: "sash", frame: "white" }), upper = row(0.45, W - 0.45, 3, 9.6, 1.1, 2.3, { cols: 1, panes: "sash", frame: "white" });
   return { windows: [...lower, ...upper], ops: [...[...lower, ...upper].flatMap((w) => [box(w.x, w.y + w.h, w.w + 0.7, 0.42, 0.2, "trimCream"), box(w.x - w.w / 2 - 0.26, w.y + w.h - 0.5, 0.24, 0.5, 0.2, "trimCream"), box(w.x + w.w / 2 + 0.26, w.y + w.h - 0.5, 0.24, 0.5, 0.2, "trimCream")]), ...sills([...lower, ...upper], "trimCream", 0.2, 0.22), box(W / 2, 8.55, W, 0.2, 0.18, "trimCream"), box(0.18, 4.4, 0.36, 9.6, 0.18, "red"), box(W - 0.18, 4.4, 0.36, 9.6, 0.18, "red"), cornice(13.3, "red", 0.7, 0.24, 14), cornice(14.0, "trimCream", 0.24, 0.42), cornice(14.24, "red", 0.9, 0.5, 9), cornice(15.14, "gray", 1.0, 0.62)] };
 };
-const crDoors = [{ x: 4.25, w: 1.7, h: 2.5, name: "Miranda Lambert's Casa Rosa" }], wbDoors = [{ x: 4.4, w: 1.6, h: 2.5, name: "Whiskey Bent Saloon" }], bcDoors = [{ x: 4.2, w: 1.7, h: 2.5, name: "Boot Country" }];
+const crDoors = [{ x: 4.25, w: 1.7, h: 2.5, name: "Miranda Lambert's Casa Rosa" }], bcDoors = [{ x: 4.2, w: 1.7, h: 2.5, name: "Boot Country" }];
 const casaRosa: Lot = {
   id: "way/465276092", name: "Miranda Lambert's Casa Rosa", side: "N", u: [72.7, 81.2], depth: 33, height: 16.2, wall: "red",
   ...join(trio(8.5), shopfront(8.5, 3.72, "ink", 3, crDoors, { base: 0.69, beam: 0.32, transom: 0.7 }), {
@@ -682,11 +682,37 @@ const casaRosa: Lot = {
     { x: 2.9, y: 4.58, w: 1.95, h: 5.3, lines: ["MIRANDA", "Casa Rosa"], art: "casaBlade", blade: 0.37, body: [0.27,0.72,0.12,0.88], bg: "#181719", ink: "#ffe7ad", neon: 1.1 },
   ],
 };
+const bentSash = [5, 9.6].flatMap(y => row(0.45, 8.35, 3, y, 1.32, y === 5 ? 2.84 : 2.68, { cols: 1, panes: "sash", frame: "door", trim: 0.1 }));
+const bentDisplays = [1.82, 6.98];
 const whiskeyBent: Lot = {
-  id: "way/465276108", name: "Whiskey Bent Saloon", side: "N", u: [81.2, 90], depth: 33, height: 16.2, wall: "red",
-  ...join(trio(8.8), shopfront(8.8, 3.6, "wood", 3, wbDoors, { base: 0.75, frame: "door" }), { ops: [box(4.4, 3.6, 8.8, 0.8, 0.28, "maroon"), ...[0.3, 8.5].map((x) => box(x, 0, 0.5, 3.6, 0.3, "gold")), plant(3, 16.1, 16, 2.4), plant(6, 15.8, 22)] }),
-  doors: wbDoors,
-  signs: [{ x: 4.4, y: 3.66, w: 7.2, h: 0.68, lines: ["WHISKEY BENT SALOON"], font: "west", bg: "#3b1712", ink: "#ffd98a", tube: "#ff3b2e", out: 0.32, neon: 1.1 }, { x: 1.6, y: 2.2, w: 1.1, h: 0.42, lines: ["WHISKEY BENT", "SALOON"], font: "slab", bg: "#15100d", ink: "#f4ef3c", tube: "#f4ef3c", out: 0.1, neon: 1.3 }, { x: 3.0, y: 4.7, w: 1.03, h: 4.4, lines: ["WHISKEY BENT"], font: "west", blade: 0.4, stacked: true, bg: "#5a1d14", ink: "#ffe1a0", tube: "#ff7a2e", neon: 1.2 }],
+  id: "way/465276108", name: "Whiskey Bent Saloon", side: "N", u: [81.2, 90], depth: 33, height: 16.2, wall: "red", brickFinish: "brick_rect",
+  notch: { x: [3.32, 5.48], back: 0.85, h: 2.6 },
+  doors: [{ x: 4.4, w: 2.04, h: 2.5, back: 0.85, name: "Whiskey Bent Saloon" }],
+  windows: [
+    ...bentDisplays.map((x): Win => ({ x, y: 0.55, w: 2.32, h: 2.24, panes: "pane", frame: "door", trim: 0.09 })),
+    ...[...bentDisplays, 4.4].map((x): Win => ({ x, y: 2.96, w: x === 4.4 ? 2.16 : 2.32, h: 0.56, panes: "pane", frame: "door", trim: 0.06 })),
+    ...bentSash,
+  ],
+  ops: [
+    ...bentDisplays.flatMap(x => [box(x, 0, 2.46, 0.54, 0.12, "maroon"), ...[-0.59, 0.59].map(dx => box(x + dx, 0.08, 1.1, 0.38, 0.14, "ink"))]),
+    box(4.4, 2.8, 7.7, 0.15, 0.18, "maroon"), box(4.4, 2.61, 2.16, 0.19, 0.14, "wood"),
+    cornice(3.55, "maroon", 0.23, 0.32), box(4.4, 3.78, 8.8, 0.51, 0.21, "ink"), cornice(4.29, "maroon", 0.23, 0.38),
+    ...bentSash.flatMap(({ x, y, h }) => [
+      box(x, y+h, 1.93, 0.32, 0.21, "trimCream"), box(x, y+h+0.32, 2.04, 0.1, 0.26, "trimCream"),
+      ...[-0.84, 0.84].map(dx => box(x+dx, y+h-0.47, 0.25, 0.47, 0.19, "trimCream")),
+    ]),
+    ...sills(bentSash, "trimCream", 0.18, 0.23),
+    ...[0.2, 8.6].map(x => box(x, 0, 0.4, 14, 0.15, "red")),
+    cornice(8.85, "trimCream", 0.19, 0.27, 28), cornice(13.55, "red", 0.48, 0.28, 19),
+    box(4.4, 14.03, 8.8, 0.83, 0.22, "ink"), cornice(14.86, "gold", 0.77, 0.49, 12),
+    cornice(15.63, "wood", 0.27, 0.54), cornice(15.9, "gold", 0.3, 0.62),
+    plant(3, 16.1, 16, 2.4), plant(6, 15.8, 22),
+  ],
+  signs: [
+    { x: 3.05, y: 4.63, w: 1.72, h: 4.12, blade: 0.38, art: "bentBlade", body: [0.22, 0.78, 0.04, 0.94], lines: ["WHISKEY", "BENT", "Saloon"], bg: "#16121d", ink: "#fff8dd", tube: "#ff1939", neon: 1.2, px: 80 },
+    { x: 6.98, y: 1.3, w: 1.9, h: 0.92, shape: "oval", lines: ["WHISKEY BENT", "S A L O O N"], font: "slab", bg: "#100d12", ink: "#fff4df", out: 0.11 },
+    { x: 1.82, y: 3, w: 1.52, h: 0.46, lines: ["WHISKEY BENT", "SALOON"], font: "slab", bg: "#15100d", ink: "#f4ef3c", tube: "#f4ef3c", out: 0.1, neon: 1.3 },
+  ],
 };
 const bootCountry: Lot = {
   id: "way/465276088", name: "Boot Country", side: "N", u: [90, 98.4], depth: 33, height: 16.4, wall: "red",

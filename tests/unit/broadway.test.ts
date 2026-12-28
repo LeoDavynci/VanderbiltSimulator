@@ -42,6 +42,14 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps the Whiskey Bent entry recessed between the displays and the barrel blade above", () => {
+    const lot = LOTS.find(l => l.id === "way/465276108")!;
+    const [left, right] = lot.windows.filter(w => w.y < 1);
+    expect(lot.doors[0]!.x).toBeCloseTo((left!.x + right!.x) / 2);
+    expect(lot.doors[0]!.back).toBe(lot.notch!.back);
+    expect(lot.windows.filter(w => w.panes === "sash")).toHaveLength(6);
+    expect(lot.signs.find(s => s.art === "bentBlade")?.y).toBeGreaterThan(4.5);
+  });
   it("centers the candy shop door between its displays without moving the Casa Rosa entry", () => {
     const lot = LOTS.find(l => l.id === "way/465276098")!;
     const [left, right] = lot.windows.filter(w => w.y < 1);

@@ -466,3 +466,21 @@ Independent rubric-only result **71 to 90/100**. The reference and game camera a
 | Visible defects | 5 | 5 |
 
 The display glass looks opaque, upper windows glow uniformly at night and the fascia lettering is heavier than photographed. Kettle flames are approximate. Alley, roof finish and terrace furnishings remain unverified.
+
+## Whiskey Bent Saloon
+
+2026-12-27. [Entrance](https://whiskeybentnash.com/about), [flags](https://urbanmatter.com/15-honky-tonk-bars-with-live-music-in-nashville/), [street](https://havingfuninthetexassun.com/2017/08/22/downtown-nashville-tn/), [night](https://www.annestravels.net/a-little-visit-to-broadway-nashville/). OSM 465276108, 8.8 × 33.1 m, lidar 15.9 m.
+
+Independent rubric-only result **74 to 90/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 9 | 9 |
+| Facade | 6 | 13 |
+| Site | 15 | 20 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 5 |
+
+The sidewalk board is missing and uniform amber glazing obscures the window signs at night. Roof color and equipment remain unverified. Static views cannot confirm flicker in motion.

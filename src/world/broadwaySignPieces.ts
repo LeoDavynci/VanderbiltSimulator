@@ -823,5 +823,36 @@ function candyBlade(b: Brush): void {
   }
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** Whiskey Bent: six alternating casks flank a crowned vertical sign over a stepped saloon plaque. */
+function bentBlade(b: Brush): void {
+  const red = "#ff1939", gold = "#ffca18", white = "#fff8dd", neon = { glow: "#eaffff", edge: "#761823" };
+  const crown = Array.from({ length: 21 }, (_, i): P => {
+    const angle = i * Math.PI / 20;
+    return [0.5 + 0.29 * Math.cos(angle), 0.11 - 0.096 * Math.sin(angle)];
+  });
+  b.line([...crown, [0.21, 0.686], [0.117, 0.686], [0.082, 0.716], [0.025, 0.724], [0.025, 0.98],
+    [0.975, 0.98], [0.975, 0.724], [0.918, 0.716], [0.883, 0.686], [0.79, 0.686]], true);
+  b.fill("#16121d", 0.73); b.tube(red, 0.019);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const x = 0.5 + side * 0.344, y = 0.155 + 0.175 * i, turn = side * (i === 1 ? -0.24 : 0.24);
+      const pt = (u: number, v: number): P => [x + u * Math.cos(turn) - v * Math.sin(turn),
+        y + (u * Math.sin(turn) + v * Math.cos(turn)) * b.w / b.h];
+      b.line([pt(-0.1,-0.17), pt(0.1,-0.17), pt(0.164,0), pt(0.1,0.17), pt(-0.1,0.17), pt(-0.164,0)], true);
+      b.fill("#b46921", 0.65); b.tube(red, 0.012);
+      for (const v of [-0.13, 0.13]) {
+        b.line([pt(-0.109,v), pt(0.109,v)], false); b.tube("#5c3929", 0.023);
+      }
+      b.text("WB", x, y, 0.113, 0.22, "tall", gold, { glow: gold, slant: b.flip ? -turn : turn });
+    }
+    b.line([[0.5 + side * 0.399, 0.744], [0.5 + side * 0.27, 0.74], [0.5 + side * 0.16, 0.677],
+      [0.5 + side * 0.084, 0.738], [0.5 + side * 0.22, 0.749], [0.5 + side * 0.326, 0.7],
+      [0.5 + side * 0.388, 0.727], [0.5 + side * 0.3, 0.73]], false, true); b.tube(gold, 0.014);
+  }
+  [..."WHISKEY"].forEach((c, i) => b.text(c, 0.5, 0.086 + i * 0.102, 0.122, 0.3, "slab", white, neon));
+  b.text("BENT", 0.5, 0.809, 0.134, 0.851, "slab", white, neon);
+  b.text("Saloon", 0.5, 0.913, 0.14, 0.824, "script", white, neon);
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }
