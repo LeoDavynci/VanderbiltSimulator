@@ -55,6 +55,9 @@ describe("Lower Broadway on the map", () => {
   });
   it("places the closed 416 Broadway entrance under the left arch and the display under the right", () => {
     const lot = LOTS.find(l => l.id === "way/464661765")!;
+    expect(lot.name).toBe("Jack's Bar-B-Que (closed)");
+    expect(buildings.find(b => b.id === lot.id)?.name).toBe(lot.name);
+    expect(lot.doors[0]!.name).toBe(lot.name);
     expect(lot.closed).toBe(true);
     expect(lot.doors).toHaveLength(1);
     const [display, left, right] = lot.windows;

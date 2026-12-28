@@ -166,14 +166,15 @@
       "done": true
     },
     {
-      "name": "416 Broadway",
+      "name": "Jack's Bar-B-Que (closed)",
       "buildings": [
         "way/464661765"
       ],
       "score": 92,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 27: Recessed left entry, two aligned arch pairs, exposed brick, green sill and small posted notice. Independent review 73 to 92."
+        "Dec 27: Recessed left entry, two aligned arch pairs, exposed brick, green sill and small posted notice. Independent review 73 to 92.",
+        "Dec 27: Named the former restaurant on the map, entrance and closure notice. Small change, not re-scored."
       ],
       "done": true
     },

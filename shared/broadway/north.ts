@@ -274,9 +274,9 @@ const jackWindow = (x: number, y: number, spring: number): Win => ({
   x, y, w: 2, h: spring + 1 - y, arch: 1, round: true, cols: 1, panes: "pane", frame: "iron", trim: 0.07,
 });
 const jacks: Lot = {
-  closed: true, id: "way/464661765", name: "416 Broadway", side: "N", u: [-69.5, -62.8], depth: 30, height: 9.9, wall: "white",
+  closed: true, id: "way/464661765", name: "Jack's Bar-B-Que (closed)", side: "N", u: [-69.5, -62.8], depth: 30, height: 9.9, wall: "white",
   notch: { x: [0.6, 2.6], back: 0.62, h: 2.12 },
-  doors: [{ x: 1.6, w: 1.94, h: 2.06, back: 0.62, name: "416 Broadway (closed)" }],
+  doors: [{ x: 1.6, w: 1.94, h: 2.06, back: 0.62, name: "Jack's Bar-B-Que (closed)" }],
   windows: [jackWindow(5.1, 0.65, 2.12), jackWindow(1.6, 5.28, 6.55), jackWindow(5.1, 5.28, 6.55)],
   ops: [
     // A dark fanlight above the recessed doors, sharing the glass bays' radius.
@@ -289,7 +289,7 @@ const jacks: Lot = {
     box(3.35, 1.26, 0.6, 0.78, 0.07, "ink"),
     plant(2, 9.7, 10), plant(4.6, 9.4, 17, 2.4), plant(3, 8.6, 24),
   ],
-  signs: [{ x: 3.35, y: 1.3, w: 0.53, h: 0.69, lines: ["416", "BROADWAY", "CLOSED"], font: "slab", bg: "#f1ece0", ink: "#752921", out: 0.09, neon: 0 }],
+  signs: [{ x: 3.35, y: 1.3, w: 0.53, h: 0.69, lines: ["JACK'S", "BAR-B-QUE", "CLOSED"], font: "slab", bg: "#f1ece0", ink: "#752921", out: 0.09, neon: 0 }],
   note: "Jack's Bar-B-Que closed here August 2025, bought by Robert's",
 };
 
