@@ -922,5 +922,30 @@ function fiddleBlade(b: Brush): void {
   b.text("CITY", 0.5, 0.918, 0.078, 0.36, "slab", white, { glow: white });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+/** The annex blade has concave corners, a narrow light border and raised ivory letters. */
+function luckyAnnex(b: Brush): void {
+  const dark = "#17151a", cream = "#ffefd2", gold = "#ffe4a0";
+  const outline = (inset: number): P[] => {
+    const edge: P[] = [];
+    for (const [x, y, turn] of [[0, 0, 1], [1, 0, 2], [1, 1, 3], [0, 1, 4]] as const) {
+      for (let i = 0; i <= 8; i++) {
+        const a = (turn - i / 8) * Math.PI / 2, r = 0.156 + 0.35 * inset;
+        edge.push([0.028 + x * 0.944 + (1 - 2*x) * inset + r * Math.cos(a),
+          0.009 + y * 0.982 + ((1 - 2*y) * inset + r * Math.sin(a)) * b.w / b.h]);
+      }
+    }
+    return edge;
+  };
+  b.line(outline(0), true); b.fill(dark, 0.75);
+  b.line(outline(0.035), true); b.fill("#bf3026", 0.27); b.tube(cream, 0.018);
+  b.text("LUCKY", 0.5, 0.088, 0.082, 0.78, "west", cream, { glow: gold, edge: dark });
+  b.text("BASTARD", 0.5, 0.912, 0.078, 0.79, "west", cream, { glow: gold, edge: dark });
+  [..."SALOON"].forEach((c, i) => {
+    const y = 0.195 + i * 0.122;
+    b.text(c, 0.46, y + 0.012, 0.148, 0.59, "slab", dark, { edge: dark });
+    b.text(c, 0.51, y, 0.148, 0.59, "slab", cream, { glow: gold, edge: "#493028" });
+  });
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

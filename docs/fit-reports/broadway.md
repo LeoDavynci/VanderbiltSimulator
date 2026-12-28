@@ -538,3 +538,21 @@ Independent rubric-only result **73 to 90/100**. The reference and game camera a
 | Visible defects | 5 | 5 |
 
 The owner’s photo guided the sign panels. The standing sign and small clock emblem are missing and the dark mat is indistinct. Glazing looks opaque and night glow obscures details. Roof finish and equipment remain unverified.
+
+## Lucky Bastard Saloon annex, 408 Broadway
+
+2026-12-27. [Street and elevation photos](https://p2bars.com/bars-near-me/lucky-bastard-saloon/) and [venue night photo](https://www.luckybastardsaloon.com/about). OSM 464661770, 11.2 × 20.6 m. Kept the 11.2 × 20 m footprint and centered club entrance.
+
+Independent rubric-only result **67 to 88/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 19 | 19 |
+| Height | 10 | 10 |
+| Roof | 8 | 9 |
+| Facade | 6 | 14 |
+| Site | 13 | 23 |
+| Materials | 6 | 8 |
+| Visible defects | 5 | 5 |
+
+The 12 m shell exceeds the 9 m lidar estimate and accommodates the playable 11.4 m club ceiling. The brick looks coarse, windows glow uniformly and the night view limits comparison of sign lighting. Roof equipment is unverified.

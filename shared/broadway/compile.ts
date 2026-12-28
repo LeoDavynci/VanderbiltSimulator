@@ -83,7 +83,7 @@ export function compileLot(lot: Lot): Override {
       panels.push({ tone: "rowConcrete", layer: 0, points: [at(W - dx, 0), at(W, 0), at(W, b)] });
     }
     for (const d of l.doors) {
-      if (d.matDepth) panels.push({ tone: "iron", layer: 2, points: rect(d.x - d.w / 2, d.x + d.w / 2, 0, d.matDepth) });
+      if (d.matDepth) panels.push({ tone: d.matTone ?? "iron", layer: 2, points: rect(d.x - d.w / 2, d.x + d.w / 2, 0, d.matDepth) });
     }
     return [{ tone: "rowConcrete", layer: 0, points: rect(-0.02, W + 0.02, -0.1, out) }, ...(l.notch ? [{ tone: "rowConcrete" as const, layer: 0 as const, points: rect(l.notch.x[0] - 0.3, l.notch.x[1] + 0.1, -l.notch.back - 0.1, 0) }] : []), ...panels];
   }

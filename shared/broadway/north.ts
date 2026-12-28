@@ -450,18 +450,48 @@ const lucky: Lot = {
     { x: 5.56, y: 2.4, w: 0.66, h: 0.53, lines: ["LUCKY", "BASTARD", "SALOON"], font: "west", blade: 0.2, bg: "#141316", ink: "#fff0cd", neon: 0.6 },
   ],
 };
-// The annex: two floors over a black front of tall arched panels, a stepped parapet, a blade edged in bulbs.
-const lb2Low = row(0.8, 10.4, 4, 5.0, 1.25, 2.0, { cols: 1, panes: "sash", frame: "iron" }), lb2Up: Win[] = [1.5, 4.5, 6.7, 9.7].map((x, i) => ({ x, y: 8.5, w: i % 3 === 0 ? 0.95 : 1.2, h: 2.2, arch: 0.55, round: true, cols: 1, panes: "sash", frame: "iron" }));
-const lb2Doors = [{ x: 5.6, w: 1.7, h: 2.5, name: "Lucky Bastard Saloon" }];
+// Lucky Bastard's east hall. Keep the central playable opening aligned with EXITS.
+const annexBays = [1.39, 3.47, 7.73, 9.81];
+const annexLow = [1.79, 4.33, 6.87, 9.41].map((x): Win => ({
+  x, y: 4.48, w: 1.68, h: 2.76, arch: 0.24, round: true, cols: 1, panes: "pane", bar: 0.81, frame: "iron", trim: 0.075,
+}));
+const annexUp = [1.88, 4.64, 6.56, 9.32].map((x, i): Win => {
+  const middle = i === 1 || i === 2;
+  return { x, y: 8.27, w: middle ? 1.29 : 1.04, h: middle ? 2.86 : 2.71, arch: middle ? 0.645 : 0.19,
+    round: true, cols: 1, panes: "sash", frame: "iron", trim: 0.075 };
+});
 const luckyEast: Lot = {
   id: "way/464661770", name: "Lucky Bastard Saloon annex", side: "N", u: [-35.4, -24.2], depth: 20, height: 12.0, wall: "brown",
-  windows: [...lb2Low, ...lb2Up, ...[1.35, 3.45, 7.75, 9.85].map((x): Win => ({ x, y: 0.6, w: 1.55, h: 2.75, arch: 0.6, round: true, cols: 2, panes: "pane", frame: "iron", trim: 0.1 }))],
-  ops: [...hoods(lb2Up, "brown", 0.24, 0.12), ...sills([...lb2Low, ...lb2Up], "trimCream"), ...lb2Low.map((w) => box(w.x, w.y + w.h, w.w + 0.3, 0.24, 0.1, "trimCream")), box(5.6, 7.8, 11.2, 0.14, 0.12, "brown"),
-    box(5.6, 3.6, 11.2, 0.55, 0.26, "ink"), box(5.6, 4.12, 11.3, 0.14, 0.5, "ink"), ...[0.2, 2.4, 4.5, 6.7, 8.8, 11.0].map((x) => box(x, 0, 0.34, 3.6, 0.2, "ink")), ...[1.35, 3.45, 7.75, 9.85].map((x) => box(x, 0, 1.8, 0.52, 0.13, "ink")), ...[0.2, 11.0].map((x) => box(x, 4.2, 0.4, 7.6, 0.14, "brown")),
-    { k: "poly", pts: [[0, 11.3], [11.2, 11.3], [11.2, 12.3], [9.6, 12.3], [9.2, 12.75], [6.9, 12.75], [6.5, 13.1], [4.7, 13.1], [4.3, 12.75], [2.0, 12.75], [1.6, 12.3], [0, 12.3]], out: 0.16, thick: 0.4, tone: "brown" }, box(5.6, 13.08, 1.9, 0.12, 0.24, "trimCream"), ...[3.1, 8.1].map((x) => box(x, 12.73, 2.3, 0.12, 0.24, "trimCream")), ...[0.8, 10.4].map((x) => box(x, 12.28, 1.6, 0.12, 0.24, "trimCream")), plant(4, 12, 7), plant(8, 12, 12)],
-  doors: lb2Doors,
-  signs: [{ x: 3.0, y: 4.5, w: 1.03, h: 4.8, lines: ["LUCKY BASTARD"], font: "slab", blade: 0.4, stacked: true, bg: "#131313", ink: "#f4efe0", tube: "#ffd98a", bulbs: true, neon: 1.2 }],
+  brickFinish: "brick_rect",
+  windows: [
+    ...annexLow, ...annexUp,
+    ...annexBays.map((x): Win => ({ x, y: 0.84, w: 1.68, h: 2.72, panes: "pane", frame: "iron", trim: 0.08 })),
+    { x: 5.6, y: 2.57, w: 1.7, h: 0.99, panes: "pane", frame: "iron", trim: 0.08 },
+  ],
+  ops: [
+    ...sills(annexLow, "trimCream", 0.11, 0.15),
+    box(5.6, 8.15, 9.1, 0.12, 0.14, "trimCream"),
+    ...[0.32, 2.43, 4.51, 6.69, 8.77, 10.88].flatMap(x => [
+      box(x, 0, 0.4, 3.6, 0.21, "ink"), box(x, 0.04, 0.26, 3.5, 0.245, "steel"),
+    ]),
+    ...annexBays.flatMap(x => [
+      box(x, 0, 1.7, 0.84, 0.16, "ink"), box(x, 0.14, 1.36, 0.53, 0.19, "steel"),
+      box(x, 0.2, 1.24, 0.41, 0.21, "ink"), box(x, 0.78, 1.72, 0.065, 0.25, "steel"),
+    ]),
+    box(5.6, 3.56, 11.2, 0.6, 0.28, "steel"), box(5.6, 3.56, 11.2, 0.085, 0.36, "ink"),
+    box(5.6, 4.05, 11.2, 0.11, 0.39, "ink"), box(5.6, 4.16, 11.2, 0.1, 0.46, "steel"),
+    ...[0.2, 11].map(x => box(x, 4.26, 0.4, 7.74, 0.13, "brown")),
+    ...[1.88, 9.32].map(x => cornice(11.53, "brown", 0.15, 0.17, 6, x-1.06, x+1.06)),
+    box(5.6, 11.93, 5.55, 0.42, 0.13, "brown"),
+    box(5.6, 12.35, 5.63, 0.105, 0.2, "trimCream"),
+    ...[1.41, 9.79].map(x => box(x, 12, 2.82, 0.1, 0.18, "trimCream")),
+    plant(4, 12, 7), plant(8, 12, 12),
+  ],
+  doors: [{ x: 5.6, w: 1.7, h: 2.5, name: "Lucky Bastard Saloon", matDepth: 1.2, matTone: "plantMaroon" }],
+  signs: [{ x: 3.08, y: 4.43, w: 1.48, h: 4.8, lines: ["LUCKY", "SALOON", "BASTARD"], art: "luckyAnnex", blade: 0.29,
+    body: [0.06, 0.94, 0.06, 0.94], bg: "transparent", ink: "#fff4d8", tube: "#dbfaff", neon: 1.1, px: 65 }],
 };
+
 
 // The two storefronts have different upper windows. The square steel grids stop at the Whiskey Row blade.
 const drFar = [4.78, 8.68, 12.58].flatMap(y => row(0.35, 7.23, 2, y, 2.68, 2.89, { cols: 4, panes: "grid", trim: 0.1, frame: "iron" }));

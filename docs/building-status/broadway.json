@@ -220,11 +220,13 @@
       "buildings": [
         "way/464661770"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 25: the club inside"
-      ]
+        "Dec 25: the club inside",
+        "Dec 27: Red vertical Saloon sign, riveted storefront, stepped parapet, arched upper windows, railings and sidewalk mat. Independent review 67 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Dierks Bentley's Whiskey Row",
