@@ -42,6 +42,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("places the closed 416 Broadway entrance under the left arch and the display under the right", () => {
+    const lot = LOTS.find(l => l.id === "way/464661765")!;
+    expect(lot.closed).toBe(true);
+    expect(lot.doors).toHaveLength(1);
+    const [display, left, right] = lot.windows;
+    expect(lot.doors[0]!.x).toBe(left!.x);
+    expect(lot.doors[0]!.back).toBe(lot.notch!.back);
+    expect(display!.x).toBe(right!.x);
+    expect(lot.windows.every(w => w.round && w.arch === w.w / 2)).toBe(true);
+  });
   it("keeps the closed Second Fiddle blade clear of the canopy and anchors the rear shade", () => {
     const lot = LOTS.find(l => l.id === "way/464661799")!;
     expect(lot.closed).toBe(true);

@@ -502,3 +502,21 @@ Independent rubric-only result **71 to 91/100**. The reference and game camera a
 | Visible defects | 3 | 5 |
 
 The reviewer excluded a frontal frame captured before the row loaded. A separate recapture confirmed the facade. Glass still looks opaque. Roof finish, canopy position and furniture are approximate.
+
+## 416 Broadway, former Jack’s Bar-B-Que
+
+2026-12-27. Moved the entrance to the left arch and rebuilt the brick surrounds and green sill. [Entrance and sale](https://jacksbarbque.com/416-broadway-downtown), [upper windows](https://www.loc.gov/item/2021756904/), [night](https://wbkr.com/nashville-jacks-barbque-closes-broadway-location/). OSM 464661765, 6.7 × 30 m, 9.9 m modeled against lidar 9.3 m.
+
+Independent rubric-only result **73 to 92/100**. The reference and game camera angles differ.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 9 | 9 |
+| Facade | 6 | 13 |
+| Site | 14 | 22 |
+| Materials | 6 | 8 |
+| Visible defects | 3 | 5 |
+
+Historical views predate closure. Current post-sale finishes, notice text and roof equipment are unverified. Glass is opaque by day and lights uniformly at night.

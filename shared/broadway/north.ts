@@ -268,16 +268,31 @@ const roberts: Lot = {
   ],
 };
 
-const arched = (x: number, y: number, w: number, h: number): Win => ({ x, y, w, h, arch: w * 0.3, round: true, cols: 2, panes: "pane", frame: "iron", trim: 0.1 });
-const jacksDoors = [{ x: 3.35, w: 1.3, h: 2.3, name: "416 Broadway (Robert's next door is moving in)" }];
+// Former Jack's, after the sale to Robert's. The left arch contains the entrance.
+// Keep the upper wall blank where the projecting flying-pig sign was removed.
+const jackWindow = (x: number, y: number, spring: number): Win => ({
+  x, y, w: 2, h: spring + 1 - y, arch: 1, round: true, cols: 1, panes: "pane", frame: "iron", trim: 0.07,
+});
 const jacks: Lot = {
   closed: true, id: "way/464661765", name: "416 Broadway", side: "N", u: [-69.5, -62.8], depth: 30, height: 9.9, wall: "white",
-  windows: [arched(1.75, 5.5, 1.9, 1.7), arched(4.95, 5.5, 1.9, 1.7), arched(1.35, 0.75, 1.7, 2.1), arched(5.35, 0.75, 1.7, 2.1)],
-  ops: [...[1.75, 4.95].map((x): Op => ({ k: "arch", x, y: 6.65, w: 2.3, band: 0.26, out: 0.16, tone: "trimWhite", flat: 0.35 })), ...[1.35, 5.35].map((x): Op => ({ k: "arch", x, y: 2.35, w: 2.1, band: 0.26, out: 0.16, tone: "trimWhite", flat: 0.35 })), box(3.35, 4.15, 6.7, 0.22, 0.14, "trimWhite"), box(3.35, 9.45, 6.7, 0.45, 0.18, "trimWhite"), plant(2, 9.7, 10), plant(4.6, 9.4, 17, 2.4), plant(3, 8.6, 24)],
-  doors: jacksDoors,
-  signs: [{ x: 3.35, y: 3.2, w: 4.6, h: 0.75, lines: ["GONE HOG WILD", "the barbecue moved out in 2025"], font: "slab", bg: "#f1ece0", ink: "#a02a20", out: 0.1, neon: 0 }],
+  notch: { x: [0.6, 2.6], back: 0.62, h: 2.12 },
+  doors: [{ x: 1.6, w: 1.94, h: 2.06, back: 0.62, name: "416 Broadway (closed)" }],
+  windows: [jackWindow(5.1, 0.65, 2.12), jackWindow(1.6, 5.28, 6.55), jackWindow(5.1, 5.28, 6.55)],
+  ops: [
+    // A dark fanlight above the recessed doors, sharing the glass bays' radius.
+    { k: "poly", tone: "ink", out: 0.035, thick: 0.06, pts: Array.from({ length: 17 }, (_, i) => {
+      const angle = i * Math.PI / 16;
+      return [1.6 + Math.cos(angle), 2.12 + Math.sin(angle)];
+    }) },
+    box(3.35, 5.16, 6.7, 0.12, 0.17, "green"), box(5.1, 0.55, 2.25, 0.1, 0.15, "brown"),
+    box(3.35, 9.78, 6.7, 0.12, 0.09, "trimWhite"),
+    box(3.35, 1.26, 0.6, 0.78, 0.07, "ink"),
+    plant(2, 9.7, 10), plant(4.6, 9.4, 17, 2.4), plant(3, 8.6, 24),
+  ],
+  signs: [{ x: 3.35, y: 1.3, w: 0.53, h: 0.69, lines: ["416", "BROADWAY", "CLOSED"], font: "slab", bg: "#f1ece0", ink: "#752921", out: 0.09, neon: 0 }],
   note: "Jack's Bar-B-Que closed here August 2025, bought by Robert's",
 };
+
 
 // The Stage, after a photo: red brick upstairs with iron rails on the sills, a tall band of brown planks, and two rows of glass in cream frames
 // between brick piers.

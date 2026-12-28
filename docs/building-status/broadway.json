@@ -170,10 +170,12 @@
       "buildings": [
         "way/464661765"
       ],
-      "score": null,
+      "score": 92,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 27: Recessed left entry, two aligned arch pairs, exposed brick, green sill and small posted notice. Independent review 73 to 92."
+      ],
+      "done": true
     },
     {
       "name": "The Stage on Broadway",
