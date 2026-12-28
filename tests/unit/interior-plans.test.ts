@@ -111,6 +111,28 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
 
       if (plan.slug === "garland-hall") {
+        for (const [name, rise, path] of [
+          ["north ramp", 0.9, [[757,180], [583,180]]],
+          ["study landing", 0.9, [[739,545], [540,545]]],
+          ["rear passage", 1.05, [[907,744], [1072,744]]],
+          ["service ramp", 1.54, [[1726,660], [1726,267], [1727,138]]],
+          ["service court", 1.54, [[1656,136], [1660,267], [1727,267], [1727,138]]],
+        ] as const) {
+          it(`walks the basement steps at the ${name} in both directions`, () => {
+            const scene = world(plan), basement = layout.floors[0]!;
+            const route = path.map(p => toUw(basement.frame, p));
+            try {
+              const up = scene.walk(basement.y, route);
+              expect(up.stuck).toBeUndefined();
+              expect(Math.abs(up.y - basement.y - rise)).toBeLessThan(0.08);
+              const down = scene.walk(up.y, route.reverse());
+              expect(down.stuck).toBeUndefined();
+              expect(Math.abs(down.y - basement.y)).toBeLessThan(0.08);
+            } finally {
+              scene.dispose();
+            }
+          });
+        }
         it("keeps slats and hanging lights out of the straight stair above the lower lobby", () => {
           const stair = plan.stairs!.find(s => s.from === "B" && s.shape === "straight")!;
           const [l, r, t, b] = stair.rect;
@@ -120,6 +142,26 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
           expect(lobby.tubes!.filter(({ from: [x, z, y] }) =>
             y > 3 && x > l && x < r && z > t && z < b)).toEqual([]);
         });
+      }
+
+      if (plan.slug === "furman-hall") {
+        for (const side of ["west", "east"]) {
+          it(`walks through the ${side} stage opening in 114 and back`, () => {
+            const scene = world(plan);
+            const route = [[832,584], [805,551], [776,532]].map(([u,v]) =>
+              toUw(plan.frame, [side === "west" ? u! : 1987 - u!, v!]));
+            try {
+              const enter = scene.walk(-2.05, route);
+              expect(enter.stuck).toBeUndefined();
+              expect(enter.y).toBeCloseTo(-2.05, 1);
+              const out = scene.walk(enter.y, route.reverse());
+              expect(out.stuck).toBeUndefined();
+              expect(out.y).toBeCloseTo(-2.05, 1);
+            } finally {
+              scene.dispose();
+            }
+          });
+        }
       }
 
       it("pairs each entrance with a distinct return door and serves all five storeys", () => {

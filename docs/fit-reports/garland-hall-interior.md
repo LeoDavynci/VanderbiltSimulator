@@ -6,9 +6,12 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Full empty run | 57.09 | 100 | 57/100 | 63% | 83% |
 | Focused recheck | 66.63 | 100 | 67/100 | 68% | 85% |
-| Lecture hall and ramp recheck | 67.26 | 100 | **67/100** | 75% | 85% |
+| Lecture hall and ramp recheck | 67.26 | 100 | 67/100 | 75% | 85% |
+| Revised plans and fittings | 91.18 | 100 | 91/100 | 86.38% | 99.52% |
+| Final stair and office recheck | 92.80 | 100 | 93/100 | 86.38% | 99.52% |
+| Washroom corner recheck | 94.80 | 100 | **95/100** | 86.38% | 99.52% |
 
-**Below the pass mark.** The interior needs 90 with no OFF door, stair, lift or serious defect. The remaining gaps include circulation behind the lecture hall, access to the mechanical loft and the reversed upper gallery stair.
+**Pass.** All ten stairs and both elevators match. No door is OFF and no serious defect is visible. The largest remaining deductions come from wall and door positions.
 
 ## Coverage
 
@@ -137,20 +140,117 @@ Furniture is now 12.24/15, stairs and lifts 6.25/15, lighting 7.76/10 and defect
 
 Lighting remains MATCH in both views. The revised furniture score is 12.63/15 and the ceiling score is 3.33/5. The 062 threshold lies outside these views, so its earlier grades stand. The remaining grades are unchanged.
 
+## Revised plans and fittings
+
+I rechecked the same 44 spaces, 10 stairs and two elevator banks against all five registered drawings, the clean views from the 89-sheet run and the later targeted views. Floor 3 now uses sheet numbers 60 for 393, 61 for 387, 62 for 360 and 63 for the gallery. I kept the original plan numbers and photo assignments.
+
+All 100 points were assessable. The eight link and office runs on 2 and 3 need eye-level views in both directions for wall, ceiling and light. The washroom views in B 022 and 1 132 show too little of the ceiling to judge the treatment across the room. Tilt up at the basins. On the B west lift link, 1 west link and 1 Garden Terrace threshold, face along the full run to show its light sources. The raised views in 201, 229, 301, 349 and 393 now show both the ceiling grid and lamps.
+
+| Item | Judged units | M | C | O | Earned | Available |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Layout | 44 | 34 | 10 | 0 | 17.73 | 20 |
+| Doors and openings | 44 | 34 | 10 | 0 | 13.30 | 15 |
+| Stairs and elevators | 12 | 11 | 1 | 0 | 14.38 | 15 |
+| Furniture | 19 | 18 | 1 | 0 | 14.61 | 15 |
+| Floor | 44 | 41 | 3 | 0 | 4.83 | 5 |
+| Wall | 36 | 32 | 4 | 0 | 4.72 | 5 |
+| Ceiling | 34 | 33 | 1 | 0 | 4.93 | 5 |
+| Lighting | 33 | 31 | 2 | 0 | 9.70 | 10 |
+| Visible defects | 1 building | | | | 7 | 10 |
+
+The same M, C, O, ? and dash conventions apply. The tables use rounded values and the total uses full precision.
+
+| Space | Layout | Doors | Furniture | Floor | Wall | Ceiling | Light | Evidence for deductions |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| B 060 | M | M | M | C | C | M | M | Wood patch and blank wall beside ramp. |
+| B 062 | C | C | - | M | C | M | M | Divider lacks return. Transom present, but plain leaf and no panel breaks above. |
+| B 064 | C | C | M | M | M | M | M | Straight sides lose corner splays and door leaves are solid. |
+| B main | C | C | - | M | M | M | M | Simplified connection by 020, door positions at west end shifted. |
+| B west lift link | M | C | - | M | M | M | ? | Open crossing in place of lower cross passage pair. |
+| B lecture back corridor | M | M | - | M | M | M | M | |
+| B east service passage | M | M | - | M | M | M | M | |
+| B 001 | M | M | M | M | M | M | M | |
+| B 022 | M | C | M | M | M | ? | M | Opening is across the narrower end. |
+| B 029 | M | C | M | M | M | M | M | Sink and stall rows present, entry remains open. |
+| 1 gallery | M | C | - | M | M | C | C | Door to 164 shifted west. Shallow ceiling panels with strips replace deep illuminated recesses in the gallery view. |
+| 1 164 | M | C | M | C | C | M | M | Pair shifted west. Patterned rug and wood patch, large continuous glazed band. |
+| 1 main | C | M | - | M | M | M | M | Recess by 123 widened by about 0.8 m. |
+| 1 west link | M | M | - | M | M | M | ? | |
+| 1 east link | M | M | - | M | M | M | M | |
+| 1 Library Lawn vestibule | M | M | - | M | M | M | M | |
+| 1 Garden Terrace vestibule | M | C | - | M | M | M | ? | Outer pair shifted north. |
+| 1 128 | M | M | - | M | M | M | M | |
+| 1 140 | C | M | M | M | M | M | C | Spur shortened, no lamp in view. |
+| 1 101 | M | M | M | M | M | M | M | |
+| 1 132 | M | M | M | M | M | ? | M | |
+| 1 162 | M | M | M | M | M | M | M | |
+| 2 260 | C | M | C | C | C | M | M | South wall 0.7 m north. Fixed bases and shorter casework. Visible tile grid and different window proportions. |
+| 2 gallery | C | C | - | M | M | M | M | Wall about 0.7 m north. 266 threshold shifted. |
+| 2 main | M | M | - | M | M | M | M | |
+| 2 west link | M | M | - | M | ? | ? | ? | |
+| 2 east link | M | M | - | M | ? | ? | ? | |
+| 2 west office corridor | M | M | - | M | ? | ? | ? | |
+| 2 east office corridor | M | M | - | M | ? | ? | ? | |
+| 2 201 | M | M | M | M | M | M | M | |
+| 2 229 | M | M | M | M | M | M | M | |
+| 2 268 | C | M | M | M | M | M | M | Gallery edge about 0.7 m north. |
+| 3 gallery | C | M | - | M | M | M | M | Office wall about 0.7 m north. |
+| 3 main | M | M | - | M | M | M | M | |
+| 3 west link | M | M | - | M | ? | ? | ? | |
+| 3 east link | M | M | - | M | ? | ? | ? | |
+| 3 west office corridor | M | M | - | M | ? | ? | ? | |
+| 3 east office corridor | M | M | - | M | ? | ? | ? | |
+| 3 360 | M | M | M | M | M | M | M | |
+| 3 north office corridor | M | M | - | M | M | M | M | |
+| 3 301 | M | M | M | M | M | M | M | |
+| 3 349 | M | M | M | M | M | M | M | |
+| 3 393 | C | M | M | M | M | M | M | Small recess omitted. |
+| 4 403 | M | M | M | M | M | M | M | |
+
+| Stair or lift | Grade | Evidence |
+| --- | --- | --- |
+| West return B to 3 | M | Flights 1, 3 and 5 show protected edges, treads and landings in both directions. |
+| East return B to 3 | M | Flights 2, 4 and 6 retain the correct returns and visible treads. |
+| Gallery B to 1, stair 7 | C | Both rails and the soffit are clear. The upper view compresses the lower treads into a dark band. Only the upward view allows a full count. |
+| Gallery 1 to 2, stair 8 | M | West landing aligns near x1248 on 2. Both flights and rails are visible. |
+| Gallery 2 to 3, stair 9 | M | The return now faces the correct way near x1420 on 2. Both flights have visible treads and guards. |
+| B north ramp steps | M | Short run by 060 visible both ways in the north views, with protected sides. |
+| B lower lecture steps | M | The study views show steps and guards beside 062. |
+| B back corridor steps | M | Rear views show a clear short run behind 064 and space at the door. |
+| B northeast service return | M | Service views show the turn, guarded flights and exit landing. |
+| 3 to 4 mechanical stair | M | Flight 10 rises beside 360 and arrives in 403. Both views show protected steps. |
+| E1, B to 3 | M | Framed doors and call controls at four stops. |
+| E2, B to 4 | M | Framed doors and call controls at five stops. |
+
+Walls now enclose the office rows. The door to 262 clears the lab cabinetry. The new views show the separate back corridor and service exit on B, the partition at 022, and the corridor that bypasses 387 on 3. No serious defect remains visible. Thin seams at the window corners of 120, 222 and 322 and below the ceiling trim in 349 and 393 cost 2 points for one repeated kind of small defect. Two overlapping lamp bodies in the raised view of 229 cost 1 point.
+
+### Final stair and office recheck
+
+The final four views change two items. The 44 space grades and both appearance percentages stay the same.
+
+| Unit | Earlier | Final | Evidence |
+| --- | --- | --- | --- |
+| Gallery stair 7 | C | M | On 1 the new steep view separates the treads all the way to B. The upward view shows the full run between the rails. The revised center is within 0.5 m of the plan. |
+| Visible defects | 7/10 | 8/10 | The raised view in 229 now shows one lamp. The vertical joints below the trim in 349 and 393 are closed. Window corner seams in 120, 222 and 322 still cost 2 points as one repeated small defect. |
+
+All 10 stairs and both elevator banks now earn MATCH, for 15/15. The other item totals are unchanged.
+
+### Washroom corner recheck
+
+The second views of 120 on floor 1, 222 on floor 2 and 322 on floor 3 show the wall beside the last mirror meeting the window wall without a visible slit. The base trim also meets at all three corners. This clears the repeated seam deduction and brings visible defects from 8/10 to 10/10. All other grades and both appearance percentages stay the same.
+
 ## Issues
 
-Ranked by the points still available in each area. The positions below are estimates from the registered plan previews, with x increasing to the right and y increasing downward.
+The current model uses 36 plan pixels per meter. Positions are estimates from the registered drawings. Each category gives its maximum remaining gain across the listed locations.
 
-1. **Stairs, up to 8.75 points.** B needs the two short step runs by 060 and 062, one run behind 064 and the northeast service return by the exit. Restore the single narrow stair between 3 and 4 near x504, y400. On floor 2 place the west landings of 8 and 9 near x1248 and x1420 respectively, about y700. Reverse the return on 9. Align 7 within 18 px of its drawn center and capture the descent looking farther down.
-2. **Doors, up to 8.01 points.** Restore the north service exit and separate 024 from the lecture back corridor on B. Reinstate the connection from 260 to 262 on 2, close the extra through route at 387 on 3 and give the loft stair a door. On 1 through 3 reinstate the double doors at both ends of each main hall and locate office doors within 18 px of the drawn swings.
-3. **Layout, up to 7.05 points.** Return about 2 m of stall depth to 029 on B. Reinstate the service bay at the northeast corner. On 2 move the east side of 268 approximately 4.8 m east, checking the opening above 164. Match the end recesses on the four office runs on 2 and 3 within 0.5 m.
-4. **Furniture, up to 2.37 points.** On B provide one complete stall row in 029. On 1 give 164 a rear row of stools and 132 its stall area. On 2 retain six work groups in 260 and add casework along both long sides.
-5. **Finishes, up to 2.32 points.** On B check the wood slats over the 062 landing and maintain zero overlap into stair 7. Add a glazed transom above the lower lecture door. On 1 and 3 model the recessed strips between the gallery beams.
-6. **Lighting, up to 2.24 points.** Add a strip over the lower lecture threshold on B. Capture one visible fixture in each of the sampled offices on 2 and 3, then check the mechanical aisle on 4 in both directions.
-7. **Visible defects, up to 2 points.** Close the thin bright lines at door frames on floors 2 and 3, checking at least 207, 248 and 349. Seal the two narrow window corner gaps in 222 and 322.
+1. **Layout, 2.27 points.** On B reinstate the return at 062, the two splayed ends of 064 and the jog by 020 within 0.5 m of the trace. On 1 take about 0.8 m out of the recess at 123 and extend the 140 spur by about 1 m. Shift the gallery edge by 260 and 268 on 2 and the office edge on 3 about 0.7 m south. Restore the single recess in 393.
+2. **Doors, 1.70 points.** On B restore glazing to the 062 and 064 lecture leaves, add one pair at the west link and a leaf at 029. Align the doors near 020 and 022 within 0.5 m of the swings. Move the 164 pair east and the Garden Terrace pair south on 1 to within 0.5 m. Apply the same tolerance at 266 on 2.
+3. **Finishes, 0.52 points.** On B remove the contrasting floor patch by 060 and continue the wall trim and panel joints through 062. On 1 match the rug and upper glazing breaks in 164 and recess each strip bay above the gallery. On 2 reduce the visible floor grid and align both rear window bays of 260 with the lab view.
+4. **Furniture, 0.39 points.** Keep the opening to 262 clear. In 260 on 2 give all six teaching groups rolling bases and extend both cabinet runs to the limits in the photo.
+5. **Lighting, 0.30 points.** Check one lit recess per bay over the first floor gallery and show one fixture over the 140 seating area.
 
 ## Playability
 
-The visual reviewer assessed the empty renders. Separate automated checks on December 27 used the revised interior. The plan check reached all 137 marked destinations and matched 5 entrances to their exterior doors. The collision tests traversed all 9 modeled stair flights in both directions. The game test called the elevator, walked into the car, selected floor 3 from floor 1 and walked out at the destination. It covered E1 and E2. Other elevator destinations and a continuous manual walkthrough remain unverified.
+December 28, 2026. Automated checks reached 141 marked locations and matched six entrances. Both elevators passed keyboard rides from floor 1 to 3. Collision tests traversed all ten stair connections in both directions. They also covered five basement routes, including the study landing, rear passage and the ramp and stairs to the service court.
 
-The window alignment tool found no eligible pairs for the custom glazing. Its alignment with the exterior is unverified. Laptop frame rate remains unmeasured.
+The in-game checks called each car, walked in, selected 3 and walked out at the destination. Other elevator destinations and a continuous manual walkthrough remain unverified. The alignment tool could not pair the custom glazing with exterior windows. Laptop frame rate remains unmeasured.

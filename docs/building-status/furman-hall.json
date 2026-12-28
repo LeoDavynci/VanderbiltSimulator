@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "places": [
     {
       "name": "Furman Hall",
@@ -11,11 +11,12 @@
         "Dec 5: PR #12 fit/main-campus-academic",
         "Dec 12: PR #68 codex/campus-wildlife",
         "Dec 26: Furman Hall interior from basement to attic, including the language center, gallery and 203-seat lecture hall, not re-scored",
-        "Dec 27: Furman language rooms, auditorium ceiling, tablet chairs, vestibule rails and gallery details"
+        "Dec 27: Furman language rooms, auditorium ceiling, tablet chairs, vestibule rails and gallery details",
+        "Dec 28: Furman auditorium stage passages, landing doors, classroom furniture and hallway lighting"
       ],
-      "interiorScore": 85,
-      "evidenceCoverage": "Five plans and photos of seven rooms. Stage connections and exterior escape routes remain incomplete.",
-      "playability": "Automated checks reached 131 marked locations. Keyboard rides from floor 1 to 3 passed for EA."
+      "interiorScore": 93,
+      "evidenceCoverage": "Five floor plans and eight photographs of seven rooms. Unphotographed finishes and furniture are inferred. The landing doors in 132 and 330 are closed.",
+      "playability": "Automated checks reached 131 marked locations and matched three entrances. EA passed a keyboard ride from floor 1 to 3."
     }
   ]
 }

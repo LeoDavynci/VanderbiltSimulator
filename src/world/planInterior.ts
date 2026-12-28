@@ -41,7 +41,9 @@ function doorLeaf(side: number, width: number, height: number, colors: Record<"d
   box(cx, 0, 0, width, height, P.leafDepth, colors.door);
   for (const face of [-1, 1]) {
     const z = face * P.leafDepth / 2;
-    box(cx, 0, z, width, P.casing, 0.01, colors.stair);
+    // Inset the kick plate from the edge strip and give it enough relief
+    // to stay distinct from the leaf at the indoor camera's depth precision.
+    box(cx, 0, z, width - P.casing, P.casing, P.leafDepth / 2, colors.stair);
     box(side * (width - 0.13), P.handle, 2 * z, 0.16, 0.04, P.leafDepth, colors.stair);
     box(side * (width - 0.02), 0, z, 0.025, height, 0.01, colors.rail);
   }

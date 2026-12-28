@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "places": [
     {
       "name": "Garland Hall",
@@ -12,11 +12,12 @@
         "Dec 22: exterior, rock garden and grounds matched to the walking video, not re-scored",
         "Dec 22: rounded garden leaves, bushes in the campus tree leaf bundles, not re-scored",
         "Dec 26: Garland Hall interior from the basement to the service loft, including the atrium, teaching labs, study commons and McCormack Lecture Hall, not re-scored",
-        "Dec 27: Garland atrium brickwork, teaching labs, ramp lighting, lecture seating and office partitions"
+        "Dec 27: Garland atrium brickwork, teaching labs, ramp lighting, lecture seating and office partitions",
+        "Dec 28: Garland office and lab partitions, loft stair, basement landings and service entrance"
       ],
-      "interiorScore": 67,
-      "evidenceCoverage": "Five plans and photos of the renovated atrium, lounges and teaching spaces. Service passages and the loft stair remain approximate.",
-      "playability": "Automated checks reached 137 marked locations. Keyboard rides from floor 1 to 3 passed for E1 and E2."
+      "interiorScore": 95,
+      "evidenceCoverage": "Five floor plans and nine photographs of the atrium, lounges and teaching spaces. The service entrance position and furnishings in unphotographed rooms are estimates.",
+      "playability": "Automated checks reached 141 marked locations and matched six entrances. Both elevators passed keyboard rides from floor 1 to 3."
     }
   ]
 }

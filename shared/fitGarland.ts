@@ -184,6 +184,7 @@ export const GARLAND: Massing = {
     { u: -194.8, w: 145.07, y: 3.72, width: 1.5, height: 2.28, flip: true, visual: false },
     { u: -150.9, w: 143.3, y: 0.85, width: 2.3, height: 2.25, visual: false },
     { u: -152.65, w: 156.55, y: 0.1, width: 1.1, height: 2.35, axis: "w", visual: false },
+    { u: -190.1, w: 157.24, y: 2.39, width: 1.12, height: 2.28, axis: "w" },
   ],
   stairs: [
     { u: -171.5, w: 120.2, y0: 3.14, width: 5, axis: "w", flip: true, rise: 1.71, trim: true, light: true, rails: true },

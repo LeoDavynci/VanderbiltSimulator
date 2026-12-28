@@ -61,9 +61,22 @@ function millwork(floor: PlanFloor, scale: number, height: number, style: Hall, 
             faces: horizontal ? dir > 0 ? "bottom" : "top" : dir > 0 ? "right" : "left" });
         }
       }
+      if (o.kind === "exit" && o.glazed && modern) {
+        const depth = 0.065 * scale;
+        for (const u of [a, b - depth]) strip(u, u + depth, 0, top, 0.02, graphite);
+        strip(a, b, (o.rise ?? 0) + 2.21, 0.08, 0.02, graphite);
+        strip(a + depth, b - depth, (o.rise ?? 0) + 1, 0.065, 0.045, silver, true);
+      }
       if (o.kind === "open" || o.kind === "fullGlass" || o.glazed) continue;
       const window = o.kind === "window" || o.kind === "exteriorWindow";
       const head = window ? 2.4 : o.head ?? 2.3, sill = window ? 0.9 : 0;
+      // Rebate the lining into the leaf clearance so the bright wall beyond
+      // cannot show through a closed door. The frame itself has no collider.
+      if (!window && o.kind === "door") {
+        const lip = scale * 0.024;
+        strip(a, a + lip, 0, head, 0.012, wood, true);
+        strip(b - lip, b, 0, head, 0.012, wood, true);
+      }
       const jamb = 0.085 * scale;
       for (const u of [a - jamb, b]) strip(u, u + jamb, sill, head - sill, 0.04, wood);
       strip(a - jamb, b + jamb, head, 0.08, 0.042, wood);
@@ -292,7 +305,19 @@ function fitRoom(floor: PlanFloor, room: AcademicRoom, scale: number, height: nu
       for (const h of [0.28, 0.35, 0.42]) inlay(x, 1.292, 0.42, h, 0.017, iron);
       box(x, 0.84, 0.36, 0.15, 1.076, 0.022, iron);
     }
-    if (lab && width > 5) {
+    if (studio) {
+      // Lab 260 has continuous drawers along both long sides, with a gap
+      // at the entrance and a clear path beside the mobile benches.
+      for (const dir of [-1, 1]) {
+        const x = dir < 0 ? 0.42 : width - 0.42;
+        for (let z = 1.9; z < depth - 3.65; z += 0.98) {
+          box(x, z, 0.58, 0.97, 0.08, 0.78, silver, "solid");
+          box(x, z, 0.66, 0.98, 0.86, 0.055, graphite);
+          for (const y of [0.34, 0.71]) box(x - dir * 0.306, z, 0.04, 0.32, y, 0.025, iron);
+        }
+      }
+    }
+    if (lab && width > 5 && !studio) {
       // Wall cabinets, glazed uppers, work surface, basin and a high swan-neck tap.
       const x = 0.92;
       box(x, 0.43, 1.45, 0.66, 0.04, 0.83, birch, "solid");
@@ -331,9 +356,11 @@ function fitRoom(floor: PlanFloor, room: AcademicRoom, scale: number, height: nu
     const pitch = compact ? (depth - start - 1.51) / (room.name === "203" ? 3 : 4) : lab ? 2.1 : 1.32;
     const span = studio ? 2.14 : bank;
     const seats = Math.max(1, Math.floor(span / (lab ? 0.96 : compact ? 0.63 : 0.71)));
-    for (let row = 0; start + row * pitch <= depth - 1.28 && (!studio || row < 3); row++) {
+    for (let row = 0; start + row * pitch <= depth - (modern && room.name === "023" ? 1.8 : 1.28) && (!studio || row < 3); row++) {
       const z = start + row * pitch;
       for (const side of [-1, 1]) {
+        // The first two rows in 132 stop at the steps up to the escape.
+        if (style === "furman" && room.name === "132" && side > 0 && row < 2) continue;
         const x = mid + side * (0.62 + bank / 2);
         if (studio) for (const dx of [-0.94, 0.94]) for (const dz of [-0.31, 0.31])
           box(x + dx, z + dz, 0.085, 0.1, 0, 0.095, iron);
@@ -458,7 +485,7 @@ function fitRoom(floor: PlanFloor, room: AcademicRoom, scale: number, height: nu
   if (width >= 2.8 || depth > 3.4) chair(x, 1.06);
   if (width > 3.3) notices(x - 0.23, 1.25);
   // A few offices have a desk lamp, others have a paper tray and marked-up notes.
-  if (index % 3 === 0) {
+  if (index % 3 === 0 || modern && ["201", "229", "301", "349", "393"].includes(room.name)) {
     box(x + 0.4, 0.45, 0.2, 0.17, 0.76, 0.035, brass);
     box(x + 0.4, 0.45, 0.03, 0.03, 0.79, 0.37, brass);
     box(x + 0.4, 0.45, 0.26, 0.17, 1.15, 0.12, teal);
@@ -481,7 +508,11 @@ export function furnishAcademic(floor: PlanFloor, pxPerM: number, height: number
   const walls = floor.walls.map(wall => {
     const horizontal = wall.dir === "x";
     const openings = wall.openings?.map((o): PlanOpening => {
-      if (o.kind !== "door" || !o.name || o.hinge) return o;
+      if (o.kind !== "door" || o.hinge) return o;
+      if (!o.name) {
+        if (style === "calhoun") return o;
+        return { ...o, hinge: o.b - o.a >= pxPerM * 1.45 ? "both" : "a", into: horizontal ? "top" : "left" };
+      }
       const rect = offices.get(o.name);
       if (!rect) return o;
       const [l, r, t, b] = rect;

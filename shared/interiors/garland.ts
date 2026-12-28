@@ -26,7 +26,7 @@ const box = (rect: PlanRect, y: number, h: number, color: Color, surface: PlanFi
 const old: PlanRect[] = [[20, 340, 680, 1425], [340, 1785, 680, 1245], [1785, 2090, 680, 1425]];
 const wing: PlanRect[] = [[340, 2090, 100, 490], [340, 2010, 490, 680]];
 const atrium: PlanRect = [640, 1540, 600, 780];
-const loungeVoid: PlanRect = [1698, 2090, 100, 385];
+const loungeVoid: PlanRect = [1872, 2090, 100, 474];
 const pavilionWindows = [790, 930, 1175, 1315];
 
 function envelope(id: string, footprint: PlanRect[]): PlanWall[] {
@@ -43,8 +43,8 @@ function envelope(id: string, footprint: PlanRect[]): PlanWall[] {
     gaps.push(exit("x", 1245, 1058, 86, "Library Lawn"), exit("y", 2090, 1022, 72, "South lawn"), exit("y", 2010, 539, 62, "Garden terrace"));
   }
   if (id === "B") {
-    gaps.push(exit("y", 340, 578, 76, "North plaza"), exit("x", 100, 390, 42, "Rock garden"));
-    row("x", 100, [glass(430, 1610)]);
+    gaps.push(exit("y", 340, 578, 76, "North plaza"), exit("x", 100, 450, 42, "Rock garden"), exit("x", 100, 1728, 40, "Service court"));
+    row("x", 100, [glass(476, 1580)]);
   } else {
     row("x", 1245, brickWindows([600, 755, 905, 1209, 1360, 1512, ...(id === "1" ? [] : [1058])]));
     for (const centre of [495, 620, 740, 860, 980, 1100, 1219, 1340, 1460, 1580]) {
@@ -54,15 +54,17 @@ function envelope(id: string, footprint: PlanRect[]): PlanWall[] {
     row("y", 2090, [-35, 0, 35].map((offset) => glass(247 + offset, 272 + offset)));
   }
   return outlineWalls(footprint, 10, gaps).map((wall) => ({
-    ...wall, openings: wall.openings?.map((o) => o.kind === "exit" && o.name !== "Library Lawn" && o.name !== "South lawn" ? { ...o, glazed: true } : o),
+    ...wall,
+    // Continue each return as a single wall through the office, flush with the exterior masonry.
+    from: wall.dir === "x" && wall.from === 2010 && wall.at === 680 && id !== "B" ? 1785
+      : wall.dir === "x" && wall.from === 2010 && wall.at === 490 && id === "3" ? 1725 : wall.from,
+    openings: wall.openings?.map((o) => o.kind === "exit" && o.name !== "Library Lawn" && o.name !== "South lawn" ? { ...o, glazed: true, rise: o.name === "Service court" ? 1.54 : 0 } : o),
   }));
 }
 
 function level(id: string, elevation: number, height: number) {
   const walls: PlanWall[] = [], rooms: PlanRoom[] = [], fixtures: PlanFixture[] = [], tubes: PlanTube[] = [];
   const signs: PlanSign[] = [], guards: PlanGuard[] = [], beams: PlanBeam[] = [], furniture: AcademicRoom[] = [];
-  // The glazed addition encloses the old gable. It still separates the offices from the gallery.
-  if (["1", "2", "3"].includes(id)) walls.push(x(680, 1785, 2010));
   const mark = (name: string, at: PlanPoint) => rooms.push({ name, at });
   const room = (name: string, rect: PlanRect, kind: AcademicRoom["kind"], front: Side) => {
     mark(name, [(rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2]);
@@ -82,30 +84,50 @@ function lifts(f: Level) {
     x(1145, 1345, 1440), y(1345, 1145, 1245), y(1440, 1145, 1245));
 }
 
+const pair = (at: number, into: Side, width = 68): PlanOpening =>
+  ({ ...door(at, undefined, width), hinge: "both", into });
+const leaf = (at: number, into: Side, hinge: "a" | "b" = "a"): PlanOpening =>
+  ({ ...door(at), hinge, into });
+
+// The fire doors split the spine at the two stair lobbies. The upper hall
+// is narrower and the two short links to the gallery are correspondingly longer.
+function crossHall(f: Level, lower: boolean) {
+  const t = lower ? 1008 : 1024, b = lower ? 1121 : 1100;
+  const west = lower ? 584 : 578, east = lower ? 1534 : 1529;
+  for (const at of [west, east]) f.walls.push(y(at, t, b, pair(1060, at === west ? "left" : "right", 65)));
+  for (const u of [416, 1693]) {
+    f.fixtures.push(box([u - 12, u + 12, 859, 901], 3.876, 0.115, cream),
+      box([u - 10, u + 10, 861, 899], 3.86, 0.022, light, "glow"));
+  }
+  for (const at of [west, east]) f.fixtures.push(box([at - 14, at + 14, 1054, 1065], 3.86, 0.13, light, "glow"));
+}
+
 function first() {
   const f = level("1", 0, 4.15), { walls, room, mark } = f;
   const slabs = [...old, ...wing];
   walls.push(...envelope("1", slabs));
   lifts(f);
+  crossHall(f, true);
   // The two end stairs and vestibule face one long hall. The electrical rooms remain closed.
-  walls.push(y(340, 780, 1245, door(829, "102"), door(1048, "101")), x(1005, 20, 340),
-    x(1008, 340, 998, door(422, undefined, 67), open(620, 800)), x(1008, 1110, 1785, open(1265, 1307), door(1698, undefined, 68)),
-    y(990, 1095, 1245), y(1125, 1095, 1245), x(1095, 990, 1125, door(1058, undefined, 75)),
+  walls.push(y(340, 680, 1245, door(829, "102"), door(1048, "101")), x(1005, 20, 340),
+    x(1008, 340, 998, pair(420, "bottom", 67), open(648, 836)), x(1008, 1110, 1785, shut(1230), open(1264, 1340), pair(1698, "bottom")),
+    y(990, 1095, 1245), y(1125, 1095, 1245), x(1095, 990, 1125, pair(1058, "bottom", 75)),
     x(1121, 550, 990, door(664, "123"), door(716, "125"), door(885, "127")),
-    x(1121, 1125, 1345, door(1155, "131"), door(1310, "133")),
+    y(1345, 1121, 1145), x(1121, 1125, 1345, door(1155, "131"), door(1310, "133")),
     ...[550, 688, 810, 1234].map((at) => y(at, 1121, 1245)),
     y(1575, 1100, 1245), x(1100, 1440, 1575, shut(1472)), y(1440, 1100, 1145),
-    x(780, 498, 937, ...brickWindows([564, 705, 845])), x(780, 1188, 1640, ...brickWindows([1270, 1415, 1552])),
+    x(780, 490, 937, ...brickWindows([564, 705, 845])), x(780, 1188, 1640, ...brickWindows([1270, 1415, 1552])),
     y(490, 780, 1008), y(648, 780, 930), y(768, 780, 930), y(836, 904, 930),
     x(930, 648, 836, shut(735), shut(811)), x(904, 836, 930), y(930, 780, 1008),
     y(648, 930, 1008, door(977)), y(836, 930, 1008, door(967)),
-    y(1188, 780, 1008), y(1352, 780, 1008), x(944, 1188, 1352, door(1288)),
-    y(1640, 780, 1008, door(818, "134")), y(1785, 680, 1425, door(860, undefined, 54)));
+    y(1188, 780, 1008), y(1352, 780, 1008), x(944, 1188, 1352, leaf(1288, "bottom")),
+    y(1640, 780, 1008, door(818, "134")), y(1785, 680, 1425, leaf(861, "right", "b")));
   room("101", [20, 340, 1005, 1425], "classroom", "top");
   room("102", [20, 340, 680, 1005], "classroom", "bottom");
   room("120", [490, 625, 780, 1008], "restroom", "left");
   room("126", [836, 930, 904, 1008], "restroom", "right");
-  room("132", [1188, 1330, 805, 944], "restroom", "left");
+  room("132", [1188, 1352, 805, 944], "restroom", "right");
+  walls.push(y(1264, 944, 1008));
   room("134", [1352, 1640, 780, 1008], "seminar", "left");
   for (const [name, a, b] of [["123", 550, 688], ["125", 688, 810], ["127", 810, 990], ["131", 1125, 1234], ["133", 1234, 1345]] as const) {
     room(name, [a, b, 1121, 1245], "office", "bottom");
@@ -138,35 +160,53 @@ function first() {
     text: "Garland Hall\n1    Miller Mixing Bowl    /    Study commons\n2    Teaching labs          3    Research" });
   mark("Miller Mixing Bowl", [1040, 565]);
   walls.push(x(490, 340, 1615, door(495, "160"), door(975, "160 south"), door(1155, "162"), door(1573, "162 south")),
-    y(1097, 100, 490), y(1615, 100, 490), x(490, 1615, 2090, door(1734, undefined, 72), door(1945, undefined, 42)),
-    y(1855, 490, 680, door(600, undefined, 70)));
+    y(1097, 100, 490), y(1615, 100, 490), x(490, 1615, 2010, pair(1688, "top", 64), leaf(1945, "top")),
+    y(1855, 490, 680, pair(600, "right", 70)));
   room("160", [452, 1097, 100, 490], "classroom", "right");
   room("162", [1097, 1615, 100, 490], "classroom", "left");
-  mark("164 Study", [1795, 402]);
+  mark("164 Study", [1795, 388]);
+  for (const u of [1058, 1932, 1885]) {
+    const z = u === 1058 ? 1160 : u === 1932 ? 588 : 1082;
+    f.fixtures.push(box([u - 12, u + 12, z - 12, z + 12], 3.84, 0.14, light, "glow"));
+  }
   pavilion(f);
   gallery(f, 1);
   return f.finish(slabs, [[164, 1050], [608, 286], [740, 1055], [1060, 665], [1350, 291], [1470, 1050], [1870, 340], [1930, 1060]], { openAbove: [atrium, loungeVoid] });
 }
 
-// The office corridors at opposite ends turn back on themselves. Their middle legs flank a narrow light well.
+// Both end pavilions have a T-shaped passage. A pair of offices opens
+// on the short arm. The last two offices wrap around the blind end.
 function suites(f: Level, n: number) {
   for (const south of [false, true]) {
     const at = (u: number) => south ? 2110 - u : u;
-    const row = (v: number, a: number, b: number) => x(v, Math.min(at(a), at(b)), Math.max(at(a), at(b)));
-    const entry = (v: number, i: number) => door(v, String(n * 100 + (south ? 40 : 0) + i));
-    const cells = [680, 842, 987, 1132, 1277, 1425];
-    f.walls.push(y(at(157), 680, 1425, ...[811, 929, 1045, 1245, 1308].map((v, i) => entry(v, 10 - i))),
-      y(at(216), 680, 1425, open(847, 911), ...[813, 953, 1019, 1245, 1308].map((v, i) => entry(v, i + 1))));
-    // Two offices share the short return of the cross-passage. The inner meeting room opens on that passage.
-    const outer = south ? 1785 : 340;
-    f.walls.push(y(outer, 680, 1008, door(878, undefined, 54)), y(outer, 1008, 1425),
-      row(842, 216, south ? 325 : 340), row(917, 216, south ? 325 : 340));
-    for (let i = 0; i < 5; i++) {
-      const a = cells[i]!, b = cells[i + 1]!, base = n * 100 + (south ? 40 : 0);
-      if (i) f.walls.push(row(a, 20, 157));
-      f.room(String(base + 10 - i), [Math.min(at(20), at(157)), Math.max(at(20), at(157)), a, b], "office", south ? "right" : "left");
-      if (i > 1) f.walls.push(row(a, 216, south ? 325 : 340));
-      f.room(String(base + i + 1), [Math.min(at(216), outer), Math.max(at(216), outer), i === 1 ? 917 : a, b], i ? "office" : "seminar", south ? "left" : "right");
+    const row = (v: number, a: number, b: number, ...openings: PlanOpening[]) =>
+      x(v, Math.min(at(a), at(b)), Math.max(at(a), at(b)), ...openings);
+    const outer = south ? 325 : 340, base = n * 100 + (south ? 40 : 0);
+    const label = (i: number) => String(base + i);
+    const cell = (i: number, a: number, b: number, t: number, z: number) => {
+      const side = i === 10 ? "top" : (i === 1 || i >= 5) === south ? "right" : "left";
+      f.room(label(i), [Math.min(at(a), at(b)), Math.max(at(a), at(b)), t, z], "office", side);
+    };
+    const cross = south ? 892 : 886;
+    f.walls.push(y(at(164), 680, 798), row(798, 143, 216, door(at(187), label(10))),
+      y(at(216), 798, 826), row(826, 216, outer), row(cross, 205, outer),
+      y(at(outer), 680, 1008, leaf(857, south ? "right" : "left"), door(923, label(1))),
+      y(at(outer), 1008, 1425), row(1344, 143, 205), y(at(164), 1344, 1425),
+      y(at(143), 798, 1344, ...[834, 883, 1024, 1259, 1309].map((v, i) => door(v, label(9 - i), 36))),
+      y(at(205), cross, 1344, ...[south ? 1117 : 1039, 1259, 1309].map((v, i) => door(v, label(2 + i), 36))));
+    for (const v of [857, 1002, 1142, 1284]) f.walls.push(row(v, 20, 143));
+    for (const v of [1018, 1142, 1284]) f.walls.push(row(v, 205, outer));
+    const bays = [680, 857, 1002, 1142, 1284, 1425];
+    const inner = [cross, 1018, 1142, 1284, 1425];
+    cell(10, 164, outer, 680, 798);
+    for (let i = 0; i < 4; i++) {
+      cell(i + 1, 205, outer, inner[i]!, inner[i + 1]!);
+      cell(9 - i, 20, 143, bays[i]!, bays[i + 1]!);
+    }
+    cell(5, 20, 143, 1284, 1425);
+    for (const z of [869, 1033, 1215, 1322]) {
+      const u = at(174);
+      f.fixtures.push(box([u - 7, u + 7, z - 14, z + 14], 3.86, 0.12, light, "glow"));
     }
   }
 }
@@ -174,20 +214,21 @@ function suites(f: Level, n: number) {
 // All three public storeys preserve the historic facade inside the new atrium.
 function upper(n: 2 | 3) {
   const lab = n === 2, f = level(String(n), lab ? 4.15 : 8.3, 4.15), { walls, room } = f;
-  const edge = lab ? 1190 : 1440;
+  const edge = lab ? 1242 : 1424;
   const slabs: PlanRect[] = [[20, 340, 680, 1425], [1785, 2090, 680, 1425], [340, 1785, 780, 1245],
     [340, 640, 600, 780], [edge, 1785, 600, 780], [1785, 2010, 600, 680],
-    [340, 2010, 490, 600], [340, lab ? 1698 : 2090, 100, 490]];
-  if (lab) slabs.push([1698, 2090, 385, 490]);
+    [340, 2010, 490, 600], [340, lab ? 1872 : 2090, 100, 490]];
+  if (lab) slabs.push([1872, 2090, 474, 490]);
   walls.push(...envelope(String(n), [...old, ...wing]));
   lifts(f);
   suites(f, n);
+  crossHall(f, false);
   const label = (suffix: number) => String(n * 100 + suffix);
-  walls.push(x(780, 498, 1640, ...brickWindows([564, 705, 845, 990, 1132, 1270, 1415, 1552])),
-    x(1008, 340, 1785, door(416, undefined, 68), open(584, 666), door(811, label(26)), door(lab ? 991 : 1137, label(28)), open(1260, 1310), door(1698, undefined, 68)),
-    y(490, 780, 1008), y(580, 910, 1008, door(949)), x(910, 490, 645, door(612)), y(645, 780, 910),
-    x(928, 645, 768, shut(738)), y(768, 780, 1008), y(lab ? 875 : 911, 780, 1008),
-    y(1188, 780, 1008), y(1352, 780, 1008), x(928, 1188, 1352, door(1287)), y(1640, 780, 1008, door(816, label(34))),
+  walls.push(x(780, 490, 1640, ...brickWindows([564, 705, 845, 990, 1132, 1270, 1415, 1552])),
+    x(1024, 340, 1785, pair(414, "bottom"), open(666, 730), door(844, label(26)), door(lab ? 987 : 1128, label(28)), open(1267, 1309), pair(1693, "bottom")),
+    y(490, 780, 1024), y(580, 910, 1024, leaf(961, "left")), x(910, 490, 645, leaf(612, "top")), y(645, 780, 910),
+    x(928, 645, 768, shut(738)), y(768, 780, 1024), y(lab ? 875 : 911, 780, 1024),
+    y(1188, 780, 1024), y(1352, 780, 1024), x(928, 1188, 1352, leaf(1287, "bottom")), y(1640, 780, 1024, door(816, label(34))),
     y(1575, 1100, 1245), x(1100, 1440, 1575, shut(1472)), y(1440, 1100, 1145));
   if (lab) {
     walls.push(y(1054, 780, 896), x(896, 1054, 1188, door(1120, "228A")));
@@ -204,32 +245,37 @@ function upper(n: 2 | 3) {
   bays.slice(1).forEach((b, i) => {
     const a = bays[i]!, code = label(21 + i * 2 + (!lab && i >= 4 ? 2 : 0));
     walls.push(y(a, 1100, 1245));
-    doors.push(door(i % 2 ? a + 29 : b - 29, code));
+    doors.push(door(i === 0 || i === 1 || i === 3 && lab || code.endsWith("31") ? b - 25 : a + 25, code));
     room(code, [a, b, 1100, 1245], !lab && i === 3 ? "lab" : "office", !lab && i === 3 ? "right" : "bottom");
   });
   walls.push(x(1100, 550, 1345, ...doors), y(1345, 1100, 1145));
   if (lab) {
-    const east = [340, 704, 822, 1170, 1518, 1698];
+    const east = [340, 692, 816, 1158, 1505, 1872];
     // The final lab wraps west round the open study lounge.
-    walls.push(x(490, 340, 1698, door(421, "260"), door(776, "262"), door(1114, "264"), door(1395, "266"), door(1600, "268")),
-      ...east.slice(1, -1).map((c) => y(c, 100, 490)),
-      y(1698, 100, 490, glass(125, 368)), x(385, 1698, 2090, glass(1725, 2020)));
-    east.slice(1).forEach((b, i) => room(String(260 + i * 2), [east[i]!, b, 100, 490], i === 1 ? "office" : "lab", i === 4 ? "left" : "right"));
+    walls.push(x(490, 340, 1872, door(401, "260"), open(697, 750), open(1509, 1599)),
+      y(692, 100, 490, door(145, "260 / 262")), y(816, 100, 490, door(145, "262 / 264"), door(471, "264", 34)),
+      y(1158, 100, 490), y(1505, 100, 490, door(464, "266", 42)),
+      x(435, 692, 816, door(724, "262")), x(438, 1505, 1606, door(1553, "268")),
+      y(1606, 438, 490), y(1872, 100, 490, glass(125, 462)), x(474, 1872, 2090, glass(1880, 2020)));
+    east.slice(1).forEach((b, i) => room(String(260 + i * 2), [east[i]!, b, 100, i === 1 ? 435 : i === 4 ? 438 : 490], i === 1 ? "office" : "lab", i >= 3 ? "left" : "right"));
   } else {
     const offices = (xs: number[], a: number, b: number, start: number) => {
       const doors: PlanOpening[] = [];
       xs.slice(1).forEach((end, i) => {
         const begin = xs[i]!, code = String(start + 2 * i);
         if (i) walls.push(y(begin, a, b));
-        doors.push(door(i % 2 ? begin + 27 : end - 27, code));
+        doors.push(door(code === "393" ? begin + 26 : i % 2 ? begin + 27 : end - 27, code));
         room(code, [begin, end, a, b], "office", a === 100 ? "top" : "bottom");
       });
       walls.push(x(a === 100 ? b : a, xs[0]!, xs.at(-1)!, ...doors));
     };
     offices([474, 586, 702, 818, 934, 1050, 1166, 1282, 1398, 1514, 1630, 1746, 1860, 1974, 2090], 100, 255, 364);
-    offices([510, 615, 720, 825, 930, 1035, 1140, 1245, 1350, 1455, 1560], 345, 490, 365);
+    offices([510, 615, 720, 825, 930, 1035, 1140, 1190, 1295, 1398, 1502, 1605], 355, 490, 365);
     offices([1725, 1847, 1968, 2090], 345, 490, 389);
-    walls.push(y(474, 100, 255), ...[510, 1560, 1725].map((u) => y(u, 345, 490)), x(490, 510, 1560), x(490, 1725, 2090));
+    walls.push(y(474, 100, 255), ...[510, 1605, 1677, 1725].map((u) => y(u, 330, 490)),
+      x(330, 1605, 1677, pair(1641, "top", 60)), x(417, 1605, 1677), x(490, 510, 1677),
+      y(462, 267, 490, leaf(467, "left", "b")), x(267, 462, 510), y(510, 267, 330), x(490, 462, 510));
+    f.mark("387", [1641, 366]);
     room("360", [350, 465, 100, 245], "lounge", "top");
   }
   f.mark("Gallery", [1040, 550]);
@@ -244,54 +290,82 @@ function basement() {
   const slabs: PlanRect[] = [[20, 340, 680, 1425], [340, 1785, 680, 1245], [340, 1785, 100, 680], [1785, 2090, 100, 490]];
   walls.push(...envelope("B", slabs));
   lifts(f);
-  walls.push(y(340, 680, 1425, open(980, 1095)), x(971, 20, 340, door(292, "002")), x(1100, 20, 340, door(291, "001")),
-    x(1008, 340, 1470, door(419, undefined, 73), door(936), open(980, 1025), door(1125), shut(1190)), x(1008, 1470, 1785, shut(1560)),
-    y(490, 780, 1008), x(780, 498, 1785, open(646, 789), door(859), door(1010), door(1350, undefined, 64), door(1510)),
-    y(832, 780, 1008, door(955)), y(890, 840, 1008, door(945)), y(980, 780, 1008), y(1090, 780, 1008), y(1280, 780, 1008), y(1470, 780, 1008),
-    x(1097, 550, 1070, shut(630), door(974, "023")), y(550, 1097, 1245), y(707, 1097, 1245), y(1070, 1097, 1245),
-    x(1150, 1070, 1345, door(1260)), x(1130, 1440, 1570, shut(1509)), y(1570, 1130, 1245));
+  // The west link skirts the lift and leads to the rear of the lecture
+  // room. The store and the small anterooms do not connect the two corridors.
+  walls.push(y(340, 680, 1425, open(1016, 1095)), x(971, 20, 340, door(292, "002")), x(1100, 20, 340, door(291, "001")),
+    x(1008, 340, 1136, pair(419, "top", 73), pair(555, "top", 79), leaf(909, "top"), leaf(1042, "top")),
+    x(1008, 1136, 1785, shut(1190), door(1310, "032"), shut(1560)),
+    y(480, 790, 1008), x(790, 480, 861, open(640, 788)), x(778, 861, 1785, pair(1327, "bottom", 64), door(1490, "034")),
+    x(801, 480, 814), y(814, 801, 930), x(930, 480, 870, leaf(530, "top"), leaf(735, "top")),
+    y(870, 778, 1008), x(801, 870, 966), y(966, 778, 1008), x(847, 966, 1074, shut(1041)),
+    y(1074, 778, 1008), y(1136, 778, 1008), y(1272, 778, 1008), y(1456, 778, 1008),
+    x(915, 1136, 1272), x(1097, 550, 1060, shut(630), door(974, "023")), y(550, 1097, 1245), y(695, 1097, 1245), y(1060, 1097, 1245),
+    x(1076, 1060, 1345, leaf(1094, "bottom")), x(1097, 1440, 1570, shut(1509)), y(1570, 1097, 1245));
   room("001", [20, 340, 1100, 1425], "classroom", "top");
   room("002", [20, 340, 680, 971], "classroom", "bottom");
-  room("020", [490, 832, 876, 1008], "restroom", "top");
-  room("022", [890, 980, 860, 1008], "restroom", "top");
-  room("024", [980, 1090, 780, 1008], "lounge", "right");
+  room("020", [480, 814, 802, 930], "restroom", "top");
+  room("022", [870, 966, 801, 942], "restroom", "top");
+  room("024", [966, 1074, 877, 978], "office", "left");
   room("023", [707, 1070, 1097, 1245], "classroom", "bottom");
-  room("029", [1070, 1345, 1150, 1245], "restroom", "bottom");
+  room("029", [1060, 1345, 1106, 1245], "restroom", "bottom");
   // McCormack Lecture Hall, glass transom over the prefunction area and service rooms at the far end.
-  walls.push(y(870, 100, 703, door(323, "064"), door(543, "064 north")), y(1620, 100, 703, door(160), door(655)),
-    x(703, 870, 1620), x(500, 340, 675, open(562, 656)),
-    y(1770, 100, 490, shut(182), shut(352)), x(242, 1770, 2090), x(384, 1770, 2090), x(490, 1785, 2090));
-  room("060", [340, 545, 142, 488], "lounge", "bottom");
+  // Recessed classroom entries, a return to the court and its service rooms.
+  walls.push(y(855, 100, 700, door(292, "064"), door(553, "064 north")), y(1610, 100, 710, door(156), door(666)),
+    x(710, 855, 1694), x(505, 340, 675, open(532, 665)), x(588, 405, 855, pair(453, "bottom"), open(521, 805)),
+    y(855, 700, 778, leaf(749, "right")), y(1694, 100, 237), y(1694, 310, 710, shut(350), leaf(591,"left")),
+    x(310, 1610, 1904, open(1700,1754)), x(375, 1610, 1694, shut(1646)), x(506, 1610, 1694),
+    y(1760, 100, 242), y(1760, 310, 710, shut(357), shut(563)), x(242, 1760, 2090, shut(1794)),
+    y(1904, 242, 490, shut(270)), x(490, 1785, 2090));
+  room("060", [340, 504, 160, 488], "lounge", "bottom");
   f.mark("062 Study", [744, 540]);
   f.mark("064 Active learning", [910, 325]);
+  room("032", [1272, 1456, 778, 1008], "office", "right");
+  room("034", [1456, 1785, 816, 1008], "seminar", "right");
+  // The stalls in 029 stop short of the entrance at the west end.
+  for (const u of [1142, 1182, 1222, 1262, 1302]) {
+    f.fixtures.push(box([u, u+2, 1079, 1137], 0.19, 1.74, nickel, "solid"),
+      box([u+11, u+30, 1088, 1113], 0, 0.42, cream, "solid"), box([u+10, u+31, 1080, 1089], 0.41, 0.4, cream),
+      box([u+3, u+37, 1135, 1137], 0.19, 1.71, slate), box([u+8, u+11, 1137, 1139], 1, 0.055, nickel));
+  }
+  // AV store and equipment rack between the lecture room and service corridor.
+  f.fixtures.push(box([1616,1660,512,533],0,1.95,slate,"solid"),
+    box([1662,1688,514,534],0,0.9,nickel,"solid"), box([1656,1677,571,625],3.8,0.12,light,"glow"));
+  for (let h = 0.25; h < 1.9; h += 0.24)
+    f.fixtures.push(box([1618,1658,533,535],h,0.2,dark), box([1621,1634,535,536],h+0.07,0.04,mint));
   lecture(f);
+  splitLevels(f);
   return f.finish(slabs, [[168, 1050], [487, 302], [752, 343], [830, 1064], [1035, 278], [1127, 571], [1430, 310], [1420, 975]]);
 }
 
 function attic() {
   const f = level("4", 12.45, 3.6);
-  // The service loft over the new wing is reached from E2. The separate old roof cavity is closed.
-  const slabs: PlanRect[] = [[420, 1780, 200, 490], [420, 640, 490, 780]];
-  f.walls.push(...outlineWalls(slabs, 6), y(498, 650, 780), x(650, 498, 640), y(640, 650, 780));
+  // The mechanical loft has a narrow return to E2 and a straight service stair near 360.
+  const slabs: PlanRect[] = [[412, 1754, 210, 466], [412, 498, 466, 760], [498, 640, 650, 760]];
+  f.walls.push(...outlineWalls(slabs, 6), y(498, 650, 760));
   f.mark("403 Mechanical loft", [670, 360]);
   for (let i = 0; i < 7; i++) {
-    const a = 568 + i * 176;
+    const a = 568 + i * 174;
     f.fixtures.push(box([a, a + 120, 236, 307], 0, 1.64, nickel, "solid"), box([a + 3, a + 46, 303, 309], 0.3, 1.1, slate),
-      box([a, a + 95, 420, 478], 0, 1.5, bronze, "solid"), box([a, a + 55, 332, 338], 3, 0.06, light, "glow"));
+      box([a, a + 95, 407, 460], 0, 1.5, bronze, "solid"), box([a, a + 55, 332, 338], 3, 0.06, light, "glow"));
     for (let j = 0; j < 7; j++) f.fixtures.push(box([a + 4, a + 45, 309, 311], 0.42 + j * 0.14, 0.04, nickel));
     f.tubes.push({ from: [a + 67, 275, 1.64], to: [a + 67, 275, 2.8], color: nickel, radius: 0.25 });
   }
-  for (const v of [267, 279, 434]) f.tubes.push({ from: [425, v, 2.8], to: [1775, v, 2.8], color: slate, radius: 0.16 });
-  return f.finish(slabs, [[517, 570], [706, 360], [1098, 360], [1510, 360]]);
+  for (const v of [267, 279, 434]) f.tubes.push({ from: [425, v, 2.8], to: [1749, v, 2.8], color: slate, radius: 0.16 });
+  f.fixtures.push(box([433, 467, 533, 541], 3.1, 0.09, light, "glow"));
+  return f.finish(slabs, [[452, 570], [706, 360], [1098, 360], [1510, 360]], {
+    areas: [{ rect: [412, 1754, 210, 466], ceiling: { kind: "tile", long: true } }],
+  });
 }
 
+const lobbyFlight: PlanRect = [614, 824, 594, 645];
 const stairs: PlanStair[] = [
   ...["B", "1", "2"].flatMap((from, i): PlanStair[] => [390, 1620].map((a) => ({
     from, to: String(i + 1), up: "bottom", rect: [a, a + 100, 1080, 1233], shape: "switchback",
   }))),
-  { from: "B", to: "1", up: "left", shape: "straight", rect: [606, 816, 594, 645], openSteel: guard },
-  { from: "1", to: "2", up: "left", shape: "switchback", rect: [1195, 1395, 610, 730], openSteel: guard },
-  { from: "2", to: "3", up: "right", shape: "switchback", rect: [1498, 1694, 610, 730], openSteel: guard },
+  { from: "B", to: "1", up: "left", shape: "straight", rect: lobbyFlight, openSteel: guard },
+  { from: "1", to: "2", up: "left", shape: "switchback", rect: [1246, 1398, 612, 738], openSteel: guard },
+  { from: "2", to: "3", up: "left", shape: "switchback", rect: [1428, 1605, 612, 738], openSteel: guard },
+  { from: "3", to: "4", up: "top", shape: "straight", rect: [465, 507, 273, 455] },
 ];
 
 export const GARLAND_INTERIOR: InteriorPlan = {
@@ -357,12 +431,16 @@ function gallery(f: Level, n: number) {
   }
   for (const u of [917, 1200, 1485, 1623]) tubes.push({ from: [u, 755, 0], to: [u, 755, 4.15], color: cream, radius: 0.24 });
   if (n > 1) {
-    const end = n === 2 ? 1190 : 1440;
+    const end = n === 2 ? 1242 : 1424;
     guards.push({ ...guard, y: 0, points: [[640, 775], [640, 600], [end, 600], [end, 775]] });
   }
   if (n === 3) {
     for (const u of [660, 916, 1120, 1390]) {
-      fixtures.push(box([u, u + 112, 529, 770], 3.87, 0.1, light, "glow"));
+      fixtures.push(box([u, u + 112, 529, 770], 3.94, 0.04, light, "glow"));
+      for (const a of [u - 7, u + 114]) {
+        fixtures.push(box([a, a + 5, 526, 772], 3.58, 0.36, cream));
+        for (const z of [570, 666, 745]) fixtures.push(box([a + 1, a + 4, z - 2, z + 2], 3.568, 0.015, light, "glow"));
+      }
       for (const at of [u - 5, u + 55, u + 115]) fixtures.push(box([at - 2, at + 2, 525, 772], 3.71, 0.24, cream));
     }
     fixtures.push(box([645, 1635, 768, 773], 3.84, 0.06, light, "glow"));
@@ -389,8 +467,8 @@ function pavilion(f: Level) {
       { from: [x, 238, 0.42], to: [x, 238, 0.46], color: cream, radius: 0.44 });
   }
   for (let i = 0; i < 23; i++) {
-    const t = i * 2.4, a = 1890 + Math.sin(t) * (46 + i * 2), b = 235 + Math.cos(t) * (35 + i * 2), h = 5.1 + (i % 6) * 0.29;
-    tubes.push({ from: [1890, 235, 8.1], to: [a, b, h], radius: 0.009, color: dark },
+    const t = i * 2.4, a = 1976 + Math.sin(t) * (46 + i * 2), b = 235 + Math.cos(t) * (35 + i * 2), h = 5.1 + (i % 6) * 0.29;
+    tubes.push({ from: [1976, 235, 8.1], to: [a, b, h], radius: 0.009, color: dark },
       { from: [a, b, h], to: [a + Math.cos(t) * 10, b + Math.sin(t) * 10, h - 0.19], radius: 0.055, endRadius: 0.12, color: light, glow: true });
   }
   // Bench and shared reading table below the overhang alongside the lounge.
@@ -399,6 +477,9 @@ function pavilion(f: Level) {
     box([1759, 1904, 435, 457], 0.705, 0.055, bronze, "solid"));
   for (const u of [1768, 1895]) fixtures.push(box([u, u + 2, 437, 455], 0.015, 0.69, dark));
   for (const u of [1776, 1812, 1848, 1884]) {
+    fixtures.push(box([u - 8, u + 8, 417, 419], 0.03, 0.04, bronze),
+      box([u - 1, u + 1, 417, 419], 0.07, 0.34, nickel),
+      { ...box([u - 8, u + 8, 410, 426], 0.41, 0.055, mint), seat: { faces: "bottom", rise: 0, table: { ahead: 0.78, top: 0.76 } } });
     fixtures.push({ ...box([u - 10, u + 10, 463, 478], 0.455, 0.025, dark), seat: { faces: "top", rise: 0, table: { ahead: 0.58, top: 0.76 } } });
   }
   for (let u = 1720; u < 2010; u += 5) fixtures.push(box([u, u + 3, 386, 488], 3.84, 0.13, oak));
@@ -430,7 +511,8 @@ function lecture(f: Level) {
           box([a - 1, a + 1, b - 1, b + 1], 0.07, 0.34, slate),
           box(end ? [a + d * 8 - 1, a + d * 8 + 1, b - 7, b + 7] : [a - 7, a + 7, b + side * 8 - 1, b + side * 8 + 1], 0.46, 0.43, dark));
         for (const [dx, dy] of [[7, 0], [-7, 0], [0, 7], [0, -7]] as const)
-          fixtures.push(box([a + dx - 1, a + dx + 1, b + dy - 1, b + dy + 1], 0, 0.054, dark));
+          fixtures.push({ ...box([a + dx - 1, a + dx + 1, b + dy - 1, b + dy + 1], 0, 0.054, dark),
+            trimAlong: dx ? "x" : "y" });
       }
     }
   }
@@ -442,36 +524,86 @@ function lecture(f: Level) {
       text: u === 1350 || u === 973 ? welcome : prompt });
   }
   for (const v of [254, 414, 562]) {
-    fixtures.push(box([1611, 1617, v - 40, v + 40], 1.25, 1.33, dark));
-    f.signs.push({ at: [1610.5, v], faces: "left", width: 2.15, height: 1.26, y: 1.28, style: "screen",
+    fixtures.push(box([1601, 1607, v - 40, v + 40], 1.25, 1.33, dark));
+    f.signs.push({ at: [1600.5, v], faces: "left", width: 2.15, height: 1.26, y: 1.28, style: "screen",
       text: v === 414 ? welcome : prompt });
   }
   // Keep the soffit and pendants out of the open stair to the atrium.
   for (let v = 113; v < 690; v += 5) {
-    const start = v + 3.5 >= 594 && v <= 645 ? 819 : v < 500 ? 348 : 670;
-    fixtures.push(box([start, 1617, v, v + 3.5], 3.8, 0.12, oak));
+    const start = v + 3.5 >= lobbyFlight[2] && v <= lobbyFlight[3] ? lobbyFlight[1] + 3 : v < 500 ? 348 : 670;
+    fixtures.push(box([start, 1609, v, v + 3.5], 3.8, 0.12, oak));
   }
   for (const u of [420, 534, 642])
     for (const v of [135, 255, 375]) fixtures.push(box([u, u + 3, v, v + 86], 3.74, 0.065, light, "glow"));
   fixtures.push(box([842, 846, 499, 583], 3.68, 0.06, light, "glow"));
   for (let u = 735; u < 1610; u += 110) for (let v = 131; v < 622; v += 115) {
-    if (u <= 816 && v + 100 >= 594) continue;
+    if (u <= lobbyFlight[1] && v + 100 >= lobbyFlight[2]) continue;
     fixtures.push(box([u, u + 3, v, v + 85], 3.68, 0.06, light, "glow"));
     tubes.push({ from: [u, v + 100, 3.82], to: [u, v + 100, 3.45], color: dark, radius: 0.045, endRadius: 0.14 });
   }
-  // The glass-railed ramp descends alongside the concrete seat with inset wood pads.
-  fixtures.push(box([545, 683, 150, 218], 0, 0.98, nickel, "platform"),
-    { ...box([545, 606, 218, 491], 0, 0.98, nickel), uphill: "top" },
-    { ...box([606, 683, 218, 286], 0, 0.98, nickel), uphill: "top" },
-    box([684, 707, 260, 488], 0, 0.4, nickel, "solid"));
-  for (let i = 0; i < 6; i++) {
-    const v = 259 + i * 38;
-    fixtures.push({ ...box([683, 708, v, v + 30], 0.4, 0.05, oak), seat: { faces: "right", rise: 0 } });
-  }
-  for (const u of [545, 606]) {
-    f.beams.push({ from: [u, 218, 1.98], to: [u, 490, 1], size: [0.05, 0.05], color: nickel });
-    for (let j = 0; j < 12; j++) {
-      fixtures.push(box([u - 0.55, u + 0.55, 218 + j * 22.66, 240 + j * 22.66], 0.94 - j * 0.081, 1.02, mint, "glass"));
+  // Board joints, perimeter speakers and inset transoms face the study landing.
+  for (const centre of [292, 553]) {
+    for (const u of [850, 860]) {
+      fixtures.push(box([u-1,u+1,centre-23,centre+23], 2.38, 0.65, dark),
+        box([u-1.5,u+1.5,centre-21,centre+21], 2.43, 0.54, [0.54,0.67,0.69,1]),
+        box([u-2,u+2,centre-1,centre+1], 2.43, 0.54, dark));
     }
   }
+  for (let u = 884; u < 1600; u += 47)
+    fixtures.push(box([u,u+0.6,706,709], 0.12, 3.64, nickel));
+  for (const u of [906, 1251, 1550]) fixtures.push(box([u-5,u+5,696,708], 3.05, 0.42, dark));
+}
+
+// The lower level has several changes of grade within the same storey.
+// A continuous walking surface lies just beneath the nosings of each run.
+function splitLevels(f: Level) {
+  const { fixtures, beams } = f;
+  function steps(rect: PlanRect, up: Side, base: number, rise: number, count: number) {
+    const [l,r,t,b] = rect, horizontal = up === "left" || up === "right";
+    const start = up === "left" ? r : up === "right" ? l : up === "top" ? b : t;
+    const end = up === "left" ? l : up === "right" ? r : up === "top" ? t : b;
+    const point = (v: number, side: number, h: number) => horizontal ? [v,side,h] as const : [side,v,h] as const;
+    const piece = (a: number, z: number): PlanRect => horizontal ?
+      [Math.min(a,z),Math.max(a,z),t,b] : [l,r,Math.min(a,z),Math.max(a,z)];
+    fixtures.push({ ...box(rect,base,rise,nickel), uphill: up });
+    for (let i=0; i<count; i++) {
+      const a=start+(end-start)*i/count, z=start+(end-start)*(i+1)/count, h=rise*(i+1)/count;
+      fixtures.push(box(piece(a,z),base,h,nickel), box(piece(a,a+(z-a)*0.14),base+h,0.01,dark));
+    }
+    for (const side of horizontal ? [t+1,b-1] : [l+1,r-1]) {
+      beams.push({ from: point(start,side,base+0.96), to: point(end,side,base+rise+0.96), size:[0.06,0.06],color:bronze });
+      for (let j=0; j<=count; j++) {
+        const at=start+(end-start)*j/count, h=base+rise*j/count;
+        beams.push({from:point(at,side,h),to:point(at,side,h+0.96),size:[0.035,0.035],color:bronze});
+      }
+    }
+  }
+  steps([631,688,136,236],"left",0,0.9,5);
+  steps([570,630,514,580],"left",0,0.9,5);
+  // Two half landings at opposite ends of the glass-sided ramp.
+  fixtures.push(box([514,631,119,237],0,0.9,nickel,"platform"),
+    box([511,570,491,582],0,0.9,nickel,"platform"),
+    {...box([515,570,237,491],0,0.9,nickel),uphill:"bottom"},
+    {...box([570,631,237,491],0,0.9,nickel),uphill:"top"},
+    box([673,698,246,490],0,0.4,nickel,"solid"));
+  for (const u of [515,631]) {
+    const h = (v: number) => 0.9*(u === 515 ? v-237 : 491-v)/254;
+    beams.push({ from:[u,237,h(237)+1],to:[u,491,h(491)+1],size:[0.05,0.05],color:nickel });
+    for (let j=0;j<12;j++) {
+      const v=237+j*254/12;
+      fixtures.push(box([u-0.55,u+0.55,v,v+21],h(v+10),1.03,mint,"glass"));
+    }
+  }
+  for (let i=0;i<6;i++) {
+    const v=251+i*39;
+    fixtures.push({...box([672,699,v,v+30],0.4,0.05,oak),seat:{faces:"right",rise:0}});
+  }
+  steps([964,1044,718,773],"right",0,1.05,7);
+  fixtures.push(box([1044,1101,717,774],0,1.05,nickel,"platform"),
+    {...box([1101,1288,717,774],0,1.05,nickel),uphill:"left"});
+  fixtures.push({ ...box([1700,1755,303,397],0,0.77,nickel), uphill:"top" });
+  steps([1632,1691,175,237],"bottom",0,0.77,5);
+  fixtures.push(box([1612,1758,237,303],0,0.77,nickel,"platform"));
+  steps([1696,1758,174,237],"top",0.77,0.77,5);
+  fixtures.push(box([1696,1758,103,174],0,1.54,nickel,"platform"));
 }

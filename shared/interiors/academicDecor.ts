@@ -19,6 +19,7 @@ export function academicDecor(floor: PlanFloor, rooms: readonly AcademicRoom[], 
   const modern = style === "garland", calhoun = style === "calhoun";
   const { id } = floor;
   const finish: RoomFinish = {
+    ceiling: modern || style === "furman" && id === "B" ? { kind: "tile", long: true } : undefined,
     floor: modern ? { kind: "concrete", color: [0.69, 0.66, 0.61, 1] }
       : { kind: "terrazzo", color: calhoun ? [0.74, 0.69, 0.6, 1] : [0.77, 0.71, 0.6, 1] },
   };
@@ -108,11 +109,24 @@ export function academicDecor(floor: PlanFloor, rooms: readonly AcademicRoom[], 
     }
   }
   if (calhoun) gallery(1050, 1156, id === "B" ? 30 : 414, id === "B" ? 750 : 1572, [488, 777, 1220, 1508]);
-  else if (modern && id !== "4") gallery(1008, 1121, 341, 1720, [990, 1125, 1393]);
+  else if (modern && id !== "4") {
+    const upper = id === "2" || id === "3";
+    gallery(upper ? 1024 : 1008, upper ? 1100 : id === "B" ? 1097 : 1121, 341, 1720, [990, 1125, 1393]);
+  }
   else if (style === "furman" && id !== "4") {
     const main = id === "1";
     gallery(main ? 1095 : 1014, main ? 1210 : 1156, main ? 500 : 484, main ? 1490 : 1515,
-      [-11, -5.5, 5.5, 11].map(n => 1000 + n * scale));
+      main ? [690, 838, 1163, 1374] : [627, 816, 1168, 1455]);
+  }
+  if (modern) {
+    const lights: PlanPoint[] = id === "4" ? (floor.lights ?? []).map(([u,v]) => [u,v]) : id === "B" ?
+      [[435, 1036], [740, 1051], [1120, 735], [1530, 735], [1740, 395], [460, 715], [800, 701]] :
+      [[439, 881], [1694, 897], [1926, 899], [1947, 548]];
+    if (id === "1") lights.push([1056, 1161]);
+    for (const [u, v] of lights) {
+      fixtures.push({ rect: [u-12,u+12,v-9,v+9], y: height-0.231, h: 0.075, color: iron },
+        { rect: [u-11,u+11,v-8,v+8], y: height-0.243, h: 0.015, color: ivory, surface: "glow" });
+    }
   }
   return { finish, areas };
 }
