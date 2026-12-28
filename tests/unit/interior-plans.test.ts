@@ -1,20 +1,22 @@
 // The shared checks, run on every interior in shared/interiors and on the made-up test building.
 // INTERIOR=<slug> npx vitest run tests/unit/interior-plans.test.ts checks one building.
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { checkInterior, type CheckOptions } from "../../shared/interiorChecks";
 import { layoutInterior, toPlanPx, toUw, type InteriorPlan, type PlanFrame, type PlanStair, type Uw } from "../../shared/interiorPlan";
+import { ebiRoom } from "../../shared/interiors/ebiRooms";
+import { EBI_RESIDENCE, EBI_UNITS } from "../../shared/interiors/ebi";
+import { EBI_GAME } from "../../shared/interiors/ebiGame";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { fittedInteriorDoors } from "../../shared/interiorExterior";
 import { CONFIG } from "../../src/core/config";
-import type { MeshData } from "../../src/world/buildingGeometry";
 import { planFinishSheet } from "../../src/world/finishPart";
 import { planSigns } from "../../src/world/planSigns";
 import { buildPlanInterior, PLAN_DIMS, type PlanInteriorBuild } from "../../src/world/planInterior";
 import { SIGNED_PLAN, TEST_OUTSIDE, TEST_PLAN, TURNING_STAIR } from "../fixtures/testInterior";
+import { addSolid, bodyWalker } from "../support/walk";
 
 const C = CONFIG.planInterior.check;
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef };
@@ -27,65 +29,29 @@ function interiorLoad(built: PlanInteriorBuild): { triangles: number; meshes: nu
     ...layers.flatMap((l) => [l.solid, l.detail, l.glow, l.glass]), built.clear, built.tintedWindows, built.exteriorWindows, built.backdrop, built.decals?.mesh, built.signs?.mesh,
     ...(built.screens ?? []).map((s) => s.mesh), ...(built.roomDoors ?? []).flatMap((d) => d.leaves.map((l) => l.data)), ...(built.elevators ?? []).flatMap((e) => e.cabin.leaves.map((l) => l.mesh)),
   ].filter((m) => m !== undefined && m.indices.length > 0);
-  const swung = layers.map((l) => l.swingDoors?.length ?? 0).filter((doors) => doors > 0), leaf = (built.swingLeaf?.indices.length ?? 0) / 3; // one mesh a floor
-  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, doors) => sum + doors * leaf, 0), meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
+  // Detail that only its own floor draws counts for the floor that has the most.
+  const own = layers.filter((l) => l.ownDetail).map((l) => l.detail.indices.length / 3 + (l.swingDoors ?? []).reduce((n, d) => n + ((d.stall ? built.stallLeaf : built.swingLeaf)?.indices.length ?? 0) / 3, 0));
+  const unseen = own.reduce((n, t) => n + t, 0) - Math.max(0, ...own);
+  const swung = layers.flatMap((l) => [built.swingLeaf, built.stallLeaf].map((leaf, stall) => (l.swingDoors ?? []).filter((d) => Number(!!d.stall) === stall).length * (leaf?.indices.length ?? 0) / 3)).filter((n) => n > 0); // one mesh a floor for each kind
+  return { triangles: drawn.reduce((sum, m) => sum + m!.indices.length / 3, 0) + swung.reduce((sum, n) => sum + n, 0) - unseen, meshes: drawn.length + swung.length, lamps: layers.reduce((sum, l) => sum + l.lights.length, 0) };
+}
+
+// Every check of a plan looks at the same build, and none changes it.
+const builds = new WeakMap<InteriorPlan, PlanInteriorBuild>();
+function buildOnce(plan: InteriorPlan): PlanInteriorBuild {
+  if (!builds.has(plan)) builds.set(plan, buildPlanInterior(plan));
+  return builds.get(plan)!;
 }
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
   const engine = new NullEngine(), scene = new Scene(engine);
-  const collider = (name: string, data: MeshData | undefined): void => {
-    if (!data?.positions.length) return;
-    const mesh = new Mesh(name, scene);
-    const v = new VertexData();
-    v.positions = data.positions;
-    v.indices = data.indices;
-    v.applyToMesh(mesh);
-    mesh.checkCollisions = true;
-    mesh.computeWorldMatrix(true);
-  };
-  const built = buildPlanInterior(plan);
-  collider("walk", built.walk);
-  collider("guardExtensions", built.guardExtensions);
-  collider("clear", built.clear);
-  collider("exteriorWindows", built.exteriorWindows);
-  collider("tintedWindows", built.tintedWindows);
-  [built, ...(built.storeys ?? [])].forEach((part, n) => {
-    collider(`solid${n}`, part.solid);
-    collider(`glass${n}`, part.glass);
-  });
-  const body = new Mesh("body", scene);
-  body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-
-  /** Walk toward each (u, w) point in turn with the walker's gravity rule; returns the feet height at the end. */
-  const walk = (startY: number, route: readonly Uw[]): { y: number; stuck?: string } => {
-    const [sx, sz] = gridPoint(plan.grid, ...route[0]!);
-    body.position.set(sx, startY + S.height / 2 + 0.05, sz);
-    body.computeWorldMatrix(true);
-    const dt = 1 / 60;
-    let vy = 0;
-    const step = (dx: number, dz: number): void => {
-      vy -= S.gravity * dt;
-      const before = body.position.y;
-      body.moveWithCollisions(new Vector3(dx, vy * dt, dz));
-      if (body.position.y - before > vy * dt + 1e-4) vy = 0;
-      body.computeWorldMatrix(true);
-    };
-    for (const [i, point] of route.entries()) {
-      const [x, z] = gridPoint(plan.grid, ...point);
-      let left = 900;
-      while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) {
-        if (!left--) return { y: body.position.y - S.height / 2, stuck: `waypoint ${i}` };
-        const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz);
-        step((dx / d) * S.walk * dt, (dz / d) * S.walk * dt);
-      }
-    }
-    for (let i = 0; i < 30; i++) step(0, 0); // settle
-    return { y: body.position.y - S.height / 2 };
-  };
+  const built = buildOnce(plan);
+  for (const data of [built.walk, built.ceilings, built.guardExtensions, built.clear, built.exteriorWindows, built.tintedWindows, ...[built, ...(built.storeys ?? [])].flatMap((s) => [s.solid, s.glass])]) addSolid(scene, data);
+  const walk = bodyWalker(scene, (u, w) => gridPoint(plan.grid, u, w));
   return { walk, dispose: () => engine.dispose() };
 }
 
-for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INTERIOR || p.slug === process.env.INTERIOR)) {
+for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !process.env.INTERIOR || p.slug === process.env.INTERIOR)) {
   describe(`${plan.slug} interior`, () => {
     const layout = layoutInterior(plan, PLAN_DIMS);
 
@@ -95,9 +61,15 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
     });
 
     it("stays within the detail limits", () => {
-      const load = interiorLoad(buildPlanInterior(plan)), limits = CONFIG.planInterior.limits;
+      const load = interiorLoad(buildOnce(plan)), limits = CONFIG.planInterior.limits;
       const numbers = Object.entries(limits).map(([what, limit]) => `${what} ${load[what as keyof typeof limits]} of ${limit}`).join(", ");
       expect(Object.entries(limits).filter(([what, limit]) => load[what as keyof typeof limits] > limit), `${plan.slug}: ${numbers}`).toEqual([]);
+    });
+
+    it("hangs no room number on the door next to its own", () => {
+      const on = layout.floors.flatMap((f) => f.signs.filter(({ at: [u, w], y }) => f.pieces.some((p) => p.kind === "door" && p.y < y && p.y + p.h > y
+        && u > p.u[0] - 0.1 && u < p.u[1] + 0.1 && w > p.w[0] - 0.1 && w < p.w[1] + 0.1)).map((s) => `${f.id}: ${s.text}`));
+      expect(on).toEqual([]);
     });
 
     for (const [i, s] of layout.stairs.entries()) {
@@ -164,6 +136,26 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
         for (const f of plan.floors.slice(0, 4)) {
           expect(f.fixtures?.some(p => p.seat)).toBe(true);
           expect(f.signs?.some(p => p.style === "number")).toBe(true);
+        }
+      });
+    }
+
+    if (plan.slug === "ebiResidence") {
+      it("walks from the second-floor lift through the lounge and west passage to the suite bedrooms and back", () => {
+        const scene = world(plan);
+        const path = ([
+          [-26.6, -3.6], [-25.65, -6], [-25.65, -11.15], [-23.5, -11.15],
+          [-25.65, -11.15], [-25.65, -5.8], [-41.05, -5.8], [-41.05, -9],
+          [-41.05, -7.8], [-33.7, -7.8],
+        ] as const).map(point => toUw(plan.frame, point));
+        try {
+          for (const way of [path, [...path].reverse()]) {
+            const result = scene.walk(layout.floors[1]!.y, way);
+            expect(result.stuck).toBeUndefined();
+            expect(result.y).toBeCloseTo(layout.floors[1]!.y, 1);
+          }
+        } finally {
+          scene.dispose();
         }
       });
     }
@@ -237,7 +229,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       });
 
       it("separates the exterior glazing from interior windows regardless of pane height", () => {
-        const built = buildPlanInterior(plan);
+        const built = buildOnce(plan);
         expect(built.exteriorWindows?.positions.length).toBeGreaterThan(0);
         expect(built.tintedWindows?.positions.length).toBeGreaterThan(0);
         const paneAt = (id: string, x: number, y: number, height = 1.5) => {
@@ -291,7 +283,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       });
 
       it("fits the player through the teaching rooms and leaves each door approach clear", () => {
-        const built = buildPlanInterior(plan);
+        const built = buildOnce(plan);
         const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129", "172"].includes(d.name));
         const scene = world(plan);
         try {
@@ -334,7 +326,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       });
 
       it("provides seats in the atrium, tiered lecture hall and both galleries", () => {
-        const built = buildPlanInterior(plan);
+        const built = buildOnce(plan);
         const hall = built.seats!.filter((seat) => {
           const [a,b] = toPlanPx(plan.frame, toGrid(plan.grid,seat.x,seat.z));
           return a > 444 && a < 619 && b > 547 && b < 751;
@@ -427,7 +419,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
     }
 
     it("stands the player on the floor inside every exit and elevator", () => {
-      const built = buildPlanInterior(plan), scene = world(plan);
+      const built = buildOnce(plan), scene = world(plan);
       for (const door of [...built.exits, ...(built.elevators ?? []).map((e) => ({ ...e, ...e.arrive, nx: 0, nz: 0, name: e.name }))]) {
         const at = toGrid(plan.grid, door.x + door.nx, door.z + door.nz);
         const feet = scene.walk(door.y - plan.elevation, [at]);
@@ -808,3 +800,40 @@ describe("plan frames and checks", () => {
     expect(problems((p) => ({ ...p, stairs: [{ ...p.stairs![0]!, rect: [160, 190, 104, 126] }] }))).toContainEqual(expect.stringContaining("too steep"));
   });
 });
+
+if (!process.env.INTERIOR || process.env.INTERIOR === EBI_RESIDENCE.slug) {
+  it("walks from the hall through the door of every kind of EBI room, up the stair of suite 3000 and back", () => {
+    const plan = EBI_RESIDENCE, scene = world(plan), layout = layoutInterior(plan, PLAN_DIMS);
+    const INTO = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] } as const;
+    try {
+      for (const code of ["2019", "2012", "2012A", "2028", "2018A", "2018B", "2018C", "2018D", "2018E", "2017", "2013", "2103", "2022", "2022A", "2022B", "2022D", "2022E", "1042EA", "3000", "3000G", "3000E"]) {
+        const [floor, wall, door] = plan.floors.flatMap((f) => f.walls.flatMap((w) => (w.openings ?? []).filter((o) => o.sign?.text === code).map((o) => [f, w, o] as const)))[0]!;
+        expect([door.kind, door.hinge !== undefined], code).toEqual(["door", true]);
+        const [dx, dy] = INTO[door.into!], middle = (door.a + door.b) / 2, [x, y] = wall.dir === "x" ? [middle, wall.at] : [wall.at, middle];
+        const path = [-0.6, 0.75].map((d) => toUw(plan.frame, [x + dx * d, y + dy * d]));
+        for (const way of [path, [...path].reverse()]) expect(scene.walk(floor.y, way).stuck, code).toBeUndefined();
+      }
+      const stair = layout.stairs.at(-1)!, low = layout.floors[stair.from]!.y, high = layout.floors[stair.to]!.y;
+      expect([low, high]).toEqual([8, 12]);
+      for (const [from, to, path] of [[low, high, stair.path], [high, low, [...stair.path].reverse()]] as const) expect(scene.walk(from, path).y).toBeCloseTo(to, 1);
+    } finally {
+      scene.dispose();
+    }
+  });
+
+  it("gives every EBI room floor of its own", () => {
+    const apart = (a: readonly number[], b: readonly number[]): boolean => Math.min(a[1]!, b[1]!) - Math.max(a[0]!, b[0]!) < 0.07 || Math.min(a[3]!, b[3]!) - Math.max(a[2]!, b[2]!) < 0.07;
+    for (const f of EBI_RESIDENCE.floors) {
+      const units = EBI_UNITS.filter((u) => u.floor === f.id), theirs = new Set(units.flatMap((u) => u.slabs)), halls = f.slabs.filter((s) => !theirs.has(s));
+      units.forEach((u, i) => {
+        for (const s of u.slabs) for (const [name, other] of [...units.slice(i + 1).flatMap((v) => v.slabs.map((r) => [v.code, r] as const)), ...halls.map((r) => ["a hall", r] as const)]) expect(apart(s, other), `${u.code} and ${name}`).toBe(true);
+      });
+    }
+  });
+
+  it.each(["1000S1", "1007", "1008", "1009", "1121", "1015E", "1114", "1120", "1124"])("connects EBI %s to its way in", code => {
+    const plan = ebiRoom(code);
+    expect(checkInterior(layoutInterior(plan, PLAN_DIMS), OPTIONS)).toEqual([]);
+    expect(buildPlanInterior(plan).exits).toHaveLength(1);
+  });
+}

@@ -44,7 +44,7 @@ function world() {
   vi.stubGlobal("window", keyboard);
   const engine = new NullEngine();
   const scene = new Scene(engine);
-  const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
+  const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400, subdivisions: 16 }, scene);
   ground.checkCollisions = true;
   ground.computeWorldMatrix(true);
   const walker = new Walker(scene, new Input(new EventTarget() as HTMLCanvasElement), { x: 0, y: 0.05, z: 0 });

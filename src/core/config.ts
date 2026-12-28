@@ -110,19 +110,6 @@ export const CONFIG = {
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
     realBunch: 0.03, // Hyper trees: bulbs hang this near a bunch of leaves, in crown radii
   },
-  // The big spruce on the south half of Alumni Lawn (src/world/christmasTree.ts), after the one at Rockefeller Center. Clear of the volleyball court, the disc golf
-  // targets and the walks, checked by tests/unit/christmas-tree.test.ts. Meters. skirt: height of the lowest tips. tier, spacing: between rows of boughs, and along a row.
-  // reach: how far each bough goes, as a share of the cone. inner: where it leaves the dark core. droop: drop from root to tip. spray: half width of a full bough. solid: how much of the cone stops people.
-  christmasTree: {
-    x: -95, z: -120, height: 28, radius: 7, clearM: 9, seed: 1225,
-    skirt: 1.1, tier: 0.42, spacing: 0.46, reach: [0.84, 1.06] as const, inner: 0.5, droop: 0.5, spray: 0.62, segments: 7, core: 0.74, trunkR: 0.55, solid: 0.82, solidSteps: 6,
-    needles: { inner: [0.14, 0.36, 0.18], outer: [0.34, 0.66, 0.32], vary: 0.35, core: [0.15, 0.38, 0.19], bark: [0.3, 0.2, 0.13] } as const,
-    // Bulbs hang at the tip of a bough and halfway in, with these odds. They read as ornaments by day and light up with the lamps.
-    bulbs: { size: 0.25, odds: [0.85, 0.65] as const, at: [1, 0.68] as const, lift: 0.06, colors: [[1, 0.2, 0.14], [0.25, 1, 0.3], [0.28, 0.5, 1], [1, 0.8, 0.25], [1, 0.35, 0.75], [0.3, 0.95, 1]] as const },
-    glow: [1, 1, 1] as const, needleGlow: [0.34, 0.34, 0.3] as const, // needles catch some of the light of the bulbs
-    star: { points: 5, radius: 1.5, waist: 0.42, depth: 0.32, color: [1, 0.86, 0.42] as const },
-    pool: { radius: 18, rings: 14, sides: 72, lift: 0.05, strength: 0.6, turns: 2, twist: 0.22, blend: 0.45 }, // colored light on the grass around it. turns: how many times the colors go around, twist: how far they lean per ring, blend: how much they run together
-  },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
@@ -1835,7 +1822,7 @@ export const CONFIG = {
       leafRelief: 0.16,
       lightingBlend: [0.52, 1.13], shadeFilter: [0.79, 0.92, 1.45], sunFilter: [1.28, 1.0, 0.87],
       atlas: {
-        tileSize: 128, variants: 4, seed: 31, rim: 12, midRim: 10, innerRing: 0.54,
+        tileSize: 128, variants: 4, seed: 31, rim: 10, // corners of a leaf clump's card up close: the fewest that cut no leaf off
         spokes: 8, leavesPerSpoke: 7, coreLeaves: 24, coreReach: 0.36,
         spokeStart: 0.10, spokeReach: [0.54, 0.72], spokeJitter: 0.86, sideSpread: 0.28,
         rimLeaves: 24, rimReach: [0.56, 0.79],
@@ -2148,11 +2135,12 @@ export const CONFIG = {
         skeptical: { browL: -0.3, browR: 1, smile: -0.25, gazeX: 0.5, eyeClose: 0.2 },
       },
     },
-    // Local player only. Keep the wearable sockets and planted legs at the original rig dimensions.
+    // Local player only. Keep the wearable sockets and the length of the legs at the original rig dimensions.
     player: {
-      headScale: [1.27, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
+      trim: { torso: [0.94, 0.95], armIn: 0.02, legIn: 0.015 }, // makes the player about as wide as the other students: width and depth of the trunk, and meters the arms (standing and on the move, not in an emote or on a ride) and legs sit closer in
+      headScale: [1.1, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
       female: {
-        headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
+        headScale: [1.07, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
         shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
       },
       fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
@@ -2160,7 +2148,7 @@ export const CONFIG = {
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
       pelvis: [0.075, 0.1], shoulders: [0.26, 0.4], roll: [0.0375, 0.0575], bounce: [0.028, 0.049],
-      armBack: 0.13, armOut: 0.16, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
+      armBack: 0.13, armOut: 0.05, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
       idleShift: 0.034, idleSec: 5.6, idleRoll: 0.0425, idleTurn: 0.13, breathe: 0.012,
       glanceAfter: 0.8, glanceSec: 2.1, glanceYaw: 0.9, glancePitch: 0.14, relaxArm: 0.16,
     } as const,
@@ -2439,7 +2427,7 @@ export const CONFIG = {
     late: { rise: [21, 22.5] as const, fade: [1.5, 3] as const, quiet: 0.12, party: 0.3 }, // hours the night crowd comes and goes, and its share of the pool on an ordinary night and a party night
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
-  goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
+  goldenSquirrels: { showM: 250, count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, snowChance: 0.07, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
     transitionSec: 25, // real seconds to blend between kinds
@@ -2456,10 +2444,11 @@ export const CONFIG = {
   },
   // Frame loop (core/frameTime.ts). capFps: default frame cap, 0 uncapped (players pick 30, 60 or uncapped in settings). maxDt: longest
   // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
-  // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
+  // this share of the step is taken at once. paceEarliest: a frame is due from this share of the cap's interval, which lets
+  // 72 and 75 fps pass under a cap of 60 but not 80.
   screenshot: { key: "KeyI" }, // copies the view without the HUD to the clipboard
   contextLoss: { retryAfterMs: 60000 }, // a second lost graphics context this soon after a reload is not reloaded again
-  frame: { capFps: 0, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
+  frame: { capFps: 60, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceEarliest: 0.77 },
   quality: {
     tiers: {
       mobile: { brightness: 1.2, shadowMapMul: 0.5, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.3, weatherMul: 0.4, lampLights: false, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 1.5, scaling: 1.5, renderDistance: 1, textureScale: 0.5, gpuOnly: true, buildingCache: 2, chunksPerWorker: 2, lite: true }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius, half size drawn textures, no spare copies of meshes in memory, and the shortcuts in `lite` below
@@ -2472,7 +2461,7 @@ export const CONFIG = {
     // Rung 0 is the player's chosen tier/resolution baseline; higher rungs step resolution down and disable post-process only when slow.
     governor: {
       enabled: true,
-      goalMs: 1000 / 55,
+      goalMs: 1000 / 54, // just under what a 165 Hz screen gives at a cap of 60
       windowMs: 1000,
       minSamples: 8,
       maxSamples: 400,
@@ -2503,6 +2492,8 @@ export const CONFIG = {
   },
   // Vertex-clustering LOD simplifier (src/world/meshCoarse.ts, adapted from flyaroundbkk's coarse.js, MIT).
   meshCoarse: {
+    // Drawn from corners merged within sizeM once the player is fromM from the chunk, where a pixel covers more than such a corner can move.
+    paving: { fromM: 80, sizeM: 0.3 }, buildings: { fromM: 60, sizeM: 0.15 }, // buildings: roofs, trim and tiles, not the walls
     yOffset: 0.31,
     fineDivisor: 4,
     minKeepRatio: 0.75,
@@ -2576,7 +2567,9 @@ export const CONFIG = {
   // What phones leave out (quality tier `lite`). Trees start at their middle version (treeFar: middle, solid crown, blob, meters) and
   // nothing small is drawn past the fog or outside a cone around the view (cosHalf, all around within nearRadius). propFar scales how far
   // lamps and street props reach. One rack in rackEvery (odd, so both kinds stay) has a ride. One fairy bulb in fairyEvery is hung, fairySize times as big.
-  lite: { treeFar: [45, 140, 300], nearRadius: 30, cosHalf: 0.3, propFar: 0.45, buildingLod: 0.5, rackEvery: 5, fairyEvery: 8, fairySize: 2, workerIdleMs: 1000 },
+  lite: { treeFar: [45, 140, 300], nearRadius: 30, cosHalf: 0.3, propFar: 0.45, buildingLod: 0.5, rackEvery: 5, fairyEvery: 8, fairySize: 2, workerIdleMs: 1000,
+    // Roofs, trim and pavement are cut into tiles of tileM, drawn from corners merged within sizeM once a tile is fromM away: a phone draws about 260 lines, so that is a pixel or two.
+    cut: { tileM: 64, levels: [{ fromM: 25, sizeM: 0.15 }, { fromM: 60, sizeM: 0.4 }] } },
   siteLod: { tileM: 18, nearM: 20, hysteresisM: 3,
     paveScale: 2.5, // how much bigger the blocks of its paved fields are, so the bond still reads
     matScale: 2.2, // how much bigger the facets of its straw and mulch mats are
@@ -3087,6 +3080,7 @@ export const CONFIG = {
   },
   // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
   // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
+  lotCars: { far: [60, Infinity] }, // storefront lots (src/world/lotCars.ts): full cars this close, plain ones past that
   parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.1, clearWall: 0.5, clearRoad: 0.4 },
   // Cars standing in the bookstore lot (src/world/shopLotCars.ts). share is how many of the marked bays are taken, jitter (m) and skewDeg
   // keep the row from looking stamped, axle is how far from its middle a car touches the ground and carries a collider.
@@ -3177,7 +3171,11 @@ export const CONFIG = {
     moon: { radiusM: 1.5, maxDeg: 16, riseFrom: 0.2, riseSec: 1.3, overHead: 0.5, overSkyline: 0.35, color: [0.86, 0.87, 0.84] as const }, // overHead and overSkyline are shares of its radius. radiusM: its size measured at the player. riseFrom: share of the way to night
     music: { at: 0.45, gain: 0.7, inSec: 0.15, outSec: 0.6 },
   },
-  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  // What the dot in the middle of the screen is on (src/player/pointing.ts), meters. reachM: how far past the player it looks, in steps of stepM. underM: things also
+  // count that far under their foot. doorM: how far off a doorway still counts, doorTallM: least height of one. The rest are half the width and the height of a
+  // seat and of a parked bike or scooter. through: added for an open door seen through its doorway, so a chair behind it comes first.
+  pointing: { reachM: 4, stepM: 0.04, underM: 0.15, doorM: 0.2, doorTallM: 2.3, seat: [0.42, 1.1] as const, ride: [0.7, 1.25] as const, leafM: 0.16, through: 20 },
+  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -3259,7 +3257,7 @@ export const CONFIG = {
   // their ranges; leftSec is the least left arrow, walkMin the least walk sign, walkFt a walker's speed in ft/s. mainGreen and sideGreen are above the
   // policy's least (10 and 7 s). minCross: half the least width a walker is given time for. wander: how far to the side of an arm a car still counts.
   // stopSec: wait at a stop sign; giveWay: a car this near on the other street has priority; patienceSec: then the driver goes anyway.
-  junctions: { reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
+  junctions: { lightM: 350, lightMoveM: 20, /* lights farther than lightM are under a pixel and left out, looked at again every lightMoveM */ reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
     minCross: 5, nose: 2.2, armAngle: 0.6, wander: 5, brakeReach: 4, stopSec: 1.5, giveWay: 24, patienceSec: 10,
     // The model, in meters: a mast arm on the far side with a light over each lane, and walk signals at each end of a crosswalk (walkIn from the stop line).
     pole: { height: 6.4, armY: 5.9, radius: 0.13, armRadius: 0.1, reach: 1.4, maxOut: 9 }, maxHeads: 4, headY: 5.6, farSide: 3.5, walkIn: 3, walkPost: 2.9, lampGap: 0.36,
@@ -3295,6 +3293,9 @@ export const CONFIG = {
     // Near plane (m). A tiny one leaves so little depth precision far away that roofs and walls flicker, so drone, helicopter and
     // flight views higher than airAboveM over the ground use a larger one. On foot it stays small, so walls never clip.
     nearM: 0.1, airNearM: 1, airAboveM: 15,
+    // First person sits at the avatar's own eyes (eyeTarget in src/player/cameraRig.ts). lowM: a pose that takes them this far under standing
+    // height takes the view along, a running crouch does not. minM: lowest view, clear of the floor. rate: 1/s easing between heights.
+    firstEye: { lowM: 0.25, minM: 0.3, rate: 10 },
     // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
     // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
@@ -3740,9 +3741,6 @@ export const CONFIG = {
     wallThicknessMin: 0.16,
     corridorHeight: 3.75,
     lobbyHeight: 4.3,
-    greatRoomHeight: 5.6,
-    diningEaveHeight: 5.2,
-    diningRidgeHeight: 8.1,
     serveryHeight: 3.8,
     windowSill: 0.9,
     windowHead: 3.25,
@@ -3757,6 +3755,56 @@ export const CONFIG = {
     glassEmissive: [0.68, 0.72, 0.76] as const,
     glassDiffuse: [0.78, 0.82, 0.86] as const,
     fixtureEmissive: [1.0, 0.88, 0.64] as const,
+    // The dining hall, lobby and great room (src/world/ebiHalls.ts). u and w are grid meters from the architects' published
+    // plan, fitted to the extracted walls. Heights are read off published photos against door and seat heights.
+    halls: {
+      sill: 0.95, table: 0.76, lobbySouth: -50.05, leaf: [0.9, 2.45] as const, // the size the swing doors are drawn at, stretched to each doorway
+      herringbone: [1.36, 1.36] as const, paper: [1.6, 1.6] as const, // meters one repeat covers
+      dining: {
+        west: -86.46, east: -64.9, north: -56.37, mid: -51.92, glassNorth: -57.4, // the faces of the piers and gable walls, and the north windows. The south side mirrors the north
+        piers: [-81.1, -75.75, -70.36] as const, bays: [[-85.5, -82.1], [-80.1, -76.75], [-74.75, -71.36], [-69.36, -65.97]] as const,
+        head: 5.2, eave: 6.6, ridge: 10.7, wainscot: 3.1,
+        servery: [-85.1, -82.5] as const, trays: [-79.7, -77.1] as const, door: [-52.85, -50.9] as const, bayArch: 2.62, bayNorth: -55.28,
+        octagon: [[-91.94, -47.9], [-93.95, -49.96], [-93.95, -53.86], [-91.9, -55.9]] as const,
+        rows: [-83.3, -81, -78.7, -76.4, -74.1, -71.8, -69.5, -67.2] as const, files: [-54.45, -49.92] as const, // the first and last rows have no north table, in front of the servery and the terrace door
+      },
+      lobby: {
+        west: -58.55, east: -48.17, north: -59.1, desk: [-57.36, -56.5] as const, link: [-53.2, -50.5] as const, meeting: [-51.8, -50.87] as const,
+        courtyard: [-50.143, -49.135] as const, vestibule: [-57.6, -55.72] as const, closets: [[-53.5, -52.57], [-50, -49.05]] as const,
+        windows: [[-57.67, -56.85], [-56.66, -55.84], [-54.27, -53.45], [-53.26, -52.44]] as const,
+        piers: [[-55.18, -54.67], [-51.45, -50.9]] as const, counters: [[-58.05, -55.18], [-54.67, -51.45]] as const, tables: [[-53.07, -52.88], [-49.75, -52.88]] as const,
+      },
+      great: {
+        west: -27.915, east: -18.375, north: -65.03, south: -44.87, screen: -59.55, top: 6.2, library: 3.5,
+        gallery: [-48, -46.26] as const, windows: [[-58.46, -56.6], [-48.06, -46.2]] as const, cloister: [-61.35, -60.4] as const, study: [-63.55, -62.67] as const, terrace: [-53.95, -50.55] as const,
+        oriel: [-25.13, -21.22] as const, southWindows: [[-19.94, -19.08], [-27.18, -26.36]] as const, corridor: [-23.7, -22.56] as const, piers: [-25.1, -21.27] as const,
+        hearth: -52.24, readers: [-26.55, -24.8, -21.95, -20.2] as const, reading: -62.75, group: [-25.1, -52.24] as const, rounds: [[-22, -47.4]] as const,
+        pairs: [[-26.5, -58.5, 1], [-26.5, -56.35, -1], [-19.85, -58.5, 1], [-19.85, -56.35, -1], [-19.85, -48.45, 1], [-26.5, -45.75, -1], [-19.85, -45.75, -1]] as const,
+      },
+      // The halls between those rooms. u and w spans are the faces of their walls, the rest doors and windows in them.
+      cross: { u: [-63.78, -58.81] as const, w: [-53.42, -50.34] as const, north: [[-61.566, -60.606], [-60.007, -59.047]] as const, south: [-63.43, -62.47] as const },
+      vestibule: { neck: [-57.72, -55.68] as const, room: [-58.4, -55.1] as const, w: [-49.89, -48.16, -46.13, -44.25] as const, gallery: [-48, -46.3] as const },
+      gallery: {
+        u: [-54.9, -32.05] as const, w: [-48.3, -46.05] as const, first: -51.81, bay: 3.02, meeting: [[-46.58, -45.68], [-37.3, -36.4]] as const, exit: [-48, -46.26] as const,
+        lancet: { width: 0.52, pitch: 0.7, arch: [2.3, 3.3] as const },
+      },
+      meeting: {
+        u: [-47.25, -35.65] as const, w: [-59.2, -48.72] as const, exits: [[-46.7, -45.7], [-37.35, -36.35]] as const, windows: [[-43.59, -42.58], [-40.44, -39.43]] as const,
+        closets: [[-57.85, -56.9], [-50.75, -49.8]] as const, stubs: [-42, -41] as const, tables: [[-44.2, -56], [-44.2, -52.9], [-38.8, -56], [-38.8, -52.9]] as const,
+      },
+      hall: {
+        u: [-24.04, -22.18] as const, w: [-77.5, -65.45] as const, alcove: { u: -17.45, w: [-70.25, -67.75] as const }, west: [[-76, -75], [-74.6, -73.6], [-69.25, -68.25], [-67.8, -66.8]] as const,
+        exit: [-23.7, -22.7] as const, stair: [-20.05, -19.05] as const, guest: [-69.3, -68.3] as const,
+      },
+      // u, w, height, range, intensity
+      lamps: [[-83.8, -51.92, 5, 15, 0.7], [-75.8, -51.92, 5, 15, 0.7], [-67.7, -51.92, 5, 15, 0.7], [-90.3, -51.92, 4.4, 9, 0.5], [-55.6, -53.3, 3.5, 11, 0.6], [-50.6, -54, 3.5, 11, 0.55], [-23.1, -56, 4.6, 13, 0.7], [-23.1, -48.5, 4.6, 13, 0.7], [-23.1, -62.6, 3, 9, 0.55],
+        [-61.3, -51.9, 3, 9, 0.5], [-56.7, -47.2, 3.4, 7, 0.5], [-49, -47.2, 3, 12, 0.6], [-38, -47.2, 3, 12, 0.6], [-41.5, -54, 3.6, 16, 0.75], [-23.1, -74, 3, 11, 0.5], [-21, -68.8, 3, 9, 0.45]] as const,
+      tones: {
+        sapele: [0.53, 0.24, 0.135] as const, hallOak: [0.56, 0.33, 0.2] as const, hallFloor: [0.44, 0.21, 0.135] as const, hallSage: [0.63, 0.68, 0.47] as const, hallRed: [0.62, 0.2, 0.17] as const,
+        diningPaper: [0.62, 0.62, 0.47] as const, greatPaper: [0.35, 0.37, 0.29] as const, hallCeiling: [1.12, 1.12, 1.1] as const, hallTerrazzo: [0.62, 0.6, 0.57] as const, exitLeaf: [0.17, 0.17, 0.14] as const,
+        clubLeather: [0.42, 0.19, 0.09] as const, chairRed: [0.5, 0.09, 0.1] as const, tubGrey: [0.5, 0.51, 0.47] as const, marble: [0.38, 0.36, 0.37] as const, rugRed: [0.55, 0.19, 0.12] as const, rugBlue: [0.1, 0.13, 0.22] as const,
+      },
+    },
     tones: {
       plaster: [0.90, 0.86, 0.77] as const,
       limestone: [0.80, 0.76, 0.68] as const,
@@ -3851,9 +3899,9 @@ export const CONFIG = {
   planInterior: {
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
-    // Doors that open by themselves (src/systems/swingDoors.ts), meters and seconds. They start for someone on the doorstep, or heading through at more than leastSpeed and
-    // less than nearM + leadSec of walking away, up to reachM, aimed within asideM of the gap. They shut holdM later, past the camera. stops: shut doors nearby that block it.
-    swingDoor: { doorstepM: 0.55, nearM: 0.9, leadSec: 0.6, reachM: 4, asideM: 0.25, leastSpeed: 0.3, holdM: 3.2, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
+    // Room doors (src/systems/swingDoors.ts), meters. The player opens and shuts them with E. They also open for other people within othersM who walk through, and go back
+    // after. A door never shuts on someone within clearM of it, or stallClearM in a toilet stall, where there is just room to stand. stops: shut doors nearby, up to stopM off, that block the player and the camera.
+    swingDoor: { clearM: 0.5, stallClearM: 0.36, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
     // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
     // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
     sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
@@ -3865,6 +3913,8 @@ export const CONFIG = {
     // Stair details, in meters: the strip that marks each step edge and how far it hangs over, the boards along the sides, and handrails on walls.
     stair: { strip: 0.05, stripHeight: 0.035, overhang: 0.015, board: 0.045, boardAbove: 0.04, grip: 0.05, gripHeight: 0.92, gripGap: 0.08, bracketPitch: 1.2, markDark: 0.52, markLight: 0.3 },
     spawnStep: 1.2, // how far inside a door you appear
+    stallLeaf: 0.025, // thickness of a toilet stall's door
+    unseenBelow: 0.3, // undersides lower than this above their floor are not drawn
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
@@ -4547,5 +4597,7 @@ export const CONFIG = {
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
-  props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220] } // full 180 deg ahead plus slight rear overhang and 140 m rear radius so lights/shadows do not cut off,
+  // nearRadius and cosHalf: what casts its own shadow is kept in the shadow map all around within 140 m and in the half circle ahead, so shadows do not cut off.
+  // view: everything else is drawn only on screen, widened by these. A camera that turns or moves past them refills at once.
+  props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220], view: { marginDeg: 12, marginM: 4 } },
 } as const;

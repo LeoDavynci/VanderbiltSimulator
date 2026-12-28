@@ -8,6 +8,7 @@ import type { Input } from "../core/input";
 import { buildRide, type RideRig, turnPedals } from "../world/vehicleMeshes";
 import { BIKES, hillPitch, isBike, kindOf, type RideKind as Kind, type RideModel, SCOOTERS, SPECS } from "../player/rideFit";
 import { wheelSpin } from "../player/avatarAnim";
+import { pointedOf, spot } from "../player/pointing";
 import type { Walker } from "../player/walker";
 import type { Car, Traffic } from "./traffic";
 import type { Rack } from "../world/streetProps";
@@ -310,12 +311,17 @@ export class Rides implements System {
     return car ? (car.label ?? (car.spot ? "Hijack car" : "Drive car")) : this.seats?.offer() ?? "";
   }
 
+  /** The parked ride in reach that the dot is on, else the nearest. */
   private nearestRide(p: { x: number; y: number; z: number }): Ride | null {
+    const inReach = this.rides.filter((r) => Math.abs(r.y - p.y) <= R.verticalReach && Math.hypot(r.x - p.x, r.z - p.z) < R.mountRange && r.root.isEnabled() && r !== this.stagedRide);
+    if (inReach.length > 1) {
+      const on = pointedOf(this.walker.pointer, inReach, (r) => spot(r, ...CONFIG.pointing.ride));
+      if (on) return on.one;
+    }
     let best: Ride | null = null; let bestD: number = R.mountRange;
-    for (const r of this.rides) {
-      if (Math.abs(r.y - p.y) > R.verticalReach) continue;
+    for (const r of inReach) {
       const d = Math.hypot(r.x - p.x, r.z - p.z);
-      if (d < bestD && r.root.isEnabled() && r !== this.stagedRide) { best = r; bestD = d; }
+      if (d < bestD) { best = r; bestD = d; }
     }
     return best;
   }

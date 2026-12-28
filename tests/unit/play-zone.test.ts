@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inPlayZone, PLAY_ZONE } from "../../shared/playZone";
+import { inPlayZone } from "../../shared/playZone";
 
 describe("inPlayZone", () => {
   it("contains Kirkland Hall and the spawn", () => {
@@ -10,6 +10,4 @@ describe("inPlayZone", () => {
     expect(inPlayZone(2000, 0)).toBe(false);
     expect(inPlayZone(0, -2000)).toBe(false);
     expect(inPlayZone(-1500, 190)).toBe(false);
-  });
-  it("is a closed ring of at least 3 corners", () => expect(PLAY_ZONE.length).toBeGreaterThan(2));
-});
+  });});

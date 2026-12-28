@@ -152,3 +152,7 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Cook Out had a counter but nobody to order from: ordering was written for the Alumni cafe only. `src/systems/cafe.ts` now serves both (`COUNTERS`), with four milkshakes at Cook Out in `shared/foodDatabase.ts` and the places at its counter in `CONFIG.cookOutOrder`. Coming in by the steps door also put the player behind the wall of its narrow hallway, with no way to the counter. An interior plan can now say how far inside a door people appear (`spawnStep`).
 - A ring by the steps of Cook Out calls the same ride as the one to K1 Speed (`src/systems/rideHail.ts`, `CONFIG.rideHail.home`) and drops you at EBI Circle, next to the ring for K1 Speed.
 - Local to each player, like spikeball: friends online see you standing at the table, not the game.
+
+## 2026-12-27 Steady frames, and no Christmas tree
+- Asked for by the user: the Christmas tree on Alumni Lawn is gone, with its code. Its spot is open lawn again.
+- Frames are capped at 60 by default (`CONFIG.frame`), always a whole number of screen refreshes apart (`src/core/frameTime.ts`). Uncapped, a 180 Hz screen showed frames 11, 17 and 22 ms apart, which looked jerky at a steady average. A 75 Hz screen runs at 75. Players can still pick 30 or uncapped.

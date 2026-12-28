@@ -1,6 +1,7 @@
 // What is seen through the doors, as pictures: of the rooms, taken once by tools/doors/render.ts and shipped as one sheet (public/doors), and of the
 // street, taken on the way in, so its light and weather are those outside. Both come from pictureThrough().
-import { type AbstractMesh, type BaseTexture, Constants, FreeCamera, Matrix, RawTexture, RenderTargetTexture, type Scene, Texture, Vector3 } from "@babylonjs/core";
+import { isLite, uploadOnce } from "../core/gpuMemory";
+import { type AbstractMesh, type BaseTexture, Constants, DynamicTexture, FreeCamera, Matrix, RawTexture, RenderTargetTexture, type Scene, Texture, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { BuildingEntrance } from "../world/buildingEntrances";
 
@@ -53,8 +54,18 @@ export class RoomPictures implements DoorPictures {
   ask(building: string): void {
     if (this.asked || !this.has.has(building)) return;
     this.asked = true;
-    const texture = new Texture("/doors/rooms.webp", this.scene, { onLoad: () => { this.texture = texture; }, onError: () => console.warn("No pictures of the rooms: the doorways stay plain") });
-    texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+    const warn = (): void => console.warn("No pictures of the rooms: the doorways stay plain"), place = (sheet: Texture): void => { sheet.wrapU = sheet.wrapV = Texture.CLAMP_ADDRESSMODE; this.texture = sheet; };
+    if (isLite(this.scene)) { // the sheet takes 24 MB, and a phone shows a doorway in fewer pixels than it has
+      const image = new Image();
+      image.onload = () => {
+        const sheet = new DynamicTexture("doorRooms", { width: image.width, height: image.height }, this.scene, true);
+        sheet.getContext().drawImage(image, 0, 0);
+        uploadOnce(sheet);
+        place(sheet);
+      };
+      image.onerror = warn;
+      image.src = "/doors/rooms.webp";
+    } else { const sheet: Texture = new Texture("/doors/rooms.webp", this.scene, { onLoad: () => place(sheet), onError: warn }); }
     fetch("/doors/rooms.json").then((r) => r.json()).then((sheet) => { this.sheet = sheet as NonNullable<RoomPictures["sheet"]>; }).catch(() => {}); // plain doorways, as above
   }
 }

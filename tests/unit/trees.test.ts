@@ -45,7 +45,7 @@ describe("tree crowns", () => {
       expect(leaves).toHaveLength(A.spokes * A.leavesPerSpoke + A.coreLeaves + A.rimLeaves);
       expect(leaves.length).toBeGreaterThan(80);
       for (const outline of leaves) {
-        for (const [x, y] of outline) expect(Math.hypot(x, y)).toBeLessThan(Math.cos(Math.PI / Math.min(A.rim, A.midRim)));
+        for (const [x, y] of outline) expect(Math.hypot(x, y)).toBeLessThan(Math.cos(Math.PI / A.rim));
       }
 
       let centerOpaque = 0, centerTotal = 0, outerOpaque = 0, outerTotal = 0;
@@ -66,7 +66,7 @@ describe("tree crowns", () => {
     }
     expect(new Set(signatures).size).toBe(A.variants);
     for (let tile = A.variants; tile < ATLAS_TILES; tile++) for (const [x, y] of bundleLeaves(A.seed + tile, tile).flat()) {
-      expect(Math.hypot(x, y), `tile ${tile}`).toBeLessThan(Math.cos(Math.PI / Math.min(A.rim, A.midRim))); // inside the card, so no leaf is cut off
+      expect(Math.hypot(x, y), `tile ${tile}`).toBeLessThan(Math.cos(Math.PI / A.rim)); // inside the card, so no leaf is cut off
     }
   });
 
@@ -103,7 +103,7 @@ describe("tree crowns", () => {
         const colors = near!.getVerticesData(VertexBuffer.ColorKind)!;
         const firstLeaf = colors.findIndex((a, i) => i % 4 === 3 && a < CONFIG.foliage.staticLeafAlpha) - 3;
         expect(firstLeaf).toBeGreaterThanOrEqual(0);
-        const firstClumpEnd = firstLeaf + 4 * (1 + 2 * CONFIG.trees.clumps.atlas.rim);
+        const firstClumpEnd = firstLeaf + 4 * (1 + CONFIG.trees.clumps.atlas.rim);
         for (let i = firstLeaf + 4; i < firstClumpEnd; i += 4) {
           expect(colors.slice(i, i + 3)).toEqual(colors.slice(firstLeaf, firstLeaf + 3));
         }

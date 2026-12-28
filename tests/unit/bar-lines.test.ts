@@ -49,7 +49,7 @@ describe("Lower Broadway at night", () => {
       const second = crowd.poseAt(before[1]!)!;
       expect(Math.hypot(second.x - spots[0]!.x, second.z - spots[0]!.z)).toBeLessThan(0.3);
     } finally { engine.dispose(); }
-  }, 30_000);
+  });
 
   it("sends the extra cars out for the night and takes them back out of sight", () => {
     const road = { points: [[0, -400], [0, 400]] as [number, number][], width: 12 }, sim = new TrafficSim([road], () => 0, () => true, [], () => 0, 20), you = [{ x: 0, z: 0 }];

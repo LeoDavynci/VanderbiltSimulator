@@ -52,7 +52,7 @@ export async function openGame(relay?: (socket: WebSocketRoute) => void, options
     // Terrain, paths and trees load after buildings, so wait for their meshes (they may legitimately be absent).
     await page.waitForFunction(() => {
       const g = (window as unknown as { game: { scene: { meshes: { name: string }[] } } }).game;
-      return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
+      return g.scene.meshes.some((m) => m.name.startsWith("treeL")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
     }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
     await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 480_000 });
     await page.locator(".u-screen.s-news, .u-screen.s-none").first().waitFor({ state: "attached" });

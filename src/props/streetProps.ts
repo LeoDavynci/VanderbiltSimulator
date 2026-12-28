@@ -1,5 +1,6 @@
 import { CHUNK_SIZE } from "../../shared/world";
 // Pure, deterministic placement of street furniture and ground dressing. No Babylon imports.
+import { cellKey, cellLists, type CellLists } from "./cellLists";
 import { lampPoints } from "./lampPoints";
 
 export type Pt = readonly [number, number];
@@ -36,32 +37,32 @@ function distToSegment(px: number, pz: number, ax: number, az: number, bx: numbe
 }
 
 const CELL = 16;
-interface Seg { ax: number; az: number; bx: number; bz: number; half: number }
-// Numeric keys: clearance runs per grass tuft, and building a string key for each call allocated heavily.
-const segKey = (cx: number, cz: number): number => (cx + 32768) * 65536 + cz + 32768;
-export interface SegIndex { cells: Map<number, Seg[]> }
+/** segs: ax, az, bx, bz and the half width of every segment. */
+export interface SegIndex { segs: Float64Array; cells: CellLists }
 
 export function buildSegIndex(lines: readonly { points: readonly Pt[]; half: number }[], reach = 24): SegIndex {
-  const cells = new Map<number, Seg[]>();
+  const count = lines.reduce((sum, l) => sum + Math.max(0, l.points.length - 1), 0), segs = new Float64Array(count * 5);
+  let o = 0;
   for (const l of lines)
     for (let i = 0; i + 1 < l.points.length; i++) {
-      const a = l.points[i]!, b = l.points[i + 1]!, ax = a[0], az = a[1], bx = b[0], bz = b[1];
-      const seg = { ax, az, bx, bz, half: l.half };
-      const r = l.half + reach;
-      for (let cx = Math.floor((Math.min(ax, bx) - r) / CELL); cx <= Math.floor((Math.max(ax, bx) + r) / CELL); cx++)
-        for (let cz = Math.floor((Math.min(az, bz) - r) / CELL); cz <= Math.floor((Math.max(az, bz) + r) / CELL); cz++) {
-          const k = segKey(cx, cz);
-          (cells.get(k) ?? cells.set(k, []).get(k)!).push(seg);
-        }
+      const a = l.points[i]!, b = l.points[i + 1]!;
+      segs[o++] = a[0]; segs[o++] = a[1]; segs[o++] = b[0]; segs[o++] = b[1]; segs[o++] = l.half;
     }
-  return { cells };
+  return { segs, cells: cellLists(count, (i, put) => {
+    const s = i * 5, ax = segs[s]!, az = segs[s + 1]!, bx = segs[s + 2]!, bz = segs[s + 3]!, r = segs[s + 4]! + reach;
+    for (let cx = Math.floor((Math.min(ax, bx) - r) / CELL); cx <= Math.floor((Math.max(ax, bx) + r) / CELL); cx++)
+      for (let cz = Math.floor((Math.min(az, bz) - r) / CELL); cz <= Math.floor((Math.max(az, bz) + r) / CELL); cz++) put(cx, cz);
+  }) };
 }
 
 /** Smallest gap between the point and any line edge (distance minus half width). Infinity when nothing is within ~24 m. */
-export function clearance(idx: SegIndex, x: number, z: number): number {
+export function clearance({ segs, cells: { at, items } }: SegIndex, x: number, z: number): number {
+  const start = at.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
   let best = Infinity;
-  for (const s of idx.cells.get(segKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? [])
-    best = Math.min(best, distToSegment(x, z, s.ax, s.az, s.bx, s.bz) - s.half);
+  if (start !== undefined) for (let i = start + 1, end = start + items[start]!; i <= end; i++) {
+    const s = items[i]! * 5;
+    best = Math.min(best, distToSegment(x, z, segs[s]!, segs[s + 1]!, segs[s + 2]!, segs[s + 3]!) - segs[s + 4]!);
+  }
   return best;
 }
 

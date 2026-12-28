@@ -54,6 +54,8 @@ class GoldenSquirrels implements System {
     this.t += dt;
     const me = this.pos(), done = new Set(this.save.goldenSquirrels ?? []);
     const ctx = { px: me.x, pz: me.z, rng: this.rng, blocked: this.blocked, findTree: () => null };
+    const eye = this.mesh.getScene().activeCamera?.globalPosition ?? me;
+    let shown = 0;
     this.spots.forEach((home, i) => {
       let s = stepSquirrel(this.brains[i]!, dt, ctx, PARAMS);
       if (Math.hypot(s.x - home.x, s.z - home.z) > G.roamM) s = { ...s, heading: Math.atan2(home.x - s.x, home.z - s.z) }; // wandered far enough: head back to the tree
@@ -72,10 +74,13 @@ class GoldenSquirrels implements System {
         this.events.emit("toast", { title: "Something glints", body: "A golden squirrel is hiding near a tree." });
       }
       const hop = s.state === "forage" ? Math.abs(Math.sin(this.t * CONFIG.ambient.hopHz * Math.PI + i)) * CONFIG.ambient.hopHeight : 0;
-      const k = done.has(i) ? 0 : G.scale;
+      if (done.has(i) || Math.hypot(s.x - eye.x, s.z - eye.z) > G.showM) return;
+      const k = G.scale;
       const m = Matrix.Scaling(k, k, k).multiply(Matrix.RotationY(s.heading)).multiply(Matrix.Translation(s.x, this.heightAt(s.x, s.z) + hop, s.z));
-      m.copyToArray(this.buf, i * 16);
+      m.copyToArray(this.buf, shown++ * 16);
     });
+    this.mesh.thinInstanceCount = shown;
+    this.mesh.isVisible = shown > 0; // Babylon draws an empty thin instance host as an ordinary mesh
     this.mesh.thinInstanceBufferUpdated("matrix");
   }
 }

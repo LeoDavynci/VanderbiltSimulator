@@ -1,4 +1,4 @@
-import { Mesh, NullEngine, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LANDMARKS } from "../../shared/buildingSpecs";
 import { gridPoint, toGrid } from "../../shared/grid";
@@ -9,6 +9,7 @@ import { Walker } from "../../src/player/walker";
 import { walkingDoor, type BuildingEntrance } from "../../src/world/buildingEntrances";
 import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildKissamInterior, classroomBounds, kissamLayout, openAbove, subtractRect, tierHeight } from "../../src/world/kissamInterior";
+import { addSolid } from "../support/walk";
 
 type P = readonly [number, number];
 const K = CONFIG.kissamInterior;
@@ -170,15 +171,7 @@ describe("Kissam Center interior", () => {
     try {
       const built = buildKissamInterior();
       const mat = new StandardMaterial("m", scene);
-      for (const m of [built.solid, built.storeys![0]!.solid]) {
-        const mesh = new Mesh("solid", scene);
-        const v = new VertexData();
-        v.positions = m.positions; v.indices = m.indices; v.normals = m.normals;
-        v.applyToMesh(mesh);
-        mesh.material = mat;
-        mesh.checkCollisions = true;
-        mesh.computeWorldMatrix(true);
-      }
+      for (const m of [built.solid, built.storeys![0]!.solid]) addSolid(scene, m)!.material = mat;
       const keys = new EventTarget();
       vi.stubGlobal("window", keys);
       const walker = new Walker(scene, new Input(new EventTarget() as HTMLCanvasElement), { x: 0, y: 0, z: 0 });

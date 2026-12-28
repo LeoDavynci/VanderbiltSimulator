@@ -5,7 +5,8 @@ import type { Vec3 } from "../props/instanceLod";
 export type BuildingLod = "full" | "medium" | "shell" | "hidden";
 /** One tile of a planted site: its close-up mesh and the light one that stands in for it. */
 export interface SiteTile { near?: Mesh; far?: Mesh }
-export interface BuildingVisibility { update(eye: Vec3, fogEnd: number): void }
+/** full: the player is close enough to see all of it. */
+export interface BuildingVisibility { readonly full: boolean; update(eye: Vec3, fogEnd: number): void }
 
 export function distanceToBuildingBounds(eye: Vec3, min: Vec3, max: Vec3): number {
   return Math.hypot(Math.max(0, min.x - eye.x, eye.x - max.x),
@@ -34,15 +35,18 @@ function boundsOf(meshes: readonly Mesh[]): { min: Vec3; max: Vec3 } {
 }
 
 export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | undefined, glass: Mesh | undefined,
-  fullGlass: Material, midGlass: Material, tiles: readonly SiteTile[] = [], solid?: Mesh, lodMul = 1): BuildingVisibility { // solid: what is left of the tiles past detailM
+  fullGlass: Material, midGlass: Material, tiles: readonly SiteTile[] = [], solid?: Mesh, lodMul = 1, plain: readonly (readonly [Mesh, Mesh])[] = []): BuildingVisibility { // solid: what is left of the tiles past detailM. plain: meshes with the version that takes their place in the distance
   const meshesOf = ({ near, far }: SiteTile): Mesh[] => [near, far].filter((mesh) => mesh !== undefined);
   const { min, max } = boundsOf([...main, ...detail, ...(shell ? [shell] : []), ...tiles.flatMap(meshesOf)]);
   const sites = tiles.map((tile) => ({ ...tile, ...boundsOf(meshesOf(tile)), close: true }));
   for (const { far } of sites) if (far) far.isVisible = false;
-  let previous: BuildingLod = "full";
+  for (const [, light] of plain) light.isVisible = false;
+  let previous: BuildingLod = "full", wasFar = false, looked = false;
   let lastEyeX = Number.NaN, lastEyeY = Number.NaN, lastEyeZ = Number.NaN, lastFog = Number.NaN;
   return {
+    get full() { return looked && previous === "full"; }, // not before the first look
     update(eye, fogEnd) {
+      looked = true;
       if (
         fogEnd === lastFog &&
         Math.abs(eye.x - lastEyeX) < 0.5 &&
@@ -50,7 +54,8 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
         Math.abs(eye.z - lastEyeZ) < 0.5
       ) return;
       lastEyeX = eye.x; lastEyeY = eye.y; lastEyeZ = eye.z; lastFog = fogEnd;
-      const next = buildingLod(distanceToBuildingBounds(eye, min, max), fogEnd, previous, lodMul);
+      const away = distanceToBuildingBounds(eye, min, max), next = buildingLod(away, fogEnd, previous, lodMul);
+      const isFar = away > CONFIG.meshCoarse.buildings.fromM * lodMul + (wasFar ? 0 : CONFIG.buildingLod.hysteresisM);
       if (sites.length) {
         const drawn = next === "full", { nearM, hysteresisM } = CONFIG.siteLod;
         for (const site of sites) {
@@ -59,8 +64,9 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
           if (site.far) site.far.isVisible = drawn && !site.close;
         }
       }
-      if (next === previous) return;
+      if (next === previous && isFar === wasFar) return;
       previous = next;
+      wasFar = isFar;
       const useShell = next === "shell" && !!shell;
       const detailed = next === "full";
       for (const mesh of main) mesh.isVisible = next !== "hidden" && !useShell;
@@ -68,6 +74,8 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
       if (solid) solid.isVisible = next === "medium";
       if (shell) shell.isVisible = useShell;
       if (glass) glass.material = detailed ? fullGlass : midGlass;
+      if (isFar) for (const [mesh, light] of plain) { light.isVisible = mesh.isVisible; mesh.isVisible = false; }
+      else for (const [, light] of plain) light.isVisible = false;
     },
   };
 }

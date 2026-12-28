@@ -38,7 +38,7 @@ describe("people going in and out of buildings", () => {
       expect(last.z).toBeLessThan(-3); // behind the wall
       expect(Math.abs(last.x - 40)).toBeLessThan(door.width / 2);
     } finally { engine.dispose(); }
-  }, 30_000);
+  });
 
   it("opens each type of door as it was drawn", () => {
     const door = (d: Partial<BuildingEntrance>): BuildingEntrance => ({ building: "b", x: 5, y: 1, z: 2, nx: 0, nz: 1, width: 2, height: 3, ...d }), high = (d: Partial<BuildingEntrance>): number[] => streetDoor(door(d)).leaves.map((l) => Math.max(...l.positions.filter((_, i) => i % 3 === 1)));
@@ -149,5 +149,5 @@ describe("walking about indoors", () => {
       s.update(0.05);
       expect(s.count).toBe(0);
     } finally { engine.dispose(); }
-  }, 30_000);
+  });
 });

@@ -1,5 +1,6 @@
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { gridPoint } from "../../shared/grid";
+import { OVER, UNDER } from "../../shared/interiorFurniture";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
@@ -15,6 +16,8 @@ export interface InteriorLight { x: number; y: number; z: number; range: number;
 export interface InteriorLayer {
   /** Floors sharing an open stair or atrium can opt into a common visibility group. */
   renderGroup?: string;
+  /** Its detail and doors are drawn only while the player is on this floor. Walls and slabs always are, they show from the stairs. */
+  ownDetail?: true;
   solid: MeshData;
   detail: MeshData;
   glass: MeshData;
@@ -33,13 +36,15 @@ export interface RoomDoor {
   leaves: { data: MeshData; side: number }[];
 }
 
-/** A door that opens by itself. x and z are the middle of the doorway, t runs along its wall, n is the way the leaves swing. */
-export interface SwingDoor { x: number; z: number; tx: number; tz: number; nx: number; nz: number; /** The end along t the leaf hangs from, 0 for a pair. */ hang: -1 | 0 | 1; width: number; height: number }
+/** A room door. x and z are the middle of the doorway, t runs along its wall, n is the way the leaves swing. */
+export interface SwingDoor { x: number; z: number; tx: number; tz: number; nx: number; nz: number; /** The end along t the leaf hangs from, 0 for a pair. */ hang: -1 | 0 | 1; width: number; height: number; /** Of a toilet stall. */ stall?: true }
 
 export interface InteriorBuild extends InteriorLayer {
   roomDoors?: RoomDoor[];
   /** The leaf of the swing doors, one meter wide and high from its hinge. */
   swingLeaf?: MeshData;
+  /** The same for the doors of toilet stalls. */
+  stallLeaf?: MeshData;
   exits: BuildingEntrance[];
   /** Which of the building's outside doors an inside exit comes out of. Without it you return the way you came. */
   outsideFor?: (exit: BuildingEntrance, doors: readonly BuildingEntrance[]) => BuildingEntrance | undefined;
@@ -55,6 +60,8 @@ export interface InteriorBuild extends InteriorLayer {
   /** A storey with more lamps than one surface takes (CONFIG.planInterior.surfaceLamps) lights every spot with all lamps in reach, not just the first few. */
   clusterLights?: boolean;
   walk?: MeshData;
+  /** Unseen copy of the hung ceilings, which stop the player and the camera. */
+  ceilings?: MeshData;
   exteriorWindows?: MeshData;
   tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass
@@ -118,18 +125,20 @@ export function addSurface(m: MeshData, grid: number, quad: readonly GridPoint3[
   tri(m, ids[0]!, ids[2]!, ids[3]!, n);
 }
 
-/** Upright prism over a convex grid polygon from y0 to y1 (tier steps, curved counters). */
-export function addPrism(m: MeshData, grid: number, poly: readonly (readonly [number, number])[], y0: number, y1: number, color: readonly number[]): void {
+/** Upright prism over a convex grid polygon from y0 to y1 (tier steps, curved counters). `unseen` faces are left out. */
+export function addPrism(m: MeshData, grid: number, poly: readonly (readonly [number, number])[], y0: number, y1: number, color: readonly number[], unseen: readonly number[] = []): void {
   if (poly.length < 3 || y1 - y0 < 1e-4) return;
   const base = poly.map(([u, w]) => toWorld(grid, [u, w, 0]));
   const up: V = [0, 1, 0], down: V = [0, -1, 0];
-  const top = base.map((p) => vert(m, [p[0], y1, p[2]], up, [0, 0], color));
-  for (let i = 1; i < top.length - 1; i++) tri(m, top[0]!, top[i]!, top[i + 1]!, up);
-  const bottom = base.map((p) => vert(m, [p[0], y0, p[2]], down, [0, 0], color));
-  for (let i = 1; i < bottom.length - 1; i++) tri(m, bottom[0]!, bottom[i]!, bottom[i + 1]!, down);
+  for (const [y, way, face] of [[y1, up, OVER], [y0, down, UNDER]] as const) {
+    if (unseen.includes(face)) continue;
+    const flat = base.map((p) => vert(m, [p[0], y, p[2]], way, [0, 0], color));
+    for (let i = 1; i < flat.length - 1; i++) tri(m, flat[0]!, flat[i]!, flat[i + 1]!, way);
+  }
   let cx = 0, cz = 0;
   for (const p of base) { cx += p[0] / base.length; cz += p[2] / base.length; }
   for (let i = 0; i < base.length; i++) {
+    if (unseen.includes(i)) continue;
     const a = base[i]!, b = base[(i + 1) % base.length]!;
     let n = unit([b[2] - a[2], 0, -(b[0] - a[0])]);
     const mx = (a[0] + b[0]) / 2 - cx, mz = (a[2] + b[2]) / 2 - cz;

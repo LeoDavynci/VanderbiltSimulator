@@ -158,7 +158,7 @@ export class DiscArm {
 
   // ---- frames: x right of the line, y up from the feet, z along it. Spots are for a body of standard height. ----
 
-  private get size(): number { return this.s.first ? 1 : this.s.avatar.restScale; }
+  private get size(): number { return this.s.avatar.restScale; }
   private sized(h: HandTarget): HandTarget { return { ...h, wrist: scaleV(h.wrist, this.size) }; }
   private get frame(): Feet { return feetAt(this.s.avatar.root.position, this.frameYaw); }
   private world(l: V3): V3 { return toWorld(this.frame, scaleV(l, this.size)); }

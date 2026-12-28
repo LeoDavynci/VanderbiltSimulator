@@ -644,11 +644,11 @@ const HAT_OVER_HAIR = 1.06, HAT_PIVOT: V3 = [0, 0.19, -0.01];
 /** The pieces a look wears, each once (limbs and feet are worn on both sides). `phone` is for the crowd, whose people also carry a phone and an umbrella they show only when needed. */
 export function lookPieces(l: CrowdLook, phone = false, player = false): Piece[] {
   const face = HERITAGES[l.heritage]!.face, build = BUILDS[l.build]!, top = TOPS[l.top]!, bottom = BOTTOMS[l.bottom]!.id, shoes = SHOES[l.shoes]!;
+  const fit = CONFIG.avatar.player, female = player && l.female;
   const longSleeve = top.longSleeve, limb = build.limb * (l.female ? 0.93 : 1);
-  const tx = build.torso[0], tz = build.torso[1], hips: V3 = [tx * (l.female ? 1.1 : 1), 1, tz * (l.female ? 1.03 : 1)];
+  const tx = build.torso[0] * (player ? fit.trim.torso[0] : 1), tz = build.torso[1] * (player ? fit.trim.torso[1] : 1), hips: V3 = [tx * (l.female ? 1.1 : 1), 1, tz * (l.female ? 1.03 : 1)];
   const out: Piece[] = [];
   const add = (bone: Bone, key: string, slot: Slot, scale: V3 = ONE, pivot: V3 = ORIGIN, side?: 0 | 1) => out.push({ bone, key: `${bone}.${key}`, slot, scale, pivot, side });
-  const fit = CONFIG.avatar.player, female = player && l.female;
   const head: V3 = [face.headW, 1, 1];
   const shape = FACE_SHAPES[l.faceShape]!.id, brows = BROWS[l.brows]!.id;
   add("head", shape === "original" ? "skin" : `${shape}.skin`, "skin", head);

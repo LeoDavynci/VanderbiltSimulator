@@ -29,11 +29,13 @@ describe("buildings on the road to Lower Broadway", () => {
   });
   it("leave the wide streets clear", () => {
     expect(paths.length).toBeGreaterThan(5);
+    const blocked = new Set<string>(); // one expect: there are millions of points
     for (const b of mine) {
       const look = ROAD_LOOKS[b.id.replace("road/", "")], m = look && roadMassing(look, b.footprint);
       const rings = [b.footprint, ...(m?.volumes ?? []).map((v): P[] => (v.outline ?? [[v.u[0], v.w[0]], [v.u[0], v.w[1]], [v.u[1], v.w[1]], [v.u[1], v.w[0]]] as P[]).map(([u, w]) => gridPoint(m!.grid, u, w)))];
-      for (const p of paths) for (const q of rings.flatMap(along)) for (let i = 1; i < p.points.length; i++) expect(toLine(q, p.points[i - 1]!, p.points[i]!) > p.width / 2, `${b.id} on ${p.id}`).toBe(true);
+      for (const p of paths) for (const q of rings.flatMap(along)) for (let i = 1; i < p.points.length; i++) if (toLine(q, p.points[i - 1]!, p.points[i]!) <= p.width / 2) blocked.add(`${b.id} on ${p.id}`);
     }
+    expect([...blocked]).toEqual([]);
   });
   it("stand on a street that is paved from campus to Lower Broadway", () => {
     const all = read<typeof paths>("paths.json").filter((p) => p.kind === "road" && !p.area && p.width > 9);

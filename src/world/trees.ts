@@ -108,23 +108,15 @@ function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb
 
 type ClumpPoint = [number, number];
 
-function bundleCard(detailed: boolean) {
-  const A = CONFIG.trees.clumps.atlas;
-  const rim = detailed ? A.rim : A.midRim;
-  const outer = Array.from({ length: rim }, (_, i): ClumpPoint => {
-    const angle = i * 2 * Math.PI / rim;
-    return [Math.cos(angle), Math.sin(angle)];
-  });
-  const vertices: ClumpPoint[] = [[0, 0]];
-  if (detailed) {
-    for (const [x, y] of outer) vertices.push([x * A.innerRing, y * A.innerRing]);
-  }
-  vertices.push(...outer);
-  const indices: number[] = [];
+/** The card of one leaf clump. Up close a fan round its middle, which the shader domes toward the camera. From the middle distance a flat
+ * square: the leaves are in the picture, so there is nothing to see in more triangles. */
+function bundleCard(domed: boolean): { vertices: ClumpPoint[]; indices: number[] } {
+  if (!domed) return { vertices: [[-1, -1], [1, -1], [1, 1], [-1, 1]], indices: [0, 1, 2, 0, 2, 3] };
+  const { rim } = CONFIG.trees.clumps.atlas, vertices: ClumpPoint[] = [[0, 0]], indices: number[] = [];
   for (let i = 0; i < rim; i++) {
-    const a = 1 + i, b = 1 + (i + 1) % rim;
-    indices.push(0, a, b);
-    if (detailed) indices.push(a, a + rim, b + rim, a, b + rim, b);
+    const angle = i * 2 * Math.PI / rim;
+    vertices.push([Math.cos(angle), Math.sin(angle)]);
+    indices.push(0, 1 + i, 1 + (i + 1) % rim);
   }
   return { vertices, indices };
 }
@@ -160,7 +152,7 @@ function billboardCrown(scene: Scene, seed: number, leaf: Rgb, shape: TreeShape,
   const n = clumps ?? (detailed ? K.near : K.mid);
   const { uvTilePadding } = K.atlas;
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [], uv: number[] = [];
-  const { vertices, indices } = bundleCard(detailed);
+  const { vertices, indices } = bundleCard(detailed || clumps !== undefined); // a bush, with its own number of clumps, is seen from close by
   const total = shape.lobes.reduce((a, l) => a + l[3] * l[3] * l[4], 0);
   shape.lobes.forEach(([lx, ly, lz, rx, ry], j) => {
     const share = rx * rx * ry / total, lobeSeed = seed + j * 101;

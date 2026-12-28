@@ -8,6 +8,8 @@ export type VertexPart = readonly [AttrArray, number];
 export interface SimplifiedMesh {
   parts: [AttrArray, number][];
   index: Uint16Array | Uint32Array;
+  /** Which of the given triangles each one came from. */
+  from?: number[];
 }
 
 export interface CoarseOptions {
@@ -112,7 +114,7 @@ export function coarseMesh(
   const nArr = normalEntry?.[0];
   const nStride = normalEntry?.[1] ?? 0;
 
-  const keep: number[] = [];
+  const keep: number[] = [], from: number[] = [];
   const seen = new Map<number | string, number>();
   for (let t = 0; t + 2 < count; t += 3) {
     const i = index ? index[t]! : t;
@@ -130,11 +132,13 @@ export function coarseMesh(
     if (was === undefined) {
       seen.set(key, keep.length);
       keep.push(i, j, k);
+      from.push(t / 3);
     } else if (nArr && nStride >= 2 && nArr[i * nStride + 1]! > nArr[keep[was]! * nStride + 1]!) {
       // Of a collapsed thin slab, keep the upward-facing side.
       keep[was] = i;
       keep[was + 1] = j;
       keep[was + 2] = k;
+      from[was / 3] = t / 3;
     }
   }
 
@@ -191,7 +195,7 @@ export function coarseMesh(
     return [dst, stride];
   });
 
-  return { parts: out, index: at.length > 65535 ? ix : new Uint16Array(ix) };
+  return { parts: out, index: at.length > 65535 ? ix : new Uint16Array(ix), from };
 }
 
 /** Deduplicate identical vertices across all attributes using bit-level hashing. */

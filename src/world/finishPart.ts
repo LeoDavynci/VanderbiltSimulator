@@ -28,8 +28,8 @@ export function planFinishSheet(plan: InteriorPlan): FinishSheet | undefined {
 interface Print { pattern: PatternName; repeat: readonly [number, number]; from: readonly [number, number]; turned?: boolean }
 
 /** A flat convex shape drawn from one side. It is cut where its pattern starts over, since a sheet of patterns cannot wrap. */
-function surface(m: MeshData, sheet: FinishSheet, shape: Flat, at: (a: number, b: number) => V, normal: V, color: Color, print: Print | "paint" | "trim" = "paint"): void {
-  const put = (points: Flat, uv: (p: readonly [number, number]) => [number, number], c: Color): void => {
+export function surface(m: MeshData, sheet: FinishSheet, shape: readonly (readonly [number, number])[], at: (a: number, b: number) => V, normal: V, color: Color, print: Print | "paint" | "trim" = "paint"): void {
+  const put = (points: readonly (readonly [number, number])[], uv: (p: readonly [number, number]) => [number, number], c: Color): void => {
     if (points.length < 3) return;
     const ids = points.map((p) => vert(m, at(p[0], p[1]), normal, uv(p), c));
     for (let i = 1; i < ids.length - 1; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, normal);
@@ -58,8 +58,8 @@ const evenly = (r: UwRect, tile: readonly [number, number]): Uw => {
   return [at[0] + odd("u", tile[0]), at[1] + odd("w", tile[1])];
 };
 
-/** Draws what a floor's `finish` and `areas` ask for. `wells` are the stair openings in this floor, `above` those in its ceiling. */
-export function drawFinishes(m: { detail: MeshData; glow: MeshData }, spec: PlanFloor, floor: LayoutFloor, grid: number, sheet: FinishSheet | undefined, wells: readonly UwRect[], above: readonly UwRect[]): void {
+/** Draws what a floor's `finish` and `areas` ask for, with plain copies of the hung ceilings in `ceilings`. `wells` are the stair openings in this floor, `above` those in its ceiling. */
+export function drawFinishes(m: { detail: MeshData; glow: MeshData; ceilings: MeshData }, spec: PlanFloor, floor: LayoutFloor, grid: number, sheet: FinishSheet | undefined, wells: readonly UwRect[], above: readonly UwRect[]): void {
   if (!sheet) return;
   // These faces have their own extents. In particular they can run through
   // the open side of a gallery where there is no floor for a room finish.
@@ -105,13 +105,15 @@ export function drawFinishes(m: { detail: MeshData; glow: MeshData }, spec: Plan
     const y = ceilingY(c), color = c.color ?? F.colors.ceiling, pattern = ceilingPattern(c), at = flat(floor.y + y);
     const edge = [color[0]! * F.edge, color[1]! * F.edge, color[2]! * F.edge, 1], tile = [c.long && across === "w" ? 2 : 1, c.long && across === "u" ? 2 : 1].map((n) => n * F.ceilingTile) as Uw, from = evenly(whole, tile);
     for (const shape of covers) {
+      const hung = top - y > 2 * F.layer;
+      if (hung) surface(m.ceilings, sheet, shape, at, [0, -1, 0], color);
       surface(m.detail, sheet, shape, at, [0, -1, 0], color, pattern && { pattern, repeat: FINISH_PATTERNS[pattern].repeat, from, turned: across === "w" });
       // Its edge shows where the ceiling beside it is higher or missing.
-      if (top - y > 2 * F.layer) shape.forEach(([u, w], i) => {
+      if (hung) shape.forEach(([u, w], i) => {
         const [v, z] = shape[(i + 1) % shape.length]!, length = Math.hypot(v - u, z - w), inside = shape.reduce((s, p) => s + ((p[0] - u) * (z - w) - (p[1] - w) * (v - u)), 0) > 0 ? 1 : -1;
         if (length < 1e-6) return;
         const [nx, nz] = gridPoint(grid, -inside * (z - w) / length, inside * (v - u) / length);
-        surface(m.detail, sheet, [[0, y], [length, y], [length, top], [0, top]], (d, h) => flat(floor.y + h)(u + (v - u) * d / length, w + (z - w) * d / length), [nx, 0, nz], edge);
+        for (const to of [m.detail, m.ceilings]) surface(to, sheet, [[0, y], [length, y], [length, top], [0, top]], (d, h) => flat(floor.y + h)(u + (v - u) * d / length, w + (z - w) * d / length), [nx, 0, nz], edge);
       });
     }
     if (!c.lights) continue;

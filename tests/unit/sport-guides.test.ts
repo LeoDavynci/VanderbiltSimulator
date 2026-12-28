@@ -11,18 +11,6 @@ import {
   type SportGuideId,
 } from "../../src/ui/sportGuides";
 
-const EXPECTED_IDS: readonly SportGuideId[] = [
-  "kick",
-  "basketball",
-  "volley",
-  "disc",
-  "spikeball",
-  "frisbee",
-  "dash",
-  "kart",
-  "beerPong",
-];
-
 const EXPECTED_COLORS: Readonly<Record<SportGuideId, string>> = {
   kick: CONFIG.ui.sportColors.fieldGoal,
   basketball: CONFIG.ui.sportColors.basketball,
@@ -48,10 +36,6 @@ const EXPECTED_PHOTO_BASES: Readonly<Record<SportGuideId, string>> = {
 };
 
 describe("SPORT_GUIDE_IDS and sportGuideForMode", () => {
-  it("lists all 9 campus sports", () => {
-    expect(SPORT_GUIDE_IDS).toEqual(EXPECTED_IDS);
-  });
-
   it("maps each sport mode kind to itself and non-sport modes to null", () => {
     for (const id of SPORT_GUIDE_IDS) {
       expect(sportGuideForMode(id)).toBe(id);

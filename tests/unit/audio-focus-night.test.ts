@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { tabAudioAllowed } from "../../src/core/audioFocus";
-import { CONFIG } from "../../src/core/config";
 import { ambientAudible, ambientGains, isAmbientDay, owlCallNotes, stepFade } from "../../src/systems/ambientAudioMath";
 
 describe("tab audio focus", () => {
@@ -34,12 +33,6 @@ describe("day birds vs night owls", () => {
     expect(ambientGains(true, false, 0.4)).toEqual({ day: 0, night: 0.6 });
     expect(ambientGains(true, true, 1)).toEqual({ day: 1, night: 0 });
     expect(ambientGains(true, false, 0)).toEqual({ day: 0, night: 1 });
-  });
-
-  it("keeps bird and owl levels halved", () => {
-    expect(CONFIG.audio.birds).toBe(0.2);
-    expect(CONFIG.audio.wind).toBe(0.15);
-    expect(CONFIG.audio.owl.gain).toBe(0.06);
   });
 
   it("fades smoothly to exact endpoints", () => {

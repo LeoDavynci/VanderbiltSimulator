@@ -149,19 +149,26 @@ function entablature(door: FittedDoor, width: number, top: number): Slab[] {
 /** Arched doors in Hank Ingram's stone storey, one each side of the main entrance. */
 const HANK_ARCHES = [-9.3, 9.3].map((side): FittedDoor => ({ u: hank.u + side, w: 639.1, y: hank.y, axis: "w", flip: true, width: 1.7, height: 2.75, arch: 0.6, glazed: true, paint: "black" }));
 
-/** A plain second way out: a glazed door with a stone stoop, and a walk to the path outside it. walk is the length of that walk. */
+/** A plain second way out: a door with a stone stoop, and a walk to the path outside it. walk is the length of that walk. */
 function sideDoor(door: FittedDoor, walk: number, ground: number): Partial<Massing> {
-  const path = entranceRect(door, 1.3, walk, 2), stoop = entranceRect(door, -0.08, 1.4, 2.8), rise = door.y - ground;
+  const path = entranceRect(door, 1.3, walk, 2), stoop = entranceRect(door, -0.08, 1.4, door.width + 1.1), rise = door.y - ground;
   return {
     doors: [door],
     slabs: [{ ...stoop, y0: door.y - 0.2, h: 0.2, tone: "stone", foundation: true, facadeGrade: true },
-      { ...entranceRect(door, -0.04, 1.1, 2.7), y0: door.y + 2.62, h: 0.16, tone: "commonsTrim" }],
+      { ...entranceRect(door, -0.04, 1.1, door.width + 1), y0: door.y + (door.height + 0.22), h: 0.16, tone: "commonsTrim" }],
     pavements: [{ tone: "commonsWalk", points: [[path.u[0], path.w[0]], [path.u[1], path.w[0]], [path.u[1], path.w[1]], [path.u[0], path.w[1]]] }],
     stairs: rise < 0.3 ? [] : [{ ...fromStoop(door, 1.38), axis: door.axis, flip: door.flip, width: 2.2, minW: 2.2, rise, y0: ground, light: true, tread: 0.32, landing: 0.1, risers: Math.max(2, Math.ceil(rise / 0.17)) }],
   };
 }
 const fromStoop = (door: FittedDoor, out: number): { u: number; w: number } => { const [u, w] = fromDoor(door, out, 0); return { u, w }; };
 const backDoor = (u: number, w: number, y: number, axis?: "w", flip?: boolean): FittedDoor => ({ u, w, y, axis, flip, width: 1.7, height: 2.4, glazed: true, storefront: "double" });
+/** One flush metal leaf at the foot of a stair, in place of the glazed pair. */
+const stairDoor = (u: number, w: number, y: number, flip?: boolean): FittedDoor => ({ u, w, y, axis: "w", flip, width: 1.1, height: 2.2, buttrick: "metal", paint: "cream" });
+
+// Sutherland's stairs open through its end walls, a storey apart (floor plans): floor 1 at the west end, floor 2, 3.63 m higher, at the east
+// end. The west sill clears the baked ground there, so it stands 0.7 m above floor 1.
+const SUTHERLAND_WEST = stairDoor(-879.87, 568.43, 1, true);
+const SUTHERLAND_EAST = stairDoor(-878.7, 615.95, 3.92);
 
 const HOUSES: Readonly<Record<string, Massing>> = {
   // West House, mirrored in broad layout by East House.
@@ -310,7 +317,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       { u: [-877.0, -871.12], w: [583.8, 600.2], y0: 17.3, eave: 17.48, roof: "gable", ridge: 1.92, ridgeAlong: "u", roofColor: "slate", solidWall: "stone" },
       mechanical([-883.0, -878.0], [609.1, 614.85], 17.3, 19.7),
     ],
-    ...join(sutherlandApproach, surround(sutherland), sideDoor(backDoor(-887.5, 592, 3.16, undefined, true), 1.8, 3.02), patio({ door: sutherland, start: 2.09, width: 9.6, straight: 2.8, depth: 6.9 }), { slabs: [
+    ...join(sutherlandApproach, surround(sutherland), sideDoor(SUTHERLAND_WEST, 2.2, 0.85), sideDoor(SUTHERLAND_EAST, 3.2, 3.7), patio({ door: sutherland, start: 2.09, width: 9.6, straight: 2.8, depth: 6.9 }), { slabs: [
       stoneBase(sutherland, 16.3, 0.06, 3.69), ...pilasters(sutherland, [-7.8, -4.92, -1.64, 1.64, 4.92, 7.8], 3.65, 16.4), { ...entranceRect(sutherland, -0.08, 0.27, 16.4), y0: 16.3, h: 1, tone: "commonsTrim" }] }),
     featureWindows: [...baseWindows(sutherland, [-6.1, -3.27, 3.27, 6.1], 0.75, 2.08), centerSash(sutherland, 3.96, 2.3, 2.27), centerSash(sutherland, 7.52, 2.3, 2.15),
       centerSash(sutherland, 10.98, 2.3, 2.15), centerSash(sutherland, 14.4, 2.3, 2.15)],

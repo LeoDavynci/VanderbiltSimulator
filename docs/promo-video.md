@@ -106,7 +106,7 @@ One continuous relay: each cut keeps the same forward speed and screen direction
 | `aura-farm` | game aura orbit + moonrise | Aura farm (Barlow) | dissolve |
 | `meteor` | locked low angle (comedy beat) | Or call down a meteor (Barlow) | flash |
 | `lights` | night glide (lamps + headlights) | | dissolve |
-| `snow` | orbit Christmas tree | Then it snows (Barlow) | dissolve |
+| `snow` | orbit Alumni Lawn | Then it snows (Barlow) | dissolve |
 | `snowfight` | chase | Snowball fight (Barlow) | cut |
 | `goodnight` | high crane pullback | Come play / Vanderbilt Simulator (Barlow) | dissolve |
 

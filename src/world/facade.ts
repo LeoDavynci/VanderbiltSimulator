@@ -1,5 +1,6 @@
 import { makeNormal, normalOf } from "./proceduralNormals";
 import { isLite, uploadOnce } from "../core/gpuMemory";
+import { uploadDrawing } from "./compressedTextureUpload";
 import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babylonjs/core";
 import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
@@ -751,7 +752,7 @@ function markFacade(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number): 
 
 export class FacadeMaterials {
   private cache = new Map<string, StandardMaterial>();
-  private uniformTexCache = new Map<string, DynamicTexture>();
+  private uniformTexCache = new Map<string, Texture>();
   constructor(private scene: Scene) {}
 
   get(k: FacadeKey): StandardMaterial {
@@ -770,21 +771,21 @@ export class FacadeMaterials {
     const painted = isHyper(this.scene) && !plainUniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
     let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;
     if (!tex) {
-      tex = new DynamicTexture(plainUniform ? `facade_uniform_brick_${scaleKey}` : `facade_${id}`, size, this.scene, true);
-      const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+      const drawing = new DynamicTexture(plainUniform ? `facade_uniform_brick_${scaleKey}` : `facade_${id}`, size, this.scene, true);
+      const ctx = drawing.getContext() as unknown as CanvasRenderingContext2D;
       if (plainUniform) drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
       else if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
       else if (masonry && k.wall !== "greek_west_stone" && !(k.wall in F.scarrittStone)) drawMasonry(ctx, k.wall);
       else draw(ctx, k, size, styles, F.flat && !this.scene.metadata?.realistic);
-      tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-      tex.uScale = uScale;
-      tex.vScale = vScale;
-      tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+      drawing.wrapU = drawing.wrapV = Texture.WRAP_ADDRESSMODE;
+      drawing.uScale = uScale;
+      drawing.vScale = vScale;
+      drawing.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
       if (painted) markFacade(ctx, k, size);
       if (plainUniform || (!masonry && k.style !== "none")) {
-        makeNormal(tex, CONFIG.realism.textures.brickBumpLevel, uniform || k.wall.startsWith("brick"));
+        makeNormal(drawing, CONFIG.realism.textures.brickBumpLevel, uniform || k.wall.startsWith("brick"));
       }
-      uploadOnce(tex);
+      tex = uploadDrawing(drawing);
       if (plainUniform) this.uniformTexCache.set(scaleKey, tex);
     }
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
@@ -804,9 +805,9 @@ export class FacadeMaterials {
     }
     if (masonry || k.style === "none") return m;
     const glowSize = this.scene.metadata?.realistic ? Math.min(size, CONFIG.realism.textures.glowSize) : size;
-    const glow = new DynamicTexture(`glow_${id}`, glowSize, this.scene, true);
-    drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, glowSize, styles);
-    uploadOnce(glow);
+    const lights = new DynamicTexture(`glow_${id}`, glowSize, this.scene, true);
+    drawGlow(lights.getContext() as unknown as CanvasRenderingContext2D, k, glowSize, styles);
+    const glow = uploadDrawing(lights);
     glow.wrapU = glow.wrapV = Texture.WRAP_ADDRESSMODE;
     glow.uScale = glow.vScale = 1 / F.tileBays;
     m.emissiveTexture = glow;

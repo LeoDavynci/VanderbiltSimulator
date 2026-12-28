@@ -15,7 +15,7 @@ export function passageGrade(p: CoveredPassage, u: number): number {
 export function passageDoor(p: CoveredPassage, recess: PassageRecess): FittedDoor {
   const center = (p.w[0] + p.w[1]) / 2;
   return {
-    u: recess.u, w: center + recess.side * (p.vault.width / 2 + recess.depth),
+    name: recess.name, u: recess.u, w: center + recess.side * (p.vault.width / 2 + recess.depth),
     y: passageGrade(p, recess.u), axis: "w", flip: recess.side > 0,
     width: recess.width, height: recess.height, arch: recess.rise, pointed: true, glazed: true,
   };

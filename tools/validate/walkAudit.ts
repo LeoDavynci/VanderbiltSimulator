@@ -20,20 +20,21 @@ export class WalkGrid {
     this.hits = Array.from({ length: this.nx * this.nz }, () => []);
     for (const m of meshes) for (let i = 0; i < m.indices.length; i += 3) this.triangle(m.positions, m.indices[i]! * 3, m.indices[i + 1]! * 3, m.indices[i + 2]! * 3);
     // Samples closer than a few centimeters say the same thing.
-    this.hits.forEach((h, i) => { h.sort((a, b) => a - b); this.hits[i] = h.filter((y, k) => k === 0 || k === h.length - 1 || Math.floor(y / 0.04) !== Math.floor(h[k - 1]! / 0.04)); });
+    this.hits.forEach((all, i) => { if (all.length < 2) return; const h = Array.from(Float64Array.from(all).sort()); this.hits[i] = h.filter((y, k) => k === 0 || k === h.length - 1 || Math.floor(y / 0.04) !== Math.floor(h[k - 1]! / 0.04)); });
   }
 
   /** Sample a triangle densely enough that no cell it crosses is missed. */
   private triangle(p: readonly number[], a: number, b: number, c: number): void {
-    const { x0, x1, z0, z1 } = this.area, xs = [p[a]!, p[b]!, p[c]!], zs = [p[a + 2]!, p[b + 2]!, p[c + 2]!];
-    if (Math.max(...xs) < x0 || Math.min(...xs) > x1 || Math.max(...zs) < z0 || Math.min(...zs) > z1) return;
+    const { x0, x1, z0, z1 } = this.area, ax = p[a]!, bx = p[b]!, dx = p[c]!, az = p[a + 2]!, bz = p[b + 2]!, dz = p[c + 2]!;
+    if ((ax < x0 && bx < x0 && dx < x0) || (ax > x1 && bx > x1 && dx > x1) || (az < z0 && bz < z0 && dz < z0) || (az > z1 && bz > z1 && dz > z1)) return;
     const len = (i: number, j: number): number => Math.hypot(p[i]! - p[j]!, p[i + 1]! - p[j + 1]!, p[i + 2]! - p[j + 2]!), step = CELL * 0.7;
     const n = Math.max(1, Math.ceil(len(a, b) / step)), k = Math.max(1, Math.ceil(len(a, c) / step));
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) {
-      const u = i / n, v = (j / k) * (1 - u), w = 1 - u - v;
+    for (let i = 0; i <= n; i++) for (let j = 0, u = i / n, row = Math.max(1, Math.ceil(k * (1 - u))); j <= row; j++) { // rows get shorter toward b
+      const v = (j / row) * (1 - u), w = 1 - u - v;
       const cx = Math.floor((p[a]! * w + p[b]! * u + p[c]! * v - x0) / CELL), cz = Math.floor((p[a + 2]! * w + p[b + 2]! * u + p[c + 2]! * v - z0) / CELL);
       if (cx < 0 || cz < 0 || cx >= this.nx || cz >= this.nz) continue;
-      this.hits[cz * this.nx + cx]!.push(p[a + 1]! * w + p[b + 1]! * u + p[c + 1]! * v);
+      const column = this.hits[cz * this.nx + cx]!, y = p[a + 1]! * w + p[b + 1]! * u + p[c + 1]! * v;
+      if (!(Math.abs(y - column[column.length - 1]!) < 0.005)) column.push(y); // a flat floor is one sample, not hundreds to sort
     }
   }
 

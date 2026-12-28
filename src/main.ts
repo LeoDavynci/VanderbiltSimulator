@@ -106,7 +106,6 @@ import { loadParking } from "./world/parkingData";
 import { loadLotCars, loadParkedCars } from "./world/parkedCars";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { loadIngramStatue } from "./world/ingramStatue";
-import { loadChristmasTree } from "./world/christmasTree";
 import { Rides } from "./systems/rides";
 import { adminSpawn, type SpawnId, type SpawnTargets } from "./systems/adminSpawn";
 import { ModeSwitch } from "./systems/modeSwitch";
@@ -408,7 +407,7 @@ if (!mobile) {
 }
 const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.aiming ?? false }));
 if (mobile) game.add({ update: () => touch.refresh() });
-game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false, () => (basketball?.playing || discGolf?.playing || frisbeeOn()) ?? false));
+game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false, () => (basketball?.playing || discGolf?.playing || frisbeeOn()) ?? false, () => walker.enabled && !drone?.active && helicopter.seat === "none"));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
   const c = walker.camera, inAir = !walker.indoors && (!!drone?.active || helicopter.seat !== "none" || (walker.flying && !walker.inFirstPerson));
@@ -959,10 +958,9 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
   if (terrain) loadAscensionStatue(scene);
-  if (terrain) loadShopLotCars(scene, groundAt, colliders);
+  if (terrain) game.add(loadShopLotCars(scene, groundAt, colliders));
   if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) loadIngramStatue(scene, colliders);
-  if (terrain) loadChristmasTree(scene, groundAt, colliders);
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;
   if (terrain) game.add(loadParkedCars(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), colliders));
   if (terrain) void loadParking().then((lots) => game.add(loadLotCars(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), lots, colliders)));
@@ -1091,7 +1089,7 @@ async function prepareWorld(): Promise<void> {
   const peopleFloor = (x: number, z: number): number => footing.floor(x, z, Math.max(npcGround(x, z), builtFloor(x, z)));
   const stepAside = new StepAside(footing, peopleFloor), aside: StepAside["at"] = (who, x, z, dt) => stepAside.at(who, x, z, dt);
   const benchSpecs = await fetchSpecSummary();
-  const benchGroundUse = groundUse({ buildings: allBuildings.map((b, i) => ({ id: b.id ?? `b${i}`, footprint: b.footprint })), fits: benchSpecs, ways: [...ways, ...outlines(walks)] });
+  let benchGroundUse: ReturnType<typeof groundUse> | null = groundUse({ buildings: allBuildings.map((b, i) => ({ id: b.id ?? `b${i}`, footprint: b.footprint })), fits: benchSpecs, ways: [...ways, ...outlines(walks)] });
   const crowd = game.add(new Crowd(scene, npcGround, () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
@@ -1103,8 +1101,9 @@ async function prepareWorld(): Promise<void> {
     return !j || walkFor(j, Math.atan2(to.x - from.x, to.z - from.z), lightClock()) === "walk";
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
   (x, z, yaw = 0) => onPromenade(x, z, CONFIG.colliders.benchR) || inParkClearing(x, z) || inCornerClearing(x, z) || onStreet(x, z, CONFIG.colliders.benchR)
-    || benchPoints({ x, z, yaw }).some(([px, pz]) => benchGroundUse(px, pz) !== null || benchGroundUse(px, pz, CONFIG.colliders.benchR) !== null),
+    || benchPoints({ x, z, yaw }).some(([px, pz]) => benchGroundUse!(px, pz) !== null || benchGroundUse!(px, pz, CONFIG.colliders.benchR) !== null),
   Math.round(CONFIG.broadway.night.pool * tierCfg.crowdMul)));
+  benchGroundUse = null; // the benches are chosen, and the lookup holds every ring on the map
   if (tier === "mobile") crowd.lodNear = CONFIG.crowd.lod.phoneNear;
   colliders.addDynamic(crowd.colliderSource);
   crowd.addSeats(buildingSeats); // students sit in the patio chairs too
@@ -1243,9 +1242,9 @@ async function prepareWorld(): Promise<void> {
     const seat = walker.sitting;
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
-  const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.furnitureSeats));
+  const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.publicSeats));
   const roomPeople = game.add(new RoomPeople(scene,
-    () => walker.indoors ? buildingAccess.furnitureSeats : buildingAccess.rooftopSeats,
+    () => walker.indoors ? buildingAccess.publicSeats : buildingAccess.rooftopSeats,
     () => walker.indoors || buildingAccess.rooftopSeats.length > 0, () => walker.body.position));
   const court = HOOP_SITES.find((h) => h.indoor)?.indoor;
   const strollers = game.add(new RoomStrollers(scene, {
@@ -1280,7 +1279,7 @@ async function prepareWorld(): Promise<void> {
       return professorSeats;
     },
     () => buildingAccess.currentBuilding,
-    () => buildingAccess.furnitureSeats,
+    () => buildingAccess.publicSeats,
     (x, y, z) => roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z),
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
@@ -1306,10 +1305,11 @@ async function prepareWorld(): Promise<void> {
     }),
   }));
   seatOccupied = (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z)));
-  game.add(new Furniture(scene, input, game.events, walker,
+  const furniture = game.add(new Furniture(scene, input, game.events, walker,
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingAccess.rooftopSeats, ...buildingSeats],
     (x, y, z) => seatOccupied(x, y, z),
   ));
+  buildingAccess.pointedSeat = () => furniture.pointed();
   for (const q of LECTURES) { // before Rides, whose keys a video uses while you sit
     const room = game.add(q.format === "video" ? new LectureHall(scene, input, game.events, walker, save.settings, () => game.paused, q) : new LiveClass(scene, game.events, () => walker.pose, q));
     if (import.meta.env.DEV) Object.assign(window, { [q.format === "video" ? "lecture" : "liveClass"]: room });

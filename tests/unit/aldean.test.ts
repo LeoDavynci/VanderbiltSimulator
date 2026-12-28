@@ -5,7 +5,7 @@ import { LOTS, lotPoint } from "../../shared/broadway/lots";
 import { site } from "../support/broadwayScene";
 import { ALDEAN_STAIRS } from "../../shared/broadway/south";
 import { street } from "../../shared/broadway/frame";
-import { walkInterior } from "./walkInterior";
+import { walkInterior } from "../support/walk";
 
 const built = buildAldean(), walk = walkInterior(built, aldeanPoint);
 it("opens over Aldean's storefront and reaches the exterior deck height", () => {

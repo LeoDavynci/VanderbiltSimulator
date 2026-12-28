@@ -1,6 +1,4 @@
 // The club at the Lucky Bastard Saloon: doors under the outside ones, every room reachable, stairs that climb, a light show that stays gentle.
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import { describe, expect, it } from "vitest";
 import { street } from "../../shared/broadway/frame";
 import { LOTS, lotPoint } from "../../shared/broadway/lots";
@@ -12,6 +10,7 @@ import { ballHat, ballMesh, beamMesh, bullMesh, hoopMesh, ringBody, ringLamps } 
 import { mount, rail, rideOn, verdict, type BullRide } from "../../src/world/luckyClub/bull";
 import { LUCKY_SHEET } from "../../src/world/luckyClub/print";
 import { beamAt, colorsAt, dancers, energyAt, fogAt, laserAt, partAt, pulse, ringAt } from "../../src/world/luckyClub/show";
+import { walkInterior } from "../support/walk";
 
 const S = CONFIG.student, show = CONFIG.luckyClub.show, built = buildLuckyClub(), CELL = 0.1, PAD = 1;
 const tris = (m?: MeshData): number => (m?.indices.length ?? 0) / 3;
@@ -55,13 +54,7 @@ describe("the club's rooms", () => {
 });
 
 describe("the club's stairs", () => {
-  const scene = new Scene(new NullEngine()); for (const data of [built.walk!, built.solid]) { const mesh = new Mesh("m", scene), v = new VertexData(); v.positions = data.positions; v.indices = data.indices; v.applyToMesh(mesh); mesh.checkCollisions = true; mesh.computeWorldMatrix(true); }
-  const body = new Mesh("body", scene); body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-  function walk(y: number, route: readonly (readonly [number, number])[]): number {
-    const [sx, sz] = toWorld(...route[0]!); body.position.set(sx, y + S.height / 2 + 0.05, sz); body.computeWorldMatrix(true); let vy = 0;
-    for (const [i, p] of route.entries()) { const [x, z] = toWorld(...p); let left = 900; while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) { if (!left--) throw new Error(`stuck before point ${i}, feet at ${(body.position.y - S.height / 2).toFixed(2)}`); const d = Math.hypot(x - body.position.x, z - body.position.z), step = Math.min(d, 0.045), before = body.position.y; vy -= S.gravity / 60; body.moveWithCollisions(new Vector3(((x - body.position.x) / d) * step, vy / 60, ((z - body.position.z) / d) * step)); if (body.position.y - before > vy / 60 + 1e-4) vy = 0; body.computeWorldMatrix(true); } }
-    for (let i = 0; i < 40; i++) { body.moveWithCollisions(new Vector3(0, -0.03, 0)); body.computeWorldMatrix(true); } return body.position.y - S.height / 2;
-  }
+  const walk = walkInterior(built, toWorld);
   for (const f of STAIRS) it(`climb the ${f.id} stair and come back down`, () => { const x = (f.x[0] + f.x[1]) / 2, d = Math.sign(f.head - f.foot), route: [number, number][] = [[x, f.foot - d * 0.8], [x, (f.foot + f.head) / 2], [x, f.head + d * 0.7]]; expect(walk(0, route)).toBeCloseTo(UP, 0); expect(walk(UP, [...route].reverse())).toBeCloseTo(0, 0); });
   it("goes down into the pit, across it and out again, and up on the stage", () => { expect(walk(0, [[PIT.x - 6, PIT.b], [PIT.x, PIT.b]])).toBeCloseTo(-PIT.depth, 1); expect(walk(-PIT.depth, [[PIT.x, PIT.b], [PIT.x - 5.9, PIT.b - 1]])).toBeCloseTo(0, 1); expect(walk(0, [[7.2, 17.95], [9.7, 17.95]])).toBeCloseTo(0.85, 1); });
 });

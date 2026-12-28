@@ -3,7 +3,7 @@ import { planSigns } from "./planSigns";
 import { addBox } from "./buildingParts";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { columnPrisms } from "../../shared/interiorFinishes";
-import { toUw, dirOf, lampLight, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
+import { toUw, dirOf, inRect, nearPolygon, lampLight, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type LayoutFloor, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
@@ -15,7 +15,7 @@ import { addElevator } from "./elevatorPart";
 import { addBar } from "./buildingSculpture";
 import { roomSigns } from "./roomSigns";
 import { drawStair } from "./stairPart";
-import { addBeam, addPrism, addPolygon, addSurface, uwBox, type GridPoint3, type InteriorBuild, type InteriorElevator, type InteriorStorey } from "./interiorParts";
+import { addBeam, addPrism, addPolygon, addSurface, uwBox, type GridPoint3, type InteriorBuild, type InteriorElevator, type InteriorStorey, type SwingDoor } from "./interiorParts";
 
 const P = CONFIG.planInterior;
 const E = CONFIG.elevator;
@@ -48,6 +48,14 @@ function doorLeaf(side: number, width: number, height: number, colors: Record<"d
   return m;
 }
 
+/** The door of a toilet stall as a leaf of one by one meter: a panel off the floor with a latch on both faces. */
+function stallLeaf({ width, height, gap, color }: LayoutFloor["stallDoors"][number]): MeshData {
+  const m = emptyMesh(), low = gap / height;
+  addBox(m, 0.5, low, 0, 1, 1 - low, P.stallLeaf, 0, color);
+  addBox(m, 1 - 0.07 / width, 1 / height, 0, 0.04 / width, 0.08 / height, P.stallLeaf + 0.04, 0, P.colors.stair);
+  return m;
+}
+
 /** Boxes and prisms outside the glass, with the daylight painted into their colors. */
 function buildBackdrop(plan: InteriorPlan): MeshData | undefined {
   if (!plan.backdrop) return undefined;
@@ -72,12 +80,25 @@ function buildBackdrop(plan: InteriorPlan): MeshData | undefined {
   return m;
 }
 
+/** Leaves out the undersides of what stands on a floor, or a hand above it. Nobody sees them, and they are a tenth of all triangles.
+ * Over a stair opening they stay. */
+function dropUndersides(m: MeshData, grid: number, floorY: number, over: (u: number, w: number) => boolean): void {
+  const kept: number[] = [];
+  for (let i = 0; i < m.indices.length; i += 3) {
+    const three = m.indices.slice(i, i + 3), [a, b, c] = three.map((v) => v * 3) as [number, number, number], y = m.positions[a + 1]! - floorY;
+    const hidden = m.normals[a + 1]! < -0.99 && y > -1e-3 && y < P.unseenBelow
+      && [a, b, c].every((v) => over(...toGrid(grid, m.positions[v]!, m.positions[v + 2]!)));
+    if (!hidden) kept.push(...three);
+  }
+  m.indices = kept;
+}
+
 export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   const layout = layoutInterior(plan, PLAN_DIMS);
   if (layout.problems.length) console.warn(`${plan.slug} interior: ${layout.problems.join("; ")}`);
   const colors = { ...P.colors, ...plan.finish };
   const { grid, elevation } = plan, finishes = planFinishSheet(plan);
-  const walk = emptyMesh(), guardExtensions = emptyMesh(), tintedWindows = emptyMesh(), exteriorWindows = emptyMesh();
+  const walk = emptyMesh(), ceilings = emptyMesh(), guardExtensions = emptyMesh(), tintedWindows = emptyMesh(), exteriorWindows = emptyMesh();
   const box: Box = (m, r, y, h, c) => uwBox(m, grid, r.u[0], r.u[1], r.w[0], r.w[1], y, h, c);
   const world = (at: Uw): { x: number; z: number } => {
     const [x, z] = gridPoint(grid, at[0], at[1]);
@@ -202,9 +223,9 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       return { length: end - start, depth: far - near, part: (m: MeshData, [a, b]: Uw, [c, d]: Uw, y: number, h: number, color: readonly number[]): void =>
         box(m, { u: [0, 0], w: [0, 0], [axis]: [start + a, start + b], [cross]: [near + c, near + d] }, y, h, color) };
     };
-    for (const p of floor.furniture) addPrism(p.solid ? m.solid : m.detail, grid, p.points, floor.y + p.y, floor.y + p.y + p.h, p.color);
-    for (const { at, facing, height, table } of floor.seats) {
-      const seat = gridSeat(grid, at[0], at[1], floor.y, facing[0], facing[1], height);
+    for (const p of floor.furniture) addPrism(p.solid ? m.solid : m.detail, grid, p.points, floor.y + p.y, floor.y + p.y + p.h, p.color, p.unseen);
+    for (const { at, facing, height, table, toilet } of floor.seats) {
+      const seat = gridSeat(grid, at[0], at[1], floor.y, facing[0], facing[1], height, toilet ? "toilet" : "chair");
       seats.push(table ? tableSeat(seat, table.ahead, table.top) : seat);
     }
     for (const d of [...floor.hinged, ...floor.swings]) {
@@ -242,10 +263,10 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const pane = p.kind === "glass" || p.kind === "exteriorWindow";
       if (p.kind === "door" || pane) {
         const { length, depth, part } = along(p);
-        const d = P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
+        const d = pane && plan.windowRows ? P.casing / 3 : P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
         const storefront = p.fullHeightGlass;
         // A curved pane comes in short lengths, so its bars go by length too.
-        const panels = storefront || (slant && pane) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
+        const panels = storefront || (slant && pane && !plan.windowRows) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
           : pane || length > P.doubleDoor ? 2 : 1;
         for (let i = 0; i <= panels; i++) {
           const a = length * i / panels;
@@ -253,9 +274,17 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         }
         part(m.detail, all, across, floor.y + p.y + p.h - d, d, colors.rail);
         if (p.kind === "door") {
-          part(m.detail, [length - 3 * d, length - 2 * d], across, floor.y + P.handle, d, colors.stair);
+          if (plan.leverColor) {
+            const lock = length - 2 * d;
+            part(m.detail, [lock - d / 2, lock + d / 2], across, floor.y + P.handle, d, plan.leverColor);
+            part(m.detail, [lock - 1.6 * d, lock + d / 3], across, floor.y + P.handle - d / 4, d / 3, plan.leverColor);
+            part(m.detail, [lock - d / 3, lock + d / 3], across, floor.y + P.handle + 1.7 * d, d * 0.7, plan.leverColor);
+          } else part(m.detail, [length - 3 * d, length - 2 * d], across, floor.y + P.handle, d, colors.stair);
         } else if (storefront) {
           part(m.detail, all, across, floor.y, d, colors.rail);
+        } else if (plan.windowRows) {
+          for (let row = 1; row < plan.windowRows; row++)
+            part(m.detail, all, across, floor.y + p.y + p.h * row / plan.windowRows, d, colors.rail);
         } else {
           part(m.detail, all, across, floor.y + p.y + p.h * P.transom, d, colors.rail);
         }
@@ -264,7 +293,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const color = p.kind === "door" ? colors.door : pane ? colors.glass : colors.wall;
       whole(target, floor.y + p.y, p.h, "color" in p && p.color ? p.color : color);
     }
-    drawFinishes(m, spec, floor, grid, finishes, holes, layout.stairs.filter((s) => s.from === n).map((s) => s.well));
+    drawFinishes({ ...m, ceilings }, spec, floor, grid, finishes, holes, layout.stairs.filter((s) => s.from === n).map((s) => s.well));
     // Lamps shine through walls, so where many small rooms lie together each lamp gives less. A plan with its own range was lit by eye.
     const crowded = floor.lights.length > P.surfaceLamps && plan.lightRange === undefined;
     const lights = floor.lights.map(({ at, height = floor.height - P.slab, unseen }) => {
@@ -272,15 +301,23 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       if (!spec.hideLamps && !unseen) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
       return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: layout.lightRange, intensity: P.lightIntensity * (crowded ? Math.min(1, P.evenLight / lampLight(at, floor.lights, layout.lightRange)) : 1) };
     });
-    const swingDoors = floor.swings.map(({ centre, along: way, into, hang, width, height }) => {
+    const standing = (u: number, w: number): boolean => (floor.slabs.some((r) => inRect(r, [u, w], 0.01)) || floor.slabPolygons.some((s) => nearPolygon(s, [u, w]))) && !holes.some((r) => inRect(r, [u, w], 0.01));
+    for (const mesh of [m.solid, m.detail]) dropUndersides(mesh, grid, floor.y, standing);
+    const swingDoors: SwingDoor[] = floor.swings.map(({ centre, along: way, into, hang, width, height }) => {
       const [tx, tz] = gridPoint(grid, ...way), [nx, nz] = gridPoint(grid, ...into);
       return { ...world(centre), tx, tz, nx, nz, hang, width, height };
     });
-    return { ...m, seats, lights, swingDoors, id: floor.id, y: floor.y };
+    for (const { centre, along: way, into, width, height } of floor.stallDoors) {
+      const [tx, tz] = gridPoint(grid, ...way), [nx, nz] = gridPoint(grid, ...into);
+      swingDoors.push({ ...world(centre), tx, tz, nx, nz, hang: -1, width, height, stall: true });
+    }
+    return { ...m, seats, lights, swingDoors, id: floor.id, y: floor.y, ...(plan.closedStairs ? { ownDetail: true as const } : {}) };
   });
+  /** Steps and handrails show from both floors of a stair, so they stay out of what is drawn for one floor alone. */
+  const stairwell = plan.closedStairs && emptyMesh();
 
   for (const s of layout.stairs) {
-    const { solid, detail } = floors[s.from]!;
+    const { solid } = floors[s.from]!, detail = stairwell || floors[s.from]!.detail;
     drawStair({ solid, detail, walk, grid, colors, guard: (...args) => guard(detail, ...args) }, s, layout.floors[s.from]!.y);
   }
 
@@ -327,6 +364,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   // The floor at height 0 is the base part; the others are storeys.
   const ground = floors.find((f) => f.y === 0) ?? floors[0]!;
   const storeys: InteriorStorey[] = floors.filter((f) => f !== ground);
+  if (stairwell) storeys.push({ id: "stairs", y: ground.y, solid: emptyMesh(), detail: stairwell, glass: emptyMesh(), glow: emptyMesh(), lights: [] });
   const arena = plan.arena && buildArena(plan.arena, grid, elevation);
   if (arena) {
     storeys.push(...arena.storeys);
@@ -340,6 +378,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   return {
     ...ground,
     swingLeaf: layout.floors.some((f) => f.swings.length) ? doorLeaf(1, P.glazedPanelWidth, P.doorHeight, colors, true) : undefined,
+    // shortcut: all stalls of an interior share the look of the first. Give them a leaf each once a building has two colors.
+    stallLeaf: layout.floors.flatMap((f) => f.stallDoors).slice(0, 1).map(stallLeaf)[0],
     roomDoors: layout.floors.flatMap((floor) => floor.hinged.map(({ name, centre, along, width, height }) => {
       const [tx, tz] = gridPoint(grid, along[0], along[1]);
       const sides = width >= P.doubleDoor ? [1, -1] : [1];
@@ -351,9 +391,10 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     clusterLights: true,
     decals: arena?.decals ?? planSigns(plan),
     finishes,
-    signs: roomSigns(layout.floors, grid),
+    signs: roomSigns(layout.floors, grid, plan.plaque),
     screens: arena?.screens,
     walk,
+    ceilings: ceilings.positions.length ? ceilings : undefined,
     guardExtensions: guardExtensions.positions.length ? guardExtensions : undefined,
     tintedWindows: tintedWindows.positions.length ? tintedWindows : undefined,
     exteriorWindows: exteriorWindows.positions.length ? exteriorWindows : undefined,

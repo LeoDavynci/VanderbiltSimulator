@@ -1,14 +1,13 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import { specFor, type Massing } from "../../shared/buildingSpecs";
 import { REVIEWED_FITS } from "../../shared/reviewedFits";
 import { WINDOW_TYPES } from "../../shared/windowTypes";
 import { missingReferenceAngles } from "../../tools/validate/building";
 import { captureWindowSnapshot, compareWindowGeometry, compareWindowSnapshots, fitKind,
-  matchingWindowTypes, resolveBuilding, windowCatalog } from "../../tools/validate/windowReport";
+  matchingWindowTypes, resolveBuilding, run as report, windowCatalog } from "../../tools/validate/windowReport";
 import { geometryFingerprints, type Area } from "../../tools/validate/windowSnapshotGeometry";
 
 const id = "way/1";
@@ -96,13 +95,12 @@ describe("building inspection", () => {
 
   it("writes actual snapshots and compares them with the current generated specs", () => {
     const dir = mkdtempSync(join(tmpdir(), "window-inspection-"));
-    const cli = resolve("tools/validate/windowReport.ts");
-    const tsx = import.meta.resolve("tsx");
-    const run = (...args: string[]) => execFileSync(process.execPath, ["--import", tsx, cli, ...args],
-      { cwd: dir, encoding: "utf8", timeout: 8000 });
+    const home = process.cwd(), lines: string[] = [], log = vi.spyOn(console, "log").mockImplementation((line: string) => { lines.push(line); });
+    const run = (...args: string[]): string => { lines.length = 0; report(args); return lines.join("\n"); };
     const write = (name: string, value: unknown) => writeFileSync(join(dir, "public", "world", name), JSON.stringify(value));
     try {
       mkdirSync(join(dir, "public", "world"), { recursive: true });
+      process.chdir(dir);
       write("terrain.json", { chunks: [] });
       write("paths.json", []);
       write("buildings.json", [building]);
@@ -123,7 +121,9 @@ describe("building inspection", () => {
       expect(run("Test Building")).toContain("Triangles, old windows -> new");
       expect(JSON.parse(run("Test Building", "--json")).cost.before.modeledWindows).toBe(false);
     } finally {
+      log.mockRestore();
+      process.chdir(home);
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 15000);
+  });
 });

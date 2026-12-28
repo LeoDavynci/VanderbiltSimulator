@@ -26,7 +26,7 @@ it.each([["Kevin", buildHonkyTonk], ["Sir Loin", buildLuckyClub]] as const)("rid
   const input = { pressed: (code: string) => code === key, held: (code: string) => code === key } as Input;
   const player = {
     setBullPose: vi.fn(), canSit: true, sitting: null as FurnitureSeat | null, body: { position: Vector3.Zero() },
-    pose: { x: seat.x, y: seat.y, z: seat.z - 2.6, yaw: 0 },
+    pose: { x: seat.x, y: seat.y, z: seat.z - 2.6, yaw: 0 }, pointer: { x: 0, y: 0, z: 0, dx: 0, dy: 1, dz: 0, skip: 0 }, // a ride needs no aim
     inGame() { return !!this.sitting?.ride; }, // riding is a game, and E still has to get you off
     sit(s: FurnitureSeat) { this.sitting = s; },
     stand() { this.sitting = null; },

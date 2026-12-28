@@ -21,7 +21,7 @@ it("a full body appears where its student stands, only so many at once, and goes
     for (let t = 0; t < CONFIG.crowd.lod.holdSec + 1; t += 0.1) crowd.update(0.1);
     expect(bodies()).toHaveLength(0);
   } finally { engine.dispose(); }
-}, 30_000); // builds a crowd and six full bodies, slow on a loaded machine
+}); // builds a crowd and six full bodies, slow on a loaded machine
 
 it("changes the crowd outfits only on island crossings and restores campus batches", () => {
   const engine = new NullEngine(), scene = new Scene(engine), player = { x: 0, z: 0 };
@@ -43,4 +43,4 @@ it("changes the crowd outfits only on island crossings and restores campus batch
     expect(scene.materials.filter((m) => m.name === "crowd")).toHaveLength(1);
     crowd.dispose();
   } finally { engine.dispose(); }
-}, 30_000);
+});
