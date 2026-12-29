@@ -1,14 +1,12 @@
 // 2026 SEC football teams: colors from each school's brand guidelines, traditional home and away uniforms,
-// served logo paths, and strength stars derived from 2026 ESPN team records.
-// No em dashes; pure data module.
+// served logo paths. The stars come from the starters' ratings, so they say how strong a team really plays here. Pure data.
 
 import type { FootballTeam, RGB, TeamId } from "../src/sim/footballTypes";
+import { SEC_STARS } from "./secRosters";
 
 const WHITE: RGB = [1.0, 1.0, 1.0]; // #FFFFFF
 const BLACK: RGB = [0.0, 0.0, 0.0]; // #000000
 
-// Star ratings from 2026 ESPN records (as of 2026-12-29):
-// 5: 11+ wins | 4: 9 to 10 wins | 3: 7 to 8 wins | 2: 5 to 6 wins | 1: 4 or fewer wins.
 export const SEC_TEAMS: readonly FootballTeam[] = [
   {
     id: "alabama",
@@ -29,7 +27,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.62, 0.106, 0.196], // #9E1B32 Crimson Flame
     },
     logo: "/football/logos/alabama.svg",
-    stars: 4, // 2026 record: 9-3
+    stars: SEC_STARS["alabama"], // 2026 record: 9-3
   },
   {
     id: "arkansas",
@@ -50,7 +48,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.616, 0.133, 0.208], // #9D2235 Cardinal
     },
     logo: "/football/logos/arkansas.png",
-    stars: 1, // 2026 record: 4-8
+    stars: SEC_STARS["arkansas"], // 2026 record: 4-8
   },
   {
     id: "auburn",
@@ -71,7 +69,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.043, 0.137, 0.255], // #0B2341 Auburn Blue
     },
     logo: "/football/logos/auburn.svg",
-    stars: 3, // 2026 record: 8-4
+    stars: SEC_STARS["auburn"], // 2026 record: 8-4
   },
   {
     id: "florida",
@@ -92,7 +90,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.0, 0.129, 0.647], // #0021A5 Gator Blue
     },
     logo: "/football/logos/florida.svg",
-    stars: 3, // 2026 record: 8-4
+    stars: SEC_STARS["florida"], // 2026 record: 8-4
   },
   {
     id: "georgia",
@@ -113,7 +111,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: BLACK, // #000000 Arch Black
     },
     logo: "/football/logos/georgia.svg",
-    stars: 5, // 2026 record: 12-1
+    stars: SEC_STARS["georgia"], // 2026 record: 12-1
   },
   {
     id: "kentucky",
@@ -134,7 +132,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.0, 0.2, 0.627], // #0033A0 Wildcat Blue
     },
     logo: "/football/logos/kentucky.svg",
-    stars: 3, // 2026 record: 8-4
+    stars: SEC_STARS["kentucky"], // 2026 record: 8-4
   },
   {
     id: "lsu",
@@ -156,7 +154,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.275, 0.114, 0.486], // #461D7C LSU Purple
     },
     logo: "/football/logos/lsu.svg",
-    stars: 3, // 2026 record: 7-5
+    stars: SEC_STARS["lsu"], // 2026 record: 7-5
   },
   {
     id: "mississippi-state",
@@ -177,7 +175,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.365, 0.09, 0.145], // #5D1725 MSState Maroon
     },
     logo: "/football/logos/mississippi-state.svg",
-    stars: 2, // 2026 record: 5-7
+    stars: SEC_STARS["mississippi-state"], // 2026 record: 5-7
   },
   {
     id: "missouri",
@@ -198,7 +196,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: BLACK, // #000000 Tiger Paw Black
     },
     logo: "/football/logos/missouri.svg",
-    stars: 3, // 2026 record: 7-5
+    stars: SEC_STARS["missouri"], // 2026 record: 7-5
   },
   {
     id: "oklahoma",
@@ -219,7 +217,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.518, 0.086, 0.09], // #841617 Oklahoma Crimson
     },
     logo: "/football/logos/oklahoma.svg",
-    stars: 3, // 2026 record: 8-4
+    stars: SEC_STARS["oklahoma"], // 2026 record: 8-4
   },
   {
     id: "ole-miss",
@@ -240,7 +238,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.078, 0.129, 0.239], // #14213D Navy Blue
     },
     logo: "/football/logos/ole-miss.svg",
-    stars: 3, // 2026 record: 8-4
+    stars: SEC_STARS["ole-miss"], // 2026 record: 8-4
   },
   {
     id: "south-carolina",
@@ -261,7 +259,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.451, 0.0, 0.039], // #73000A Garnet
     },
     logo: "/football/logos/south-carolina.svg",
-    stars: 2, // 2026 record: 6-6
+    stars: SEC_STARS["south-carolina"], // 2026 record: 6-6
   },
   {
     id: "tennessee",
@@ -282,7 +280,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [1.0, 0.51, 0.0], // #FF8200 Tennessee Orange
     },
     logo: "/football/logos/tennessee.svg",
-    stars: 4, // 2026 record: 10-2
+    stars: SEC_STARS["tennessee"], // 2026 record: 10-2
   },
   {
     id: "texas",
@@ -303,7 +301,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.749, 0.341, 0.0], // #BF5700 Burnt Orange
     },
     logo: "/football/logos/texas.svg",
-    stars: 4, // 2026 record: 10-3
+    stars: SEC_STARS["texas"], // 2026 record: 10-3
   },
   {
     id: "texas-am",
@@ -324,7 +322,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.314, 0.0, 0.0], // #500000 Aggie Maroon
     },
     logo: "/football/logos/texas-am.png",
-    stars: 1, // 2026 record: 4-8
+    stars: SEC_STARS["texas-am"], // 2026 record: 4-8
   },
   {
     id: "vanderbilt",
@@ -345,7 +343,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.11, 0.11, 0.11], // #1C1C1C University Black
     },
     logo: "/football/logos/vanderbilt.svg",
-    stars: 1, // 2026 record: 4-8
+    stars: SEC_STARS["vanderbilt"], // 2026 record: 4-8
   },
 ];
 
