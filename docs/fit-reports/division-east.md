@@ -15,6 +15,7 @@ Buildings, scored as one. Positions are plan.png u and w in meters.
 |---|---|---|---|---|
 | First | 2026-12-29 | 64.0 | 80 | Not passed, 16.0 short |
 | Second | 2026-12-29 | 78.5 | 80 | Not passed, 1.5 short |
+| Third | 2026-12-29 | 80.9 | 80 | Passed, by 0.9 |
 
 The bar for this round was set to 80 by the request. The rubric file itself says 90. The strictness of the scoring is the same either way.
 
@@ -30,7 +31,54 @@ Facade zones:
 7. 1907 front: upstairs porch with a dark roof, awning, patio with red umbrellas.
 8. 1907 side toward the car park: a row of narrow upper windows and a white sign panel near the front corner.
 
-## Second look (current)
+## Third look (current)
+
+Scored again from scratch with the same strictness, on renders made after the second round of fixes. This total is the recorded score. It passes the bar of 80 set for this round, and not the rubric's 90.
+
+| Item | Points | First | Second | Third | Verdict and note on the third look |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 18 | 18 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 13 | 14 | 14 | CLOSE. 1907's higher section is now 8.2 m and fits the scan. Heartbreaker's rear is still tall. |
+| Roof shapes and colors | 10 | 6 | 7.5 | 7.5 | CLOSE. Unchanged. |
+| Facade | 15 | 7 | 10.5 | 11 | CLOSE. The flat gray shape is gone and the front has a gabled window bay, with a red gable where the photo reads black. 1907's other long side is still blank. |
+| Site parts | 25 | 12 | 17.5 | 18.9 | CLOSE. See the table below. |
+| Colors and materials | 10 | 6.5 | 7.5 | 7.5 | CLOSE. The drive and Heartbreaker's lot are now pale. The car park between the bars is still dark asphalt where the photo is pale. |
+| No visible defects | 5 | 3.5 | 3.5 | 4 | CLOSE. The car no longer runs into the white block, the drive reaches the curb and the gray shape is gone. The fire stair still reads as loose black bars. |
+| **Total** | **100** | **64.0** | **78.5** | **80.9** | Passed. |
+
+Denominator is 100. Nothing was excluded. The margin of 0.9 is within the judgment error of a single checker.
+
+Site parts, 12 parts at 2.08 each:
+
+| # | Part | Second | Third | Note |
+|---|---|---|---|---|
+| 1 | Side street sidewalk, grass and lawn | 0.95 | 1.0 | Sidewalk now carries across the drive. |
+| 2 | Victorian Broadway forecourt | 0.6 | 0.6 | Unchanged. |
+| 3 | Drive between the apartments | 0.65 | 0.85 | Pale strip to the curb. The car is green where the photo shows white. |
+| 4 | Victorian fire stair | 0.75 | 0.75 | Unchanged. |
+| 5 | Apartments Division end | 0.75 | 0.75 | Unchanged. |
+| 6 | Car park between the bars | 0.65 | 0.7 | Grass strips paved, stalls still square to the aisle. |
+| 7 | 1907 front patio | 0.85 | 0.85 | Unchanged. |
+| 8 | 1907 rear yard | 0.4 | 0.45 | Little change. |
+| 9 | Division Street sidewalk at the two bars | 1.0 | 1.0 | Present. |
+| 10 | Heartbreaker's front patio and cover | 0.7 | 0.7 | Unchanged. |
+| 11 | Heartbreaker's car park | 0.5 | 0.7 | One pale pad to u 640, with grass still left at its front end and the street side. |
+| 12 | Heartbreaker's shed and bins | 0.6 | 0.75 | Shed moved past the rear end. |
+
+Sum 9.1 of 12, or 18.9 of 25.
+
+## Still open
+
+None of these is needed to reach 80. Points are estimates.
+
+1. Heartbreaker's lot (u 628 to 640, w 160 to 195): carry the paving to the building and the street sidewalk, with no grass wedge. About +0.4.
+2. Car park between the bars (u 596 to 614): angle the stalls and use a paler surface. About +0.6.
+3. Victorian fire stair (w about 116, u 558 to 569): make the landings and rails read, so it is not two loose black bars. About +0.6.
+4. Victorian turret and roof (u 556 to 571, w 97 to 116): a faceted hip cap on the turret and ridge lines on the gables. About +0.8.
+5. Victorian forecourt (w 85 to 97): lawn in place of most of the tan slab. About +0.6.
+6. Heartbreaker's front gable: black instead of red. About +0.3.
+
+## Second look (kept as an earlier record)
 
 Scored again from scratch with the same strictness, on renders made after the ranked fixes.
 
@@ -65,18 +113,6 @@ Site parts, 12 parts at 2.08 each:
 | 12 | Heartbreaker's shed and bins | 0.1 | 0.6 | Both present. The shed stands beside the building, the aerial has it past the rear end. |
 
 Sum 8.4 of 12, or 17.5 of 25.
-
-## Still open
-
-The first four are enough to pass with a small margin: about +3.7, to about 82.
-
-1. Heartbreaker's front (w about 162 to 164, u 614 to 623): remove the flat gray shape (about 2.8 m wide, y 4.5 to 9) and frame the grid window as one black gabled bay, peak about 8.5 m. About +1.1.
-2. Heartbreaker's car park: one paved surface from the lean-to to u 640, w 160 to 195, with no grass between building and stalls, in a lighter gray. About +1.2.
-3. Drive between the apartments (w 117 to 122, u 555 to 570): one plain strip of pale concrete that reaches the curb, with the sidewalk carried across it. About +0.8.
-4. Gap car: white, long side along u, centered at w 117.5, u 564, clear of the white rear block that starts at w 120. About +0.6.
-5. Spare: raise 1907's higher roof section (u 585 to 596) to 8.2 m. About +0.5.
-6. Spare: pave the grass strips beside the two bars' car park (u 596 to 598 and u 612 to 614) and angle the stalls. About +0.5.
-7. Spare: move the shed past Heartbreaker's rear end, w 193 to 198, u 616 to 618. About +0.3. The first look gave w 187 to 192 for it, which was about 6 m off.
 
 ## First look (kept as the earlier record)
 
