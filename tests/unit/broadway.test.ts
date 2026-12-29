@@ -42,6 +42,14 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps 210 Broadway's entrance west of its star and flag sign", () => {
+    const lot = LOTS.find(l => l.id === "way/464661037")!;
+    const blade = lot.signs.find(s => s.art === "rivieraFlag")!;
+    expect(lot.doors[0]!.x).toBeLessThan(blade.x);
+    expect(lot.doors[0]!.back).toBe(lot.notch?.back);
+    expect(lot.windows.filter(w => w.cols === 3)).toHaveLength(2);
+    expect(lot.blocks![0]!.back[0]).toBeGreaterThan(3);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

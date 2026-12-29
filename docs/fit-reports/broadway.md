@@ -634,3 +634,21 @@ Independent rubric-only result **81 to 90/100**.
 | Visible defects | 5 | 5 |
 
 Still open: the side arches sit farther from the microphone than in the photos, glazing is opaque and uniformly amber at night, and rooftop equipment remains unverified. The side camera was moved out of the neighboring building for review.
+
+## Redneck Riviera west, 210 Broadway
+
+2026-12-29. [The Rooftop Guide](https://www.therooftopguide.com/rooftop-bars-in-nashville/redneck-riviera-nashville.html), [Rowdy Bus](https://www.rowdybus.com/redneck-riviera-nashville/) and the edge of the Cane’s corner photograph guided the star and flag lettering, cream panels and recessed left entry. OSM 464661037 measures 7.63 × 15.74 m. Kept 7.7 × 15.7 m and brought the upper roof to 13.8 m per lidar.
+
+Independent rubric-only result **71 to 89/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 7 | 9 |
+| Facade | 6 | 14 |
+| Site | 13 | 18 |
+| Materials | 5 | 8 |
+| Visible defects | 5 | 5 |
+
+The roof setback is estimated. The bin is absent and the glazing is opaque and uniformly amber at night.

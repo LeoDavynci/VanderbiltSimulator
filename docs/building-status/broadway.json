@@ -378,10 +378,12 @@
       "buildings": [
         "way/464661037"
       ],
-      "score": null,
+      "score": 89,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Fit the west Redneck Riviera storefront at 210 Broadway. Independent review 71 to 89."
+      ],
+      "done": true
     },
     {
       "name": "Redneck Riviera",

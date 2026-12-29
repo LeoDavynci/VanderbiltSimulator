@@ -1025,6 +1025,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (face === "front" && id === "way/465276089") bootBarnWestFront(lot, f);
     if (face === "front" && id === "way/464661778") bigTimeEntry(f);
     if (face === "front" && id === "way/464661765") jacksFront(s, f);
+    if (face === "front" && id === "way/464661037") streetFlag(f.part([-7.22, 0.83, 0.2], 0, 0.55), 0);
     if (face === "left" && id === "way/464661046") canesEscape(f);
     if (face === "front" && id === "way/465276108") bentFront(s, f);
     if (face === "front" && id === "way/465276072") kaneTerrace(lot, s, f);

@@ -1065,5 +1065,41 @@ function canesMic(b: Brush): void {
   b.line([[0.5,0.06],[0.5,0.68]], false); b.tube("#d4e7df", 0.044);
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, redGuitar, recordShop, twelveThirty, oleRed };
+/** 210 Broadway: a two-tone star, a hanging flag and two curved enamel name boards. */
+function rivieraFlag(b: Brush): void {
+  const star: P[] = [[0.5,0.02],[0.61,0.2],[0.97,0.2],[0.68,0.31],[0.79,0.49],[0.5,0.38],[0.21,0.49],[0.32,0.31],[0.03,0.2],[0.39,0.2]];
+  b.line(star, true); b.fill("#af0717", 0.65);
+  b.line(star.slice(3, 8), true); b.fill("#034797", 0.8);
+  b.line(star, true); b.tube("#f6f4eb", 0.028);
+  b.line([[0.32,0.31],[0.68,0.31]], false); b.tube("#fff5df");
+  b.text("John Rich’s", 0.5, 0.256, 0.054, 0.5, "script", "#fffde8", { glow: "#ffd3b2" });
+
+  b.line([[0.16,0.57],[0.84,0.57],[0.84,0.9],[0.16,0.9]], true); b.fill("#101623", 0.45);
+  for (let i = 0; i < 13; i++) {
+    const x = 0.2 + i * 0.6 / 13;
+    b.line([[x,0.58],[x+0.047,0.58],[x+0.047,0.82],[x,0.82]], true);
+    b.fill(i % 2 ? "#fff9ec" : "#c00c23", 0.55);
+  }
+  b.line([[0.2,0.58],[0.52,0.58],[0.52,0.79],[0.2,0.79]], true); b.fill("#103d80", 0.85);
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) b.text("★", 0.231 + col*0.059 + (row%2)*0.013, 0.632 + row*0.034, 0.027, 0.05, "sans", "#ffffff");
+  }
+  b.text("BAR & BBQ", 0.5, 0.839, 0.042, 0.62, "slab", "#fff", { glow: "#9bdaff" });
+  const band = (name: string, y: number, curve: number, ink: string, glow: string): void => {
+    const at = (x: number): number => y + curve * (2*x - 1)**2;
+    const edge = (d: number): P[] => Array.from({ length: 17 }, (_, i) => {
+      const x = 0.028 + 0.944 * i / 16;
+      return [x, at(x) + d];
+    });
+    b.line([...edge(-0.054), ...edge(0.054).reverse()], true); b.fill("#fff9ea", 0.48);
+    [...name].forEach((letter, i) => {
+      const x = 0.5 + (i - 3) * 0.125;
+      b.text(letter, x, at(x), 0.093, 0.122, "slab", ink, { glow, slant: Math.atan(4*curve*(2*x-1)*b.h/b.w) });
+    });
+  };
+  band("REDNECK", 0.552, 0.055, "#b20b1f", "#ff2330");
+  band("RIVIERA", 0.936, -0.046, "#0b417f", "#1788fc");
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

@@ -1025,13 +1025,33 @@ const canes: Lot = {
   extra: { doors: [{ u: 133.4, at: -17.7, face: "W", x: 0, w: 1.3, h: 2.5, name: "Raising Cane's" }], windows: [{ u: 133.4, at: -16.35, face: "W", x: 0, y: 0.5, w: 0.9, h: 2.3, cols: 1, panes: "pane", frame: "iron", trim: 0.07 }, { u: 133.4, at: -18.85, face: "W", x: 0, y: 0.5, w: 0.7, h: 2.3, cols: 1, panes: "pane", frame: "iron", trim: 0.07 }, { u: 133.4, at: -17.7, face: "W", x: 0, y: 3.0, w: 1.7, h: 0.8, cols: 2, panes: "pane", frame: "iron", trim: 0.07 }] },
 };
 
-const rrWin: Win[] = [4.5, 7.5].flatMap((y): Win[] => [{ x: 1.7, y, w: 1.15, h: 1.8, cols: 1, panes: "grid", frame: "white" }, { x: 5.4, y, w: 2.7, h: 1.9, cols: 3, panes: "colonial", frame: "white" }]);
-const rrDoors = [{ x: 3.2, w: 1.6, h: 2.4, name: "Redneck Riviera" }];
+// 210 Broadway. Keep the door at the Cane's end and the paired cream panels below the glass.
+const rrWin: Win[] = [4.42, 7.55].flatMap((y): Win[] => [
+  { x: 1.49, y, w: 1.03, h: 2.21, cols: 1, panes: "colonial", frame: "white" },
+  { x: 5.33, y, w: 2.95, h: 2.21, cols: 3, panes: "colonial", frame: "white" },
+]);
+const rrBays = [3.46, 5.99];
 const redneckWest: Lot = {
-  id: "way/464661037", name: "Redneck Riviera (210)", side: "N", u: [147.2, 154.9], front: -15.6, depth: 15.7, height: 11.0, wall: "brown",
-  blocks: [{ x: [0, 7.7], back: [0.1, 15.7], y0: 11, top: 14.8, wall: "brown", roof: "shed" }],
-  ...join(shopfront(7.7, 3.1, "trimWhite", 3, rrDoors, { base: 0.5, beamTone: "rose" }), { windows: rrWin, ops: [...sills(rrWin, "trimWhite"), box(3.85, 3.1, 7.7, 0.7, 0.22, "rose"), cornice(10.5, "brown", 0.5, 0.24, 10)] }),
-  doors: rrDoors, signs: [{ x: 3.4, y: 3.8, w: 1.4, h: 3.8, lines: ["REDNECK", "RIVIERA"], font: "west", blade: 0.4, shape: "guitar", bg: "#1c4c9c", ink: "#fff4da", tube: "#ff4a4a", neon: 1.2 }],
+  id: "way/464661037", name: "Redneck Riviera (210)", side: "N", u: [147.2, 154.9], front: -15.6, depth: 15.7, height: 11, wall: "brown", brickFinish: "brick_rect",
+  blocks: [{ x: [0, 7.7], back: [3.8, 15.7], y0: 11, top: 13.8, wall: "dark", roof: "shed" }],
+  notch: { x: [0.45, 2.05], back: 0.56, h: 2.57 },
+  doors: [{ x: 1.25, w: 1.44, h: 2.46, back: 0.56, name: "Redneck Riviera" }],
+  windows: [
+    ...rrWin,
+    ...rrBays.map((x): Win => ({ x, y: 0.72, w: 2.16, h: 1.85, cols: 2, panes: "pane", frame: "door" })),
+    ...[1.25, ...rrBays].map((x): Win => ({ x, y: 2.72, w: x === 1.25 ? 1.55 : 2.16, h: 0.44, cols: 2, panes: "pane", frame: "iron" })),
+  ],
+  ops: [
+    ...sills(rrWin, "trimCream"), ...hoods(rrWin, "brown", 0.13, 0.12),
+    ...rrBays.flatMap(x => [box(x, 0, 2.44, 0.71, 0.17, "slate"), box(x, 0.14, 2.11, 0.44, 0.2, "trimCream"), box(x, 0.27, 1.53, 0.17, 0.23, "slate")]),
+    ...[0.28, 2.21, 4.72, 7.23].flatMap(x => [box(x, 0, 0.29, 3.25, 0.21, "slate"), box(x, 0.12, 0.05, 3.08, 0.23, "trimCream")]),
+    box(3.82, 2.57, 7.25, 0.15, 0.19, "slate"), cornice(3.2, "slate", 0.23, 0.33),
+    cornice(10.52, "brown", 0.27, 0.22, 20), cornice(10.79, "ink", 0.21, 0.3),
+  ],
+  signs: [
+    { x: 3.18, y: 4.55, w: 1.9, h: 3.8, lines: ["John Rich’s", "REDNECK", "BAR & BBQ", "RIVIERA"], art: "rivieraFlag", blade: 0.38, shape: "letters", body: [0.2,0.8,0.13,0.56], bg: "transparent", ink: "#fff", neon: 1.1 },
+    { x: 4.1, y: 3.49, w: 5.86, h: 0.67, lines: ["★  HOME OF THE HEROES  ★"], font: "slab", bg: "#f3e8d0", ink: "#ac2327", out: 0.21 },
+  ],
 };
 const rr2Win = row(1.2, 6.8, 3, 4.6, 1.0, 1.7, { cols: 1, panes: "colonial", frame: "white" });
 const rr2Doors = [{ x: 3.9, w: 1.7, h: 2.5, name: "Redneck Riviera" }];
