@@ -905,7 +905,43 @@ function canesEscape(f: Sculpt): void {
   for (let i = 0; i < 36; i++) f.box(10.81, 3.5 + i*0.31, 1.11, 0.5, 0.04, 0.04, red);
 }
 
-// Local origin at the turf surface, with the alley to the right and the bar at the rear.
+// Mellow Mushroom roof lounge, in local coordinates above the decking.
+function mellowLounge(f: Sculpt, height: number): void {
+  const steel = toneOf("ink"), cloth = toneOf("trimWhite"), oak = toneOf("plank");
+  for (const x of [-2.58, -6.82]) {
+    f.box(x, -0.08, 1.25, 0.69, 1.2, 0.11, oak);
+    f.box(x, 0.08, 1.32, 0.6, 0.96, 0.05, steel);
+    for (let i = 0; i < 7; i++) f.box(x, 0.93 - i * 0.115, 1.35, i % 2 ? 0.38 : 0.49, 0.027, 0.02, cloth);
+  }
+  const deck = f.part([0, height + 0.12, 0]);
+  for (const x of [-2.54, -7]) {
+    const z = x === -7 ? -2.6 : -3.4;
+    for (let i = -1; i <= 1; i++) {
+      deck.box(x + i * 0.99, 0.08, z - 1.11, 0.97, 0.35, 0.8, cloth);
+      deck.box(x + i * 0.99, 0.4, z - 1.43, 0.97, 0.44, 0.19, cloth);
+    }
+    for (const dx of [-0.65, 0.65]) {
+      deck.box(x + dx, 0.41, z, 1.06, 0.09, 0.72, oak);
+      for (const a of [-0.41, 0.41]) for (const b of [-0.26, 0.26]) deck.box(x + dx + a, 0, z + b, 0.09, 0.41, 0.09, oak);
+    }
+  }
+  for (const z of [-0.55, -6, -11.6]) {
+    for (const x of [-0.32, -9.08]) deck.box(x, 0, z, 0.06, 3.2, 0.06, steel);
+    const cable = Array.from({ length: 15 }, (_, i): [number,number,number,number] =>
+      [-0.32 - 8.76 * i / 14, 2.76 + 0.0088 * (i - 7) ** 2, z, 0.016]);
+    deck.limb(cable, 5, steel);
+    for (const [x,y] of cable.slice(1,-1)) deck.ball(x, y - 0.05, z, 0.045, 0.07, 0.045, toneOf("trimCream"), 6);
+  }
+  deck.box(-4.7, 0, -9.6, 7.5, 1, 0.6, steel);
+  deck.box(-4.7, 1, -9.6, 7.8, 0.1, 0.9, oak);
+  for (let i = 0; i < 9; i++) {
+    const x = -1.5 - i * 0.8;
+    deck.box(x, 0, -8.7, 0.09, 0.67, 0.09, steel);
+    deck.box(x, 0.67, -8.7, 0.42, 0.07, 0.4, steel);
+    deck.box(x, 0.74, -8.52, 0.4, 0.39, 0.04, steel);
+  }
+}
+
 function silverCorner(s: Sculpt, f: Sculpt): void {
   const iron = toneOf("ink"), bronze = toneOf("brown"), brick = toneOf("red");
   s.lathe(-0.53, -0.45, -0.53, [[0.85, 0], [0.85, 13.4], [0.9, 13.5], [0.9, 14.26], [0.99, 14.32], [0.99, 14.5], [0, 14.5]], 12, brick);
@@ -923,6 +959,7 @@ function silverCorner(s: Sculpt, f: Sculpt): void {
   for (const x of [-2, -4, -6, -8, -10]) f.lathe(x, -0.28, 2.38, [[0.083, 0], [0.083, 1.16], [0, 1.2]], 8, toneOf("steel"));
 }
 
+// Local origin at the turf surface, with the alley to the right and the bar at the rear.
 function rivieraPatio(lot: Lot, detail: Sculpt): void {
   const f = detail.part([0, lot.height + 0.12, 0], 0);
   const iron = toneOf("ink"), red = toneOf("awningRed"), wood = toneOf("plank"), brick = toneOf("brown");
@@ -1080,6 +1117,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (face === "front" && id === "way/465276089") bootBarnWestFront(lot, f);
     if (face === "front" && id === "way/464661778") bigTimeEntry(f);
     if (face === "front" && id === "way/464661765") jacksFront(s, f);
+    if (face === "front" && id === "way/464661772") mellowLounge(f, lot.height);
     if (face === "front" && id === "way/465276080") silverCorner(s, f);
     if (face === "front" && id === "way/464661052") rivieraPatio(lot, f);
     if (face === "front" && id === "way/464661037") streetFlag(f.part([-7.22, 0.83, 0.2], 0, 0.55), 0);

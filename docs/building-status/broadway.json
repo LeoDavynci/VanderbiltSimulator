@@ -450,10 +450,12 @@
       "buildings": [
         "way/464661772"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Model the Mellow Mushroom neon arrow, terrace and rear extension. Independent review 60 to 90."
+      ],
+      "done": true
     },
     {
       "name": "AJ's Good Time Bar",

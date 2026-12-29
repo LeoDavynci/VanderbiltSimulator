@@ -74,6 +74,16 @@ describe("Lower Broadway on the map", () => {
     expect(pointInPolygon(...lotAt(lot, 5.6, 24), footprint)).toBe(false);
     expect(lot.signs[0]?.lines).toEqual(["Rippy's"]);
   });
+  it("keeps Mellow Mushroom’s two-sided arrow, six windows and furnished roof", () => {
+    const lot = LOTS.find(l => l.id === "way/464661772")!;
+    expect(lot.signs.filter(s => s.art === "mellowBlade").map(s => s.only)).toEqual([1, -1]);
+    expect(lot.windows.filter(w => w.y > 5)).toHaveLength(6);
+    expect(lot.ops.filter(o => o.k === "umbrella")).toHaveLength(2);
+    expect(lot.ops.some(o => o.k === "deck" && o.y === lot.height && o.rail === "ink")).toBe(true);
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 2, 34), footprint)).toBe(true);
+    expect(pointInPolygon(...lotAt(lot, 8, 34), footprint)).toBe(false);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

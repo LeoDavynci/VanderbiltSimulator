@@ -706,3 +706,21 @@ Independent rubric-only result **55 to 92/100**.
 | Visible defects | 5 | 5 |
 
 Opaque glass, simplified District marker and concealed transom. The exact entrance, rear and rooftop equipment remain uncertain.
+
+## Mellow Mushroom, 423 Broadway
+
+2026-12-29. Matched [the arrow sign](https://commons.wikimedia.org/wiki/File%3AMellow_Mushroom_Sign%2C_Broadway%2C_Nashville%2C_TN_%2854384661175%29.jpg), [street frontage](https://www.restaurantji.com/tn/nashville/mellow-mushroom-2/) and [rooftop lounge](https://www.mellowmushroom.com/locations/tn/nashville/423-broadway/). Restored the 2.4 m rear extension, 10.4 m lidar height and six windows.
+
+Independent rubric-only result **60 to 90/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 18 | 20 |
+| Height | 15 | 15 |
+| Roof | 4 | 9 |
+| Facade | 5 | 12 |
+| Site | 9 | 22 |
+| Materials | 4 | 7 |
+| Visible defects | 5 | 5 |
+
+Blue trim appears gold, glass is opaque and bricks look large. The lounge furniture is simplified. Deck depth, equipment and rear finishes are approximate.

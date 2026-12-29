@@ -288,6 +288,25 @@ function bettyBoots(b: Brush): void {
   b.line([[0.04, 0.68], [0.5, 0.72], [0.97, 0.66], [0.95, 0.97], [0.5, 0.995], [0.07, 0.96]], true, true); b.fill("#14181f", 0.7); b.tube("#ff3b30", 0.012);
   b.text("BETTY", 0.5, 0.775, 0.11, 0.74, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" }); b.text("BOOTS", 0.5, 0.895, 0.11, 0.78, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" });
 }
+/** Mellow Mushroom: the street edge curls down into a bulb arrow pointing back to the door. */
+function mellowBlade(b: Brush): void {
+  const yellow = "#ffda28", green = "#42ed81", red = "#ed182e", white = "#ffefd4";
+  const curve: P[] = [[0.13, 0.16], [0.18, 0.27], [0.26, 0.42], [0.19, 0.54], [0.085, 0.67],
+    [0.085, 0.76], [0.17, 0.84], [0.36, 0.89], [0.61, 0.915], [0.8, 0.915]];
+  b.line([[0.13, 0.16], [0.13, 0.036], [0.2, 0.012], [0.91, 0.012], [0.955, 0.033], [0.955, 0.916], ...curve.slice().reverse()], true);
+  b.fill("#073c41", 0.68); b.tube("#23a69b", 0.014);
+  b.line(curve, false, true); b.tube(red, 0.146);
+  b.line([[0.75, 0.849], [0.985, 0.915], [0.75, 0.983]], true); b.fill(red, 1); b.tube(red, 0.016);
+  b.bulbs([...curve, [0.915, 0.915]], 0.065, 0.016);
+  b.line([[0.04, 0.09], [0.96, 0.09], [0.96, 0.181], [0.04, 0.181]], true);
+  b.fill("#131f27", 0.8); b.tube(red, 0.022);
+  b.text("♫ LIVE ♫", 0.54, 0.055, 0.063, 0.72, "slab", green, { glow: green });
+  b.text("MELLOW", 0.5, 0.137, 0.086, 0.86, "slab", yellow, { glow: yellow });
+  [..."MUSHROOM"].forEach((c, i) => b.text(c, 0.546, 0.232 + i * 0.084, 0.101, 0.32, "slab", yellow, { glow: yellow }));
+  [..."SPIRITS★PIZZA"].forEach((c, i) => b.text(c, 0.844, 0.221 + i * 0.049, 0.047, 0.16, "tall", c === "★" ? white : green, { glow: green }));
+  for (const [x, y] of [[0.31, 0.225], [0.306, 0.608], [0.25, 0.737]] as const) b.text("☆", x, y, 0.069, 0.17, "sans", white, { glow: white });
+}
+
 /** Rippy's: a black blade with a red edge, a pig in a red moon, three words in white outline. */
 function rippysBlade(b: Brush): void {
   const red = "#df2c30", white = "#fff6e9";
@@ -1160,5 +1179,5 @@ function rivieraMural(b: Brush): void {
   }
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

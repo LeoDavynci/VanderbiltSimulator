@@ -81,12 +81,36 @@ const rippysAnnex: Lot = {
   ],
 };
 
-const mmWin = [...row(0.5, 4.5, 3, 5.2, 0.85, 2.1, { arch: 0.42, round: true, cols: 1, panes: "sash", frame: "limestone" }), ...row(4.9, 8.9, 3, 5.2, 0.85, 2.1, { arch: 0.42, round: true, cols: 1, panes: "sash", frame: "limestone" })];
+const mmWin = [2.47, 6.93].flatMap(x => row(x - 1.91, x + 1.91, 3, 5.02, 0.9, 2.85,
+  { arch: 0.21, cols: 1, panes: "sash", frame: "iron" }));
 const mmDoors = [{ x: 4.7, w: 1.8, h: 2.5, name: "Mellow Mushroom" }];
+const mmStore = shopfront(9.4, 3.85, "ink", 3, mmDoors, { base: 0.43, frame: "iron" });
 const mellow: Lot = {
-  id: "way/464661772", name: "Mellow Mushroom", side: "S", u: [-101.2, -91.8], front: 15.4, depth: 32, height: 9.5, wall: "orange",
-  ...join(shopfront(9.4, 3.7, "orangePaint", 4, mmDoors, { base: 0.75, frame: "door" }), { windows: mmWin, ops: [...hoods(mmWin, "orange", 0.18, 0.14), ...sills(mmWin, "tan"), box(4.7, 3.7, 9.4, 0.75, 0.22, "ink"), box(4.7, 4.45, 9.5, 0.12, 0.3, "orangePaint"), cornice(8.6, "orange", 0.9, 0.34, 14), plant(3, 9.4, 12, 2.4), plant(6, 9.2, 20)] }),
-  doors: mmDoors, signs: [{ x: 4.7, y: 3.75, w: 6.2, h: 0.64, lines: ["MELLOW MUSHROOM"], font: "script", bg: "#1b1b1b", ink: "#ffd35c", tube: "#7ce04b", out: 0.26, neon: 0.9 }, { x: 8.3, y: 4.8, w: 1.8, h: 1.9, lines: ["PIZZA", "BEER"], blade: 0.35, shape: "oval", bg: "#2d6a35", ink: "#fff3c8", tube: "#ffcf3f", neon: 1.1 }],
+  id: "way/464661772", name: "Mellow Mushroom", side: "S", u: [-101.2, -91.8], front: 15.4, depth: 35.4, frontDepth: 12, height: 10.4, wall: "brown", brickFinish: "brick_rect",
+  blocks: [{ x: [0, 9.4], back: [12, 33], top: 10.4, wall: "brown" }, { x: [0, 5.75], back: [33, 35.4], top: 10.4, wall: "brown" }],
+  outline: [[-91.8, 15.4], [-101.2, 15.4], [-101.2, 48.4], [-97.55, 48.4], [-97.55, 50.8], [-91.8, 50.8]],
+  windows: [...mmStore.windows, ...mmWin], doors: mmDoors,
+  ops: [
+    ...mmStore.ops, ...[0.16, 3.13, 6.27, 9.24].map(x => box(x, 0, 0.3, 3.34, 0.17, "trimCream")),
+    awning(4.7, 2.94, 9.36, "ink", 1.65, 1.22),
+    box(4.7, 4.85, 9.4, 0.17, 0.18, "trimCream"),
+    ...mmWin.flatMap(({ x }) => [
+      ...[-0.49, 0.49].map(dx => box(x + dx, 5.02, 0.08, 2.75, 0.11, "yellow")),
+      box(x, 7.84, 1.04, 0.09, 0.13, "yellow"), box(x, 8.59, 0.43, 0.46, 0.055, "plum"),
+    ]),
+    box(4.7, 8.17, 9.4, 0.12, 0.16, "brown"), cornice(9.46, "brown", 0.67, 0.31, 22),
+    box(4.7, 10.13, 9.4, 0.27, 0.42, "steel"),
+    { k: "deck", x0: 0.18, x1: 9.22, from: 0.38, to: 12, y: 10.4, tone: "deckWood", rail: "ink" },
+    { k: "umbrella", x: 2.54, y: 10.52, back: 3.4, r: 1.68, tone: "slate" },
+    { k: "umbrella", x: 7, y: 10.52, back: 2.6, r: 1.55, tone: "awningRed" },
+    plant(2.8, 10.4, 17, 2.4), plant(6.2, 10.4, 24),
+  ],
+  signs: [
+    { x: 4.7, y: 2.96, w: 6, h: 0.42, px: 52, lines: ["MELLOW MUSHROOM"], font: "tall", bg: "#171719", ink: "#fff4d5", out: 1.67, neon: 0.2 },
+    ...[0.05, 9.35].map((x): Sign => ({ x, y: 3.06, w: 1.51, h: 0.44, blade: 0.04, px: 56, lines: ["Pizza · Beer"], font: "sans", bg: "#171719", ink: "#fff4d5", neon: 0 })),
+    ...bothWays({ x: 0.62, y: 4.23, w: 1.64, h: 4.4, px: 58, lines: ["MELLOW", "MUSHROOM"], art: "mellowBlade", blade: 0.32,
+      body: [0.055, 0.64, 0.165, 0.958], bg: "#073c41", ink: "#ffce42", neon: 1.23 }),
+  ],
 };
 
 // Keep the two existing street approaches. The yellow window banks face the river end.
