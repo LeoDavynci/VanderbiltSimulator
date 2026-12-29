@@ -2827,10 +2827,34 @@ export const CONFIG = {
   },
   // Football against the SEC at FirstBank Stadium (docs/plans/football.md). One block for each file, each with one owner.
   football: {
-    rules: {}, // src/modes/footballRules.ts
+    // src/modes/footballRules.ts. on: yards from the offense's own goal line. from: which overtime the one point kick is gone from.
+    rules: { quarterSec: 120, timeouts: 3, driveOn: 25, touchbackOn: 20, tryOn: 97, overtimeOn: 75, twoPointFrom: 3, kickBack: 7, endZone: 10 },
     sim: {}, // src/sim/footballSim.ts
     ai: {}, // src/sim/footballAi.ts
-    match: {}, // src/sim/footballMatch.ts
+    // src/sim/footballMatch.ts, and the play calls in src/sim/footballCalls.ts. Seconds.
+    match: {
+      stepSec: 1 / 60, skipSteps: 900, // steps of a skipped drive done in one frame at most
+      playClock: 25, defenseSec: 8, setSec: 5, // to call and snap, for the defense once the offense has called, and always left to look over the lineup
+      callSec: 1.5, snapSec: { hurry: 0.8, milk: 8, short: 2.5, long: 2.5, normal: 2.5 }, // how long the AI takes to call and to snap
+      kick: { clockSec: 12, aiSec: 1.5, flightSec: 3.2 }, // to stop the needle, and from the kick to the call
+      resultSec: 3, resultMinSec: 0.5,
+      // The AI's kicks: how far off its timing is (seconds, one standard deviation) for a kicker rated 0 and 99, and by difficulty. The needle is faster from far out.
+      aim: { sec: [0.17, 0.09] as const, by: { easy: 1.35, normal: 1, hard: 0.8 } },
+      punt: { yards: [32, 46] as const, spread: 5, min: 15, sec: 5 }, // after the return, for a kicker rated 0 and 99
+      calls: {
+        cards: 6, puntTo: 70, kickYards: 62, lastKickSec: 12, // punt from no closer than this, the longest field goal offered, and on any down with this little left in a half
+        lateSec: 45, halfSec: 25, shortYards: 2, longYards: 7, nearYards: 12, // what the AI calls late in the game and in the half, short, long, and near the goal
+        slots: ["run", "short", "deep", "short", "run", "trick"] as const, nearSlots: ["run", "short", "trick", "short", "run", "run"] as const,
+        mix: { // how often the AI picks each kind
+          normal: { run: 5, short: 4, deep: 2, trick: 1 }, short: { run: 7, short: 3, deep: 0.5, trick: 0.7 }, long: { run: 1, short: 4, deep: 4, trick: 1 },
+          hurry: { run: 0.3, short: 4, deep: 4, trick: 0.4 }, milk: { run: 9, short: 1.5, deep: 0.2, trick: 0.1 },
+        },
+        rushers: { normal: 0, short: 0.7, long: -0.5, hurry: -0.6, milk: 0.7 }, // above 0 the defense likes to send more than four, below 0 fewer
+        blunder: { easy: 0.4, normal: 0.12, hard: 0 }, // how often it picks any card at all
+        aiKickYards: 50, goYards: 1.5, goFrom: 45, goFor: { easy: 0.15, normal: 0.35, hard: 0.6 }, // 4th down: its longest field goal, and how often it goes for it when that short, past that line
+        goForTwo: [-10, -5, -2, 1, 5] as readonly number[], // points ahead after a late touchdown when two is worth trying
+      },
+    },
     pose: {}, // src/player/footballPose.ts
     gear: {}, // src/world/footballGear.ts
     view: {}, // src/sim/footballView.ts
