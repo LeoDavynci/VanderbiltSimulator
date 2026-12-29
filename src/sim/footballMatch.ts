@@ -125,7 +125,7 @@ export class FootballMatch implements MatchSim {
     const which = OFFENSE_PLAYS.indexOf(mine.play), seen = this.seen[us].filter((i) => i === which).length;
     this.seen[us] = [...this.seen[us], which].slice(-SEEN);
     const { offense, on, hashX } = this.state, { rosters, difficulty } = this.setup;
-    this.play = this.makePlay({ offense, on, hashX, rosters, offensePlay: mine.play, defensePlay: theirs.play, difficulty, human: [...this.human], seed: Math.floor(this.rnd() * 2 ** 32), seen });
+    this.play = this.makePlay({ offense, on, hashX, rosters, offensePlay: mine.play, defensePlay: theirs.play, difficulty, human: [...this.human], seed: Math.floor(this.rnd() * 2 ** 32), seen, last: this.state.down === 4 || this.state.stage === "try" });
     this.playClock = Math.max(this.playClock, M.setSec); this.heading = attacks(this.state);
     this.enter("play");
   }
@@ -208,7 +208,7 @@ export class FootballMatch implements MatchSim {
     if ((phase === "play") !== (!empty(p) && phase !== "result") || (phase === "result") !== !empty(r) || (s[0]! > 4) !== ot > 0 || (stage === "over" && phase !== "over" && phase !== "result") || (phase === "over" && stage !== "over") || (phase === "play" && !empty(p) && p[3] !== s[3])) return;
     const picks = [decodeCard(m[6]!), decodeCard(m[7]!)] as [Card | null, Card | null];
     if (picks.some((c, side) => c && (phase !== "call" || (c.kind === "defense") !== (side !== s[3])))) return;
-    const play = empty(p) ? null : this.restorePlay(p, body);
+    const play = empty(p) ? null : this.restorePlay(p, body, s[6] === 4 || stage === "try");
     if (play === undefined) return;
 
     const at = (i: number, by: number): number => s[i]! / by;
@@ -224,12 +224,12 @@ export class FootballMatch implements MatchSim {
   }
 
   /** The play in a snapshot, or undefined when it makes no sense. It is tried on a spare first, so the one on the field is never spoiled. */
-  private restorePlay(p: readonly number[], body: unknown): PlaySim | undefined {
+  private restorePlay(p: readonly number[], body: unknown, last: boolean): PlaySim | undefined {
     const offensePlay = OFFENSE_PLAYS[p[0]!], defensePlay = DEFENSE_PLAYS[p[1]!];
     if (!offensePlay || !defensePlay || !Array.isArray(body) || body.length > MAX_BODY || !body.every((x) => Number.isFinite(x))) return undefined;
     const { rosters, difficulty } = this.setup, numbers = body as number[], old = this.play;
     try {
-      const spare = this.makePlay({ offense: p[3] as Side, on: p[4]! / 10, hashX: p[5]! / 10, rosters, offensePlay, defensePlay, difficulty, human: [!!p[6], !!p[7]], seed: p[2]!, seen: p[8]! });
+      const spare = this.makePlay({ offense: p[3] as Side, on: p[4]! / 10, hashX: p[5]! / 10, rosters, offensePlay, defensePlay, difficulty, human: [!!p[6], !!p[7]], seed: p[2]!, seen: p[8]!, last });
       spare.applySnapshot(numbers);
       if (!spare.players.every((q) => Number.isFinite(q.x + q.z + q.h + q.yaw)) || !Number.isFinite(spare.ball.x + spare.ball.y + spare.ball.z)) return undefined;
       if (!old || old.setup.seed !== p[2] || old.setup.offensePlay !== offensePlay || old.setup.defensePlay !== defensePlay) return spare;

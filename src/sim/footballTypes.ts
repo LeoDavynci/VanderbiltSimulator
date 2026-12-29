@@ -82,8 +82,8 @@ export interface Pad {
   mx: number; mz: number; // the way to go in the field frame of the play, length 0 to 1
   sprint: boolean;
   action: boolean; // Space went down: snap, juke, go for a pass, spin off a block
-  hit: boolean; // E went down: stiff arm, big hit, knock a pass down, push off a block
-  dive: boolean; // X went down
+  hit: boolean; // E went down: stiff arm, make sure of a catch, big hit, knock a pass down, push off a block
+  dive: boolean; // X went down: dive, throw the ball away
   swap: boolean; // Q went down: the defender nearest the ball, or the next one toward mx, mz
   throwTo: number; // 0 to 4 in RECEIVERS on the step the key is let go, else -1
   power: number; // 0 a lob to 1 a bullet, with throwTo
@@ -114,6 +114,7 @@ export interface PlaySetup {
   readonly difficulty: Difficulty; readonly human: readonly [boolean, boolean]; // by side: the difficulty is only for a side without a person
   readonly seed: number;
   readonly seen?: number; // how often the offense ran this play among its last few: the defense knows it when it comes again
+  readonly last?: boolean; // fourth down or a try: no use in throwing it away
 }
 /** FootballSim: `new FootballSim(setup)`. players: 11 of the offense in OFFENSE_SLOTS order, then 11 of the defense in DEFENSE_SLOTS order. */
 export interface PlaySim {

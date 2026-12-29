@@ -75,6 +75,7 @@ export const SCENES: Record<string, () => void> = {
   "call-waiting": () => { bug(TENN, { quarter: 6, overtime: { first: 0, possession: 0 } }); call(PLAYS, { waiting: true }); },
   snap: () => { bug(TENN); hud.showField(field({ stamina: null })); hud.showHint("set"); },
   throw: () => { bug(TENN, {}, null); hud.showField(field({ held: { key: 2, power: 0.65 } })); hud.showHint("quarterback"); },
+  catch: () => { bug(TENN, {}, null); hud.showField(field({ badges: [], stamina: 0.9 })); hud.showHint("catch"); },
   runner: () => { bug(TENN, { score: [35, 102] }, null); hud.showField(field({ badges: [], stamina: 0.18 })); hud.showHint("runner"); },
   defense: () => { bug(MIZ, { offense: 1 }, null); hud.showField(field({ badges: [], ball: { x: W() * 1.3, y: h() * 0.3, behind: false }, stamina: 0.7 })); hud.showHint("defense"); },
   gain: () => { bug(TENN); hud.showResult(resultView(ruling("gain", 6), TENN, 0, 0)); hud.showAnnouncer("gain"); },

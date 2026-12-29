@@ -20,10 +20,11 @@ export const DIFFICULTIES: readonly (readonly [Difficulty, string])[] = [["easy"
 export const HINTS = {
   call: "[1]-[6] Pick a play · Click a card",
   set: "[Space] Snap · Numbers [1]-[5] show receivers",
-  quarterback: "[WASD] Move · [1]-[5] Throw (tap lob, hold bullet)",
-  runner: "[WASD] Move · [Shift] Sprint · [Space] Juke · [E] Stiff arm · [X] Dive",
+  quarterback: "[WASD] Move · [1]-[5] Throw (tap lob, hold bullet) · [X] Throw it away",
+  runner: "[WASD] Move · [Shift] Sprint past the line · [Space] Juke · [E] Stiff arm · [X] Dive",
   defense: "[WASD] Move · [Q] Switch · [E] Big hit · Blocked: [E] Shove, [Space] Spin",
   air: "[Space] Go for the pick · [E] Knock it down · [Q] Switch",
+  catch: "[Space] Go up for it · [E] Make sure of it · No key: keep running",
   kick: "[E] Stop the needle in the zone",
 } as const;
 export type HintId = keyof typeof HINTS;

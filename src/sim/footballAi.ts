@@ -264,6 +264,17 @@ function toMesh(w: World, b: Body, from: Body): void {
   run(b, from.x + from.vx * lead - b.x + dir * 0.15, from.z + from.vz * lead + front - b.z, 0.9);
 }
 
+/** How a receiver without a person takes a pass: in stride with room, else up for it over a weaker man or down with it. */
+export function catchStyle(w: World, b: Body): 0 | 1 | 2 {
+  const l = w.ball.land!;
+  for (let i = 11; i < 22; i++) {
+    const d = w.bodies[i]!;
+    if (!free(d) || hypot(d.x + d.vx * l.t - l.x, d.z + d.vz * l.t - l.z) > A.hands.tight) continue;
+    return b.who.ratings.catch >= d.who.ratings.cover + A.hands.better ? 1 : 2;
+  }
+  return 0;
+}
+
 /** Go to where the ball comes down, and be there on time. */
 function toBall(w: World, b: Body): void {
   const l = w.ball.land!, t = Math.max(l.t, 0.08), dx = l.x - b.x, dz = l.z - b.z, s = hypot(dx, dz) / t, k = s > b.top ? b.top / s : 1;
@@ -468,7 +479,7 @@ export function runner(w: World, b: Body, pad: Pad, dt: number, think: boolean):
     }
     pad.mx = bx; pad.mz = bz;
   }
-  pad.sprint = (b.z - w.los) * g > -1 || b.team === 1;
+  pad.sprint = (b.z - w.los) * g > -R.burst || b.team === 1; // waits for his blockers, then goes
   let near: number = R.jukeM, foe: Body | null = null;
   for (let i = foes; i < foes + 11; i++) {
     const o = w.bodies[i]!, dx = o.x - b.x, dz = o.z - b.z, d = hypot(dx, dz);
@@ -556,7 +567,10 @@ export function quarterback(w: World, b: Body, pad: Pad, think: boolean): void {
       if (score > best) { best = score; pick = slot; power = pw; }
     }
   }
-  if (pick < 0 && (w.t > Q.giveUpSec || near < (w.t < Q.blitzSec ? Q.dumpBlitzM * (1 + feel) / 2 : Q.dumpM * feel))) { pick = least; power = soft; } // out of time: get rid of it
+  if (pick < 0 && (w.t > Q.giveUpSec || near < (w.t < Q.blitzSec ? Q.dumpBlitzM * (1 + feel) / 2 : Q.dumpM * feel))) { // out of time: get rid of it, to somebody or to nobody
+    if (most < sk.away && !w.setup.last) { pad.dive = true; return; }
+    pick = least; power = soft;
+  }
   if (pick >= 0) { pad.throwTo = pick === 1 ? 4 : pick - 2; pad.power = power; pad.mx = pad.mz = 0; }
 }
 const POWERS = [0.15, 0.6, 1] as const;

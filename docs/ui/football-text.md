@@ -29,8 +29,8 @@ Heading: `HOW TO PLAY: FOOTBALL`
 | --- | --- | --- |
 | 1 | Call a play | `Press [1] to [6] or click a card. On 4th down, punt and field goal join the row.` |
 | 2 | Snap and read | `Press [Space] to snap. Receiver numbers [1] to [5] float above them.` |
-| 3 | Play quarterback | `Move with [WASD]. Tap [1] to [5] to lob, hold for a bullet, hold a direction to lead.` |
-| 4 | Run with the ball | `Move with [WASD], [Shift] to sprint, [Space] to juke, [E] to stiff arm, [X] to dive.` |
+| 3 | Play quarterback | `Move with [WASD]. Tap [1] to [5] to lob, hold for a bullet, hold a direction to lead. [X] throws it away.` |
+| 4 | Run with the ball | `Wait for your blockers, then [Shift] to sprint. [Space] to juke, [E] to stiff arm, [X] to dive.` |
 | 5 | Play defense | `Run into him to tackle, [E] for a big hit that can miss. Blocked? Time [E] or [Space]. [Q] switches, toward [WASD] if held.` |
 | 6 | Kick and finish | `Press [E] to stop the kick needle. Press [L] to leave early. Leaving is not a loss.` |
 
@@ -42,10 +42,11 @@ Shown in the bottom bar while playing.
 | --- | --- |
 | Call a play | `[1]-[6] Pick a play · Click a card` |
 | Before the snap | `[Space] Snap · Numbers [1]-[5] show receivers` |
-| Quarterback | `[WASD] Move · [1]-[5] Throw (tap lob, hold bullet)` |
-| Runner | `[WASD] Move · [Shift] Sprint · [Space] Juke · [E] Stiff arm · [X] Dive` |
+| Quarterback | `[WASD] Move · [1]-[5] Throw (tap lob, hold bullet) · [X] Throw it away` |
+| Our pass in the air | `[Space] Go up for it · [E] Make sure of it · No key: keep running` |
+| Runner | `[WASD] Move · [Shift] Sprint past the line · [Space] Juke · [E] Stiff arm · [X] Dive` |
 | Defense | `[WASD] Move · [Q] Switch · [E] Big hit · Blocked: [E] Shove, [Space] Spin · Skip to our ball` |
-| Pass in the air | `[Space] Go for the pick · [E] Knock it down · [Q] Switch` |
+| Their pass in the air | `[Space] Go for the pick · [E] Knock it down · [Q] Switch` |
 | Kick | `[E] Stop the needle in the zone` |
 
 ## Result lines
