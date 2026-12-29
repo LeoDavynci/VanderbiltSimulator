@@ -1,7 +1,7 @@
 // Paints the atlas that modeled windows read (windowModels.ts): a row per glazing, a column per room light and shade position, once by day and once as night light.
-import { Color3, DynamicTexture, StandardMaterial, type Scene } from "@babylonjs/core";
+import { Color3, DynamicTexture, StandardMaterial, type Scene, type Texture } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { uploadOnce } from "../core/gpuMemory";
+import { uploadDrawing } from "./compressedTextureUpload";
 
 const W = CONFIG.windowModels, A = W.atlas;
 type Rgb = readonly number[];
@@ -35,7 +35,7 @@ function paintCell(ctx: Ctx, g: (typeof A.glazing)[keyof typeof A.glazing], ligh
   for (let i = 1; i < g.rows; i++) { const t = g.rail ? h * g.rail : w * g.bar; ctx.fillRect(0, h * i / g.rows - t / 2, w, t); }
 }
 
-function paintAtlas(scene: Scene, night: boolean): DynamicTexture {
+function paintAtlas(scene: Scene, night: boolean): Texture {
   const [w, h] = A.cell, rows = Object.values(A.glazing), size = { width: w * A.rooms.length * A.shades.length, height: h * rows.length };
   const tex = new DynamicTexture(night ? "windowsGlow" : "windows", size, scene, true);
   const ctx = tex.getContext() as unknown as Ctx;
@@ -47,9 +47,9 @@ function paintAtlas(scene: Scene, night: boolean): DynamicTexture {
     paintCell(ctx, g, light, shade, night);
     ctx.restore();
   })));
-  uploadOnce(tex);
-  tex.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
-  return tex;
+  const atlas = uploadDrawing(tex);
+  atlas.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+  return atlas;
 }
 
 /** One material for every modeled window in the scene. Lighting fades the glow in as the sun goes down. */

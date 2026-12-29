@@ -118,7 +118,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (cls === "interior") { icon.style.background = NIGHT.interior; icon.style.border = `2px solid ${NIGHT.interiorEdge}`; }
     it.append(label);
   }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"], [U.sportColors.karts, "Go karts"]] as const) {
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], ...new Map(SPORT_MARKS.map((m) => [m.name, [m.color, m.name] as const])).values()] as const) {
     const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
@@ -504,7 +504,10 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     if (!host.plan) for (const m of localStops()) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); }
     if (!host.plan) for (const m of data.shuttles) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); if (lock?.id !== m.id) ringName(m.name, x, y); }
-    if (!host.plan) SPORT_MARKS.forEach((m, i) => { const [x, y] = at(m.x, m.z); ring(x, y, m.color); if (lock?.id !== `sport${i}`) ringName(m.name, x, y); });
+    if (!host.plan) { // names after all the rings, so no ring runs through one
+      for (const m of SPORT_MARKS) ring(...at(m.x, m.z), m.color);
+      SPORT_MARKS.forEach((m, i) => { if (lock?.id !== `sport${i}`) ringName(m.name, ...at(m.x, m.z)); });
+    }
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
     g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";

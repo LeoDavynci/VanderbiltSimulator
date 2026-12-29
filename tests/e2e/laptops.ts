@@ -11,7 +11,7 @@ import { openGame } from "./openGame";
 interface Seat { x: number; y: number; z: number; yaw: number; laptop?: unknown }
 interface Win {
   walker: { sitting: Seat | null; pose: { x: number; y: number; z: number }; indoors: boolean; camera: { fov: number }; placeAt(x: number, y: number, z: number, yaw: number): void; rescue(x: number, y: number, z: number): void };
-  buildingAccess: { visit(id: string): unknown; leave(): void; furnitureSeats: Seat[] };
+  buildingAccess: { preload(id: string): Promise<boolean>; visit(id: string): unknown; leave(): void; furnitureSeats: Seat[] };
   laptops: { zoom: number; drawn: Seat[] | null; seat: Seat | null; screen: { playing: string | null; game: { cheat(): unknown } | null } | null; input: { active: boolean } };
   locks: number;
 }
@@ -76,7 +76,7 @@ const play: Record<string, () => Promise<void>> = {
 
 try {
   await page.evaluate(() => { const w = window as unknown as W; w.locks = 0; HTMLCanvasElement.prototype.requestPointerLock = async () => { w.locks++; }; });
-  await page.evaluate((id) => { (window as unknown as W).buildingAccess.visit(id); }, CONFIG.kissamInterior.buildingId);
+  await page.evaluate(async (id) => { const a = (window as unknown as W).buildingAccess; await a.preload(id); a.visit(id); }, CONFIG.kissamInterior.buildingId);
   await page.waitForTimeout(1500);
   await sit(0);
   assert.equal(await page.locator(".u-tag-prompt", { hasText: "Log in to the laptop" }).evaluate((e) => e.classList.contains("out")), false);
@@ -134,7 +134,7 @@ try {
   log("dragged off: closed cleanly");
 
   for (const [name, id, n] of [["alumni", CONFIG.alumniInterior.buildingId, 0], ["warren", CONFIG.residence.warren, 0], ["featheringill", "way/178414029", 0]] as const) {
-    if (!(await page.evaluate((b) => !!(window as unknown as W).buildingAccess.visit(b), id))) { log(`no interior ${id}`); continue; }
+    if (!(await page.evaluate(async (b) => { const a = (window as unknown as W).buildingAccess; await a.preload(b); return !!a.visit(b); }, id))) { log(`no interior ${id}`); continue; }
     await page.waitForTimeout(1500);
     await sit(n).catch(() => log(`${name}: could not sit`));
     await shot(name);

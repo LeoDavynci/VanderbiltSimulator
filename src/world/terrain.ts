@@ -144,6 +144,8 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
   const twin = collisionTwin(mesh, cx, cz, chunkName({ cx, cz }) + "_pick_terrain"); // the name keeps the "_terrain" ending that marks ground
   twin.freezeWorldMatrix();
   mesh.freezeWorldMatrix();
+  mesh.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
+  mesh.doNotSyncBoundingInfo = true;
   mesh.onDisposeObservable.addOnce(() => twin.dispose());
   if (fullDetail) return mesh;
   const far = new Mesh(chunkName({ cx, cz }) + "_lod_terrain", scene), fv = new VertexData();
@@ -152,6 +154,8 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
   far.material = mat;
   far.isPickable = false;
   far.freezeWorldMatrix();
+  far.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
+  far.doNotSyncBoundingInfo = true;
   mesh.addLODLevel(CONFIG.terrain.lodFarM, far);
   mesh.onDisposeObservable.addOnce(() => far.dispose());
   return mesh;

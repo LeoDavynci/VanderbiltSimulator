@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-27",
   "places": [
     {
       "name": "E. Bronson Ingram College",
@@ -7,12 +7,21 @@
         "relation/10625821"
       ],
       "score": 83.5,
+      "interiorScore": 88,
       "pushes": [
         "Dec 4: direct commit",
         "Dec 5: PR #5 codex/ebi",
         "Dec 5: interior, direct commit",
         "Dec 12: PR #68 codex/campus-wildlife",
-        "Dec 22: feat/modeled-windows, every window modeled and lit on its own, not re-scored"
+        "Dec 22: feat/modeled-windows, every window modeled and lit on its own, not re-scored",
+        "Dec 27: interior/ebi, dining hall, lobby and great room refitted from the published plan and photos, courtyard doors, not re-scored",
+        "Dec 27: interior/ebi, courtyard-only residential access and halls on floors 1 to 4, interior scored 83, exterior not re-scored",
+        "Dec 27: interior/ebi, residential side halls, shared rooms and suite entrances, interior scored 88, exterior not re-scored",
+        "Dec 27: interior/ebi, enterable singles, doubles, suites and apartments covering 307 bedrooms, not re-scored",
+        "Dec 27: interior/ebi, added listed bathrooms, public restrooms and all four dorm kitchens, not re-scored",
+        "Dec 27: interior/ebi, first floor doors redone from the floor plan, game room 1139, finished halls around the lounge, open walk between the west courts, not re-scored",
+        "Dec 27: interior/ebi, every bedroom, suite and bathroom of floors 1 to 4 stands behind a door people open and shut, with the furniture of Sutherland House, dining hall and great room windows and the walk between the west courts repaired, not re-scored",
+        "Dec 27: interior/ebi, doors that open and shut between the dining hall, lobby, gallery, multi-purpose room and library, not re-scored"
       ]
     }
   ]

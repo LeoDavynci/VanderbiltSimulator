@@ -1,13 +1,15 @@
-// Shared room match/seat manager for multiplayer court, table, and circle sports (beer pong, spikeball, volleyball, frisbee catch).
+// Shared room match/seat manager for multiplayer court, table, and circle sports (beer pong, spikeball, volleyball, frisbee catch, football).
 // Pure TypeScript, no engine imports. The relay owns seat assignment and host promotion; gameplay events are validated and relayed.
 
-export const MATCH_GAMES = ["pong", "spike", "volley", "frisbee"] as const;
+export const MATCH_GAMES = ["pong", "spike", "volley", "frisbee", "football"] as const;
 export type MatchGame = typeof MATCH_GAMES[number];
 
 export interface MatchSpec {
   readonly max: number;
   /** Order in which empty seats are filled so 2 players face each other on opposite teams. */
   readonly order: readonly number[];
+  /** Events go only to the others in a seat, for a game that sends many. Otherwise the whole room hears them. */
+  readonly seatedOnly?: true;
 }
 
 export const MATCH_SPECS: Record<MatchGame, MatchSpec> = {
@@ -15,6 +17,7 @@ export const MATCH_SPECS: Record<MatchGame, MatchSpec> = {
   spike: { max: 4, order: [0, 2, 1, 3] },
   volley: { max: 6, order: [0, 3, 1, 4, 2, 5] },
   frisbee: { max: 6, order: [0, 1, 2, 3, 4, 5] },
+  football: { max: 2, order: [0, 1], seatedOnly: true }, // seat 0 is Vanderbilt, seat 1 the visitors
 };
 
 export const MATCH_MAX_SPOT = 63;

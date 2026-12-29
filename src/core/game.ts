@@ -1,7 +1,7 @@
 import { type AbstractMesh, Engine, Scene } from "@babylonjs/core";
 import { CONFIG } from "./config";
 import { EventBus } from "./events";
-import { effectiveCap, paceFrame, smoothDt } from "./frameTime";
+import { effectiveCap, frameDue, refreshTime, smoothDt } from "./frameTime";
 
 // A System is one feature (player, chunks, npc, audio...). Game calls update(dt) in registration order.
 export interface System {
@@ -34,6 +34,14 @@ export class Game {
   fpsCap: number = CONFIG.frame.capFps;
   /** Real milliseconds between the last two drawn frames (the game itself gets a smoothed step). */
   frameMs = 0;
+  /** True while mobile idle throttling is active. */
+  resting = false;
+  /** Effective frame cap applied to the current loop tick (0 means uncapped). */
+  effectiveFpsCap: number = CONFIG.frame.capFps;
+  /** While something fills the whole view (the football game), the only systems that update. Null: all of them. */
+  only: ReadonlySet<System> | null = null;
+  /** Goes on at full speed in a window that is not the one in use: somebody else is playing the same match. */
+  awake: () => boolean = () => false;
   /** The tab is hidden or the window lost focus: draw at CONFIG.frame.idleFps so an idle game costs almost nothing. */
   idle = document.hidden;
   /** Total ms per system since last reset. Only filled while the F3 overlay is open. */
@@ -46,7 +54,7 @@ export class Game {
     // Phones skip MSAA and stencil and ask for the low-power GPU to save tile memory and battery. fast (the Hyper style) asks a two GPU laptop for the strong one.
     this.engine = new Engine(canvas, !mobile, { stencil: !mobile, alpha: false, powerPreference: mobile ? "low-power" : fast ? "high-performance" : "default", doNotHandleContextLost: true });
     canvas.addEventListener("webglcontextlost", () => this.recover());
-    this.scene = new Scene(this.engine);
+    this.scene = new Scene(this.engine, { useGeometryUniqueIdsMap: true, useMaterialMeshMap: true, useClonedMeshMap: true });
     this.scene.getActiveMeshCandidates = drawCandidates(this.scene);
     if (import.meta.env.DEV) (window as unknown as { scene: Scene }).scene = this.scene; // console debugging on localhost only
     this.scene.skipPointerMovePicking = true; // nothing reacts to hover, and looking around would raycast on every mouse move
@@ -106,21 +114,22 @@ export class Game {
   }
 
   start(): void {
-    let slot = performance.now(), drawn = slot, dt = 0;
+    let drawn = refreshTime(), dt = 0;
     this.engine.runRenderLoop(() => {
       if (document.hidden) return; // hidden tab: skip updates and rendering completely
-      const now = performance.now();
+      const now = refreshTime();
       const resting = this.mobile && !this.idle && now - this.lastInputAt > CONFIG.frame.mobileIdleAfterSec * 1000;
       const cap = resting ? (this.fpsCap > 0 ? Math.min(this.fpsCap, CONFIG.frame.mobileIdleFps) : CONFIG.frame.mobileIdleFps) : this.fpsCap;
-      const next = paceFrame(now, slot, effectiveCap(cap, this.idle));
-      if (next === null) return; // early for the cap: skip, the last frame stays on screen
-      slot = next;
+      this.resting = resting;
+      this.effectiveFpsCap = effectiveCap(cap, this.idle && !this.awake());
+      if (!frameDue(now - drawn, this.effectiveFpsCap)) return; // early for the cap: skip, the last frame stays on screen
       this.frameMs = now - drawn; drawn = now;
       dt = smoothDt(dt, this.frameMs / 1000);
       const preparing = this.preparing();
       for (const s of this.systems) {
         if (preparing && !s.runWhilePreparing) continue;
         if (this.paused && !s.runWhenPaused) continue;
+        if (this.only && !this.only.has(s)) continue;
         const profile = this.profile; // F3 may close or reset the overlay during update.
         if (!profile) { s.update(dt); continue; }
         const t0 = performance.now();

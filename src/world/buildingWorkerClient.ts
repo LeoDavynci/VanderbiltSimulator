@@ -5,7 +5,7 @@ import { watchdog } from "../core/watchdog";
 import type { CachedBuildingChunk } from "./chunkCache";
 import type { BuildingWorkerData, BuildingWorkerReply } from "./buildingWorker";
 
-interface Job { key: string; worker?: Worker; finish(chunk?: CachedBuildingChunk): void }
+interface Job { key: string; store: boolean; worker?: Worker; finish(chunk?: CachedBuildingChunk): void }
 interface Load { given: number; open: number } // chunks it was given so far, and how many of those it is still building or saving
 
 /**
@@ -13,7 +13,7 @@ interface Load { given: number; open: number } // chunks it was given so far, an
  * hundreds of MB of garbage that browsers are slow to free, so a worker is replaced after `perWorker` chunks and stopped once idle.
  * Phones can kill or freeze a worker without a word: after one restart the main thread builds the chunks itself.
  */
-export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, count: number, perWorker = Infinity) {
+export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, count: number, perWorker = Infinity, ensureSpecs?: (key: string) => Promise<boolean>) {
   const workers = new Map<Worker, Load>();
   const waiting = new Map<number, Job>();
   const idleMs = isLite(scene) ? CONFIG.lite.workerIdleMs : CONFIG.streaming.workerIdleMs;
@@ -88,7 +88,7 @@ export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, c
         job.worker = worker;
         load.given++;
         load.open++;
-        worker.postMessage({ key: job.key, id });
+        worker.postMessage({ key: job.key, id, store: job.store });
       }
     } catch { fallback(); }
   }
@@ -98,9 +98,10 @@ export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, c
   return {
     generate(key: string): Promise<CachedBuildingChunk | undefined> {
       if (broken) return Promise.resolve(undefined);
-      return new Promise(resolve => {
+      const startJob = (store: boolean): Promise<CachedBuildingChunk | undefined> => new Promise(resolve => {
+        if (broken) { resolve(undefined); return; }
         const id = ++lastId;
-        waiting.set(id, { key, finish: chunk => {
+        waiting.set(id, { key, store, finish: chunk => {
           waiting.delete(id);
           watch();
           resolve(chunk);
@@ -108,6 +109,17 @@ export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, c
         watch();
         assign();
       });
+      return ensureSpecs ? ensureSpecs(key).then(startJob, () => startJob(false)) : startJob(true);
+    },
+    /** Feed a newly loaded spec region blob to all active workers and save it for future worker restarts. */
+    addSpecRegion(key: string, blob: Blob): void {
+      if (broken) return;
+      const list = world.specRegions ? [...world.specRegions] : [];
+      if (!list.some((r) => r.key === key)) list.push({ key, blob });
+      world = { ...world, specRegions: list };
+      for (const worker of workers.keys()) {
+        try { worker.postMessage({ addSpecs: { key, blob } }); } catch { /* worker terminating */ }
+      }
     },
     /** Loading is over: keep one worker, and only until it is idle. */
     settle(): void {

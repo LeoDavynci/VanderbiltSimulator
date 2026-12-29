@@ -3,6 +3,7 @@ import { CONFIG } from "../core/config";
 import { withLimit } from "../core/watchdog";
 import type { BuildingEntrance } from "./buildingEntrances";
 import type { MeshData } from "./buildingGeometry";
+import type { CutTile } from "./levelTiles";
 import type { PlacedSign } from "./buildingSigns";
 import type { FacadeKey } from "./facade";
 import { packColors, packNormals } from "./packedVertices";
@@ -21,6 +22,8 @@ export interface CachedBuildingChunk {
   roofDetail: PackedMesh | null;
   solid?: PackedMesh; // collided with, never drawn
   tiles?: { near?: PackedMesh; far?: PackedMesh }[]; // planted sites, each tile in a close-up and a light version
+  distant?: { roofs?: PackedMesh; roofDetail?: PackedMesh; solid?: PackedMesh }; // the same shapes with fewer corners, for chunks farther off
+  cuts?: { roofs: CutTile[]; roofDetail: CutTile[] }; // phones draw these, and only collide with roofs
   lamps?: PackedMesh;
   glass?: PackedMesh;
   windows?: PackedMesh;

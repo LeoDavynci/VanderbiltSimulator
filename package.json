@@ -11,11 +11,16 @@
     "typecheck": "tsc --noEmit",
     "data:osm": "tsx tools/fetch/osm.ts",
     "data:roads": "tsx tools/fetch/roads.ts",
+    "data:rosters": "tsx tools/fetch/secRosters.ts",
     "data:lidar": "tools/python/.venv/bin/python tools/python/lidar.py",
     "build:world": "tsx tools/build/buildings.ts && npm run -s build:broadway",
     "build:specs": "tsx tools/build/specs.ts",
     "build:lidar-massing": "tsx tools/build/lidarMassing.ts",
     "validate:buildings": "node --import tsx tools/validate/buildingMeshes.ts",
+    "building": "tsx tools/validate/building.ts",
+    "measure": "tsx tools/validate/measure.ts",
+    "windows:catalog": "tsx tests/e2e/windowCatalog.ts",
+    "fit:render": "tsx tests/e2e/fitRender.ts",
     "windows": "tsx tools/validate/windowReport.ts",
     "e2e": "tsx tests/e2e/screenshots.ts",
     "audit:ground": "tsx tools/validate/groundAudit.ts",
@@ -38,7 +43,8 @@
     "data:roofs": "tools/python/.venv/bin/python tools/python/roofs.py",
     "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py",
     "build:botmap": "tsx tests/e2e/botMap.ts",
-    "perf:stream": "tsx tests/e2e/streaming-perf.ts"
+    "perf:stream": "tsx tests/e2e/streaming-perf.ts",
+    "check:windows": "bash tools/windows-shaders/run.sh"
   },
   "dependencies": {
     "@babylonjs/core": "9.38.1",

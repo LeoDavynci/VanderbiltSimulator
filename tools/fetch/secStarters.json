@@ -1,0 +1,498 @@
+{
+  "alabama": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=alabama&id=89923",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Keelon Russell",
+      "Daniel Hill",
+      "Derek Meadows",
+      "Rico Scott",
+      "Lotzeir Brooks",
+      "Kaleb Edwards",
+      "Jackson Lloyd",
+      "Nick Brooks",
+      "Mal Waldrep Jr.",
+      "Kaden Strayhorn",
+      "Tyrell Miller"
+    ],
+    "defense": [
+      "Fatutoa Henry",
+      "Terrance Green",
+      "London Simmons",
+      "Yhonzae Pierre",
+      "Luke Metz",
+      "Caleb Woodson",
+      "QB Reese",
+      "Dijon Lee Jr.",
+      "Carmelo O'Neal",
+      "Keon Sabb",
+      "Bray Hubbard"
+    ],
+    "kicker": "Conor Talty"
+  },
+  "arkansas": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=arkansas&id=89992",
+    "asOf": "2026-12-24",
+    "offense": [
+      "KJ Jackson",
+      "Cam Settles",
+      "Antonio Jordan",
+      "Chris Marshall",
+      "Ismael Cisse",
+      "Ty Lockwood",
+      "Kavion Broussard",
+      "Malachi Breland",
+      "Kash Courtney",
+      "Kobe Branham",
+      "Adam Hawkes"
+    ],
+    "defense": [
+      "Quincy Rhodes Jr.",
+      "Carlon Jones",
+      "Hunter Osborne",
+      "Charlie Collins",
+      "Ja'Quavion Smith",
+      "Bradley Shaw",
+      "Phoenix Jackson",
+      "Joker Johnson",
+      "Shelton Lewis",
+      "Christian Harrison",
+      "Miguel Mitchell"
+    ],
+    "kicker": "Max Gilbert"
+  },
+  "auburn": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=auburn&id=90061",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Byrum Brown",
+      "Jeremiah Cobb",
+      "Chas Nimrod",
+      "Keshaun Singleton",
+      "Christian Neptune",
+      "Jake Johnson",
+      "Stanton Ramil",
+      "Kenneth McManus IV",
+      "Cole Best",
+      "Jacobe' Ward",
+      "Wilson Zierer"
+    ],
+    "defense": [
+      "Chris Murray",
+      "Dallas Walker IV",
+      "Cody Sigler",
+      "Da'Shawn Womack",
+      "Shadarius Toodle",
+      "Elijah Melendez",
+      "Coleman Granberry",
+      "Rayshawn Pleasant",
+      "Andre Jordan Jr.",
+      "Kaleb Harris",
+      "Eric Winters"
+    ],
+    "kicker": "Alex McPherson"
+  },
+  "florida": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=florida&id=90498",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Aaron Philo",
+      "Jadan Baugh",
+      "Dallas Wilson",
+      "Eric Singleton Jr.",
+      "Bailey Stockton",
+      "Luke Harpring",
+      "Bryce Lovett",
+      "Knijeah Harris",
+      "Harrison Moore",
+      "TJ Shanahan Jr.",
+      "Caden Jones"
+    ],
+    "defense": [
+      "Emmanuel Oyebadejo",
+      "Brendan Bett",
+      "Jeramiah McCloud",
+      "Jayden Woods",
+      "Myles Graham",
+      "Aaron Chiles",
+      "Myles Johnson",
+      "Ben Hanks III",
+      "Cormani McClain",
+      "Alfonzo Allen Jr.",
+      "Bryce Thornton"
+    ],
+    "kicker": "Patrick Durkin"
+  },
+  "georgia": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=georgia&id=90590",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Gunner Stockton",
+      "Nate Frazier",
+      "Isiah Canion",
+      "Talyn Taylor",
+      "Craig Dandridge",
+      "Lawson Luckie",
+      "Earnest Greene III",
+      "Dontrell Glover",
+      "Drew Bobo",
+      "Zykie Helton",
+      "Juan Gaston"
+    ],
+    "defense": [
+      "Gabe Harris Jr.",
+      "Jordan Hall",
+      "Elijah Griffin",
+      "Quintavius Johnson",
+      "Raylen Wilson",
+      "Chris Cole",
+      "Justin Williams",
+      "Demello Jones",
+      "Ellis Robinson IV",
+      "KJ Bolden",
+      "Rasean Dinkins"
+    ],
+    "kicker": "Peyton Woodring"
+  },
+  "kentucky": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=kentucky&id=90866",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Kenny Minchey",
+      "CJ Baxter",
+      "DJ Miller",
+      "Ja'Kayden Ferguson",
+      "Kenny Darby",
+      "Willie Rodriguez",
+      "Lance Heard",
+      "Olaus Alinen",
+      "Coleton Price",
+      "Tegra Tshabola",
+      "Malachi Wood"
+    ],
+    "defense": [
+      "Mi'Quise Humphrey-Grace",
+      "Tavion Gadson",
+      "Jamarrion Harkless",
+      "Cedric Works",
+      "Sam Greene",
+      "Elijah Barnes",
+      "Grant Godfrey",
+      "Hasaan Sykes",
+      "Terhyon Nichols",
+      "Ty Bryant",
+      "Jordan Castell"
+    ],
+    "kicker": "Adam Zouagui"
+  },
+  "lsu": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=lsu&id=90981",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Sam Leavitt",
+      "Dilin Jones",
+      "Jackson Harris",
+      "Malik Elzy",
+      "Eugene Wilson III",
+      "Trey'Dez Green",
+      "Jordan Seaton",
+      "William Satterwhite II",
+      "Braelin Moore",
+      "Aliou Bah",
+      "Weston Davis"
+    ],
+    "defense": [
+      "Princewill Umanmielen",
+      "Deuce Geralds",
+      "Stephiylan Green",
+      "Jordan Ross",
+      "Davhon Keys",
+      "TJ Dottery",
+      "Tylen Singleton",
+      "DJ Pickett",
+      "PJ Woodland",
+      "Tamarcus Cooley",
+      "Jhase Thomas"
+    ],
+    "kicker": "Scott Starzyk"
+  },
+  "mississippi-state": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=mississippi-state&id=91211",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Kamario Taylor",
+      "Fluff Bothwell",
+      "Marquis Johnson",
+      "Sanfrisco Magee",
+      "Anthony Evans III",
+      "Sam West",
+      "Miles McVay",
+      "DJ Chester",
+      "Canon Boone",
+      "LJ Prudhomme",
+      "Jakheem Shumpert-Perkins"
+    ],
+    "defense": [
+      "Will Whitson",
+      "Jaray Bledsoe",
+      "DJ Reed",
+      "Amaree Williams",
+      "Zakari Tillman",
+      "Jalen Smith",
+      "Tyler Lockhart",
+      "Jett Jefferson",
+      "Kelley Jones",
+      "Jardin Gilbert",
+      "Kendel Dolby"
+    ],
+    "kicker": "Kyle Ferrie"
+  },
+  "missouri": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=missouri&id=91234",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Austin Simmons",
+      "Jamal Roberts",
+      "Naeshaun Montgomery",
+      "Donovan Olugbode",
+      "Cayden Lee",
+      "Brett Norfleet",
+      "Cayden Green",
+      "Tristan Wilson",
+      "Dominick Giudice",
+      "Curtis Peagler",
+      "Luke Work"
+    ],
+    "defense": [
+      "Daeden Hopkins",
+      "Marquis Gracial",
+      "Jalen Marshall",
+      "Darris Smith",
+      "Nicholas Rodriguez",
+      "Robert Woodyard Jr.",
+      "Dante McClellan",
+      "Sione Laulea",
+      "Chris Graves Jr.",
+      "Santana Banner",
+      "Elijah Dotson"
+    ],
+    "kicker": "Blake Craig"
+  },
+  "oklahoma": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=oklahoma&id=91556",
+    "asOf": "2026-12-24",
+    "offense": [
+      "John Mateer",
+      "Lloyd Avant",
+      "Parker Livingstone",
+      "Manny Choice",
+      "Isaiah Sategna III",
+      "Rocky Beers",
+      "Michael Fasusi",
+      "Noah Best",
+      "Jake Maikkula",
+      "Heath Ozaeta",
+      "Ryan Fodje"
+    ],
+    "defense": [
+      "Taylor Wein",
+      "David Stone",
+      "Jayden Jackson",
+      "Danny Okoye",
+      "Kip Lewis",
+      "Owen Heinecke",
+      "Cole Sullivan",
+      "Eli Bowen",
+      "Courtland Guillory",
+      "Peyton Bowen",
+      "Michael Boganowski"
+    ],
+    "kicker": "Tate Sandell"
+  },
+  "ole-miss": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=ole-miss&id=91602",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Trinidad Chambliss",
+      "Makhi Frazier",
+      "Horatio Fields",
+      "Deuce Alexander",
+      "Traylon Ray",
+      "Caleb Odom",
+      "Terez Davis",
+      "Delano Townsend",
+      "Brycen Sanders",
+      "John Wayne Oliver",
+      "Connor Howes"
+    ],
+    "defense": [
+      "Kam Franklin",
+      "Jamarious Brown",
+      "Will Echoles",
+      "Blake Purchase",
+      "Suntarine Perkins",
+      "Tah'j Butler",
+      "Luke Ferrelli",
+      "Jalyn Crawford",
+      "Antonio Kite",
+      "Sharif Denson",
+      "Joenel Aguero"
+    ],
+    "kicker": "Lucas Carneiro"
+  },
+  "south-carolina": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=south-carolina&id=91832",
+    "asOf": "2026-12-24",
+    "offense": [
+      "LaNorris Sellers",
+      "Jabree Coleman",
+      "DJ Black",
+      "Nyck Harbor",
+      "Donovan Murph",
+      "Brady Hunt",
+      "Jacarrius Peak",
+      "Hank Purvis",
+      "Nolan Hay",
+      "Emmanuel Kojo Poku",
+      "Darius Gray"
+    ],
+    "defense": [
+      "Dylan Stewart",
+      "Gabriel Brownlow-Dindy",
+      "Tomiwa Durojaiye",
+      "Caleb Herring",
+      "Justin Okoronkwo",
+      "Fred Johnson",
+      "Jamian Risher Jr.",
+      "Vicari Swain",
+      "Damarcus Leach",
+      "Peyton Williams",
+      "David Bucey"
+    ],
+    "kicker": "Malik Orsan"
+  },
+  "tennessee": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=tennessee&id=91993",
+    "asOf": "2026-12-24",
+    "offense": [
+      "George MacIntyre",
+      "DeSean Bishop",
+      "Radarious Jackson",
+      "TK Keys",
+      "Braylon Staley",
+      "DaSaahn Brame",
+      "David Sanders Jr.",
+      "Shamurad Umarov",
+      "Sam Pendleton",
+      "Donovan Haslam",
+      "Jesse Perry"
+    ],
+    "defense": [
+      "Jordan Norman",
+      "Xavier Gilliam",
+      "Daevin Hobbs",
+      "Jeremiah Telander",
+      "Arion Carter",
+      "Amare Campbell",
+      "Edwin Spillman",
+      "Kayin Lee",
+      "Ty Redmond",
+      "Dejuan Lane",
+      "TJ Metcalf"
+    ],
+    "kicker": "Cooper Ranvier"
+  },
+  "texas": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=texas&id=92016",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Arch Manning",
+      "Raleek Brown",
+      "Cam Coleman",
+      "Ryan Wingo",
+      "Emmett Mosley V",
+      "Emaree Winston",
+      "Melvin Siani",
+      "Dylan Sikorski",
+      "Connor Robertson",
+      "Brandon Baker",
+      "Andre Cojoe"
+    ],
+    "defense": [
+      "Lance Jackson",
+      "Maraad Watson",
+      "Alex January",
+      "Colin Simmons",
+      "Rasheem Biles",
+      "Justin Cryer",
+      "Rocky Cummings",
+      "Bo Mascoe",
+      "Kade Phillips",
+      "Jelani McDonald",
+      "Derek Williams Jr."
+    ],
+    "kicker": "Gianni Spetic"
+  },
+  "texas-am": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=texas-am&id=92039",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Marcel Reed",
+      "KJ Edwards",
+      "Isaiah Horton",
+      "Aaron Gregory",
+      "Mario Craver",
+      "Micah Riley",
+      "Tyree Adams",
+      "Sam Roseborough",
+      "Mark Nabou Jr.",
+      "Wilkin Formby",
+      "Lamont Rogers"
+    ],
+    "defense": [
+      "T.J. Searcy",
+      "DJ Hicks",
+      "Brandon Davis-Swain",
+      "Marco Jones",
+      "Noah Mikhail",
+      "Daymion Sanford",
+      "Jordan Lockhart",
+      "Dezz Ricks",
+      "Julio Humphrey",
+      "Dalton Brooks",
+      "Tawfiq Byard"
+    ],
+    "kicker": "David Olano"
+  },
+  "vanderbilt": {
+    "source": "https://www.ourlads.com/ncaa-football-depth-charts/depth-chart.aspx?s=vanderbilt&id=92361",
+    "asOf": "2026-12-24",
+    "offense": [
+      "Jared Curtis",
+      "Sedrick Alexander",
+      "Junior Sherrill",
+      "Ja'Cory Thomas",
+      "Tristen Brown",
+      "Cole Spence",
+      "Clinton Azubuike",
+      "Cade McConnell",
+      "Lyndon Cooper",
+      "Mitchell Smith",
+      "CJ Williams"
+    ],
+    "defense": [
+      "Brian Allen Jr.",
+      "Talan Carter",
+      "Issa Ouattara",
+      "Miles Capers",
+      "Nick Rinaldi",
+      "Bryan Longwell",
+      "Bryce Cowan",
+      "Jordan Matthews",
+      "Davin Chandler",
+      "CJ Heard",
+      "Ricardo Jones"
+    ],
+    "kicker": "Brock Taylor"
+  }
+}

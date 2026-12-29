@@ -56,6 +56,7 @@ export class Traffic implements System {
   onHonk: (x: number, y: number, z: number) => void = () => {};
   private clock = 0;
   private nextHonk = new Map<Car, number>(); // clock time each car may honk again
+  private readonly obstacles: Pt[] = [];
 
   constructor(
     scene: Scene, roads: readonly Road[], private heightAt: HeightAt, private player: () => Pt,
@@ -212,7 +213,8 @@ export class Traffic implements System {
   }
 
   update(dt: number): void {
-    const obstacles: Pt[] = [];
+    const obstacles = this.obstacles;
+    obstacles.length = 0;
     this.people((c) => obstacles.push({ x: c.x, z: c.z, y: c.y0 }));
     this.sim.fleet = this.fleet();
     this.sim.update(dt, [this.player()], obstacles);

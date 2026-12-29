@@ -15,6 +15,7 @@ export { Engine } from "@babylonjs/core/Engines/engine.js";
 export { ShaderStore } from "@babylonjs/core/Engines/shaderStore.js";
 export { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 export { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
+export { ClusteredLightContainer } from "@babylonjs/core/Lights/Clustered/clusteredLightContainer.js";
 export { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 export { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 export { PointLight } from "@babylonjs/core/Lights/pointLight.js";

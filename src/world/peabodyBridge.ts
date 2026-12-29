@@ -1,4 +1,5 @@
 import { dropCpuCopy, uploadOnce } from "../core/gpuMemory";
+import { lightenFar } from "./phoneLevels";
 import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
@@ -44,7 +45,7 @@ export function materialize(scene: Scene, name: string, d: MeshData, mat: Standa
   v.applyToMesh(mesh);
   mesh.material = mat;
   mesh.checkCollisions = mesh.isPickable = solid;
-  if (!solid) dropCpuCopy(mesh);
+  if (!solid) { lightenFar(mesh); dropCpuCopy(mesh); }
   mesh.receiveShadows = true;
   mesh.freezeWorldMatrix();
   return mesh;

@@ -44,6 +44,7 @@ export const TEST_PLAN: InteriorPlan = {
         { dir: "y", at: 70, from: 90, to: 160, t: 1, style: "glass", openings: [{ kind: "door", a: 110, b: 122 }] },
         { dir: "x", at: 130, from: 140, to: 200, t: 1, style: "half" },
       ],
+      furniture: [{ kind: "roundTable", at: [30, 60], count: 3 }, { kind: "sofa", at: [95, 25], turn: 135 }],
       rooms: [{ name: "parlor", at: [40, 40] }, { name: "lift lobby", at: [100, 50] }, { name: "study", at: [35, 130] }, { name: "hall", at: [100, 110] }],
     },
     {
@@ -58,7 +59,13 @@ export const TEST_PLAN: InteriorPlan = {
         { dir: "x", at: 60, from: 50, to: 70, t: 1, style: "rail" },
         { dir: "y", at: 70, from: 20, to: 60, t: 1, style: "rail" },
       ],
-      rooms: [{ name: "bedroom", at: [40, 40] }, { name: "upper lobby", at: [100, 50] }, { name: "landing", at: [100, 120] }],
+      paths: [
+        // A diagonal across one corner of the landing, and a curved wall round the other.
+        { points: [[120, 160], [200, 104]], t: 2, openings: [{ kind: "door", name: "corner office", a: 40, b: 52 }, { kind: "window", a: 60, b: 80 }] },
+        { points: Array.from({ length: 9 }, (_, i): [number, number] => [50 * Math.sin(i * Math.PI / 16), 160 - 50 * Math.cos(i * Math.PI / 16)]), t: 2,
+          openings: [{ kind: "fullGlass", a: 6, b: 26 }, { kind: "door", a: 34, b: 46 }] },
+      ],
+      rooms: [{ name: "bedroom", at: [40, 40] }, { name: "upper lobby", at: [100, 50] }, { name: "landing", at: [100, 120] }, { name: "corner office", at: [185, 145] }, { name: "turret", at: [14, 146] }],
     },
   ],
   stairs: [

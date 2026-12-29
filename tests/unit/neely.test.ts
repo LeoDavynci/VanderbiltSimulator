@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { specFor } from "../../shared/buildingSpecs";
 import { NEELY } from "../../shared/fitNeely";
@@ -8,16 +7,16 @@ import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
 import { buildingBase } from "../../src/world/buildingBase";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
-import { emptyMesh, type MeshData } from "../../src/world/buildingGeometry";
+import { emptyMesh } from "../../src/world/buildingGeometry";
 import { appendBuildingGeometry, type BuildingJson, type SpecJson } from "../../src/world/buildings";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { gradeToPaths, type GradePath } from "../../src/world/pathGrading";
 import { applyTerrainCuts } from "../../src/world/terrainCuts";
 import { decodeChunk, TerrainHeights } from "../../src/world/terrainMath";
+import { addSolid, bodyWalker } from "../support/walk";
 
 const ID = "way/261715435";
 const NAME = "Neely Auditorium";
-const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef }; // walk the routes at a typical pace
 
 function loadNeelyContext() {
   const heights = new TerrainHeights();
@@ -44,17 +43,6 @@ function loadNeelyContext() {
   return { neely, spec, groundAt, baseY, floorAt, surfaceAt };
 }
 
-function addCollider(scene: Scene, name: string, data: MeshData): void {
-  if (!data.indices.length) return;
-  const mesh = new Mesh(name, scene);
-  const v = new VertexData();
-  v.positions = data.positions;
-  v.indices = data.indices;
-  v.applyToMesh(mesh);
-  mesh.checkCollisions = true;
-  mesh.computeWorldMatrix(true);
-}
-
 function buildTerrainPatch(scene: Scene, groundAt: (x: number, z: number) => number): void {
   const positions: number[] = [];
   const indices: number[] = [];
@@ -72,13 +60,7 @@ function buildTerrainPatch(scene: Scene, groundAt: (x: number, z: number) => num
       indices.push(a, b, c, b, d, c);
     }
   }
-  const mesh = new Mesh("terrainPatch", scene);
-  const v = new VertexData();
-  v.positions = positions;
-  v.indices = indices;
-  v.applyToMesh(mesh);
-  mesh.checkCollisions = true;
-  mesh.computeWorldMatrix(true);
+  addSolid(scene, { ...emptyMesh(), positions, indices });
 }
 
 describe("Neely Auditorium exterior and approaches", () => {
@@ -100,36 +82,12 @@ describe("Neely Auditorium exterior and approaches", () => {
     const walls = emptyMesh(), roofs = emptyMesh();
     const doors = appendBuildingGeometry(walls, roofs, ctx.neely, ctx.spec as SpecJson, ctx.groundAt);
     const scene = new Scene(new NullEngine());
-    addCollider(scene, "walls", walls);
-    addCollider(scene, "roofs", roofs);
-    if (roofs.accent) addCollider(scene, "accent", roofs.accent);
+    addSolid(scene, walls);
+    addSolid(scene, roofs);
+    addSolid(scene, roofs.accent);
     buildTerrainPatch(scene, ctx.groundAt);
 
-    const body = new Mesh("player", scene);
-    body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-
-    const walkRoute = (route: readonly [number, number][]) => {
-      const [sx, sz] = gridPoint(NEELY.grid, route[0]![0], route[0]![1]);
-      body.position.set(sx, ctx.surfaceAt(sx, sz) + S.height / 2 + 0.05, sz);
-      body.computeWorldMatrix(true);
-      const dt = 1 / 60;
-      let vy = 0;
-      for (const [i, [u, w]] of route.entries()) {
-        const [x, z] = gridPoint(NEELY.grid, u, w);
-        let ticks = 600;
-        while (Math.hypot(x - body.position.x, z - body.position.z) > 0.25) {
-          if (!ticks--) throw new Error(`Stuck walking to waypoint ${i} (${u}, ${w})`);
-          const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz);
-          vy -= S.gravity * dt;
-          const before = body.position.y;
-          body.moveWithCollisions(new Vector3((dx / d) * S.walk * dt, vy * dt, (dz / d) * S.walk * dt));
-          if (body.position.y - before > vy * dt + 1e-4) vy = 0;
-          body.computeWorldMatrix(true);
-        }
-      }
-      return { x: body.position.x, y: body.position.y - S.height / 2, z: body.position.z };
-    };
-
+    const walk = bodyWalker(scene, (u, w) => gridPoint(NEELY.grid, u, w));
     const routes: [string, readonly [number, number][]][] = [
       ["west portal", [[-98.3, 65.85], [-88.0, 65.85], [-82.8, 65.85]]],
       ["north bay 1", [[-85.5, 53.9], [-73.9, 53.9], [-73.9, 54.6]]],
@@ -138,9 +96,10 @@ describe("Neely Auditorium exterior and approaches", () => {
       ["east stage", [[-42.37, 53.06], [-36.6, 56.5], [-36.0, 66.75], [-38.4, 66.75]]],
     ];
     for (const [label, route] of routes) {
-      const end = walkRoute(route);
+      const end = walk(ctx.surfaceAt(...gridPoint(NEELY.grid, ...route[0]!)), route);
+      expect(end.stuck, label).toBeUndefined();
       const door = walkingDoor(doors, end);
       expect(door?.building, label).toBe(ID);
     }
-  }, 20_000);
+  });
 });

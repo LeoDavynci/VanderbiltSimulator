@@ -57,7 +57,7 @@ docs/PRD.md.
   perf check on the real laptop and report the numbers.
 - If data is missing or a decision is not in the PRD, stop and ask.
 - Tone is comedic. NPCs are generic. No weapons, no injuries, no real people
-  (except a player's own opt-in NPC, see Accounts in docs/PRD.md).
+  (except a player's own opt-in NPC, see Accounts in docs/PRD.md, and football starters, see docs/decisions.md).
 - Do not use em dashes in code comments, docs, or commit messages.
 
 ## Building status

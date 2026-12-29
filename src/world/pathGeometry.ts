@@ -11,6 +11,9 @@ import { inArea, type GroundArea } from "./groundCover";
 import { lawnDirtNoise, lawnTint } from "./terrainMath";
 import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
+import { CHUNK_SIZE } from "../../shared/world";
+import { cutLevels } from "./levelTiles";
+import { coarseMesh } from "./meshCoarse";
 import { appendMesh, bufferPolyline, polygonMesh, ribbonMesh, type MeshData } from "./pathsGeometry";
 import { findCrossings, roadMarkings, stopMarks, styledStrip, zebraMesh, type RoadRef, type StopMark, type Strip } from "./pathsStyle";
 const C = CONFIG.paths;
@@ -18,9 +21,9 @@ const S = CONFIG.pathStyle;
 export interface Item extends RoadRef { kind: string; street?: true }
 
 /** stops and unpainted: stop bars, and crossings without paint, in this chunk. */
-export interface PathJob { stops?: StopMark[]; unpainted?: [number, number][]; /** Parking lots in this chunk, and the lines between their stalls. */ parking?: [number, number][][]; stalls?: [number, number, number, number][]; items: Item[]; ground: GroundArea[]; cx: number; cz: number }
+export interface PathJob { stops?: StopMark[]; unpainted?: [number, number][]; lite?: boolean; /** Parking lots in this chunk, and the lines between their stalls. */ parking?: [number, number][][]; stalls?: [number, number, number, number][]; items: Item[]; ground: GroundArea[]; cx: number; cz: number }
 type Sampler = (x: number, z: number) => number;
-export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = [], parking = [], stalls = [] }: PathJob, onRoad: ReturnType<typeof roadTest>, terrain?: { heightAt: Sampler; meshHeightAt: Sampler }) {
+export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = [], parking = [], stalls = [], lite = false }: PathJob, onRoad: ReturnType<typeof roadTest>, terrain?: { heightAt: Sampler; meshHeightAt: Sampler }) {
   // Tiers (ground cover, road, footway, steps/curbs, markings) are merged into one draw call per chunk with tiny vertical lifts so they stack cleanly.
   const d: MeshData[] = TIERS.map(() => ({ positions: [], indices: [] }));
   const pavers: MeshData = { positions: [], indices: [] };
@@ -128,7 +131,7 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
   }
   for (const [ax, az, bx, bz] of stalls) { const b = bufferPolyline([[ax, az], [bx, bz]], CONFIG.parkingLots.line); if (b) flat(ribbonMesh(b, S.markY, heightAt), S.white); }
   const merged: MeshData = { positions: [], indices: [] };
-  const mergedColors: number[] = [];
+  const mergedColors: number[] = [], layers: number[] = [];
   for (const t of TIERS) {
     const part = d[t]!;
     if (!part.indices.length) continue;
@@ -140,13 +143,34 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
       : { ...part, colors: colorsT[t]! };
     appendMesh(merged, draped);
     for (const c of draped.colors) mergedColors.push(c);
+    while (layers.length * 3 < merged.positions.length) layers.push(t);
   }
-  return { t: pack(merged, false, mergedColors), pavers: pack(pavers, true), brick: pack(brick, false), aggregate: pack(aggregate, false, undefined, CONFIG.ground.aggregateWalk.tile) };
+  const t = pack(merged, false, mergedColors), { tileM, levels } = CONFIG.lite.cut;
+  return { t, far: lite ? null : distantPaving(merged, mergedColors, layers, cx, cz), tiles: lite && t.colors ? cutLevels({ ...t, colors: t.colors }, tileM, levels, joinGroups(merged, layers, cx, cz), JOIN) : null,
+    pavers: pack(pavers, true), brick: pack(brick, false), aggregate: pack(aggregate, false, undefined, CONFIG.ground.aggregateWalk.tile) };
+}
+
+/** Corners that may become one when they are close. Layers stay apart, since they lie millimeters over each other, and corners on a side of the
+ * chunk only join others on that side, so no gap opens to the next chunk. */
+function joinGroups({ positions: P }: MeshData, layers: readonly number[], cx: number, cz: number): Uint8Array {
+  const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, on = (v: number, side: number): boolean => Math.abs(v - side) < 0.001;
+  return Uint8Array.from(layers, (t, i) => {
+    const x = P[i * 3]!, z = P[i * 3 + 2]!;
+    return t + TIERS.length * (Number(on(x, x0)) + 2 * Number(on(x, x0 + CHUNK_SIZE)) + 4 * Number(on(z, z0)) + 8 * Number(on(z, z0 + CHUNK_SIZE)));
+  });
+}
+
+/** The merged layers for a chunk in the distance: corners closer than sizeM become one. Null when it saves too little. */
+export function distantPaving(d: MeshData, colors: readonly number[], layers: readonly number[], cx: number, cz: number) {
+  const far = coarseMesh([[new Float32Array(d.positions), 3], [new Float32Array(colors), 4], [joinGroups(d, layers, cx, cz), 1]], d.indices, CONFIG.meshCoarse.paving.sizeM, { ...JOIN, materialPart: 2 });
+  return far && pack({ positions: Array.from(far.parts[0]![0]), indices: Array.from(far.index) }, false, Array.from(far.parts[1]![0]));
 }
 
 const TIERS = [0, 1, 2, 3, 4] as const;
 // Draw layer of each kind, higher wins: ground cover and plazas, roads, footways, steps and curbs, markings.
 const TIER_OF: Record<string, number> = { lawn: 0, plaza: 0, road: 1, sidewalk: 2, steps: 3, curb: 3, marks: 4 };
+
+const JOIN = { fineMaterials: Array.from({ length: 16 }, (_, side) => TIER_OF.marks! + TIERS.length * side), normalPart: -1 }; // painted lines are narrower than sizeM
 
 function pack(d: MeshData, promenade: boolean, colors?: number[], size?: number) {
   const uvs = new Float32Array(d.positions.length / 3 * 2);

@@ -27,6 +27,7 @@ import { BuildingChunkCache, fnv1a, type PackedMesh } from "./chunkCache";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
 import { buildingVisibility, type BuildingVisibility, type SiteTile } from "./buildingVisibility";
 import { createBuildingWorkers } from "./buildingWorkerClient";
+import { fetchSpecSummary, loadSpecManifest, SpecRegionStore } from "./specRegionStore";
 import type { System } from "../core/game";
 
 export async function fetchSpecs(): Promise<Map<string, SpecJson>> {
@@ -35,6 +36,10 @@ export async function fetchSpecs(): Promise<Map<string, SpecJson>> {
   } catch {
     return new Map(); // no specs yet: every building falls back to red brick with a flat roof
   }
+}
+
+export async function fetchSpecSummaryMap(): Promise<Map<string, SpecJson>> {
+  return new Map((await fetchSpecSummary()).map((x) => [x.id, x]));
 }
 
 /** One window pane that repeats across the glass: a light border all round a dark middle, so a window reads as a grid of panes with no mullion geometry. The corner texel stays white because every other roof-mesh face has uv (0, 0). */
@@ -89,6 +94,8 @@ export interface RisingBuildings {
 }
 export interface DestructibleBuildings extends ChunkLayer {
   visibility: System;
+  /** Optional progressive background prefetcher for streamed building-spec regions. */
+  prefetch?: System;
   destroy(x: number, z: number, radius: number): BlastedBuilding[];
   beginRestore(animate: boolean): RisingBuildings | null;
   openGround(x: number, z: number): boolean;
@@ -96,7 +103,8 @@ export interface DestructibleBuildings extends ChunkLayer {
 
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
   onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void,
-  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>, simpleGlass = false, grids?: Map<string, Float32Array>, loadingWorkers = 1, cacheChunks = 8, chunksPerWorker = Infinity): Promise<DestructibleBuildings | null> {
+  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>, simpleGlass = false, grids?: Map<string, Float32Array>, loadingWorkers = 1, cacheChunks = 8, chunksPerWorker = Infinity,
+  options?: { spawnAt?: { x: number; z: number }; playerPos?: () => { x: number; z: number }; spawnRadiusM?: number }): Promise<DestructibleBuildings | null> {
   let data: BuildingJson[];
   try {
     data = await worldJson("buildings.json");
@@ -106,14 +114,35 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   }
   onData?.(data);
   const groups = groupByChunk(data);
-  const specs = await (sharedSpecs ?? fetchSpecs());
   const lite = isLite(scene);
-  const dataText = JSON.stringify(data), specsText = JSON.stringify([...specs.values()]);
-  const ver = `${fnv1a(dataText)}-${fnv1a(specsText + JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s30`;
+  const manifest = sharedSpecs ? null : await loadSpecManifest();
+  const specStore = manifest ? new SpecRegionStore(manifest) : null;
+  let specs: Map<string, SpecJson>;
+  let ver: string;
+  const dataText = JSON.stringify(data);
+  let workerData: { version: string; grids?: Map<string, Float32Array>; lite: boolean; stored: boolean; buildings: Blob; specs?: Blob; specRegions?: { key: string; blob: Blob }[] };
+  if (specStore && manifest) {
+    const spawn = options?.spawnAt ?? { x: 0, z: 0 };
+    await specStore.ensureRadius(spawn.x, spawn.z, options?.spawnRadiusM ?? CONFIG.streaming.specSpawnRadiusM);
+    specs = specStore.specs;
+    ver = `${manifest.globalHash}-${fnv1a(JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s31`;
+    workerData = { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specRegions: specStore.loadedBlobs() };
+  } else {
+    specs = await (sharedSpecs ?? fetchSpecs());
+    const specsText = JSON.stringify([...specs.values()]);
+    ver = `${fnv1a(dataText)}-${fnv1a(specsText + JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s31`;
+    workerData = { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specs: new Blob([specsText]) };
+  }
   const chunkCache = new BuildingChunkCache(ver, Infinity); // the whole starting area is prepared at once, settle() sets the limit for play
-  const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specs: new Blob([specsText]) }, loadingWorkers, chunksPerWorker);
+  const worker = grids && createBuildingWorkers(
+    scene,
+    { ...workerData, grids },
+    loadingWorkers,
+    chunksPerWorker,
+    specStore ? (key) => { const { cx, cz } = parseChunkKey(key); return specStore.ensureChunk(cx, cz); } : undefined,
+  );
   const destroyed = new Set<string>();
-  const allShells = entranceObstacles(data, specs, heightAt);
+  let allShells = entranceObstacles(data, specs, heightAt);
   let neighborAt = allShells;
   function refreshWalkability(): void {
     const remaining = destroyed.size ? data.filter((b) => !destroyed.has(b.id)) : data;
@@ -123,7 +152,47 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       return mass ? massingSeats(mass, buildingBase(b.footprint, heightAt).baseY, heightAt) : [];
     }));
   }
+  let walkabilityReady = false;
+  let walkabilityDirty = false;
+  let cancelWalkability: (() => void) | null = null;
+  function flushWalkability(): void {
+    if (!walkabilityDirty) return;
+    walkabilityDirty = false;
+    cancelWalkability?.();
+    cancelWalkability = null;
+    allShells = entranceObstacles(data, specs, heightAt);
+    refreshWalkability();
+  }
+  if (specStore) {
+    scene.onDisposeObservable.addOnce(() => {
+      cancelWalkability?.();
+      cancelWalkability = null;
+      specStore.dispose();
+    });
+    specStore.onLoaded((key, blob, loadedList) => {
+      worker?.addSpecRegion(key, blob);
+      if (!walkabilityReady || !loadedList.some((s) => s.massing)) return;
+      walkabilityDirty = true;
+      if (cancelWalkability) return;
+      const run = (): void => {
+        cancelWalkability = null;
+        flushWalkability();
+      };
+      const g = globalThis as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (g.requestIdleCallback) {
+        const id = g.requestIdleCallback(run, { timeout: CONFIG.streaming.specIdleTimeoutMs });
+        cancelWalkability = () => { g.cancelIdleCallback?.(id); };
+      } else {
+        const id = setTimeout(run, CONFIG.streaming.specFallbackDelayMs);
+        cancelWalkability = () => { clearTimeout(id); };
+      }
+    });
+  }
   refreshWalkability();
+  walkabilityReady = true;
   const facades = new FacadeMaterials(scene);
   const glassMat = architecturalGlass(scene, simpleGlass);
   const windowMat = windowMaterial(scene);
@@ -147,9 +216,12 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   towerAccentMat.metadata = { glow: CONFIG.westEndTower.glow };
   const meshes = new Map<string, Mesh[]>();
   const visibility = new Map<string, BuildingVisibility>();
+  /** Chunks whose name signs are not painted yet: their textures are big, and drawn only from close by. */
+  const unsigned = new Map<string, Iterator<unknown>>();
   let revision = 0;
   function replaceAffected(hit: BuildingJson[]): void {
     revision++;
+    flushWalkability();
     refreshWalkability();
     const keys = groupByChunk(hit).keys();
     for (const k of keys) {
@@ -192,8 +264,13 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       if (!camera) return;
       const fogEnd = scene.fogEnabled && scene.fogMode === Scene.FOGMODE_LINEAR ? scene.fogEnd : Infinity;
       for (const chunk of visibility.values()) chunk.update(camera.globalPosition, fogEnd);
+      for (const [k, painting] of unsigned) { // one sheet a frame
+        if (!visibility.get(k)?.full) continue;
+        if (painting.next().done) unsigned.delete(k);
+        break;
+      }
     } },
-    openGround: (x, z) => !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2),
+    openGround: (x, z) => { flushWalkability(); return !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2); },
     destroy: (x, z, radius) => {
       const hit = data.filter((b) => !destroyed.has(b.id) && footprintNear(b.footprint, x, z, radius));
       const blasted = hit.map((b) => {
@@ -267,14 +344,26 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       };
     },
     settle: () => { worker?.settle(); chunkCache.resize(cacheChunks); },
+    prefetch: specStore && options?.playerPos
+      ? {
+          update() {
+            if (specStore.done) return;
+            const p = options.playerPos!();
+            specStore.prefetchStep(p.x, p.z, lite ? CONFIG.streaming.specLiteRing : Infinity);
+          },
+        }
+      : undefined,
     async prepare(cx, cz) {
       const key = chunkKey(cx, cz);
       if (!groups.has(key) || destroyed.size) return;
       const started = revision;
       if (chunkCache.get(key)) return;
+      if (specStore) await specStore.ensureChunk(cx, cz);
       const chunk = await worker?.generate(key);
-      if (!chunk) await chunkCache.prepare(key);
-      else if (started === revision) chunkCache.remember(key, chunk);
+      const hasSpecs = specStore ? specStore.hasChunk(cx, cz) : true;
+      if (!chunk) {
+        if (hasSpecs) await chunkCache.prepare(key);
+      } else if (started === revision && hasSpecs) chunkCache.remember(key, chunk);
     },
     load: (cx, cz) => { for (const _ of steps(cx, cz)); },
     loadSteps: (cx, cz) => steps(cx, cz),
@@ -283,6 +372,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       meshes.get(k)?.forEach((m) => m.dispose()); // geometry only, shared materials stay
       meshes.delete(k);
       visibility.delete(k);
+      unsigned.delete(k);
       onEntrances?.(k, []);
     },
   };
@@ -296,6 +386,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const altered = destroyed.size > 0;
       let built = altered ? undefined : chunkCache.get(k);
       if (!built) {
+        flushWalkability();
+        const hasSpecs = specStore ? specStore.hasChunk(cx, cz) : true;
         const source = altered ? list.filter(b => !destroyed.has(b.id)) : list;
         const generation = generateBuildingChunk(source, specs, heightAt, neighborAt, lite);
         for (;;) {
@@ -304,11 +396,20 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           if (!replace) yield;
           if (started !== revision) { yield* steps(cx, cz, replace); return; }
         }
-        if (!altered) void chunkCache.put(k, built);
+        if (!altered && hasSpecs) void chunkCache.put(k, built);
         if (!replace) yield;
       }
       const made: Mesh[] = [];
-      const main: Mesh[] = [], detail: Mesh[] = [], tiles: SiteTile[] = [];
+      const main: Mesh[] = [], detail: Mesh[] = [], tiles: SiteTile[] = [], plain: [Mesh, Mesh][] = [];
+      const distant = (mesh: Mesh, data: PackedMesh | undefined): void => {
+        if (!data) return;
+        const light = toMesh(`${mesh.name}_far`, data, scene);
+        light.material = mesh.material;
+        light.checkCollisions = light.isPickable = false;
+        dropCpuCopy(light);
+        made.push(light);
+        plain.push([mesh, light]);
+      };
       let glass: Mesh | undefined, shell: Mesh | undefined, solid: Mesh | undefined;
       let complete = false;
       try {
@@ -322,8 +423,23 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         const r = toMesh(`buildings_${cx}_${cz}_roof`, built.roofs, scene);
         r.material = roofMat;
         made.push(r);
-        main.push(r);
+        if (built.cuts) r.isVisible = false;
+        else main.push(r);
         made.push(collisionTwin(r, cx, cz));
+        for (const kind of ["roofs", "roofDetail"] as const) for (const [i, { near, far }] of (built.cuts?.[kind] ?? []).entries()) {
+          const [tile, ...lighter] = [near, ...far.map(({ mesh }) => mesh)].map((data, level) => {
+            if (!data) return null;
+            const mesh = toMesh(`buildings_${cx}_${cz}_${kind.toLowerCase()}${i}_${level}`, data, scene);
+            mesh.material = kind === "roofs" ? roofMat : detailMat;
+            mesh.checkCollisions = mesh.isPickable = false;
+            dropCpuCopy(mesh);
+            made.push(mesh);
+            return mesh;
+          }) as [Mesh, ...(Mesh | null)[]];
+          lighter.forEach((mesh, level) => tile.addLODLevel(tile.getBoundingInfo().boundingSphere.radiusWorld + far[level]!.fromM, mesh));
+          (kind === "roofs" ? main : detail).push(tile);
+        }
+        distant(r, built.distant?.roofs);
         if (!replace) yield;
         if (built.roofDetail) { // roof tiles are drawn only: ray tests and collisions use the plain roof planes under them
           const t = toMesh(`buildings_${cx}_${cz}_roofdetail`, built.roofDetail, scene);
@@ -333,6 +449,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           dropCpuCopy(t);
           detail.push(t);
           made.push(t);
+          distant(t, built.distant?.roofDetail);
           if (!replace) yield;
         }
         if (built.solid) {
@@ -340,6 +457,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           solid.material = roofMat;
           solid.isVisible = false;
           made.push(solid, collisionTwin(solid, cx, cz));
+          distant(solid, built.distant?.solid);
           if (!replace) yield;
         }
         for (const [i, tile] of (built.tiles ?? []).entries()) {
@@ -394,13 +512,6 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           main.push(accent);
         }
         if (!replace) yield;
-        const signMeshes: Mesh[] = [];
-        for (const _ of buildChunkSignsSteps(scene, `buildings_${cx}_${cz}_signs`, built.signs, signMeshes)) {
-          made.push(...signMeshes); detail.push(...signMeshes); signMeshes.length = 0;
-          if (!replace) yield;
-        }
-        made.push(...signMeshes); detail.push(...signMeshes);
-        if (!replace) yield;
         if (built.casters) {
           const proxy = new Mesh(`buildingShadow_${cx}_${cz}`, scene);
           Object.assign(new VertexData(), built.casters).applyToMesh(proxy);
@@ -424,10 +535,22 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         if (!complete) for (const m of made) m.dispose();
       }
       if (!complete) { yield* steps(cx, cz, replace); return; }
-      for (const m of made) m.freezeWorldMatrix(); // static: skip the per-frame transform update
+      const settle = (m: Mesh): void => {
+        m.freezeWorldMatrix(); // static: skip the per-frame transform update
+        m.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
+        m.doNotSyncBoundingInfo = true;
+      };
+      made.forEach(settle);
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.set(k, made);
-      visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass, tiles, solid, lite ? CONFIG.lite.buildingLod : 1));
+      visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass, tiles, solid, lite ? CONFIG.lite.buildingLod : 1, plain));
+      const sheets: Mesh[] = [], painting = buildChunkSignsSteps(scene, `buildings_${cx}_${cz}_signs`, built.signs, sheets);
+      if (built.signs.length) unsigned.set(k, { next: () => {
+        const step = painting.next();
+        for (const m of sheets.splice(0)) { settle(m); made.push(m); detail.push(m); } // from here on they come and go with the rest of the detail
+        return step;
+      } });
+      else unsigned.delete(k);
       onEntrances?.(k, built.entrances);
   }
 }

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isShadowCaster, isShadowReceiver } from "../../src/systems/shadowRules";
+import { isShadowCaster, isShadowReceiver, needsShadowTwin } from "../../src/systems/shadowRules";
 
 describe("shadow rules", () => {
   it("casts from tree proxies, buildings, and near props, but nothing that moves", () => {
-    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "conditionOfMan", "conditionOfManStone", "christmasTree"]) expect(isShadowCaster(n), n).toBe(true);
+    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "propShadow_lamp_pole_0", "conditionOfMan", "conditionOfManStone"]) expect(isShadowCaster(n), n).toBe(true);
     expect(isShadowCaster("avatarBodyMesh")).toBe(false);
+  });
+  it("casts for near props through a twin, so the prop itself can be left out off screen", () => {
+    for (const n of ["benchL0_1", "street_post_0", "street_rack_0", "street_shrub_0_", "lamp_sidewalk_0"]) expect([needsShadowTwin(n), isShadowCaster(n), isShadowReceiver(n)], n).toEqual([true, false, true]);
+    for (const n of ["street_rack_1", "lamp_sidewalk_1", "treeL0_12"]) expect(needsShadowTwin(n), n).toBe(false);
+    expect(isShadowReceiver("propShadow_lamp_pole_0")).toBe(false);
   });
   it("skips far LODs and ground", () => {
     for (const n of ["treeL0_12", "treeL1_13", "treeL2_4", "coniferL1_3", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0", "playerBlob"]) expect(isShadowCaster(n), n).toBe(false);

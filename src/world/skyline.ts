@@ -13,6 +13,7 @@ import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { CityTiles, Geometry, type CityInput, type SkylineJson } from "./cityTiles";
 import { collisionTwin, indexCollisionTwin } from "./collisionTwin";
+import { coarseGeometry } from "./meshCoarse";
 import { applyPacked } from "./packedMesh";
 import { packColors, packNormals } from "./packedVertices";
 import type { Terrain } from "./terrain";
@@ -69,6 +70,8 @@ export async function loadSkyline(scene: Scene, terrain: Terrain, colliders: Col
     applyPacked(mesh, { positions: new Float32Array(g.positions), normals: packNormals(g.normals), colors: packColors(g.colors), uvs: new Float32Array(g.uvs), indices: new Uint32Array(g.indices) });
     mesh.material = mat; mesh.isPickable = false;
     mesh.freezeWorldMatrix();
+    mesh.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
+    mesh.doNotSyncBoundingInfo = true;
     return mesh;
   };
 
@@ -78,8 +81,30 @@ export async function loadSkyline(scene: Scene, terrain: Terrain, colliders: Col
   const loaded = new Set<string>(), n = K.region;
   for (let rx = -CITY_CHUNKS; rx < CITY_CHUNKS; rx += n) for (let rz = -CITY_CHUNKS; rz < CITY_CHUNKS; rz += n) {
     const geo = new Geometry(), chunks: Region["chunks"] = [];
+    const append = (dst: number[], src: readonly number[]): void => {
+      for (let i = 0; i < src.length; i++) dst.push(src[i]!);
+    };
     for (let cx = rx; cx < rx + n; cx++) for (let cz = rz; cz < rz + n; cz++) {
-      const lists = ([0, 1, 2] as const).map((level) => { const from = geo.indices.length; tiles.far(geo, cx, cz, level); return Uint32Array.from(geo.indices.slice(from)); });
+      const lists = ([0, 1, 2] as const).map((level) => {
+        const clusterM = level === 1 ? CONFIG.meshCoarse.farLevel1SizeM : level === 2 ? CONFIG.meshCoarse.farLevel2SizeM : 0;
+        if (clusterM <= 0) {
+          const from = geo.indices.length;
+          tiles.far(geo, cx, cz, level);
+          return Uint32Array.from(geo.indices.slice(from));
+        }
+        const chunk = new Geometry();
+        tiles.far(chunk, cx, cz, level);
+        const opt = coarseGeometry(chunk, clusterM);
+        const base = geo.positions.length / 3;
+        append(geo.positions, opt.positions);
+        append(geo.normals, opt.normals);
+        append(geo.colors, opt.colors);
+        append(geo.uvs, opt.uvs);
+        const out = new Uint32Array(opt.indices.length);
+        for (let i = 0; i < opt.indices.length; i++) out[i] = opt.indices[i]! + base;
+        for (let i = 0; i < out.length; i++) geo.indices.push(out[i]!);
+        return out;
+      });
       chunks.push({ key: chunkKey(cx, cz), cx, cz, lists });
     }
     const region: Region = { chunks, mesh: make(`cityFar_${rx}_${rz}`, geo, cityMat), empty: false, levels: "" };

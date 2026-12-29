@@ -1,5 +1,5 @@
 import { makeNormal } from "./proceduralNormals";
-import { uploadOnce } from "../core/gpuMemory";
+import { uploadOpaque } from "./compressedTextureUpload";
 import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 
@@ -18,7 +18,7 @@ function wrapped(size: number, x: number, y: number, r: number, draw: (x: number
   }
 }
 
-function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, size: number, r: () => number) => void, seed: number): DynamicTexture {
+function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, size: number, r: () => number) => void, seed: number): Texture {
   const size = G.texSize;
   const tex = new DynamicTexture(name, size, scene, true);
   fill(tex.getContext() as unknown as CanvasRenderingContext2D, size, rng(seed));
@@ -26,12 +26,11 @@ function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, 
   tex.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
   const t = CONFIG.realism.textures;
   makeNormal(tex, name === "grass" ? t.grassBumpLevel : t.pathBumpLevel, name === "brickWalk");
-  uploadOnce(tex);
-  return tex;
+  return uploadOpaque(tex);
 }
 
 /** Mottled lawn: soft color blobs for patches plus short blade strokes. Average color is near the config grass color. */
-export function grassTexture(scene: Scene, base: readonly [number, number, number]): DynamicTexture {
+export function grassTexture(scene: Scene, base: readonly [number, number, number]): Texture {
   return make(scene, "grass", (ctx, size, r) => {
     const c = (k: number, a = 1) => `rgba(${Math.round(Math.min(1, base[0] * k) * 255)},${Math.round(Math.min(1, base[1] * k) * 255)},${Math.round(Math.min(1, base[2] * k) * 255)},${a})`;
     ctx.fillStyle = c(1);
@@ -56,7 +55,7 @@ export function grassTexture(scene: Scene, base: readonly [number, number, numbe
 }
 
 /** Neutral grey speckle for pavement and asphalt. Multiplied by the vertex color of each path kind. */
-export function speckleTexture(scene: Scene): DynamicTexture {
+export function speckleTexture(scene: Scene): Texture {
   return make(scene, "speckle", (ctx, size, r) => {
     ctx.fillStyle = "rgb(235,235,235)";
     ctx.fillRect(0, 0, size, size);
@@ -75,7 +74,7 @@ export function speckleTexture(scene: Scene): DynamicTexture {
   }, 23);
 }
 
-export function brickWalkTexture(scene: Scene, promenade = false): DynamicTexture {
+export function brickWalkTexture(scene: Scene, promenade = false): Texture {
   const p = promenade ? { ...G.brickWalk, ...G.promenade } : G.brickWalk;
   return make(scene, promenade ? "promenade" : "brickWalk", (ctx, size, random) => {
     const unit = size / p.cells;
@@ -94,7 +93,7 @@ export function brickWalkTexture(scene: Scene, promenade = false): DynamicTextur
 }
 
 /** Exposed pebble concrete: rounded stones in brown, tan and cream packed over a darker bed. */
-export function aggregateTexture(scene: Scene): DynamicTexture {
+export function aggregateTexture(scene: Scene): Texture {
   const p = G.aggregateWalk;
   return make(scene, "aggregateWalk", (ctx, size, random) => {
     ctx.fillStyle = p.bed;

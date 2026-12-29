@@ -210,7 +210,7 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop, .is-cafe")) {
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop, .is-cafe, .is-football-game")) {
         if (performance.now() - this.escapeAt < 100 || this.escapeHook?.()) { this.escapeAt = performance.now(); return; } // the Esc that freed the mouse landed the drone, not a pause
         this.lockOpenedAt = performance.now(); this.show("settings");
       }
@@ -649,8 +649,9 @@ export class Menus implements System {
       setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, graphicsStyle(tier, s.style) !== "storybook"));
     });
     const style = graphicsStyle(resolveTier(s.quality), s.style);
-    this.choice(body, "Style", [["storybook", "Storybook"], ["hyper", "Realistic"]], style, (v) => {
+    if (this.host.admin) this.choice(body, "Style", [["storybook", "Storybook"], ["hyper", "Realistic"]], style, (v) => {
       s.style = STYLES.find((o) => o === v);
+      s.adminStyle = true;
       if (v === "hyper" && !tierSettings(resolveTier(s.quality)).post) s.quality = "medium"; // Realistic cannot run on Low
       applyStyle();
     });
@@ -661,7 +662,7 @@ export class Menus implements System {
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
     const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Turning Realistic on or off restarts the game and brings you back to where you stood. Realistic is heavy and raises Low quality to Medium. Reload for shadow, facade detail, surface texture and crowd changes. Mobile uses Storybook.", body);
+    el("div", "u-sub", `${this.host.admin ? "Turning Realistic on or off restarts the game and brings you back to where you stood. Realistic is heavy and raises Low quality to Medium. Mobile uses Storybook. " : ""}Reload for shadow, facade detail, surface texture and crowd changes.`, body);
     const spawn = this.host.spawn;
     if (spawn) {
       el("div", "u-lbl u-sect", "SPAWN (ADMIN)", body);

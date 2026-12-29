@@ -22,6 +22,7 @@ export function resetGraphics(settings: SaveData["settings"]): boolean {
   const chosen = [settings.style, settings.quality, settings.renderDistance, settings.resolution].some((v) => v !== undefined);
   delete settings.quality;
   delete settings.style;
+  delete settings.adminStyle;
   delete settings.renderDistance;
   delete settings.resolution;
   return chosen;

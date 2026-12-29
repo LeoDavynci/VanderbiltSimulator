@@ -1,7 +1,7 @@
 import { BOOKSTORE, WEST_END_2525 } from "../../shared/fitBookstore";
-import type { Massing } from "../../shared/buildingSpecs";
 import { COURT_BEDS } from "../../shared/warrenCourtFit";
 import { worldJson } from "../core/worldJson";
+import { fetchSpecSummary } from "./specRegionStore";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
 import { SCARRITT } from "../../shared/fitScarritt";
 import { SCARRITT_CAMPUS } from "../../shared/offcampus/scarritt";
@@ -54,7 +54,7 @@ import { pavementLift } from "./buildingPaving";
 import { KISSAM_GRID, KISSAM_BIKE_RACKS, KISSAM_FRONT_PAVING, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
-import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
+import { type Material, Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
@@ -201,7 +201,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   }
   let ground: GroundArea[] = [];
   try { ground = await worldJson("ground.json"); } catch { /* optional, beds then stay bare */ }
-  const specs = await worldJson<{ id: string; massing?: Massing }[]>("building-specs.json").catch(() => []);
+  const specs = await fetchSpecSummary();
   const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), onOutline = walkTest(walks);
   const fittedPaths = paths.flatMap(fittedTerracePaths);
   const use = groundUse({ buildings, fits: specs, ways: [...fittedPaths, ...outlines(walks)] });
@@ -264,7 +264,6 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, size: vary(p.t > 1 - p.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
   const hyper = isHyper(scene), foliage = hyper ? leafMaterial(scene, "shrubFoliage", await leafMaps(scene)) : createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage); // the camera is never inside a bush
-  let clock = 0;
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const campusShrubs: Item[] = [];
@@ -393,5 +392,11 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const rideRacks: Rack[] = [...r.racks, ...realRacks.map((p) => rackHoops(p).at(-1)!), // beside the end of the row
      ...kissamRacks.filter((_, i) => i % CONFIG.rides.kissamEvery === 0).map(({ p, y }) => ({ ...p, y }))];
   const bins = [...r.bins, ...realBins].map(({ x, z }) => ({ x, y: heightAt(x, z), z }));
-  return { bins, racks: rideRacks, sets, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
+  return { bins, racks: rideRacks, sets, ...running(sets, foliage, mat) };
+}
+
+/** Out here so that what runs from now on does not keep the ground lookups of the loader in memory. */
+function running(sets: readonly InstanceSet[], foliage: { mat: Material; setTime(sec: number): void }, mat: StandardMaterial): System {
+  let clock = 0;
+  return { update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
 }

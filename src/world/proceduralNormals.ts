@@ -1,4 +1,4 @@
-import { DynamicTexture } from "@babylonjs/core";
+import { type BaseTexture, DynamicTexture } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { isLite, uploadOnce } from "../core/gpuMemory";
 
@@ -18,8 +18,16 @@ export function encodeNormals(heights: Float32Array, size: number, rgba: Uint8Cl
   }
 }
 
-const normals = new WeakMap<DynamicTexture, DynamicTexture>();
-export const normalOf = (texture: DynamicTexture): DynamicTexture | null => normals.get(texture) ?? null;
+const normals = new WeakMap<BaseTexture, DynamicTexture>();
+export const normalOf = (texture: BaseTexture): DynamicTexture | null => normals.get(texture) ?? null;
+
+/** Re-key a generated normal map when its diffuse texture is replaced by a block-compressed copy. */
+export function moveNormal(from: BaseTexture, to: BaseTexture): void {
+  const bump = normals.get(from);
+  if (!bump) return;
+  normals.set(to, bump);
+  normals.delete(from);
+}
 
 /** Sample the finished tile before uploadOnce releases its canvas. Shared tiles share relief. */
 export function makeNormal(tex: DynamicTexture, level: number, brick = false): void {

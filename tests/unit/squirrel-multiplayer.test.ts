@@ -10,7 +10,7 @@ const DT = 1 / CONFIG.physics.hz;
 function world() {
   vi.stubGlobal("window", new EventTarget());
   const engine = new NullEngine(), scene = new Scene(engine);
-  const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
+  const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400, subdivisions: 16 }, scene);
   ground.material = new StandardMaterial("surface", scene);
   ground.checkCollisions = true;
   ground.computeWorldMatrix(true);

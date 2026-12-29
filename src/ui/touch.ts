@@ -15,7 +15,7 @@ export function isTouchDevice(): boolean {
 
 /** Request pointer lock without throwing on browsers where the API is missing (iOS Safari) or returns void. */
 export function safeRequestPointerLock(canvas: HTMLCanvasElement): void {
-  if (isTouchDevice() || typeof canvas.requestPointerLock !== "function") return;
+  if (isTouchDevice() || typeof canvas.requestPointerLock !== "function" || document.body.classList.contains("is-football-game")) return; // football is played with a free mouse
   try {
     void Promise.resolve(canvas.requestPointerLock()).catch(() => {});
   } catch {

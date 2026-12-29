@@ -46,6 +46,7 @@ export class Chat {
       this.show(false, true);
     });
     this.box.addEventListener("keyup", (e) => e.stopPropagation());
+    this.box.addEventListener("blur", () => { if (document.activeElement !== this.box) this.close(); }); // a click elsewhere. Another window or tab leaves it the active element, and the box open
     // While the box is open the wheel scrolls back through the log. The mouse stays locked to the game, so the wheel is read here, not by hovering.
     window.addEventListener("wheel", (e) => {
       if (!this.open) return;

@@ -5,32 +5,39 @@ description: Give a building the new modeled windows - real 3D windows that refl
 
 # New windows
 
-Input: a building name. Without one, run the report with no name and offer the buildings it lists as ready.
+For a list of candidates and types, run `npm run windows` without an argument. The ready list shows authored and reviewed LiDAR fits that are eligible for conversion. For conversion, resolve a specific building in preflight.
 
 Rules:
 - The premade types are in `shared/windowTypes.ts`. That file is the memory of this skill: always look there first, and save every new type there.
 - Keep the building's own window sizes, shapes and rows. The painted texture and the photos in `data/reference/<slug>/` say what they are, the photos win.
 - Glass, frames and night light come from the shared window atlas, so every building matches. Never give one building its own glass color.
-- **Shades only where people live** (residential colleges, halls and houses): `windowShades: true`. Class, office, dining, medical and shop buildings never get it. Not sure if people live there: ask.
+- **Shades only where people live** (residential colleges, halls and houses): `windowShades: true`. Class, office, dining, medical and shop buildings never get it. If occupancy is uncertain, confirm it before enabling shades. During unattended work, preserve the existing setting and record the ambiguity.
+- Follow the shared [reference guide](../../building-common/references.md) for local photos and any missing views.
+
+Use the shared [preflight](../../building-common/preflight.md), [validation](../../building-common/validation.md), and [reporting](../../building-common/reporting.md) guides.
 
 ## 1. Read the report
 ```bash
-npm run -s windows -- "<Building>"
+npm run -s windows -- "<building name or OSM id>" --json
 ```
-It changes nothing. It lists the painted window styles, the windows placed by hand, windows built from plain boxes, and the triangles before and after.
+Use the OSM id when names are ambiguous. Run `npm run windows:catalog` when a day/night sheet would help compare types. It writes `tests/e2e/out/window-catalog.png`.
 
-- "No hand made model yet": stop, use building-fit.
-- Tell the user the triangle numbers before converting. A building with only painted windows gets heavier, about five times up close. That is fine for a few landmarks, not for whole streets: the budget is 2M triangles on screen.
+The read-only JSON report uses generated specs. It lists `painted` styles and types, `placed` feature windows and matches, counts for slab glazing, canted windows and tower-light volumes, and `warnings`. Check `exterior.modeledWindows` in the building preflight output.
 
-## 2. Match every window to a type
+- Use `building-fit` if the building needs an exterior fit first.
+- Save the [actual geometry snapshot](../../building-common/window-costs.md) and the baseline report before editing. `cost.before` and `cost.after` generate the same spec with modeled windows forced off and on, respectively. Check the near and far triangle and mesh counts, window triangles and rejection warnings. After regenerating specs, compare the saved and new metrics for the states the building actually uses. The scene budget is 2M triangles on screen.
+
+## 2. Classify each facade zone and match its windows
+
+Record the side, floor or bay, count, current source (painted, fitted, box-built or already modeled), target type, reference, and any unsupported openings. Keep doors and storefront glazing distinct from repeated facade windows.
 | In the report | Do |
 |---|---|
-| Painted, `reuse` | Nothing, it is used by itself. Compare it with the photos in step 5 |
-| Painted, `NO TYPE YET` | Make one, step 3. Without it the building gets plain sash windows of the wrong size |
-| Placed by hand | They convert as they are. Close to a premade type: use `{ ...WINDOW_TYPES.name, u, w, y }` and override only what the photo shows differently |
-| `STAYS OLD STYLE, this shape has no model` | Use the nearest type that has a model, or add the shape, step 4 |
-| Built from plain boxes | Replace each group of glass, frame and bar slabs with one `featureWindows` entry at the same place and size, and delete the slabs. This also saves triangles |
-| Already has the new windows | Refine: fix only what differs from the photos |
+| `painted` with `type` | The type is reused automatically when enabled. Verify against the photos |
+| `painted` without `type` | Add the missing type in step 3. The renderer uses the `punched` fallback until then |
+| `placed` with `supported: true` | Converts using its current fields. Use `matches` to find reuse candidates and preserve position, size and orientation |
+| `placed` with `supported: false` | Uses legacy geometry. Preserve it unless an equivalent modeled type exists or step 4 is in scope |
+| `slabGlazing` | Inspect the flagged geometry in the source. Replace only confirmed window assemblies with matching `featureWindows` |
+| `canted` or `towerLightVolumes` | Inspect these separately. They have dedicated geometry |
 
 ## 3. Make a new type
 Read the painted style: its size in `CONFIG.facadeStyles.window` and how it is drawn in `src/world/facade.ts` (`grep -n '"<style>"' src/world/facade.ts`). Add an entry to `WINDOW_TYPES`:
@@ -48,17 +55,17 @@ Leave out `width` and `height` for a painted style, it then keeps the painted si
 - **Another outline** (round, wheel, shutters): extend `addModeledWindow` in `src/world/windowModels.ts` behind a new optional field, the way `roundHead` is, and update `canModel`. Existing types must not change. Add the shape to the cases in `tests/unit/window-models.test.ts`.
 
 ## 5. Switch it on and compare
-1. Take "before" pictures: the building's views from `tests/e2e/views.ts`, or a `--views=file.json` list of one straight view per side, at `hour: 13` and `hour: 21.5`:
-   `npx tsx tests/e2e/screenshots.ts <view name> --clean`. They land in `tests/e2e/out/`, copy them aside. A picture with the ground missing was taken too early, take it again by itself.
-2. Set `modeledWindows: true` in the building's massing, with `windowShades: true` if people live there, and `windowsLit: true` only if the user wants every window on at night. Then `npm run build:specs`.
-3. Take the same pictures again and compare every side with the "before" and the photos:
+
+Follow the [rendering guide](../../building-common/rendering.md). Use a targeted daylight view while tuning, then compare matched day and night views of all affected sides. Include a close view where profile, depth or overlaps are ambiguous.
+1. Save the baseline with `npm run fit:render -- <slug> before [u0 w1 ...] --windows`. The four straight facades are the default. Use `--views=file.json` if custom cameras are needed.
+2. Set `modeledWindows: true` in the building's massing, with `windowShades: true` where people live and `windowsLit: true` only if the user wants every window lit at night. Rebuild the generated specs.
+3. Repeat with `after` using the same cameras and options. Compare the sheets with the baseline and the relevant photos. Compare the [geometry snapshot](../../building-common/window-costs.md) and review geometry outside the edit area, missing openings and rejections.
    - **A row or a window is gone:** a cornice or trim slab covers part of it, or a door or fitted window is beside it. Place it by hand with `featureWindows`.
    - **The glass is behind stone or brick:** raise `depth` to the thickness of what covers it plus 0.12.
    - **Too close or overlapping:** use fewer columns, a smaller `trim`, or the volume's `bayWidth`.
-   - Shades show only on a building where people live, and some windows are lit at night.
+   - Check the selected shade setting and night lighting in the rendered views.
 
 ## 6. Finish
-- `npx tsc --noEmit`, `npm test`, `npm run build` and `npm run validate:buildings` must pass. The window test checks every converted building for windows that touch.
-- Update `docs/building-status/`: the date, and a push line ending in "not re-scored".
-- Show the before and after, day and night, the triangle numbers, the types reused, the types added, and what stayed old. Frame rate is the user's check on the laptop.
+- Use `npx vitest run tests/unit/window-models.test.ts` for focused model checks. Update building status with a push line ending in `not re-scored`, then run shared final validation.
+- Show day and night comparisons, the measured triangle and mesh counts, reused and new types, and any openings still using legacy geometry. Frame rate is the user's check on the laptop.
 - One building per commit, no em dashes. Never push unless the user says so.

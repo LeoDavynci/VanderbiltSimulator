@@ -1,5 +1,6 @@
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { dropCpuCopy } from "../core/gpuMemory";
 import type { System } from "../core/game";
 import { worldJson } from "../core/worldJson";
 import { writeMatrix } from "../props/instanceLod";
@@ -43,6 +44,7 @@ function fenceMesh(scene: Scene, { kind, points }: SiteFence, i: number, heightA
   mesh.isPickable = false;
   mesh.freezeWorldMatrix();
   mesh.addLODLevel(S.fenceFar, null);
+  dropCpuCopy(mesh);
   for (const { x, z } of along(points, S.fenceBlock.every)) colliders?.add({ x, z, r: S.fenceBlock.r, y0: heightAt(x, z), h: F.height });
 }
 

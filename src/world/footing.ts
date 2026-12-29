@@ -8,7 +8,7 @@ const tileKey = (tx: number, tz: number): number => (tx + 5000) * 10007 + tz + 5
 const AROUND = Array.from({ length: 8 }, (_, k) => [Math.sin((k * Math.PI) / 4) * F.wideM, Math.cos((k * Math.PI) / 4) * F.wideM] as const);
 
 /** One mesh's solid cells in a tile: a bit per height step, and the exact heights of level tops at each cell's middle. */
-interface Tile { base: number; bits: Uint32Array; tops: Map<number, number[]> }
+interface Tile { base: number; bits: Uint32Array; tops: Map<number, number[]>; mixed?: true } // mixed: of several meshes, and nobody else's
 interface Layer { pos: ArrayLike<number>; idx: ArrayLike<number>; at: { x: number; y: number; z: number }; binned: boolean; tris: Map<number, number[]>; tiles: Map<number, Tile> }
 
 /** Keeps the part of polygon p (x, y, z triples, n points) on one side of the plane axis = at. Returns the new point count, in out. */
@@ -50,8 +50,9 @@ export class Footing {
     }
   }
   private merge(key: number, t: Tile): void {
-    const to = this.all.get(key);
-    if (!to) { this.all.set(key, { base: t.base, bits: t.bits.slice(), tops: new Map([...t.tops].map(([cell, ys]) => [cell, [...ys]])) }); return; }
+    let to = this.all.get(key);
+    if (!to) { this.all.set(key, t); return; } // most tiles have one mesh in them, and 50 KB is a lot to keep twice
+    if (!to.mixed) this.all.set(key, (to = { base: to.base, bits: to.bits.slice(), tops: new Map(to.tops), mixed: true }));
     for (let i = 0; i < t.bits.length; i++) to.bits[i]! |= t.bits[i]!;
     for (const [cell, ys] of t.tops) to.tops.set(cell, [...(to.tops.get(cell) ?? []), ...ys]);
   }

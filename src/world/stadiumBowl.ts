@@ -1,6 +1,6 @@
 // Pure geometry for FirstBank Stadium's curved concrete seating grandstands, South End Zone bowl, steel framing,
 // Natchez Trace brick-and-iron fence, and Dudley Field markings. Writes into roofs (and roofs.detail).
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
@@ -277,8 +277,7 @@ function addGoalpost(roofs: MeshData, grid: number, uLine: number, out: 1 | -1, 
   tube(roofs, [at(F.postBaseOut, 0, -F.postY0), at(F.postBaseOut, 0, F.postPadTop)], across, F.postPadR, F.postPad);
 }
 
-function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (x: number, z: number) => number, side: "east" | "west"): void {
-  const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
+function grandstand(grid: number, baseY: number, side: "east" | "west") {
   const isEast = side === "east";
   const sign = isEast ? 1 : -1;
   const uInner0 = -600, uInner1 = isEast ? -490 : -488;
@@ -299,6 +298,13 @@ function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (
     const [x, z] = gridPoint(grid, u, w);
     return [x, baseY + y, z];
   };
+  const aisles = Array.from({ length: B.aisleCount }, (_, i) => -0.68 + (1.36 * i) / (B.aisleCount - 1));
+  return { isEast, sign, uOuter0, uOuter1, topH, tierY, soffitY, seatAt, aisles };
+}
+
+function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (x: number, z: number) => number, side: "east" | "west"): void {
+  const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
+  const { isEast, sign, uOuter0, uOuter1, topH, tierY, soffitY, seatAt, aisles } = grandstand(grid, baseY, side);
   const [fnx, fnz] = gridPoint(grid, 0, -sign);
   const fieldNormal: V = [fnx, 0, fnz];
   const up: V = [0, 1, 0];
@@ -394,10 +400,9 @@ function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (
   }
 
   // Radial stair aisles and mid-bowl vomitory portals.
-  addAisleSteps(roofs, seatAt, Array.from({ length: B.aisleCount }, (_, i) => -0.68 + (1.36 * i) / (B.aisleCount - 1)), B.aisleWidth / 110,
+  addAisleSteps(roofs, seatAt, aisles, B.aisleWidth / 110,
     Array.from({ length: B.tiers }, (_, k) => tierY((k + 1) / B.tiers)), F.y0 + F.h, isEast ? 48 : 46);
-  for (let i = 0; i < B.aisleCount; i++) {
-    const sCenter = -0.68 + (1.36 * i) / (B.aisleCount - 1);
+  for (const sCenter of aisles) {
     const ds = B.aisleWidth / 120;
     for (let k = 0; k < B.tiers; k++) {
       const f0 = k / B.tiers, f1 = (k + 1) / B.tiers;
@@ -471,13 +476,7 @@ function addAisleSteps(roofs: MeshData, seatAt: (s: number, f: number, y: number
   }
 }
 
-/** Build the 2025 South End Zone curved concrete and dark-bleacher horseshoe seating bowl (sweeping into SE corner). */
-function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
-  const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
-  const segs = 12;
-  const up: V = [0, 1, 0];
-  const southDark = [0.33, 0.34, 0.37, 1] as const;
-  const [ux, uz] = gridPoint(grid, 1, 0);
+function southBowl(grid: number, baseY: number) {
   const seatAt = (t: number, f: number, y: number): V => {
     const curve = Math.pow(Math.max(0, t - 0.62) / 0.38, 1.45);
     const w = (-496.0 + 60.5 * t) + ((-502.0 + 78.0 * t) - (-496.0 + 60.5 * t)) * f;
@@ -489,6 +488,17 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
   };
   const tierY = (f: number) => 2.2 + (B.southTop - 2.2) * (0.88 * f + 0.12 * f * f);
 
+  return { seatAt, tierY, aisles: [0.22, 0.45, 0.68, 0.88] };
+}
+
+/** Build the 2025 South End Zone curved concrete and dark-bleacher horseshoe seating bowl (sweeping into SE corner). */
+function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
+  const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
+  const segs = 12;
+  const up: V = [0, 1, 0];
+  const southDark = [0.33, 0.34, 0.37, 1] as const;
+  const [ux, uz] = gridPoint(grid, 1, 0);
+  const { seatAt, tierY, aisles } = southBowl(grid, baseY);
   for (let i = 0; i < segs; i++) {
     const t0 = i / segs, t1 = (i + 1) / segs;
     const iw0 = seatAt(t0, 0, -0.4), iw1 = seatAt(t1, 0, -0.4);
@@ -519,7 +529,7 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
     quad(roofs, bw0, bw1, bt1, bt0, [-nIn[0], 0, -nIn[2]], southDark);
   }
 
-  for (const tAisle of [0.22, 0.45, 0.68, 0.88]) {
+  for (const tAisle of aisles) {
     const dt = 0.014;
     for (let k = 0; k < B.southTiers; k++) {
       const f0 = k / B.southTiers, f1 = (k + 1) / B.southTiers;
@@ -529,7 +539,7 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
       quad(detail, seatAt(tAisle - dt, fr, yr), seatAt(tAisle + dt, fr, yr), seatAt(tAisle + dt, fr, y1), seatAt(tAisle - dt, fr, y1), [ux, 0, uz], B.stair);
     }
   }
-  addAisleSteps(roofs, seatAt, [0.22, 0.45, 0.68, 0.88], 0.012, Array.from({ length: B.southTiers }, (_, k) => tierY((k + 1) / B.southTiers)), F.y0 + F.h, 18.8);
+  addAisleSteps(roofs, seatAt, aisles, 0.012, Array.from({ length: B.southTiers }, (_, k) => tierY((k + 1) / B.southTiers)), F.y0 + F.h, 18.8);
   for (const tEnd of [0, 1]) {
     const [wx, wz] = gridPoint(grid, 0, tEnd === 0 ? -1 : 1);
     for (let k = 0; k < B.southTiers; k++) {
@@ -546,3 +556,40 @@ export function addStadiumBowl(roofs: MeshData, grid: number, baseY: number, gro
   addGrandstand(roofs, grid, baseY, groundAt, "west");
   addSouthBowl(roofs, grid, baseY);
 }
+
+export interface StadiumSeat {
+  x: number; y: number; z: number; yaw: number;
+  stand: "east" | "west" | "south"; tier: number; along: number; visitor: boolean;
+}
+
+/** Feet on the seat stripes. Along runs south to north on the sides and west to east behind the goal. */
+export function* stadiumSeatRows(): Generator<StadiumSeat[]> {
+  const C = CONFIG.football.crowd, limits = C.limits, grid = CONFIG.fieldGoal.grid, baseY = CONFIG.fieldGoal.turfY - F.y0 - F.h;
+  for (const stand of ["east", "west", "south"] as const) {
+    const south = stand === "south", tiers = south ? B.southTiers : B.tiers;
+    const { seatAt, tierY, aisles } = south ? southBowl(grid, baseY) : grandstand(grid, baseY, stand);
+    for (let tier = 0; tier < tiers; tier++) {
+      const seats: StadiumSeat[] = [];
+      const f = (tier + C.rowInset) / tiers, height = tierY((tier + 1) / tiers) + 0.025;
+      const first = seatAt(south ? 0 : -1, f, height), last = seatAt(1, f, height);
+      const length = toGrid(grid, last[0] - first[0], last[2] - first[2])[south ? 1 : 0];
+      const n = Math.floor(length / C.spacing);
+      const portal = tier / tiers <= B.portalTier + 0.06 && (tier + 1) / tiers >= B.portalTier;
+      const half = south ? 0.014 : portal ? B.portalWidth / 120 : B.aisleWidth / 110;
+      for (let i = 0; i < n; i++) {
+        const along = (i + 0.5) / n, s = south ? along : 2 * along - 1;
+        if (aisles.some((a) => Math.abs(s - a) < half + C.aisleClear * (south ? 1 : 2) / length)) continue;
+        const [x, y, z] = seatAt(s, f, height), [u, w] = toGrid(grid, x, z);
+        if (Math.min(along, 1 - along) * length < C.aisleClear || w < limits.westW || u < limits.southU ||
+          (stand === "west" && u < limits.westU) || (stand === "east" && u < limits.eastU) ||
+          (south && (w < limits.southW[0] || w > limits.southW[1]))) continue;
+        const du = (F.goalStart + F.goalEnd) / 2 - u, dw = (F.wWest + F.wEast) / 2 - w;
+        const yaw = grid * Math.PI / 180 + Math.atan2(dw, du);
+        seats.push({ x, y, z, yaw, stand, tier, along, visitor: stand === "east" && s < aisles[0]! });
+      }
+      yield seats;
+    }
+  }
+}
+
+export function stadiumSeats(): StadiumSeat[] { return Array.from(stadiumSeatRows()).flat(); }

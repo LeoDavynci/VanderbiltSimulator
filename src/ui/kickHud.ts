@@ -28,7 +28,7 @@ export function addKickHud(events: EventBus, dock: HTMLElement, calm: () => bool
   const needle = ["u-kick-needle edge", "u-kick-needle"].map((cls) => shape(cls, `M 0 0 L 0 ${-R}`));
   const bar = createSportBar(dock, "u-kick-bar");
   const hint = el("div", "u-disc-text", "", bar.mid);
-  sportButton(bar.left, "KeyL", "L", "Stop");
+  const stop = sportButton(bar.left, "KeyL", "L", "Stop");
   const kick = sportButton(bar.left, "KeyE", "E", "Kick");
   root.hidden = bar.root.hidden = true;
   let drawn = -1;
@@ -41,6 +41,8 @@ export function addKickHud(events: EventBus, dock: HTMLElement, calm: () => bool
     kick.disabled = !v.live && !v.pick;
     const does = v.meter ? "Kick" : "Pick", label = kick.lastChild!;
     if (label.textContent !== does) label.textContent = does;
+    const stopText = v.stopLabel ?? "Stop", stopNode = stop.lastChild!;
+    if (stopNode.textContent !== stopText) stopNode.textContent = stopText;
     if (v.zone !== drawn) { // each color is a pair of slices either side of the next one in, so they never stack up
       drawn = v.zone;
       RINGS.forEach((r, i) => {

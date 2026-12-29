@@ -775,6 +775,11 @@ function landmarkViews(slug: string, grid: number, u: number, w: number, span: n
   ];
 }
 
+// Keep the measured overhead camera when a site also has generic approach views.
+const measuredTops = new Set([
+  ...PARTHENON_VIEWS, ...CATERPILLAR_VIEWS, ...AERTSON_MIDTOWN_VIEWS, ...KIMPTON_AERTSON_VIEWS,
+  ...HOMEWOOD_SUITES_VIEWS, ...CENTENNIAL_SPORTSPLEX_VIEWS,
+].filter(v => v.fit).map(v => v.name));
 const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
   if (!massing?.doors?.length || recipe === "power-house" || recipe === "plant-west" || recipe === "bishop-johnson") return []; // dedicated fit views
   const { grid, volumes, doors } = massing;
@@ -841,7 +846,7 @@ export const VIEWS: View[] = [
   { name: "fit-photo-5643", pos: [-40, 1.65, -24], target: [-22.87, 6.4, -12.22], hour: 12 },
   { name: "fit-photo-5644", pos: photoPoint(-36.25, 14.1, 1.65, 59), target: photoPoint(-45.06, 14.1, 5, 59), hour: 12 },
   { name: "fit-ebi-ginkgo", pos: photoPoint(-2, -28, 1.65, 59), target: photoPoint(-8, -50, 8, 59), hour: 12 },
-  ...siteViews,
+  ...siteViews.filter(v => !measuredTops.has(v.name)),
   ...landmarkViews("ingram-center", 7.3, -1082, -110, 50, 27, [-1071, -136, 1, -9]),
   ...MEDICAL_DRIVE_VIEWS, ...LANGFORD_VIEWS, ...ESKIND_VIEWS, ...MCTYEIRE_VIEWS, ...STUDENT_WELLBEING_VIEWS,
   ...landmarkViews("scarritt", 8.4, -124, 593, 128, 34, [-153.9, 575.7, 0, -13]),

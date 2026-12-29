@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { toWorld } from "../src/modes/kick.ts";
 import { scoreKick } from "../src/net/kickBoard.ts";
 import { CONFIG } from "../src/core/config.ts";
+import { MAX_PLAYERS } from "../src/net/protocol.ts";
 import { roundPoints } from "../src/net/discBoard.ts";
 import { K1_LAP_M, k1At, k1World } from "../shared/k1Track.ts";
 import { dailyRoutes, raceDay, raceSpots } from "../src/net/race.ts";
@@ -140,15 +141,15 @@ check(ha.helis.at(-1).h === 0 && ha.helis.at(-1).state.pilot === ha.id, "a board
 ha.ws.close();
 const status = async (r) => (await fetch(`${base.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${r}`)).json();
 const s1 = await status(room);
-check(s1.online === 3 && s1.max === 16, "status counts who is connected and reports the cap");
+check(s1.online === 3 && s1.max === MAX_PLAYERS, "status counts who is connected and reports the cap");
 const full = "full" + Date.now(), crowd = [];
-for (let i = 0; i < 16; i++) crowd.push(await open("p" + i, full));
+for (let i = 0; i < MAX_PLAYERS; i++) crowd.push(await open("p" + i, full));
 await wait(200);
-check((await status(full)).online === 16, "a full room reports 16 online");
+check((await status(full)).online === MAX_PLAYERS, "a full room reports every player online");
 const over = await new Promise((res) => { const w = new WebSocket(`${base}?room=${full}`); w.onopen = () => res(true); w.onerror = () => res(false); w.onclose = () => res(false); });
-check(over === false, "the 17th player is turned away");
+check(over === false, "one more player is turned away");
 crowd[0].ws.close(); await wait(300);
-check((await status(full)).online === 15, "a seat frees up when someone leaves");
+check((await status(full)).online === MAX_PLAYERS - 1, "a seat frees up when someone leaves");
 const noRoom = await fetch(`${base.replace(/^ws/, "http").replace(/\/ws$/, "/status")}`);
 check(noRoom.status === 400 && noRoom.headers.get("access-control-allow-origin") === "*", "status without a room is a 400, and answers cross-origin");
 // The one FSAE car: the room remembers where it is.
@@ -341,6 +342,27 @@ if (!process.env.URL) {
   clearInterval(feet); me.ws.close(); old.ws.close(); await wait(300);
   const after = (await status("lobby")).online;
   check(after >= 5 && after <= 10, "back to the fake players alone when everyone has gone");
+}
+
+{ // matches: football's many messages go only to the two in its seats, the other games' to the whole room
+  const mr = "match" + Date.now(), join = async (name) => {
+    const c = await open(name, mr); c.match = []; c.evs = []; c.full = 0;
+    c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "match") c.match.push(m); else if (m.t === "mevt") c.evs.push(m); else if (m.t === "mfull") c.full++; } });
+    c.ws.send(JSON.stringify({ t: "hi", name, look: null })); await wait(150); return c;
+  };
+  const home = await join("Home"), away = await join("Away"), fan = await join("Fan"), send = (c, t, game, ev) => c.ws.send(JSON.stringify({ t, game, spot: 0, ...(ev ? { ev } : {}) }));
+  send(home, "mjoin", "football"); await wait(100); send(away, "mjoin", "football"); await wait(100); send(fan, "mjoin", "football"); await wait(150);
+  check(fan.match.at(-1)?.seats.join() === `${home.id},${away.id}` && fan.match.at(-1).host === home.id && fan.full === 1, "football seats two, home first, and turns a third away");
+  send(home, "mevt", "football", { k: "fb", n: 1 }); send(away, "mevt", "football", { k: "fb", n: 2, id: home.id }); await wait(150);
+  check(away.evs.length === 1 && away.evs[0].id === home.id && home.evs.length === 1 && home.evs[0].id === away.id, "the two in the seats hear each other, each under their own id");
+  check(!fan.evs.length, "a bystander does not hear their football");
+  send(fan, "mevt", "football", { k: "fb", n: 3 }); send(home, "mevt", "football", { k: "fb", pad: "x".repeat(1100) }); await wait(150);
+  check(home.evs.length === 1 && away.evs.length === 1, "nor speak in it, and one that is too long goes nowhere");
+  send(fan, "mjoin", "pong"); await wait(100); send(fan, "mevt", "pong", { k: "shot" }); await wait(150);
+  check(home.evs.at(-1).game === "pong" && away.evs.at(-1).game === "pong", "beer pong still reaches the whole room");
+  home.ws.close(); await wait(300);
+  check(away.match.at(-1).game === "football" && away.match.at(-1).host === away.id && away.match.at(-1).seats[0] === null, "when the host drops the other one is host");
+  away.ws.close(); fan.ws.close();
 }
 
 { // karting: the race started at the top
