@@ -8,21 +8,22 @@ import { pitched, tree } from "./kitParts";
 import type { Strip } from "./index";
 
 // ------------------------------------------------------------------------------------------ 24th Avenue North: u runs north north west, w toward 24th
-const tall = house({ id: "way/662269001", name: "24th Avenue brick house", plate: "NO SOLICITING, NO FINALS", side: "N", u: [-21.5, -7.8], w: [19.2, 30.8], eave: 6.6, rise: 3.6, roof: "side", wall: "red", tone: "tar", porch: "slate", door: 0.4, chimney: 0.88, rear: { x: [0, 4.6], depth: 2.1, top: 5.8 },
+const tall = house({ plainGables: true, id: "way/662269001", name: "24th Avenue brick house", plate: "NO SOLICITING, NO FINALS", side: "N", u: [-21.5, -7.8], w: [19.2, 30.8], eave: 6.6, rise: 3.6, roof: "side", wall: "red", tone: "tar", porch: "slate", door: 0.4, chimney: 0.88, rear: { x: [0, 4.6], depth: 2.1, top: 5.8 },
   more: [unit(0.9, 6.2, 4.6, 0.9, 4.6, 0.8, "orange"), unit(0.9, 10.8, 4.6, 1.1, 0.16, 1.0, "concrete"),
     // panels on the front slope, a gable across each side of the roof, dormers behind
-    { k: "ramp", pts: [[2.8, -1.4], [7.4, -1.4], [7.4, -4.9], [2.8, -4.9]], tops: [7.75, 7.75, 9.9, 9.9], deep: 0.14, tone: "navy" }, ...[3.95, 5.1, 6.25].map((x): Op => ({ k: "ramp", pts: [[x - 0.04, -1.4], [x + 0.04, -1.4], [x + 0.04, -4.9], [x - 0.04, -4.9]], tops: [7.79, 7.79, 9.94, 9.94], deep: 0.1, tone: "trimWhite" })),
-    { k: "gable", x: 10.6, y: 6.6, w: 4.8, h: 3.1, depth: 5.6, back: -0.4, tone: "tar" }, { k: "poly", pts: [[8.5, 6.6], [12.7, 6.6], [10.6, 9.3]], out: 0.45, thick: 0.1, tone: "red" }, box(10.6, 7.1, 0.8, 1.1, 0.5, "trimWhite"), ...[5.6, 10.4].flatMap((x) => [unit(x, 7.2, 9.4, 1.7, 1.7, 2.2, "slate"), unit(x, 7.6, 10.52, 1, 1, 0.1, "trimWhite"), unit(x, 8.9, 9.4, 2, 0.15, 2.5, "tar")])], note: "Its street front is behind trees in the scan; the plate is ours" });
+    { k: "ramp", pts: [[2.8, -0.5], [7.4, -0.5], [7.4, -3.9], [2.8, -3.9]], tops: [7.6, 7.6, 9.93, 9.93], deep: 0.14, tone: "navy" }, ...[3.95, 5.1, 6.25].map((x): Op => ({ k: "ramp", pts: [[x - 0.04, -0.5], [x + 0.04, -0.5], [x + 0.04, -3.9], [x - 0.04, -3.9]], tops: [7.64, 7.64, 9.97, 9.97], deep: 0.1, tone: "trimWhite" })),
+    { k: "gable", x: 10.6, y: 6.6, w: 4.8, h: 3.1, depth: 4.6, back: -0.4, tone: "tar" }, ...[1.2, 3.4].flatMap((x) => [0.9, 3.7].flatMap((y) => [unit(x, y, 11.52, 1.1, 1.6, 0.1, "trimWhite"), unit(x, y + 0.12, 11.55, 0.84, 1.36, 0.1, "ink")])), { k: "poly", pts: [[8.5, 6.6], [12.7, 6.6], [10.6, 9.3]], out: 0.45, thick: 0.1, tone: "red" }, box(10.6, 7.1, 0.8, 1.1, 0.5, "trimWhite"), ...[5.6, 10.4].flatMap((x) => [unit(x, 7.3, 7.3, 1.7, 1.75, 2, "slate"), unit(x, 7.75, 8.33, 1, 1, 0.1, "trimWhite"), unit(x, 9.05, 7.3, 2, 0.15, 2.3, "tar")])], note: "Its street front is behind trees in the scan; the plate is ours" });
 const low = house({ id: "way/662268971", name: "24th Avenue cottage", plate: "THE QUIET ONE", side: "N", u: [-3.9, 7.9], w: [15.6, 32.4], eave: 3.3, rise: 3.0, roof: "hip", wall: "red", tone: "tar", porch: "slate", door: 0.35, chimney: 0.1,
   more: [unit(-1.4, -0.4, 13.5, 0.12, 2.3, 7.4, "deckWood"), unit(-1.4, 2.5, 6.6, 2.6, 0.08, 4.6, "trimCream"), ...[4.6, 8.6].map((b) => unit(-2.5, 0, b, 0.1, 2.5, 0.1, "steel"))], note: "The shade cloth and the fence between the two houses are in the scan; the plate is ours" });
-// The barbecue's pavilion by Elliston: a green and white umbrella over a little counter.
+// The barbecue's pavilion by Elliston: eight sides of glass over a low wooden wall, under a pointed green and white roof.
 function pavilion(): Lot {
-  const u: P2 = [-80.2, -77.2], front = 50.9, W = 3, D = 3, k = shell("N", u, -front);
-  for (const w of [k.left(), k.right(W), k.back(D)]) { w.win(1.5, 1.05, 2.2, 0.9, { ...dark, cols: 2 }); w.op(1.5, 0.95, 2.8, 0.1, 0.4, "plank"); }
+  const u: P2 = [-81.7, -75.7], front = 49.4, W = 6, c = 1.76, H = 3, k = shell("N", u, -front), ringPts: P2[] = [[c, 0], [W - c, 0], [W, c], [W, W - c], [W - c, W], [c, W], [0, W - c], [0, c]];
+  for (const w of [k.left(), k.right(W), k.back(W)]) { w.win(3, 1.05, 2.1, 1.7, { ...dark, cols: 2 }); w.op(3, 0, 2.5, 0.95, 0.08, "wood"); w.op(3, 0.95, 2.5, 0.1, 0.14, "plank"); }
+  const cone = (y: number, r: number, h: number, top: number, tone: Tone): Op => ({ k: "tank", x: 3, y, back: 3, r, h, tone, top });
   return {
-    id: "way/662268975", name: "Patio pavilion on Elliston", side: "N", u, front, depth: D, height: 2.3, wall: "wood", outline: ring("N", u, -front, [[0, 0], [W, 0], [W, D], [0, D]]), windows: [], doors: [{ x: 1.5, w: 1.0, h: 2.05, name: "Patio pavilion on Elliston" }],
-    ops: [noRoofKit, ...k.ops, { k: "umbrella", x: 1.5, y: 1.9, back: 1.5, r: 3.5, tone: "green", tone2: "trimWhite" }, unit(1.5, 2.3, 1.5, 3.2, 0.12, 3.2, "plank"), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => post(1.5 + a * 2.4, 1.5 + b * 2.4, -0.4, 4.4, 0.08, "green"))), ...[[-1.4, 4.4], [4.4, 4.4]].flatMap(([x, b]) => [unit(x!, 0.75, b!, 0.7, 0.06, 0.7, "plank"), post(x!, b!, 0, 0.76, 0.05, "ink")])],
-    signs: [], ...walls(k), note: "Open under its umbrella in life; the counter in the middle is ours, a building needs a door",
+    id: "way/662268975", name: "Patio pavilion on Elliston", side: "N", u, front, depth: W, height: H, wall: "glass", outline: ring("N", u, -front, ringPts), windows: [{ x: 2.2, y: 1.05, w: 0.7, h: 1.7, ...dark, cols: 1 }], doors: [{ x: 3.4, w: 1.1, h: 2.2, name: "Patio pavilion on Elliston" }],
+    ops: [noRoofKit, ...k.ops, ...ringPts.map(([x, b]) => post(x, b, -0.5, H + 0.5, 0.12, "green")), cone(H, 3.75, 0.25, 3.75, "trimWhite"), cone(H + 0.25, 3.7, 0.55, 2.6, "green"), cone(H + 0.8, 2.6, 0.45, 1.6, "trimWhite"), cone(H + 1.25, 1.6, 0.6, 0.08, "green"), ...[[-2, 7], [8, 7]].flatMap(([x, b]) => [unit(x!, 0.75, b!, 0.7, 0.06, 0.7, "plank"), post(x!, b!, 0, 0.76, 0.05, "ink")])],
+    signs: [], ...walls(k), note: "Its glass and door are a guess, the scan shows the roof best",
   };
 }
 
@@ -88,7 +89,9 @@ function garage(): Lot {
   };
 }
 export const NORTH_WEST: readonly Strip[] = [
-  { id: "TwentyFourthNorth", name: "24th Avenue North", frame: lane(328.5, -425.5, 122), lots: [{ ...tall, blocks: tall.blocks!.map((b) => ({ ...b, wall: "white" as const })) }, low, pavilion()], replaces: [] },
+  { id: "TwentyFourthNorth", name: "24th Avenue North", frame: lane(328.5, -425.5, 122), lots: [{ ...tall, blocks: tall.blocks!.map((b) => ({ ...b, wall: "white" as const })) }, low, pavilion()], replaces: [],
+    // from the sidewalk to the two front doors, and a pad between the houses
+    ground: [{ id: "24th-walk-a", kind: "plaza", ring: [[-17, -6], [-15, -6], [-15, -19], [-17, -19]] }, { id: "24th-walk-b", kind: "plaza", ring: [[-0.8, -6], [1.2, -6], [1.2, -15.6], [-0.8, -15.6]] }, { id: "24th-pad", kind: "slab", ring: [[-7.4, -19.6], [-4.4, -19.6], [-4.4, -30], [-7.4, -30]] }] },
   { id: "TwentyThirdBrandau", name: "23rd Avenue North, behind Elliston", frame: lane(328.5, -262, 228), lots: [stucco(), annex, pump], replaces: [], ground: [{ id: "stucco-pad", kind: "slab", ring: [[72.6, 39.8], [89.6, 39.8], [89.6, 50.2], [72.6, 50.2]] }, { id: "stucco-walk", kind: "slab", ring: [[70.8, 23.4], [72.6, 23.4], [72.6, 39.8], [70.8, 39.8]] }] },
   { id: "Brandau", name: "Brandau Place", frame: lane(58.5, -330, 270), lots: [clapboard()], replaces: [],
     ground: [{ id: "brandau-lot", kind: "road", ring: [[-22, -11.4], [24, -11.4], [24, -26.6], [-22, -26.6]] }, { id: "brandau-walk", kind: "plaza", ring: [[-17, -26.8], [28.7, -26.8], [28.7, -29], [-17, -29]] }, { id: "brandau-back-lot", kind: "road", ring: [[-22, -42], [-3, -42], [-3, -62], [-22, -62]] }, { id: "brandau-side-lot", kind: "road", ring: [[-22, -29], [-17.4, -29], [-17.4, -42], [-22, -42]] }],

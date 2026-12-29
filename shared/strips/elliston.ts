@@ -325,11 +325,11 @@ const condo: Lot = {
   ops: [noRoofKit, ...coK.ops, ...tree(-8, -3, -0.3, 11), ...tree(50, 16, -0.4, 6), ...tree(53, 4, -0.2, 5), unit(23.4, -1.2, 21.6, 44, 1.2, 1, "moss"), unit(51, -0.6, 8, 5, 0.75, 12, "turf"),
     box(22.2, 0, 44.4, 2.4, 0.06, "ink"), ...balconies(23.4, 46.6, coY.map((y) => y - 0.25), 1.5, "trimWhite", "steel"), ...[0.2, 7.8, 15.6, 23.4, 31.1, 38.9, 46.6].map((x) => bar(x, 0, 0.35, 12.3, 1.5, "chalk", 0.35)), ...[3.9, 11.7, 19.5, 27.2, 35.0].map((x) => bar(x, 0, 0.5, 2.5, 1.3, "chalk", 0.5)), bar(23.4, 0, 40, 0.8, 1.6, "concrete", 0.2),
     ...hipRoof(-0.7, 47.5, 12.4, 3.6, -2.2, 20, "steel"), bar(23.4, 12.25, 48.2, 0.22, 2.25, "trimWhite", 0.2),
-    unit(23.4, 15.8, 8.9, 26, 0.35, 0.5, "slate"),
+    unit(23.4, 15.8, 8.9, 26, 0.3, 0.5, "steel"),
     // a wall of posts and rails with a strip of grass and a walk at one end, an angled wall, an apron and a bed at the other
     { k: "ramp", pts: [[-8.2, 3.9], [2.8, -30], [3.1, -29.9], [-7.9, 4]], tops: [0.6, 0.1, 0.1, 0.6], deep: 1.6, tone: "stone" }, ...parts(0, 1, 9).map((q) => unit(-8 + 11 * q, -1.4, -3.9 + 33.9 * q, 0.4, 2.3 - 0.4 * q, 0.4, "stone")), { k: "ramp", pts: [[44.8, 3.9], [55.8, -5.1], [55.6, -5.4], [44.6, 3.6]], tops: [0.95, 0.75, 0.75, 0.95], deep: 1.6, tone: "stone" }, unit(56.4, -0.9, 23, 9, 0.75, 8, "stone"), unit(56.4, -0.15, 23, 8.4, 0.3, 7.4, "moss"), ...tree(57, 23, 0, 5.4),
     // the stair and lift tower on the uphill end
-    unit(-1.7, 0, 8.6, 3.4, 13.6, 3.6, "chalk"), { k: "gable", x: -1.7, y: 13.6, w: 4.2, h: 1.5, depth: 4.2, back: 6.7, tone: "steel" }, unit(-1.2, 10.4, 5.2, 2.2, 0.25, 2.8, "teal"), unit(48.0, 9.6, 5.2, 2.2, 0.25, 2.8, "teal")],
+    unit(-2.3, -0.6, 7.2, 3.6, 14.3, 3.4, "trimWhite"), ...[2.6, 5.4, 8.2, 11].map((y) => unit(-4.12, y, 7.2, 0.08, 1.7, 1, "ink")), unit(-2.3, 13.6, 7.2, 4.3, 0.2, 4.1, "trimWhite"), { k: "gable", x: -2.3, y: 13.8, w: 4.3, h: 1.7, depth: 4.1, back: 5.35, tone: "steel" }, unit(-1.2, 10.4, 5.2, 2.2, 0.25, 2.8, "teal")],
   signs: [{ x: 23.4, y: 1.1, w: 4.4, h: 0.6, lines: ["2325 ELLISTON PLACE"], bg: "#2c3a3d", ink: "#efe9da", out: 1.75, neon: 0.3 }],
   flank: { at: "left", windows: [], ops: coK.side }, extra: { windows: coK.windows },
 };

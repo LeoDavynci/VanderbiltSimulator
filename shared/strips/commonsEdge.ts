@@ -191,7 +191,7 @@ function whiteCourt(): Lot {
 function awning2(x: number, tone: Tone): Op { return { k: "awning", x, y: 2.4, w: 2.0, h: 0.5, out: 1.1, tone, stripe: "trimWhite" }; }
 
 // ---- Houses, most of them offices of songwriters, publishers and the university now. Written from their mapped outline, roof and color.
-export interface House {
+export interface House { /** No attic vents in the end gables. */ plainGables?: true;
   id: string; name: string; /** What the plate says: the street number where the tenant is not known. */ plate: string | readonly string[]; side: Side; u: P2; /** Street edge and back edge, meters from the middle of the street. */ w: P2;
   eave: number; rise: number; roof: "hip" | "side" | "front" | "flat"; wall: Wall; tone: Tone; trim?: Tone; porch?: Tone; dormers?: number; dormerTone?: Tone; door?: number; chimney?: number; rear?: { x: P2; depth: number; top: number; roof?: Tone }; more?: readonly Op[]; note?: string;
 }
@@ -206,7 +206,7 @@ export function house(h: House): Lot {
   if (h.roof === "side") {
     roof.push({ k: "ridge", x0: -0.4, x1: W + 0.4, y: E + 0.12, from: -0.55, to: D + 0.55, h: R, tone: h.tone });
     const tri = (o: number): Op => ({ k: "poly", pts: [[0, E - 0.05], [D, E - 0.05], [D / 2, E + R - 0.3]], out: o, thick: 0.2, tone: h.wall });
-    ends.push(tri(0.02), tri(0.18 - W), ...vent(0, D / 2, E + 0.4));
+    ends.push(tri(0.02), tri(0.18 - W), ...(h.plainGables ? [] : vent(0, D / 2, E + 0.4)));
   } else if (h.roof === "front") {
     roof.push(noRoofKit, { k: "poly", pts: [[-0.5, E - 0.2], [W + 0.5, E - 0.2], [W / 2, E + R]], out: 0.45, thick: D + 0.9, tone: h.tone }, { k: "poly", pts: [[0.1, E - 0.06], [W - 0.1, E - 0.06], [W / 2, E + R - 0.42]], out: 0.5, thick: 0.1, tone: h.wall }, box(W / 2, E - 0.24, W + 0.9, 0.2, 0.54, trim), ...vent(0.5, W / 2, E + 0.35));
   } else if (h.roof === "hip") roof.push(noRoofKit, { k: "unit", x: W / 2, y: E - 0.1, back: D / 2, w: W + 1.0, h: 0.22, d: D + 1.0, tone: trim }, { k: "gable", x: W / 2, y: E + 0.12, back: -0.3, w: W + 1.0, h: R, depth: D + 1.0, tone: h.tone });

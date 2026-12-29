@@ -1,12 +1,21 @@
 # 2325 Elliston Place group (2325-elliston) fit report
 
-Independent check, 2026-12-26. First look. Rubric-only score.
+Independent check. Rubric-only score.
 
 Buildings, scored as one:
 
 - 2325 Elliston Place condominiums (way/766335462), roof at w -293 to -272, u -182 to -229.
 - F45 Training and shops, 2317 (way/766335464), w -282 to -251, u -134 to -178.
 - Martin's Bar-B-Que Joint (way/347331057), w -343 to -313, u -248 to -285.
+
+## Score history
+
+| Look | Date | Renders | Total | Bar | Result |
+|---|---|---|---|---|---|
+| First | 2026-12-26 | first fit | 64.5 | 90 | Not passed |
+| Second | 2026-12-29 | after the ranked fixes | 79.4 | 80 | Not passed, 0.6 short |
+
+Scored from scratch both times with the same strictness. The bar for the second round was set to 80 by the request. The rubric file itself still says 90.
 
 ## Parts seen in the references
 
@@ -19,22 +28,55 @@ Facade zones:
 6. Martin's walls and front: dark walls, red-brown upper band, windows, sign, entry canopy.
 7. Martin's south annex and patio face.
 
-Site parts (25 points split across ten, 2.5 each):
+## Second look (current)
 
-| # | Part | Points | Note |
-|---|---|---|---|
-| 1 | Condo east car park, grass islands, ground AC units | 1.8 | Stalls and cars are there, more cars than in the photos, no AC units, islands differ. |
-| 2 | Condo north edge: post wall or fence, grass strip, walk | 0 | No wall or fence. Plan shows it from (w -292, u -172) to (w -258, u -183). |
-| 3 | Condo south corner: angled walls, entry walk, apron, planted bed | 0.5 | Only turf, a hedge and trees. |
-| 4 | Condo street frontage sidewalk | 2.2 | Present. |
-| 5 | F45 car park, front hedge, planted islands, pole sign | 1.8 | Lot, cars, small trees and sign are there. Street hedge is missing. |
-| 6 | F45 alley side: paved edge, ground units, bins | 0.5 | Grass strips where the photos show pavement and equipment. |
-| 7 | Martin's patio: deck, picnic tables, fence | 0 | Bare grass in every view. The code has a deck and tables, but none of it shows. |
-| 8 | Martin's patio pavilion | 1.5 | Right place. Reads as a flat umbrella on thin legs over a small brown box, where the photo has an enclosed octagon. |
-| 9 | Martin's north bed, street side beds, walk and canopy | 1.2 | Two beds and a black canopy are there. The large north mulch bed with shrubs is mostly missing. |
-| 10 | Martin's parking lot west and south | 1.5 | Asphalt and some stalls. Grass apron where asphalt meets the west wall, no accessible hatched stalls. |
+| Item | Points | First | Second | Verdict and note |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 17.5 | CLOSE. Three footprints placed well, Martin's patio now extends the outline. Condo end projections are still simplified. |
+| Heights within 10 percent | 15 | 14 | 14 | CLOSE. Condo and Martin's match the scan. F45 is still up to 0.8 m low on its higher side. |
+| Roof shapes and colors | 10 | 6.5 | 7 | CLOSE. F45 has a pale roof and white patch, though whiter and more strongly striped than the photo. Martin's is tan with many small units. Condo hip has no end gablet, its ridge reads as a bluish stripe, and the stair tower has no visible cap. |
+| Facade | 15 | 9 | 12 | CLOSE. Condo balconies, F45 windows, pilasters and doors, and the u -182 stair recess now read. The stair tower is flat with its wall. F45 end windows are spaced singles where the photo has a tight dark group. Martin's sides and annex are blank. |
+| Site parts | 25 | 11 | 17.4 | CLOSE. See below. |
+| Colors and materials | 10 | 4 | 8 | CLOSE. White condo and F45, dark Martin's with a red-brown band. The band is very dark and the annex is a flat olive brown. |
+| No visible defects | 5 | 3 | 3.5 | CLOSE. Two offset teal awnings at the condo u -229 end, bluish ridge stripe, pavilion roof still looks to float on thin legs, busy stripe shimmer on the F45 roof. |
+| **Total** | **100** | **64.5** | **79.4** | Bar 80. |
 
-## Scores
+Denominator is 100. Nothing was excluded.
+
+Site parts, 2.5 each:
+
+| # | Part | First | Second | Note |
+|---|---|---|---|---|
+| 1 | Condo east car park, islands, ground AC units | 1.8 | 1.8 | No change seen. |
+| 2 | Condo north post wall, grass, walk | 0 | 2.0 | Present, thin and faint. |
+| 3 | Condo south corner walls, walk, apron, bed | 0.5 | 1.6 | Paving and bed are there, the angled walls barely read. |
+| 4 | Condo street sidewalk | 2.2 | 2.2 | Present. |
+| 5 | F45 car park, hedge, islands, pole sign | 1.8 | 2.0 | Hedge added, broken and faint. |
+| 6 | F45 alley paving, units, bins | 0.5 | 1.8 | Paved, with bins and units. |
+| 7 | Martin's patio, tables, fence | 0 | 1.7 | Deck, tables, umbrellas and fence show. Tables read as flat dark spots. |
+| 8 | Martin's pavilion | 1.5 | 1.2 | Still a flat umbrella over a small box, not an enclosed octagon. |
+| 9 | Martin's north bed, street beds, canopy | 1.2 | 1.6 | Corner beds added, smaller than the photo. |
+| 10 | Martin's parking lot | 1.5 | 1.5 | Grass apron on the west wall, no hatched accessible stalls. |
+
+## Still open
+
+Shortest set to reach 80 with a margin (items 1 to 3, about +3.4, giving about 82.8). Positions are plan.png u and w in meters.
+
+1. Condo u -182 stair tower, w -284 to -281, u -178 to -182 (this corrects the position given in the first look). Make it stand about 1.5 m forward of the end wall, a shade lighter, 0 to 13.5 m, with a gray pyramid cap to 15 m that clears the hip roof. About +1.4.
+2. Martin's pavilion, w -324 to -317, u -282 to -289 (also corrected). Replace the umbrella on legs with an eight sided enclosure 6 m across: solid base 0 to 0.9 m, glazing with dark green posts to 3.0 m, pointed green and white roof from 3.0 to 4.8 m resting on the walls. About +1.3.
+3. Condo roof and south end. Keep one teal awning at the u -229 end (there are two, offset), and give the ridge strip at w about -281 the roof's own tone or slightly darker, not blue. About +0.7.
+
+Not needed for 80:
+
+4. Martin's west apron: asphalt up to the wall, and hatched accessible stalls at w -320 to -313, u -298 to -308. About +0.6.
+5. F45 roof: a little darker light gray with fainter ribs. About +0.6.
+6. F45 end facing the condo (u -175 to -178): close up the windows into one dark group about 8 m wide. About +0.4.
+7. Condo south corner: raise the angled walls to 1.0 m and widen them to 0.4 m so they read, (w -292, u -225) to (w -283, u -236). About +0.5.
+8. Martin's annex and patio face: two or three windows and a door on the south annex. About +0.5.
+9. Condo east side: two or three ground AC units at w -271, u -192 to -197. About +0.4.
+
+## First look (2026-12-26, kept as the earlier record)
+
 
 | Item | Points | Score | Verdict and note |
 |---|---|---|---|
@@ -49,30 +91,12 @@ Site parts (25 points split across ten, 2.5 each):
 
 Denominator is 100. Nothing was excluded.
 
-## Ranked fixes
-
-Positions are plan.png u and w in meters. Heights are above the building base. Points are estimates and can overlap slightly.
-
-| Rank | Fix | Points |
-|---|---|---|
-| 1 | Martin's patio: make the deck and about 12 picnic tables show on the ground at w -323 to -313, u -278 to -292, with a 1.0 m fence on the east and south edges. Check the deck height: it looks buried. | +3.5 (site 2.8, defects 0.7) |
-| 2 | F45 walls from dark "gray" to white or off-white on all four faces, 0 to 4.6 m. | +3 (colors 2.5, facade 0.5) |
-| 3 | Condo north edge: 1.2 m post wall from (w -292, u -172) to (w -258, u -183), with the grass strip and a 1.5 m walk between it and the building at u -176 to -181. | +2.5 |
-| 4 | Condo walls, posts and slabs from khaki "cream" to white or very light cream, 0 to 12.5 m. | +2.5 |
-| 5 | Condo south corner: 1.0 m angled wall from (w -292, u -225) to (w -283, u -236), entry walk at w -282 to -278, u -229 to -240, concrete apron at w -275 to -269, u -228 to -233, walled planting bed with a tree at w -278 to -268, u -232 to -241. | +2 |
-| 6 | Martin's walls: dark charcoal from 0 to 4.6 m with a red-brown band from 4.6 to 5.6 m, keeping brick only where the front shows it. | +2 (colors) |
-| 7 | F45 blank faces: a row of about 6 dark windows, about 1.2 by 2.0 m, on the end at u -175 to -178 (w -276 to -258). Pilasters every 4 m, a few doors and one wide dark opening on the alley face at w -262 to -252. | +2 |
-| 8 | Roofs: F45 to pale smooth gray with faint ribs and a white patch at w -270 to -256, u -137 to -145. Martin's to light tan-gray, about 10 more units (0.5 to 1.2 m tall) and a 0.8 m parapet screen on the east edge. A ridge line on the condo roof. | +2 |
-| 9 | Condo u -182 end: open stair recess about 4 m wide from 0 to 11 m with landings and rails under the teal awning at w -285 to -281. Make the stair tower stand out in front of it at w -281 to -278, u -178 to -182, pyramid cap to about 14.5 m. | +1.5 |
-| 10 | F45 alley and car park edges: pave the grass strip on the alley side (w -255 to -250, u -140 to -175) and add ground units and a bin. Add a 0.8 m hedge along the street side of the lot at w -296, u -137 to -178. | +1.5 |
-
-Smaller items: north mulch bed with shrubs at Martin's (w -325 to -313, u -244 to -252, about +0.8), enclose the pavilion to about 4.5 m near w -317, u -292 (+0.8), asphalt up to Martin's west wall and hatched accessible stalls at w -320 to -313, u -298 to -308 (+0.8), one teal awning at the condo u -229 end (+0.5).
-
 ## Could not judge and unusable angles
 
 - No angle was unusable for the whole group, but trees hide parts of Martin's in several views, and its walls are in shade in most of them, so their true color is the least certain judgement here.
 - ge-u0 and ge-w1 show little of the condo and F45 ground floors. Small signs and door details could not be checked against photos.
-- office-depot views helped for F45. They show little of Martin's.
+- office-depot views helped for F45 in the first look. They show little of Martin's.
 - Would unblock: street photos of Martin's front and patio from 23rd Avenue, a photo of the condo entry corner, and one of the F45 alley face.
+- Playability (entrances, walking routes) and frame rate were not checked.
 
 This score is rubric-only. No code was edited and no renders, tests or builds were run.

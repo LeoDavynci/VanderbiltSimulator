@@ -87,7 +87,7 @@ const FONT: Readonly<Record<string, string>> = { H: "101101111101101", O: "11110
 const dotText = (w: Wallside, text: string, x: number, y: number, px: number, out: number): void => {
   [...text].forEach((c, i) => { const g = FONT[c]!; for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) { if (g[r * 3 + k] !== "1" || (k && g[r * 3 + k - 1] === "1")) continue; let n = 1; while (k + n < 3 && g[r * 3 + k + n] === "1") n++; w.op(x + (i * 4 + k + n / 2) * px, y + (4 - r) * px, n * px, px, out, "slate"); } });
 };
-dotText(hoK.right(HO.w), "HOSPITALITY", 1.75, 9.85, 0.088, 0.5); dotText(hoK.right(HO.w), "HOUSE", 1.75, 9.15, 0.088, 0.5); hoK.right(HO.w).op(1.35, 9.4, 0.5, 0.5, 0.5, "slate"); hoK.right(HO.w).op(12.2, 4.2, 2.6, 1.6, 0.14, "chalk");
+dotText(hoK.right(HO.w), "HOSPITALITY", 1.75, 9.85, 0.088, 0.5); dotText(hoK.right(HO.w), "HOUSE", 1.75, 9.15, 0.088, 0.5); hoK.right(HO.w).op(1.35, 9.4, 0.5, 0.5, 0.5, "slate"); hoK.right(HO.w).op(12.2, 4.2, 2.6, 1.6, 0.1, "chalk"); hoK.front().op(48.25, 4.2, 8.7, 1.5, 0.1, "chalk"); hoK.front().op(63.85, 4.2, 7.1, 1.5, 0.1, "chalk");
 const hospitality: Lot = {
   id: "way/662268998", name: "Hospitality House", side: "S", u: [55.9, 125.8], front: 109.4, depth: 13.1, height: HO.eave, tall: HO.up, wall: "cream", cover: 0, outline: [[55.9, 109.4], [125.8, 109.4], [125.8, 129.8], [115.4, 129.8], [115.4, 122.6], [99.9, 122.6], [99.9, 127.6], [85, 127.6], [85, 130.2], [55.9, 130.2]],
   blocks: [{ x: [0, 10.4], back: [13.1, 20.4], top: HO.eave, wall: "cream" }, { x: [26, HO.x], back: [13.1, 18], top: HO.eave, wall: "cream" }, { x: [HO.x, HO.w], back: [0, HO.d], top: HO.top, wall: "chalk" }, { x: [40.8, 58.8], back: [10.4, HO.d], top: HO.up, wall: "chalk" }],
