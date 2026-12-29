@@ -778,3 +778,21 @@ Independent rubric-only result **63 to 85/100**.
 | Visible defects | 5 | 5 |
 
 Replacement reviewer after image transfer failed. No matched aerial, rear or night views. Missing small tower pediment and side parapet step. Brick reads large and uniform, bench sits close to dispensers. Entrance position estimated.
+
+## Nashville Gifts, 325 Broadway
+
+2026-12-29. Matched [Nashville Gifts](https://nashvilledowntown.com/go/nashville-gifts) against the [Fourth and Broadway photos](https://www.honkytonkcentral.com/). The 7.5 × 28 m lot retains the playable side entry to Honky Tonk Central. Removed the canopy and posts, added the white frame, two signs, fanlights and round crown.
+
+Independent rubric-only result **68 to 94/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 3 | 9 |
+| Facade | 5 | 12 |
+| Site | 15 | 25 |
+| Materials | 5 | 8 |
+| Visible defects | 5 | 5 |
+
+The crown projects slightly, the lettering is simplified and the sash shading and glazing differ. Rear, rooftop equipment and night lighting are unverified.

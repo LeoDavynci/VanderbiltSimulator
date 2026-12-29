@@ -111,6 +111,13 @@ describe("Lower Broadway on the map", () => {
     expect(pointInPolygon(...lotAt(lot, 11, 30), footprint)).toBe(true);
     expect(pointInPolygon(...lotAt(lot, 3, 30), footprint)).toBe(false);
   });
+  it("keeps the Nashville Gifts blade above the playable side entry at 325 Broadway", () => {
+    const lot = LOTS.find(l => l.id === "way/464661805")!;
+    expect(lot.name).toContain("Nashville Gifts");
+    expect(lot.doors[0]?.name).toBe("Honky Tonk Central");
+    expect(lot.signs?.find(s => s.art === "nashvilleGiftsBlade")?.y).toBeGreaterThan(4);
+    expect(lot.ops?.some(op => op.k === "tank")).toBe(false);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

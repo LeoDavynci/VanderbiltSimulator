@@ -288,6 +288,20 @@ function bettyBoots(b: Brush): void {
   b.line([[0.04, 0.68], [0.5, 0.72], [0.97, 0.66], [0.95, 0.97], [0.5, 0.995], [0.07, 0.96]], true, true); b.fill("#14181f", 0.7); b.tube("#ff3b30", 0.012);
   b.text("BETTY", 0.5, 0.775, 0.11, 0.74, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" }); b.text("BOOTS", 0.5, 0.895, 0.11, 0.78, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" });
 }
+/** Nashville Gifts has a white cabinet and a wider foot with two red rules. */
+function nashvilleGiftsBlade(b: Brush): void {
+  const red = "#b70f36", glow = "#ff2947";
+  b.line([[0.11, 0.005], [0.89, 0.005], [0.89, 0.88], [0.995, 0.88],
+    [0.995, 0.995], [0.005, 0.995], [0.005, 0.88], [0.11, 0.88]], true);
+  b.fill("#f5f2ed", 0.22);
+  [..."NASHVILLE"].forEach((c, i) => b.text(c, 0.5, 0.06 + i * 0.095, 0.113, 0.49, "west", red, { edge: "#90132c", glow }));
+  for (const y of [0.892, 0.983]) {
+    b.line([[0.035, y], [0.965, y]], false);
+    b.tube(red, 0.022);
+  }
+  b.text("GIFTS", 0.5, 0.939, 0.088, 0.87, "slab", red, { glow });
+}
+
 /** Boogie Bar: twin blue rails and a red marquee crossing the tall central panel. */
 // Fourth and Broadway. The lower plaque extends beyond both sides of the upright.
 function merchantsBlade(b: Brush): void {
@@ -1240,5 +1254,5 @@ function rivieraMural(b: Brush): void {
   }
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, nashvilleGiftsBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

@@ -110,7 +110,7 @@ Code: `shared/broadway/fifthBack.ts` (layout, shops, signs) and `src/world/fifth
 | South | Merchants | Food and drink | 15 m wide, 14.3 m roof | closed for now |
 | South | Honky Tonk Central | Bar and live music | 14 m wide, 13.4 m high | open |
 | South | Schermerhorn Symphony Center | Landmark | 84 m wide, 14.5 m high | open |
-| South | Honky Tonk Central (east) | Bar and live music | 7 m wide, 13.2 m high | open |
+| South | Nashville Gifts | Shop | 7 m wide, 13.2 m high | 325 Broadway, in-game side entry to Honky Tonk Central |
 | South | Nashville Gifts | Shop | 6 m wide, 8.6 m high | open |
 | South | Betty Boots | Shop | 6 m wide, 11.4 m high | open |
 | South | Broadway Brewhouse & Mojo Grill | Bar and live music | 8 m wide, 11.4 m high | open |

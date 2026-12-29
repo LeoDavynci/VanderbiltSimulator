@@ -440,12 +440,33 @@ const honkyTonkCentral: Lot = {
 };
 
 // two pairs of tall windows on each floor, after Google Earth
-const hxWin = [2.05, 5.45].map((x): Win => ({ x, y: 9.0, w: 2.3, h: 2.5, arch: 0.4, round: true, cols: 2, panes: "slim", frame: "iron", trim: 0.12 })), hxLow = [2.05, 5.45].map((x): Win => ({ x, y: 5.4, w: 2.3, h: 2.3, cols: 2, panes: "sash", frame: "iron", trim: 0.12 }));
+const hxWin = [2.05, 5.45].map((x): Win => ({ x, y: 9.0, w: 2.3, h: 2.5, arch: 1.15, round: true, cols: 2, panes: "slim", frame: "iron", trim: 0.12 })), hxLow = [2.05, 5.45].map((x): Win => ({ x, y: 5.4, w: 2.3, h: 2.3, cols: 2, panes: "sash", frame: "iron", trim: 0.12 }));
 const hxDoors = [{ x: 3.75, w: 1.8, h: 2.7, name: "Honky Tonk Central" }];
+// The playable bar still spans this lot. Preserve its entry and upper openings.
+const hxCrown = (rise: number) => Array.from({ length: 17 }, (_, i): [number, number] =>
+  [3.75 + 1.48 * Math.cos(i * Math.PI / 16), 13.2 + rise + 1.28 * Math.sin(i * Math.PI / 16)]);
 const centralAnnex: Lot = {
-  id: "way/464661805", name: "Honky Tonk Central (east)", side: "S", u: [26.3, 33.8], front: 15.6, depth: 28, height: 13.2, wall: "brown",
-  ...join(shopfront(7.5, 4.0, "ink", 3, hxDoors, { base: 0.4 }), { windows: [...hxWin, ...hxLow], ops: [...hoods(hxWin, "brown", 0.24, 0.16), ...sills([...hxWin, ...hxLow], "trimCream"), box(3.75, 3.95, 7.4, 0.16, 1.7, "trimWhite"), box(3.75, 4.95, 7.4, 0.1, 1.7, "trimWhite"), ...[0.2, 2.1, 5.4, 7.3].map((x): Op => ({ k: "tank", x, y: 0, back: -1.62, r: 0.07, h: 5.0, tone: "trimWhite" })), { k: "poly", pts: [[0, 12.3], [7.5, 12.3], [7.5, 13.2], [6.2, 13.6], [5, 13.2], [3.75, 13.9], [2.5, 13.2], [1.3, 13.6], [0, 13.2]], out: 0.28, thick: 0.45, tone: "brown" }, plant(3, 13, 14, 2.4)] }),
-  doors: hxDoors, signs: [{ x: 3.75, y: 5.4, w: 1.24, h: 4.4, lines: ["HONKY TONK"], font: "west", blade: 0.4, stacked: true, bg: "#d8296c", ink: "#fff2f8", tube: "#ff62a5", neon: 1.3 }],
+  id: "way/464661805", name: "Nashville Gifts (325 Broadway)", side: "S", u: [26.3, 33.8], front: 15.6, depth: 28, height: 13.2, wall: "red",
+  ...join(shopfront(7.5, 4.0, "ink", 3, hxDoors, { base: 0.4 }), { windows: [...hxWin, ...hxLow], ops: [
+    ...hoods(hxWin, "ink", 0.15, 0.11), ...sills([...hxWin, ...hxLow], "trimCream"),
+    ...hxWin.flatMap(({ x }) => [
+      box(x, 10.32, 2.28, 0.065, 0.06, "ink"),
+      ...[-1, 1].map((d): Op => ({ k: "poly", out: 0.055, thick: 0.08, tone: "ink",
+        pts: [[x - 0.04, 10.35], [x + 0.04, 10.35], [x + d * 0.8 + 0.04, 11.15], [x + d * 0.8 - 0.04, 11.15]] })),
+    ]),
+    box(3.75, 13.13, 7.5, 0.1, 0.18, "ink"),
+    { k: "poly", pts: hxCrown(0), out: 0.21, thick: 0.48, tone: "red" },
+    { k: "poly", pts: hxCrown(0.1), out: 0.19, thick: 0.44, tone: "ink" },
+    box(3.75, 13.32, 0.89, 0.45, 0.24, "tan"), box(3.75, 14.45, 0.62, 0.19, 0.29, "dark"),
+    ...[0.32, 7.18].flatMap(x => [box(x, 13.16, 0.6, 0.3, 0.16, "red"), box(x, 13.46, 0.64, 0.09, 0.22, "ink")]),
+    ...[0.15, 2.49, 5.01, 7.35].map(x => box(x, 0, 0.16, 4.78, 0.19, "trimWhite")),
+    box(3.75, 3.43, 7.36, 0.08, 0.2, "trimWhite"), box(3.75, 3.46, 5.53, 1.22, 0.15, "ink"),
+    box(3.75, 4.68, 7.42, 0.16, 0.24, "trimWhite"), plant(3, 13, 14, 2.4),
+  ] }),
+  doors: hxDoors, signs: [
+    { x: 3.75, y: 3.54, w: 3.85, h: 1.04, lines: ["NASHVILLE", "GIFTS"], font: "tall", bg: "#19161a", ink: "#fffaf2", out: 0.2, neon: 0.4 },
+    { x: 3.75, y: 4.94, w: 1.04, h: 3.85, lines: ["NASHVILLE", "GIFTS"], art: "nashvilleGiftsBlade", blade: 0.28, body: [0.11, 0.89, 0.005, 0.995], bg: "#fff7e9", ink: "#a81132", neon: 0.65 },
+  ],
 };
 
 const ngDoors = [{ x: 2.85, w: 1.5, h: 2.4, name: "Nashville Gifts" }], ngWin = row(0.4, 5.3, 2, 5.6, 1.2, 1.6, { cols: 1, panes: "sash", frame: "iron" });

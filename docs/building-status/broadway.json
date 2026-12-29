@@ -543,15 +543,17 @@
       "done": true
     },
     {
-      "name": "Honky Tonk Central (east)",
+      "name": "Nashville Gifts (325 Broadway)",
       "buildings": [
         "way/464661805"
       ],
-      "score": null,
+      "score": 94,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 25: Honky Tonk Central inside"
-      ]
+        "Dec 25: Honky Tonk Central inside",
+        "Dec 29: Fit the Nashville Gifts storefront beside Honky Tonk Central. Independent review 68 to 94."
+      ],
+      "done": true
     },
     {
       "name": "Nashville Gifts",
