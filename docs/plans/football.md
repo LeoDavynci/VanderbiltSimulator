@@ -137,7 +137,7 @@ The rule for every step: the sim never knows who is a person. That is what makes
 - **Nothing pauses the match but the rules.** The play clock runs on the host and picks a play when it runs out, so a friend who wanders off cannot freeze the game. If the host leaves,
   the other computer carries on from the last snapshot, against the AI.
 
-Not built now: the invite and join screens, the relay's new game type and its deploy, and hiding the delay on the friend's screen. Those are step 7.
+Step 7 is built: `src/net/footballLink.ts` carries it, `footballGame.ts` has the way in and out, and `footballPlay.ts` draws the friend's screen from the snapshots. The relay has to be deployed before it works in public.
 
 ### The play sim
 

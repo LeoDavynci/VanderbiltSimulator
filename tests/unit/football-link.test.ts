@@ -260,6 +260,7 @@ it("shows both the same real game, play by play, with 150 ms each way", () => {
   const relay = new Relay(), nets = [new Client(relay, 1), new Client(relay, 2)] as const, links = nets.map((n) => new FootballLink(n, () => relay.time)) as [FootballLink, FootballLink];
   relay.delay = 75; // to the relay, and the same again from it
   const matches: (FootballMatch | null)[] = [null, null], heard: string[][] = [[], []], plays: string[][] = [[], []];
+  let stopped = false;
   const frame = (keys: [Pad, Pad]): void => {
     relay.pass(1000 / 60);
     links.forEach((link, i) => {
@@ -269,9 +270,9 @@ it("shows both the same real game, play by play, with 150 ms each way", () => {
       if (!m) return;
       link.apply(m);
       let news: MatchEvent[];
-      if (link.hosting) { m.step(1 / 60, link.pads(keys[0])); news = m.drain(); link.send(m, news); } else { link.input(keys[1]); news = link.drain(); }
+      if (link.hosting) { if (!stopped) m.step(1 / 60, link.pads(keys[0])); news = m.drain(); link.send(m, news); } else { link.input(keys[1]); news = link.drain(); }
       for (const e of news) if (e.kind === "ruling") heard[i]!.push(`${e.ruling.call} ${e.ruling.gained.toFixed(2)}`);
-      const p = m.phase === "play" ? m.play!.setup : null, name = p && `${p.offensePlay.id} ${p.defensePlay.id} ${p.seed}`;
+      const p = m.phase === "play" ? m.play!.setup : null, name = p && `${p.offensePlay.id} ${p.defensePlay.id} ${p.seed} ${p.seen} ${p.last}`;
       if (name && plays[i]!.at(-1) !== name) plays[i]!.push(name);
     });
   };
@@ -279,7 +280,7 @@ it("shows both the same real game, play by play, with 150 ms each way", () => {
   links[0].join(); run(0.5); links[1].join(); run(0.5); links[1].choose("lsu", true); run(1);
   // Each calls, snaps and runs, by the state their own screen shows.
   run(150, (i) => matches.map((m, side): Pad => ({ ...IDLE_PAD, call: m!.phase === "call" && !m!.picked[side] && i % 30 === 0 ? i / 30 % 4 : -1, action: m!.phase === "play" && m!.play!.phase === "set" && m!.state.offense === side && i % 60 === 0, mz: 1, needle: m!.phase === "kick" && i % 90 === 0 ? 0.1 : null })) as [Pad, Pad]);
-  run(1);
+  stopped = true; run(1); // what is on its way gets there
   expect(plays[0]!.length).toBeGreaterThan(6);
   expect(plays[1]).toEqual(plays[0]);
   expect(heard[1]).toEqual(heard[0]);

@@ -1,6 +1,6 @@
 // Plays football with a friend: two pages on a local relay, with a delay each way if asked for. Prints what goes over the wire.
 // First: cd server && npx wrangler dev --port 8797 --var ANY_ROOM:1
-// ./node_modules/.bin/tsx tests/e2e/footballFriends.ts [ms each way] [folder for the pictures]
+// ./node_modules/.bin/tsx tests/e2e/footballFriends.ts play|leave [ms each way] [folder for the pictures]. Its two parts can run side by side.
 import { mkdirSync } from "node:fs";
 import type { Page, WebSocketRoute } from "playwright-core";
 import type { FootballGame } from "../../src/systems/footballGame";
@@ -10,7 +10,7 @@ import { openGame } from "./openGame";
 
 interface Dev { football: FootballGame }
 type Seat = 0 | 1;
-const RELAY = process.env.RELAY ?? "ws://localhost:8797", delay = Number(process.argv[2] ?? 0), dir = process.argv[3] ?? "tests/e2e/out/football-friends", room = `fb${Date.now()}`;
+const RELAY = process.env.RELAY ?? "ws://localhost:8797", part = process.argv[2] === "leave" ? "leave" : "play", delay = Number(process.argv[3] ?? 0), dir = process.argv[4] ?? "tests/e2e/out/football-friends", room = `fb${part}${Date.now()}`;
 const wrong: string[] = [], check = (ok: boolean, what: string): void => { console.log(ok ? "ok  " : "FAIL", what); if (!ok) wrong.push(what); };
 const began = Date.now(), stage = (what: string): void => console.log(`${((Date.now() - began) / 1000).toFixed(1)} s ${what}`);
 
@@ -125,7 +125,7 @@ const watched = (page: Page): Promise<{ frames: number; fastest: number; rough: 
 
 mkdirSync(dir, { recursive: true });
 const shot = (page: Page, name: string): Promise<unknown> => page.screenshot({ path: `${dir}/${name}.jpg`, type: "jpeg", quality: 85 });
-const { page: a, errors, close, another } = await openGame(proxy(0), { capture: "football-friends", online: true });
+const { page: a, errors, close, another } = await openGame(proxy(0), { capture: `football-friends-${part}`, online: true });
 try {
   stage("host is in");
   const b = await another(proxy(1));
@@ -138,81 +138,84 @@ try {
   const [ha, hb] = [await until(a, () => true, "a"), await until(b, () => true, "b")];
   check(ha.you === 0 && hb.you === 1 && ha.online && hb.online, "Vanderbilt and Georgia, one on each side");
 
-  // Vanderbilt's ball: the guest defends.
-  await situation(a, { offense: 0, on: 40, hashX: 0, down: 1, toGo: 10 });
-  check(JSON.stringify((await now(b))!.state) === JSON.stringify((await now(a))!.state), "both see the same score, clock and spot");
-  await shot(b, "guest-call");
-  for (const w of wire) Object.assign(w, { all: 0, bytes: 0, fb: 0, fbBytes: 0, longest: 0 });
-  const from = Date.now();
-  await run(a, b, "run"); await watch(b);
-  await a.keyboard.down("KeyW");
-  await Promise.all([chase(b), b.waitForTimeout(900).then(() => Promise.all([shot(a, "run-host"), shot(b, "run-guest")]))]);
-  await until(b, (m) => m.phase === "result", "the whistle"); await a.keyboard.up("KeyW");
-  console.log("the guest's picture of a run", JSON.stringify(await watched(b)));
-  await shot(b, "whistle-guest");
-  const [ra, rb] = [(await now(a))!, (await now(b))!];
-  check(ra.call === rb.call && ra.result === rb.result, `the same words for it: "${rb.result}"`);
+  if (part === "play") {
+    // Vanderbilt's ball: the guest defends.
+    await situation(a, { offense: 0, on: 40, hashX: 0, down: 1, toGo: 10 });
+    check(JSON.stringify((await now(b))!.state) === JSON.stringify((await now(a))!.state), "both see the same score, clock and spot");
+    await shot(b, "guest-call");
+    for (const w of wire) Object.assign(w, { all: 0, bytes: 0, fb: 0, fbBytes: 0, longest: 0 });
+    const from = Date.now();
+    await run(a, b, "run"); await watch(b);
+    await a.keyboard.down("KeyW");
+    await Promise.all([chase(b), b.waitForTimeout(900).then(() => Promise.all([shot(a, "run-host"), shot(b, "run-guest")]))]);
+    await until(b, (m) => m.phase === "result", "the whistle"); await a.keyboard.up("KeyW");
+    console.log("the guest's picture of a run", JSON.stringify(await watched(b)));
+    await shot(b, "whistle-guest");
+    const [ra, rb] = [(await now(a))!, (await now(b))!];
+    check(ra.call === rb.call && ra.result === rb.result, `the same words for it: "${rb.result}"`);
 
-  // Georgia's ball: the guest throws.
-  await situation(a, { offense: 1, on: 30, down: 1, toGo: 10, hashX: 3 });
-  await run(b, a, "short"); await watch(b);
-  await b.waitForTimeout(1100); await shot(b, "pocket-guest");
-  await b.keyboard.down("Digit2"); await b.waitForTimeout(250); await b.keyboard.up("Digit2");
-  await until(b, (m) => m.held !== 0 || m.phase !== "play", "the throw", 6).catch(() => check(false, "the guest's throw leaves his hand"));
-  await b.waitForTimeout(500); await shot(b, "pass-guest"); await shot(a, "pass-host");
-  await chase(a, 5);
-  await until(b, (m) => m.phase === "result", "the whistle");
-  console.log("the guest's picture of a pass", JSON.stringify(await watched(b)));
-  const sec = (Date.now() - from) / 1000;
-  wire.forEach((w, i) => console.log(i ? "guest sends" : "host sends", `${(w.fb / sec).toFixed(1)} football messages a second of ${Math.round(w.fbBytes / Math.max(1, w.fb))} bytes, the longest event ${w.longest}, all messages ${(w.all / sec).toFixed(1)} a second and ${Math.round(w.bytes / sec)} bytes`));
-  console.log("round trip", Math.round((await now(a))!.rtt ?? -1), Math.round((await now(b))!.rtt ?? -1), "ms");
-  stage("both have had the ball");
+    // Georgia's ball: the guest throws.
+    await situation(a, { offense: 1, on: 30, down: 1, toGo: 10, hashX: 3 });
+    await run(b, a, "short"); await watch(b);
+    await b.waitForTimeout(1100); await shot(b, "pocket-guest");
+    await b.keyboard.down("Digit2"); await b.waitForTimeout(250); await b.keyboard.up("Digit2");
+    await until(b, (m) => m.held !== 0 || m.phase !== "play", "the throw", 6).catch(() => check(false, "the guest's throw leaves his hand"));
+    check((await b.evaluate(() => { const p = (window as unknown as Dev).football.current as unknown as { match: FootballGame["current"] extends infer P ? P extends { match: infer M } ? M : never : never; hint(): string | null }, q = p.match.play; return !q || q.phase !== "live" || q.ball.held >= 0 || !q.ball.land ? "over" : p.hint(); })) !== "air", "the guest reads the catch hint for a pass of their own");
+    await b.waitForTimeout(500); await shot(b, "pass-guest"); await shot(a, "pass-host");
+    await chase(a, 5);
+    await until(b, (m) => m.phase === "result", "the whistle");
+    console.log("the guest's picture of a pass", JSON.stringify(await watched(b)));
+    const sec = (Date.now() - from) / 1000;
+    wire.forEach((w, i) => console.log(i ? "guest sends" : "host sends", `${(w.fb / sec).toFixed(1)} football messages a second of ${Math.round(w.fbBytes / Math.max(1, w.fb))} bytes, the longest event ${w.longest}, all messages ${(w.all / sec).toFixed(1)} a second and ${Math.round(w.bytes / sec)} bytes`));
+    console.log("round trip", Math.round((await now(a))!.rtt ?? -1), Math.round((await now(b))!.rtt ?? -1), "ms");
+    stage("both have had the ball");
 
-  // A kick by each.
-  for (const [seat, k, other] of [[1, b, a], [0, a, b]] as const) {
-    await situation(a, { offense: seat, on: 80, down: 4, toGo: 6, hashX: -2, stage: "scrimmage" });
-    await run(k, other, "fieldGoal");
-    await until(k, (m) => m.phase === "kick", "the kick"); await k.waitForTimeout(500);
-    await k.waitForFunction(() => { const p = (window as unknown as Dev).football.current as unknown as { kick: { needle: number } | null }; return !!p.kick && Math.abs(p.kick.needle) < 0.12; }, undefined, { polling: "raf" });
-    await k.keyboard.press("KeyE"); await k.waitForTimeout(700); await shot(k, `kick-${seat}-runup`);
-    await k.waitForTimeout(600 + 2 * delay); await shot(k, `kick-${seat}`); await shot(other, `kick-${seat}-other`);
-    const m = await until(other, (q) => q.phase === "result", "the kick's end");
-    check(m.call === (await now(k))!.call, `a kick by side ${seat}: ${m.result}`);
+    // A kick by each.
+    for (const [seat, k, other] of [[1, b, a], [0, a, b]] as const) {
+      await situation(a, { offense: seat, on: 80, down: 4, toGo: 6, hashX: -2, stage: "scrimmage" });
+      await run(k, other, "fieldGoal");
+      await until(k, (m) => m.phase === "kick", "the kick"); await k.waitForTimeout(500);
+      await k.waitForFunction(() => { const p = (window as unknown as Dev).football.current as unknown as { kick: { needle: number } | null }; return !!p.kick && Math.abs(p.kick.needle) < 0.12; }, undefined, { polling: "raf" });
+      await k.keyboard.press("KeyE"); await k.waitForTimeout(700); await shot(k, `kick-${seat}-runup`);
+      await k.waitForTimeout(600 + 2 * delay); await shot(k, `kick-${seat}`); await shot(other, `kick-${seat}-other`);
+      const m = await until(other, (q) => q.phase === "result", "the kick's end");
+      check(m.call === (await now(k))!.call, `a kick by side ${seat}: ${m.result}`);
+    }
+
+    // Halftime, and a menu that stops nothing.
+    await situation(a, { quarter: 2, clock: 0.6, running: true, offense: 0, timeouts: [0, 0], stage: "scrimmage" });
+    for (const p of [a, b]) check((await until(p, (m) => m.state.quarter === 3, "halftime")).phase === "call" && await seen(p, "Halftime", 3), "halftime on both screens");
+    await a.waitForTimeout(400); await shot(a, "halftime-host"); await shot(b, "halftime-guest");
+    await a.keyboard.press("Escape"); await a.waitForTimeout(300);
+    const clock = (await now(b))!, t0 = await b.evaluate(() => (window as unknown as Dev).football.current!.match.playClock);
+    await b.waitForTimeout(1200);
+    check(clock.online && t0 - (await b.evaluate(() => (window as unknown as Dev).football.current!.match.playClock)) > 0.5, "the host's menu stops nothing");
+    await a.keyboard.press("Escape");
+    stage("halftime done");
+  } else {
+    // The friend leaves: the host plays on.
+    await b.keyboard.press("KeyL"); await b.getByRole("button", { name: "Leave" }).last().click();
+    check(await seen(a, "Your friend left. Playing on vs the AI."), "the host reads that the friend left"); await shot(a, "left-host");
+    const on = await until(a, (m) => m.phase === "play" || m.picked[0] || m.picked[1] || m.state.offense === 0, "the AI", 12);
+    check(on.alone && !on.online, "and plays on against the AI");
+    await a.keyboard.press("KeyL"); await a.getByRole("button", { name: "Leave" }).last().click();
+    for (const p of [a, b]) await p.waitForFunction(() => !(window as unknown as Dev).football.playing);
+    await a.waitForTimeout(600);
+
+    // Again, and this time the host's page is loaded again in the middle of a play.
+    await meet(a, b);
+    await situation(a, { offense: 1, on: 30, down: 1, toGo: 10 });
+    await run(b, a, "run");
+    await a.reload({ waitUntil: "commit" });
+    check(await seen(b, "Host left. Taking over vs the AI.", 8), "the guest reads that the host left"); await shot(b, "left-guest");
+    await b.keyboard.down("KeyW");
+    const end = await until(b, (m) => m.phase === "result", "the play to go on");
+    await b.keyboard.up("KeyW");
+    check(end.alone && end.you === 1, "and the play goes on against the AI");
+    await b.evaluate(() => { const p = (window as unknown as Dev).football.current!; (p.match as { state: GameState }).state = { ...p.match.state, quarter: 4, clock: 0.3, running: true, score: [3, 10], timeouts: [0, 0] }; });
+    await until(b, (m) => m.phase === "over", "the end"); await b.waitForTimeout(2300); await shot(b, "final-guest");
+    check(await b.evaluate(() => JSON.stringify((JSON.parse(localStorage.getItem("vandy-game-save-v1") ?? "{}") as { football?: unknown }).football ?? {})) === "{}", "a game with a friend is on nobody's cards");
   }
-
-  // Halftime, and a menu that stops nothing.
-  await situation(a, { quarter: 2, clock: 0.6, running: true, offense: 0, timeouts: [0, 0], stage: "scrimmage" });
-  for (const p of [a, b]) check((await until(p, (m) => m.state.quarter === 3, "halftime")).phase === "call" && await seen(p, "Halftime", 3), "halftime on both screens");
-  await a.waitForTimeout(400); await shot(a, "halftime-host"); await shot(b, "halftime-guest");
-  await a.keyboard.press("Escape"); await a.waitForTimeout(300);
-  const clock = (await now(b))!, t0 = await b.evaluate(() => (window as unknown as Dev).football.current!.match.playClock);
-  await b.waitForTimeout(1200);
-  check(clock.online && t0 - (await b.evaluate(() => (window as unknown as Dev).football.current!.match.playClock)) > 0.5, "the host's menu stops nothing");
-  await a.keyboard.press("Escape");
-  stage("halftime done");
-
-  // The friend leaves: the host plays on.
-  await b.keyboard.press("KeyL"); await b.getByRole("button", { name: "Leave" }).last().click();
-  check(await seen(a, "Your friend left. Playing on vs the AI."), "the host reads that the friend left"); await shot(a, "left-host");
-  const on = await until(a, (m) => m.phase === "play" || m.picked[0] || m.picked[1] || m.state.offense === 0, "the AI", 12);
-  check(on.alone && !on.online, "and plays on against the AI");
-  await a.keyboard.press("KeyL"); await a.getByRole("button", { name: "Leave" }).last().click();
-  for (const p of [a, b]) await p.waitForFunction(() => !(window as unknown as Dev).football.playing);
-  await a.waitForTimeout(600);
-
-  // Again, and this time the host's page is loaded again in the middle of a play.
-  await meet(a, b);
-  await situation(a, { offense: 1, on: 30, down: 1, toGo: 10 });
-  await run(b, a, "run");
-  await a.reload({ waitUntil: "commit" });
-  check(await seen(b, "Host left. Taking over vs the AI.", 8), "the guest reads that the host left"); await shot(b, "left-guest");
-  await b.keyboard.down("KeyW");
-  const end = await until(b, (m) => m.phase === "result", "the play to go on");
-  await b.keyboard.up("KeyW");
-  check(end.alone && end.you === 1, "and the play goes on against the AI");
-  await b.evaluate(() => { const p = (window as unknown as Dev).football.current!; (p.match as { state: GameState }).state = { ...p.match.state, quarter: 4, clock: 0.3, running: true, score: [3, 10], timeouts: [0, 0] }; });
-  await until(b, (m) => m.phase === "over", "the end"); await b.waitForTimeout(2300); await shot(b, "final-guest");
-  check(await b.evaluate(() => JSON.stringify((JSON.parse(localStorage.getItem("vandy-game-save-v1") ?? "{}") as { football?: unknown }).football ?? {})) === "{}", "a game with a friend is on nobody's cards");
   stage("done");
 } catch (e) {
   console.log("FAIL", e instanceof Error ? e.message : e); wrong.push("stopped early");
