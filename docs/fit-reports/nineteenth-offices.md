@@ -11,6 +11,7 @@ Evidence: plan.png, heights.png (lidar), the Google Earth set and four sheets of
 | Look | Date | Total | Bar | Result |
 |---|---|---|---|---|
 | First | 2026-12-29 | 59.8 | 80 | Not passed, 20.2 short |
+| Second | 2026-12-29 | 79.0 | 80 | Not passed, 1.0 short |
 
 The bar of 80 was set for this round by the request. The rubric file says 90.
 
@@ -20,7 +21,48 @@ Facade zones: north block street face (tall pale glazing band over a tan base, s
 
 Site parts (10, 2.5 points each): see the second table.
 
-## Scores
+## Second look (current, 79.0)
+
+Scored from scratch on the new renders (sheets B) with the same strictness.
+
+| Item | Points | First | Second | Verdict and note |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18 | CLOSE. Both halves, the long low east roof, the V notch and the notched north west corner read. The south edge is still square where the plan is angled. |
+| Heights within 10 percent | 15 | 14 | 14 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 7 | 8 | CLOSE. The white sloped east roof is in. The V cut is a flat pure black triangle that reads as a hole or paint, not a recess. |
+| Facade | 15 | 6 | 11.5 | CLOSE. Street face now has the glazing band, one upper row in three groups, a tan south wall with a ribbon, and a tan base. West face is mostly blank as in the photos, with door and awning, but lacks the taller window group by that door. |
+| Site parts | 25 | 8.8 | 19 | CLOSE. See below. |
+| Colors and materials | 10 | 4.5 | 6 | CLOSE. Hues are right now, values are still far too dark: north upper #3e545d against #919fa7 in the photo, tan #776d58 against #d3c4ae, west wall #46494e. |
+| No visible defects | 5 | 2.5 | 2.5 | CLOSE. The cut off windows are fixed. New: the fence and its shrubs run through the neighbor car park and through a parked car, a drive strip crosses the south mulch bed, and asphalt and grass show in patches between the sawtooth beds. The dotted seam lines on the south block remain. |
+| **Total** | **100** | **59.8** | **79.0** | Not passed. |
+
+Denominator is 100. Nothing was excluded.
+
+| # | Site part (2.5 each) | First | Second | Note |
+|---|---|---|---|---|
+| 1 | East planting bed at the north block | 2.0 | 2.0 | Unchanged. |
+| 2 | East low base wall and south planting | 1.0 | 2.0 | Tan wall and shrubs present. |
+| 3 | 19th Avenue sidewalk | 2.2 | 2.0 | Present, partly crowded by the new wall. |
+| 4 | Bike racks | 0 | 2.0 | Hoops present in the street. |
+| 5 | West drive and paving | 1.2 | 2.2 | Wide pale paving. |
+| 6 | Angled bays with cars | 0 | 2.1 | Present with about 14 cars. |
+| 7 | Sawtooth beds and fence | 0 | 1.5 | Present, but overlapping the neighbor car park at the north end. |
+| 8 | Evergreen row | 1.8 | 1.8 | Unchanged. |
+| 9 | South trees and mulch bed | 0.3 | 1.7 | Five trees in one line, bed cut by a drive strip. |
+| 10 | North forecourt | 0.3 | 1.7 | Paving, beds and black planter present, beds read faintly. |
+
+## Still open
+
+Ranked. The first two give about 82. Positions are plan.png u and w in meters.
+
+1. Wall colors, about +2. Lighten the tones until the render reads near: north upper #8f9ea8, tan base and south street wall #c6b79f, west and end walls #6f7780. The faces are shaded in game, so the source tones need to be lighter still.
+2. Fence overlap, about +1.1. At w 561 to 565.5, u 112 to 128, the fence and shrubs stand in the neighbor car park and pass through a parked car. Either pull that car park back to w 561 or end the fence and beds where it begins.
+3. Dotted seam lines near the eaves and corners of the south block, about +0.5.
+4. West face, w 578.5, u 98 to 101: add the taller window group above the awning, about 4.5 to 7 m, about +0.5.
+5. V cut, about (u 84 to 95, w 580 to 583): dark gray near #3f4449 instead of black, edge trim flush with the roof, about +0.5.
+6. South mulch bed, u 81 to 87, w 567 to 571: cover or stop the drive strip that crosses it, about +0.3.
+
+## First look (59.8, kept as an earlier record)
 
 | Item | Points | Score | Verdict and note |
 |---|---|---|---|
@@ -47,20 +89,6 @@ Denominator is 100. Nothing was excluded.
 | 8 | Evergreen row west of the building, w 574 to 579 | 1.8 | Present as round trees. |
 | 9 | South trees and mulch bed, u 81 to 88 | 0.3 | Grass only south of the building. |
 | 10 | North forecourt: mulch beds, planter box, low walls, w 572 to 582, u 126 to 131 | 0.3 | Grass only. |
-
-## Still open
-
-Ranked fixes, to reach about 83. Positions are plan.png u and w in meters, heights are meters above the building base.
-
-1. West lot (site parts 5, 6, 7), about +5.5. Pale concrete paving from w 564.5 to 578, u 86 to 128, with the drive at w 567 to 571.5. Angled bays with 6 to 8 parked cars on both sides of it. Zigzag mulch beds at w 562 to 564.5, u 92 to 126, teeth about 3 m long. A 1.5 m brown fence at w 561, u 85 to 130.
-2. Wall colors, about +5.5. North block upper walls light blue gray near #8f9ea8. Tan base near #cdbfa8, 0 to 1 m on the north block street face and the full street wall of the south block. West and end walls a middle gray near #6f7780.
-3. Windows, about +5. North block street face (w 590, u 106 to 127): keep the glazing band, replace the two upper rows with one row at about 6.3 to 8.3 m in three groups (five lights at u 108 to 112, four tall lights and small squares at u 115 to 119, three tall lights at u 122 to 126). South block street face (u 84 to 105): remove the grid, leave tan wall with one ribbon at u 94 to 104, about 8 to 9.5 m. West face: remove most windows, keep a few small ones and the door with its sloped gray awning near u 98 to 101, awning at about 3 m.
-4. North, south and street side site parts (2, 4, 9, 10), about +5. North forecourt: paving with two mulch beds at w 572 to 580, u 126 to 131, and a black planter box at w 581 to 582, u 128 to 131. Five large trees on a mulch bed at u 81 to 87, w 563 to 589. Bike racks with several bikes at w 595 to 596.5, u 125 to 128. A 1 m tan wall with shrubs at w 591.5, u 86 to 101.
-5. Defects, about +2. Lift the lowest windows on the south end and west face clear of the ground, or lower the ground there. Remove the dotted seam lines near the eaves and corners of the south block.
-
-Spare, if the above falls short:
-
-6. East sloped roof and the V cut, about +2.5. Replace most of the 7.6 m white box with a long white sloped roof at w 589.5 to 593, u 93 to 105, 7.6 m at the wall down to about 6 m, with two small units at its north end. Make the V cut in the gray roof a real recess from about (u 84, w 580) to its tip at (u 95, w 583).
 
 ## Could not judge and unusable angles
 
