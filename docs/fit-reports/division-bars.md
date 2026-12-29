@@ -16,6 +16,7 @@ Buildings, scored as one, with plan.png u and w in meters:
 | Look | Date | Total | Bar | Result |
 |---|---|---|---|---|
 | First | 2026-12-29 | 70.0 | 80 | Not passed |
+| Second | 2026-12-29 | 79.6 | 80 | Not passed, 0.4 short |
 
 The bar of 80 was set for this round by the request. The rubric file says 90.
 
@@ -23,7 +24,48 @@ The bar of 80 was set for this round by the request. The rubric file says 90.
 
 Facade zones: Happy Does yellow front and canopy; Odie's round tin hall front; Odie's blue roofed wing and brick gable ends; All'Antico white long face with red lettering; All'Antico red street end; All'Antico other walls; Americana long faces; Americana blank ends and ground floor; storage and shed walls.
 
-## First look
+## Second look (current)
+
+Scored from scratch on the renders made after the six ranked fixes.
+
+| Item | Points | First | Second | Verdict and note |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 17.5 | CLOSE. Odie's tents, rust roofs and paved yard now match the aerial outline. Happy Does long white tent is still absent (aerial only). |
+| Heights within 10 percent | 15 | 12 | 13.5 | CLOSE. All'Antico and the rear of Happy Does now match. Odie's blue wing is still about 1 m over the scan near w 172 to 178. |
+| Roof shapes and colors | 10 | 7.5 | 8 | CLOSE. Rust red roofs, more units and the Americana roof frame read. The tents look flat, not pointed. Rear half of Happy Does roof is charcoal where the aerial is white. |
+| Facade | 15 | 9.5 | 11.5 | CLOSE. All'Antico red end and larger lettering, and Odie's brick gables, are in. Odie's roof name reads the opposite way to the aerial. No name reads on the hall front. |
+| Site parts | 25 | 14.0 | 17.6 | CLOSE. See below. |
+| Colors and materials | 10 | 7 | 8 | CLOSE. Brick and roof colors are good. White walls still read gray. |
+| No visible defects | 5 | 4 | 3.5 | CLOSE. A torn, ragged rust patch lies on Odie's paving. The foot of the Americana blank wall is still uneven, partly behind the new hedge. |
+| **Total** | **100** | **70.0** | **79.6** | Not passed. |
+
+Denominator is 100. Nothing was excluded. The margin of 0.4 is within the judgment error of a single checker.
+
+Site parts, 3.125 each:
+
+| # | Part | First | Second | Note |
+|---|---|---|---|---|
+| 1 | Happy Does patio | 2.1 | 2.4 | Round umbrellas added. Lawn is still bright and open. |
+| 2 | Odie's yard | 1.5 | 2.3 | Paving, tents and rust roofs. Picnic tables barely read, little greenery. |
+| 3 | Odie's north parking lot | 2.4 | 2.4 | No change seen. |
+| 4 | All'Antico lots, walk, planters, fence | 1.2 | 2.0 | Zigzag bed and tufts added. No hatched walk, fence is faint. |
+| 5 | All'Antico end patio | 2.3 | 2.5 | Red umbrellas and red front read. |
+| 6 | Americana grounds | 1.4 | 1.8 | Hedge and fenced lawn added. Still grass where the photos show paving. |
+| 7 | Sidewalks, curbs, alley, poles | 2.8 | 2.8 | Present. |
+| 8 | Planting | 0.3 | 1.4 | A few small round trees. The large lot tree reads small. |
+
+## Still open
+
+Ranked. Points are estimates. Items 1 to 3 should reach about 81.8, and 1 to 5 about 82.7.
+
+1. Ragged rust patch on Odie's yard, about u 481 to 485, w 189 to 194 (top view, pixel 975 to 1020 by 635 to 675), with a similar torn edge on the rust roof in the ne view. Separate the overlapping or coplanar surfaces so only clean rectangles show. About +1.0.
+2. "ODIES" roof lettering at w 172 to 178, u 478 to 490: turn it 180 degrees so the O is at the low u end (u 478), it reads toward higher u, and the letter tops point to Division Street (lower w). About +0.7.
+3. Happy Does rear roof, w 190 to 201, u 450 to 475: white or pale gray like the front half, not charcoal. About +0.5.
+4. Americana foot, w 209 to 246, u 481 to 520: paving or parking in place of grass along the walls, and a level base line on the blank wall. About +0.6.
+5. Odie's tents at w 163 to 171, u 478 to 490 and w 190 to 202, u 487 to 501: a visible point, peaks about 4.6 to 5.0 m with darker faces on two sides. About +0.3.
+6. All'Antico: hatched walk beside the lettered face, a readable fence at the zigzag bed, a taller lot tree (6 to 8 m). About +0.6.
+
+## First look (kept as an earlier record)
 
 | Item | Points | Score | Verdict and note |
 |---|---|---|---|
@@ -50,17 +92,6 @@ Site parts, 3.125 each:
 | 6 | Americana grounds: paving, parking, fenced lawn, hedge | 1.4 | A parking strip and grass. |
 | 7 | Sidewalks, curbs, back alley, poles | 2.8 | Present. |
 | 8 | Planting: street and lot trees, grass row, hedges | 0.3 | Almost none on this site. |
-
-## Still open
-
-Ranked. Points are estimates. Items 1 to 4 should reach about 83.
-
-1. Odie's yard, about +4.0. Blue pyramid tent roofs at w 163 to 171, u 478 to 490 (eave 3.0, peak 4.2 m) and w 190 to 202, u 487 to 501 (eave 3.2, peak 4.6 m). Rust red roofs at w 162 to 169, u 473 to 479; w 190 to 201, u 474 to 486; w 189 to 204, u 499 to 507, all 3.0 to 3.5 m. Deck or paving in place of lawn over w 160 to 205, u 473 to 507.
-2. All'Antico Vinaio, about +4.3. Raise the main roof from 4.9 to 6.7 m and the rear block to about 7.7 m. Make the long face panel white with red lettering about 2.5 to 3 m tall across most of its length. Paint the street end at w 109 to 112 red.
-3. Site, about +3.5. All'Antico: zigzag planter beds with a fence at w 100 to 112, u 515 to 535; a row of tan grass tufts at w 106 to 112, u 475 to 492; a hatched walk by the lettered face; the round trees seen beside the building. Americana: paving at its foot, a hedge, and the fenced lawn at w 212 to 228, u 463 to 476.
-4. Odie's lettering and walls, about +1.5. Paint "Odie's" in white on the blue roof at w 172 to 178, u 478 to 490, letters about 3 m tall. Red brick on the blue wing's gable ends. A name that reads on the hall front.
-5. Happy Does, about +1.0. Rear half, w 190 to 201, to about 6.5 m. Round umbrellas and tables at w 160 to 167, u 450 to 478. Optional: the long white tent at w 167 to 178, u 448 to 473 (eave 2.8, ridge 4.5 m); the aerial and Google Earth disagree on it.
-6. Americana, about +1.0. Whiter walls, a steel frame 1.5 m tall round the roof deck, and a level grass line at the foot of the blank wall.
 
 ## Could not judge and unusable angles
 
