@@ -21,6 +21,7 @@ const EXPECTED_COLORS: Readonly<Record<SportGuideId, string>> = {
   dash: CONFIG.ui.sportColors.dash,
   kart: CONFIG.kartRace.color,
   beerPong: CONFIG.ui.sportColors.beerPong,
+  football: CONFIG.ui.sportColors.football,
 };
 
 const EXPECTED_PHOTO_BASES: Readonly<Record<SportGuideId, string>> = {
@@ -33,6 +34,7 @@ const EXPECTED_PHOTO_BASES: Readonly<Record<SportGuideId, string>> = {
   dash: "dash",
   kart: "kart",
   beerPong: "beerpong",
+  football: "football",
 };
 
 describe("SPORT_GUIDE_IDS and sportGuideForMode", () => {
@@ -110,6 +112,7 @@ describe("sportGuideSteps", () => {
     expect(touchText("frisbee")).toContain("[THROW]");
     expect(touchText("frisbee")).toContain("[CANCEL]");
     expect(touchText("kart")).toContain("laptop keyboard");
+    expect(touchText("football")).toContain("laptop keyboard");
     expect(touchText("kart")).toContain("[RESET]");
     expect(touchText("kart")).toContain("[LEAVE]");
   });
