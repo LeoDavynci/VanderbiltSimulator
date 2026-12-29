@@ -348,10 +348,68 @@ function bootClock(b: Brush): void {
   face.line([[0.157,0.79],[0.843,0.79],[0.843,0.978],[0.157,0.978]], true); face.fill("#1d1411", 0.74);
   face.text("BOOTS", 0.5, 0.884, 0.176, 0.664, "slab", "#f3ca52", gold);
 }
-/** Boot Country: a red and tan boot on a bracket with the offer on a white card under it. */
+/** Boot Country's white ribbon dips behind a sky-blue boot above the entrance. */
+function bootRibbon(b: Brush): void {
+  const center = (x: number) => 0.465 - 0.086 * Math.cos((x - 0.24) * Math.PI * 2.7);
+  const edge = (dy: number): P[] => Array.from({ length: 33 }, (_, i) => {
+    const x = 0.025 + i * 0.95 / 32;
+    return [x, center(x) + dy];
+  });
+  b.line([...edge(-0.235), ...edge(0.235).reverse()], true);
+  b.fill("#fff5db", 0.72); b.tube("#bc9056", 0.023);
+  for (const [word, left, span] of [["BOOT", 0.045, 0.31], ["COUNTRY", 0.461, 0.495]] as const) {
+    const room = span / word.length;
+    [...word].forEach((c, i) => {
+      const x = left + (i + 0.5) * room;
+      const slant = Math.atan((center(x + 0.01) - center(x - 0.01)) * b.h / (0.02 * b.w));
+      b.text(c, x, center(x), 0.36, room, "west", "#bd2428", { slant, glow: "#e84934" });
+    });
+  }
+  boot(b, 0.303, 0.035, 0.15, 0.91, "#86c7d8", "#875632", "#f4d9a4");
+}
+
+function bootOffer(b: Brush): void {
+  const disc = (r: number): P[] => Array.from({ length: 48 }, (_, i) => [0.5 + r * Math.cos(i * Math.PI / 24), 0.5 + r * Math.sin(i * Math.PI / 24)]);
+  b.line(disc(0.48), true); b.fill("#a83021", 0.55); b.tube("#f3dba2", 0.028);
+  b.line(disc(0.415), true); b.tube("#dfa963", 0.012);
+  b.line([[0.035, 0.4], [0.965, 0.4], [0.965, 0.6], [0.035, 0.6]], true); b.fill("#39231d", 0.7);
+  b.text("BUY ONE PAIR", 0.5, 0.3, 0.115, 0.67, "tall", "#fff5dc");
+  b.text("GET TWO PAIR", 0.5, 0.5, 0.155, 0.84, "slab", "#fff5dc", { glow: "#ffe2af" });
+  b.text("FREE", 0.5, 0.71, 0.21, 0.55, "west", "#fff5dc", { glow: "#ffb47b" });
+}
+
+function bootBlue(b: Brush): void {
+  boot(b, 0.055, 0.055, 0.89, 0.89, "#184898", "#80cfff", "#178bff");
+}
+
+function bootStanding(b: Brush): void {
+  b.g.save();
+  b.g.scale(1, 1 / 0.6);
+  countryLeather(b);
+  b.g.restore();
+}
+
+/** Red leather with cream scrollwork shared by the sidewalk boot and blade. */
+function countryLeather(b: Brush): void {
+  boot(b, 0.04, 0.01, 0.92, 0.58, "#b3281c", "#b3281c", "#ffe0ae");
+  for (const side of [-1, 1]) {
+    const x = (d: number) => 0.702 + side * d;
+    b.line([[x(0.17), 0.055], [x(0.11), 0.16], [x(0.035), 0.06], [x(0), 0.125], [x(0.13), 0.225], [x(0.19), 0.16]], false, true);
+    b.tube("#ffdfac", 0.035);
+    b.line([[x(0.15), 0.255], [x(0.08), 0.19], [x(0.03), 0.275], [x(0), 0.36]], false, true);
+    b.tube("#fff1cc", 0.025);
+  }
+  b.line([[0.11, 0.46], [0.25, 0.505], [0.35, 0.395], [0.49, 0.48], [0.56, 0.41]], false, true);
+  b.tube("#ffdfa9", 0.035);
+}
+
 function bootCountry(b: Brush): void {
-  boot(b, 0.04, 0.0, 0.92, 0.58, "#b3281c", "#e8cf9a", "#ff5a3c"); b.line([[0.1, 0.62], [0.9, 0.62], [0.9, 0.99], [0.1, 0.99]], true); b.fill("#1b1614", 0.6); b.line([[0.13, 0.635], [0.87, 0.635], [0.87, 0.975], [0.13, 0.975]], true); b.fill("#f5f0e2", 0.7);
-  b.text("BOOTS", 0.5, 0.695, 0.085, 0.6, "west", "#b3281c", { glow: "#ff5a3c" }); b.text("BUY ONE PAIR", 0.5, 0.775, 0.045, 0.6, "tall", "#1b1614"); b.text("GET TWO PAIR", 0.5, 0.83, 0.045, 0.6, "tall", "#1b1614"); b.text("FREE", 0.5, 0.91, 0.085, 0.5, "west", "#b3281c", { glow: "#ff5a3c" });
+  countryLeather(b);
+  b.line([[0.1, 0.62], [0.9, 0.62], [0.9, 0.99], [0.1, 0.99]], true);
+  b.fill("#fff5dc", 0.72); b.tube("#3a271a", 0.024);
+  b.text("BUY ONE PAIR", 0.5, 0.7, 0.075, 0.68, "tall", "#211914");
+  b.text("GET TWO PAIR", 0.5, 0.79, 0.075, 0.68, "tall", "#211914");
+  b.text("FREE", 0.5, 0.9, 0.108, 0.57, "west", "#b3281c", { glow: "#ff5a3c" });
 }
 /** Adcock's kept the old record shop's sign: a yellow name board, a red guitar behind a lit picture box, a letter board under it. The picture is a record. */
 function recordShop(b: Brush): void {
@@ -965,5 +1023,5 @@ function luckyAnnex(b: Brush): void {
   });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

@@ -342,10 +342,12 @@
       "buildings": [
         "way/465276088"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Recessed entry, boots, ribbon sign, six neon windows and gold cornice. Independent review 71 to 90."
+      ],
+      "done": true
     },
     {
       "name": "Ole Red",

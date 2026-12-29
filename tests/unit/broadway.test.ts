@@ -42,6 +42,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("repeats Boot Country's neon panes above the recessed store entry", () => {
+    const lot = LOTS.find(l => l.id === "way/465276088")!;
+    expect(lot.doors[0]!.back).toBe(lot.notch!.back);
+    expect(lot.signs.filter(s => s.art === "bootOffer")).toHaveLength(2);
+    const sashes = lot.windows.filter(w => w.panes === "sash");
+    expect(sashes).toHaveLength(6);
+    for (const w of sashes) {
+      expect(lot.signs.filter(s => s.x === w.x && s.y >= w.y && s.y + s.h <= w.y + w.h)).toHaveLength(2);
+    }
+  });
   it("keeps two displays beside the west Boot Barn entry and aligns the shared sign", () => {
     const west = LOTS.find(l => l.id === "way/465276089")!;
     const east = LOTS.find(l => l.id === "way/465276083")!;

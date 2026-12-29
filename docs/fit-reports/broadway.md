@@ -594,3 +594,23 @@ Independent rubric-only result **68 to 88/100**.
 | Visible defects | 4 | 5 |
 
 Still open: brick reads light, display glass looks opaque and the clothing is flat. The west rear extension (about 5.25 × 2.9 m) remains omitted and roof equipment is unverified. Traffic obscured the entrance in the night view.
+
+## Boot Country, 304 Broadway
+
+2026-12-29. [Downtown Nashville listing](https://nashvilledowntown.com/go/boot-country), daylight elevation beside Whiskey Bent (bent/ref22), [Seth Parker’s night views beside Ole Red](https://sethparker.net/ole-red-nashville-tn-commercial-architecture/). Kept the 8.4 × 33 m shell against the 8.34 × 33.06 m [mapped lot](https://www.openstreetmap.org/way/465276088). The modeled height of 16.4 m is 0.5 m above lidar.
+
+Recessed the doorway behind cream posts, restored the green storefront, banner, round offers, sidewalk boot and projecting sign. Added the repeated neon displays to the six upper sashes, shaped lintels and gold arches along the cornice. Boot Country signs use 64 pixels per meter to keep all of Broadway within three texture sheets.
+
+Independent rubric-only result **71 to 90/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 8 | 9 |
+| Facade | 6 | 14 |
+| Site | 12 | 20 |
+| Materials | 5 | 7 |
+| Visible defects | 5 | 5 |
+
+Still open: the sidewalk boot faces the opposite way, the lamp sits too far east and the opaque glazing glows too brightly at night. Roof equipment remains unverified.

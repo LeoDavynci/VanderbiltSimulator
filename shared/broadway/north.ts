@@ -800,7 +800,7 @@ const trio = (W: number): { windows: Win[]; ops: Op[] } => {
   const lower = row(0.45, W - 0.45, 3, 5.0, 1.15, 2.7, { cols: 1, panes: "sash", frame: "white" }), upper = row(0.45, W - 0.45, 3, 9.6, 1.1, 2.3, { cols: 1, panes: "sash", frame: "white" });
   return { windows: [...lower, ...upper], ops: [...[...lower, ...upper].flatMap((w) => [box(w.x, w.y + w.h, w.w + 0.7, 0.42, 0.2, "trimCream"), box(w.x - w.w / 2 - 0.26, w.y + w.h - 0.5, 0.24, 0.5, 0.2, "trimCream"), box(w.x + w.w / 2 + 0.26, w.y + w.h - 0.5, 0.24, 0.5, 0.2, "trimCream")]), ...sills([...lower, ...upper], "trimCream", 0.2, 0.22), box(W / 2, 8.55, W, 0.2, 0.18, "trimCream"), box(0.18, 4.4, 0.36, 9.6, 0.18, "red"), box(W - 0.18, 4.4, 0.36, 9.6, 0.18, "red"), cornice(13.3, "red", 0.7, 0.24, 14), cornice(14.0, "trimCream", 0.24, 0.42), cornice(14.24, "red", 0.9, 0.5, 9), cornice(15.14, "gray", 1.0, 0.62)] };
 };
-const crDoors = [{ x: 4.25, w: 1.7, h: 2.5, name: "Miranda Lambert's Casa Rosa" }], bcDoors = [{ x: 4.2, w: 1.7, h: 2.5, name: "Boot Country" }];
+const crDoors = [{ x: 4.25, w: 1.7, h: 2.5, name: "Miranda Lambert's Casa Rosa" }];
 const casaRosa: Lot = {
   id: "way/465276092", name: "Miranda Lambert's Casa Rosa", side: "N", u: [72.7, 81.2], depth: 33, height: 16.2, wall: "red",
   ...join(trio(8.5), shopfront(8.5, 3.72, "ink", 3, crDoors, { base: 0.69, beam: 0.32, transom: 0.7 }), {
@@ -850,11 +850,59 @@ const whiskeyBent: Lot = {
     { x: 1.82, y: 3, w: 1.52, h: 0.46, lines: ["WHISKEY BENT", "SALOON"], font: "slab", bg: "#15100d", ink: "#f4ef3c", tube: "#f4ef3c", out: 0.1, neon: 1.3 },
   ],
 };
+// 304 Broadway. The same six neon panes repeat above the shop on both stories.
+const bcDisplays = [1.85, 6.55];
+const bcFloors = [5, 9.6];
+const bcSash = bcFloors.flatMap(y => [1.64, 4.2, 6.76].map((x): Win => ({
+  x, y, w: 1.24, h: 2.8, cols: 1, panes: "sash", frame: "door", trim: 0.08,
+})));
+function bcNeon(y: number): Sign[] {
+  const pane = (x: number, dy: number, lines: string[], tube: string): Sign => ({
+    x, y: y + dy, w: 0.94, h: 0.85, lines, font: "tall", shape: "letters", px: 64, bg: "#131923", ink: tube, tube, neon: 1.25, out: 0.12,
+  });
+  return [
+    { ...pane(1.64, 0.27, ["BOOT"], "#37beff"), art: "bootBlue" }, pane(1.64, 1.68, ["BOOTS"], "#ff3020"),
+    pane(4.2, 0.27, ["GET 2", "PAIR"], "#42bcff"), pane(4.2, 1.68, ["BUY 1", "PAIR"], "#42bcff"),
+    pane(6.76, 0.27, ["FREE"], "#ff3020"), pane(6.76, 1.68, ["☆"], "#ffe32b"),
+  ];
+}
 const bootCountry: Lot = {
-  id: "way/465276088", name: "Boot Country", side: "N", u: [90, 98.4], depth: 33, height: 16.4, wall: "red",
-  ...join(trio(8.4), shopfront(8.4, 3.6, "mint", 3, bcDoors, { base: 0.5 }), { ops: [box(4.2, 3.6, 8.4, 0.8, 0.26, "mint"), box(0.35, 0, 0.7, 3.6, 0.2, "orangePaint"), box(8.05, 0, 0.7, 3.6, 0.2, "orangePaint"), plant(2.6, 16.2, 12, 2.4), plant(5, 16, 18, 2, 1.5)] }),
-  doors: bcDoors,
-  signs: [{ x: 4.2, y: 3.66, w: 6.8, h: 0.68, lines: ["BOOT COUNTRY"], font: "west", bg: "#1f5a45", ink: "#fff2d0", out: 0.3, neon: 0.7 }, ...bothWays({ x: 7.5, y: 4.5, w: 1.9, h: 3.8, lines: ["BOOTS", "BUY ONE PAIR GET TWO PAIR FREE"], art: "bootCountry", blade: 0.35, body: [0.12, 0.88, 0.02, 0.37], bg: "#f5f0e2", ink: "#b3281c", tube: "#ff6b3d", neon: 1.2 })],
+  id: "way/465276088", name: "Boot Country", side: "N", u: [90, 98.4], depth: 33, height: 16.4, wall: "red", brickFinish: "brick_rect",
+  notch: { x: [3.16, 5.24], back: 0.95, h: 3.14 },
+  doors: [{ x: 4.2, w: 1.9, h: 2.65, back: 0.95, name: "Boot Country" }],
+  windows: [
+    ...bcSash,
+    ...bcDisplays.map((x): Win => ({ x, y: 0.68, w: 1.98, h: 2.45, cols: 1, panes: "pane", frame: "door" })),
+    ...[...bcDisplays, 4.2].map((x): Win => ({ x, y: 3.28, w: 1.98, h: 0.45, cols: 1, panes: "pane", frame: "door" })),
+  ],
+  ops: [
+    ...bcDisplays.flatMap(x => [box(x, 0, 2.22, 0.66, 0.16, "green"), box(x, 0.61, 2.22, 0.07, 0.24, "trimCream"),
+      ...[-0.75, -0.45, -0.15, 0.15, 0.45, 0.75].map(dx => box(x+dx, 0.05, 0.03, 0.53, 0.18, "ink"))]),
+    ...[0.44, 7.96].flatMap(x => [box(x, 0, 0.76, 4.37, 0.16, "brown"), box(x, 0, 0.36, 3.49, 0.2, "green"), box(x, 0, 0.11, 3.35, 0.23, "trimCream")]),
+    ...[3, 5.4].flatMap(x => [box(x, 0, 0.28, 3.8, 0.22, "trimCream"), box(x, 0.06, 0.32, 0.32, 0.3, "stone"),
+      box(x, 3.08, 0.42, 0.2, 0.31, "gold")]),
+    box(4.2, 3.14, 6.82, 0.14, 0.18, "green"), box(4.2, 3.74, 7, 0.64, 0.27, "wood"),
+    cornice(4.38, "ink", 0.19, 0.41, 24),
+    ...sills(bcSash, "trimCream", 0.16, 0.2),
+    ...bcSash.flatMap(({x,y,h}): Op[] => [
+      ...[-0.74, 0.74].map(dx => box(x + dx, y+h-0.53, 0.23, 0.54, 0.18, "trimCream")),
+      y === 5 ? { k: "poly", pts: [[x-0.86,7.8],[x+0.86,7.8],[x+0.86,7.96],[x,8.24],[x-0.86,7.96]], out: 0.22, thick: 0.24, tone: "trimCream" }
+        : box(x, y+h, 1.72, 0.24, 0.22, "trimCream"),
+    ]),
+    ...[0.24, 2.92, 5.48, 8.16].map(x => box(x, 4.6, 0.38, 9.66, 0.15, "brown")),
+    cornice(8.69, "trimCream", 0.32, 0.34, 32),
+    box(4.2, 14.27, 8.4, 0.64, 0.17, "wood"),
+    ...Array.from({ length: 9 }, (_, i): Op => ({ k: "arch", x: 0.76 + i*0.86, y: 14.36, w: 0.84, band: 0.14, out: 0.33, tone: "gold" })),
+    cornice(14.84, "gold", 0.78, 0.41), cornice(15.62, "wood", 0.28, 0.53), cornice(15.9, "gold", 0.3, 0.62),
+    plant(2.6, 16.2, 12, 2.4), plant(5, 16, 18, 2, 1.5),
+  ],
+  signs: [
+    { x: 4.2, y: 3.2, w: 4.8, h: 1.15, art: "bootRibbon", shape: "letters", px: 64, lines: ["BOOT COUNTRY"], bg: "transparent", ink: "#c72323", out: 0.55, neon: 0.65 },
+    ...bcDisplays.map((x): Sign => ({ x, y: 1.72, w: 1.25, h: 1.25, lines: ["BUY ONE PAIR", "GET TWO PAIR FREE"], art: "bootOffer", shape: "letters", px: 64, bg: "transparent", ink: "#c72323", out: 0.13, neon: 0.65 })),
+    ...bcFloors.flatMap(bcNeon),
+    { x: 0.82, y: 0.04, w: 1.18, h: 2.1, art: "bootStanding", lines: ["BOOT"], shape: "letters", px: 64, bg: "transparent", ink: "#c72323", out: 0.42 },
+    ...bothWays({ x: 7.85, y: 3.32, w: 1.78, h: 4, lines: ["BOOTS", "BUY ONE PAIR GET TWO PAIR FREE"], art: "bootCountry", px: 64, blade: 0.35, body: [0.12, 0.88, 0.02, 0.37], bg: "#f5f0e2", ink: "#b3281c", tube: "#ff6b3d", neon: 1.2 }),
+  ],
 };
 
 // Ole Red occupies the Broadway National Bank. The limestone colonnade ends before the Lookout entrance on Third.
