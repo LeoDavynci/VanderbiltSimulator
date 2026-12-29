@@ -1,8 +1,58 @@
 # 2222 and 2214 Elliston Place (2222-elliston) fit report
 
-First look. Independent check, 2026-12-26. Rubric-only score. Scored as one place: 2222 Elliston (strip/2222-elliston) and 2214 Elliston (way/662615015).
+Independent check. Rubric-only score. Scored as one place: 2222 Elliston (strip/2222-elliston) and 2214 Elliston (way/662615015). Parts and zones are listed under the first look below.
 
-## Parts seen in the references
+## Score history
+
+| Look | Date | Model judged | Total | Bar |
+|---|---|---|---|---|
+| First | 2026-12-26 | first massing | 64 / 100 | 90, not passed |
+| Second | 2026-12-29 | after the first ranked fixes | **83.5 / 100** | 80 for this round, passed. Still under the rubric's 90 |
+
+Judged points available 100 of 100, normalized score 83.5. Scored again from scratch on the second sheets.
+
+## Second look (2026-12-29)
+
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 14 | 18.5 | CLOSE. The stray low roofs are gone and both outlines sit on plan.png. 2214 is about 1 m off on its Elliston and back edges. |
+| Heights within 10 percent | 15 | 13.5 | 14 | CLOSE. Both buildings read right on the matched pairs. Judged on screen, not measured in the model. |
+| Roof shapes and colors | 10 | 7 | 8.5 | CLOSE. 2222 roof color now matches, without the weathering. 2214 units are cream cubes where the photo has grey units and ducts, and the roof is bluer than the photo. |
+| Facade | 15 | 6.5 | 11.5 | CLOSE. A 2.6 of 3, B 2.5 of 3, C 2.4 of 3, D 2.6 of 3, E 1.5 of 3. |
+| Site parts | 25 | 13 | 19 | CLOSE. Car park 2.9, lawn and fence 3.0, hedge 2.7, Elliston walls 2.4, south corner 2.0, equipment yard 2.4, patio 1.9, back canopy and beds 1.7 (each of 3.125). |
+| Colors and materials | 10 | 7 | 8.5 | CLOSE. 2222 brick matches. 2214 brick on the Louise and back faces is darker and the glass bay has no white frame. |
+| No visible defects | 5 | 3 | 3.5 | CLOSE. Grass still rises over 2214's back wall base, a small dark cone stands on the grass by the back canopy, the thin fence reads as a dotted line. |
+| **Total** | **100** | **64** | **83.5** | |
+
+Zones: A lawn and lot faces of 2222 keep a slightly shallower band with piers that do not flare. B is now flush with white end bays, brick middle and blue awnings. C lacks the gabled wooden entry and the white glass frame. D has the eight full height strips, with flat heads where the photo is arched. E has windows on the lawn face and on the back face from u -10 to 3 only.
+
+Coverage: all 8 reference views and the plan were checked. ge-u0 hides most of both buildings behind the large neighbor. Trees hide parts of the Elliston, south and lawn sides. Playability (entrances, walking routes, steps) was not checked. Laptop frame rate was not checked.
+
+## Still open
+
+Points are estimates of what each would recover.
+
+1. **2214 back face, w -381, u 3 to 18.** Blank brick. Add arched windows on floors 2 and 3, 1.2 m wide every 4 m, sills near 4.5 and 8.5 m, with pilasters, above the canopy too. About +1.2. Open.
+2. **2214 back, w -390 to -383, u 0 to 14.** No walk or planted beds. Add a 1.5 m walk from the canopy and two beds with shrubs. About +1.2. Open.
+3. **2214 Elliston patio, w -349 to -343, u -10 to 2.** Add two curved beds with 0.5 m walls, benches and the gabled wooden entry porch. About +1.3. Open.
+4. **2222 south corner, w -331 to -326, u -73 to -84.** Ground is flat. Add 4 to 6 steps up to each awning door and 0.8 m concrete planter walls. About +0.9. Open.
+5. **2214 back wall base near (w -381, u -10).** Flatten the ground so grass does not cover the wall, and remove the dark cone if unintended. About +1. Open.
+6. **2222 equipment yard.** Add the white shed at w -381 to -379, u -76 to -79, 2.5 m tall, and the dumpster beside it. About +0.6. Open.
+7. **2214 windows.** Arched heads on the top floor of the Louise, back and lawn faces. About +0.6. Open.
+8. **2214 colors and roof.** White frame on the Elliston glass bay, grey roof units with two or three ducts, charcoal roof. About +1. Open.
+9. **2222 walls along Elliston.** Wall color from red brick to light concrete grey. About +0.4. Open.
+10. **2222 lawn and lot faces.** Band about 1 m deeper, piers flaring into it. About +0.6. Open.
+
+## Could not judge and unusable angles
+
+- Ground level detail (steps, rails, doors, porch, patio furniture) is warped in Google Earth. Street View captures from Elliston Place and from Louise would settle zones B, C and D and site parts 4, 5 and 7.
+- The pale lot paving and light grey shaded white walls are known game limits and were not scored.
+
+Nothing was removed from the denominator. No model code was edited and no renders, tests or builds were run.
+
+## First look (2026-12-26), kept as the earlier record
+
+### Parts seen in the references
 
 Facade zones:
 - A. 2222 lawn face (u -38) and lot face (w -371): deep white band on white piers, dark recess below.
@@ -14,7 +64,7 @@ Facade zones:
 Site parts (25 points split across eight):
 1. Car park and drive aisle behind. 2. Lawn and its fence. 3. Tall hedge beside 2214. 4. Walls and beds along Elliston by 2222. 5. South corner steps, planter walls and hedge. 6. Equipment yard and shed on the u -80 side. 7. 2214 Elliston patio, beds and entry porch. 8. 2214 back canopy, walk and beds.
 
-## Scores
+### Scores
 
 | Item | Points | Score | Note |
 |---|---|---|---|
@@ -26,37 +76,3 @@ Site parts (25 points split across eight):
 | Colors and materials | 10 | 7 | CLOSE. 2214 brick and stone trim good. 2222 brick is much too dark (chocolate where the photo is medium red brown). Glass bay on 2214 reads dark, not white framed. |
 | No visible defects | 5 | 3 | CLOSE. Grass rises over the base of 2214's back wall, free standing columns and thin shelf roofs on 2222 look detached from the building. |
 | **Total** | **100** | **64** | Pass bar 90. Not passed. |
-
-## Facade notes
-
-- A. Good likeness. The lawn face has about 6 bays where the photo has 5, and in the u1 pair it reads about 20 percent too wide because the Elliston side add-on extends past w -336.5. The band looks about 1 m shallower than in the photo, and the piers do not flare into it.
-- B. The Elliston face is an open colonnade with a shelf roof. The photo has flush walls.
-- C. Arched row, rectangular row, banner, glass bay and awnings all read. The gabled wooden entry porch at the left end is missing.
-- D. Two short rows of small windows, ground third blank. The photo has tall strips nearly the full height.
-- E. Both faces are blank brick with only a canopy.
-
-## Ranked fixes
-
-Points are estimates of what each would recover. u, w and heights in meters.
-
-1. 2222 Elliston face, u -38 to -57: delete the lower shelf roof and free columns between w -336.5 and -331. Wall flush at w -336.5 (w -332 for u -57 to -78), coping at 11 m. Deep white band (about 5 to 11 m) over brick panels between white piers at the two end bays (about u -38 to -50 and the south corner), full height brick with thin coping between. About +5.
-2. 2214 back face (w -381) and lawn face (u -10): add arched windows on floors 2 and 3, about 1.2 m wide every 4 m, with pilasters every second window, sills near 4.5 and 8.5 m. About +3.
-3. Site along Elliston by 2222: retaining wall 0.8 to 1 m from (w -333, u -37) to (w -327, u -58) to (w -327, u -74), planted beds inside. At the south corner add steps and low planter walls at w -331 to -326, u -73 to -84, and keep the hedge at w -338 to -326, u -87 to -89. About +3.5.
-4. 2222 south corner and u -80 side: delete the low roof over w -371 to -353, u -78 to -83 so the equipment shows (two units w -364 to -356, u -79 to -81, about 1.5 m tall), and remove the orange fascia along u -83 to -85. Make the corner bay a closed white band over brick panels with two doors under blue awnings. About +3.
-5. 2214 Louise face (u 18): replace the two short rows with 8 arched strips, about 1.2 m wide, from 1.5 to 11 m, pilasters every two, spacing 4 m from w -381 to -349. About +2.
-6. 2222 colors: brick from dark chocolate to medium red brown (about #8a5142), roof toward weathered orange brown (about #8a5c40). About +2.
-7. Hedge at u -12.5, w -390 to -350: make it a continuous evergreen row 5 to 6 m tall and 3 m wide instead of small separate balls (+1.2). Add a thin fence 1.2 m tall at w -368, u -15 to -38 (+0.8). About +2.
-8. 2214 Elliston patio, w -349 to -343, u -10 to 2: brick paving, two curved beds with 0.5 m walls, benches, and the gabled entry porch at the left of the face. About +1.8.
-9. 2214 back: walk and planted beds w -390 to -383, u 0 to 14 (+1.2). Step the wall in to follow the map outline at u 3 to 18 (+0.5).
-10. Flatten the ground at 2214's back wall near (w -381, u -10) so grass does not cover the wall base. About +1.
-11. 2222 lawn face: 5 bays of 6.9 m (piers at w -371, -364.1, -357.2, -350.3, -343.4, -336.5), band about 1 m deeper with piers flaring into it. About +1.
-12. Small: shed at w -381 to -379, u -76 to -79 (+0.3), white frame on the 2214 glass bay (+0.4).
-
-## Could not judge and unusable angles
-
-- ge-u0 is nearly useless for this place: the large neighbor and trees hide both buildings except the upper parts.
-- Trees hide much of the Elliston side of the site in ge-w1 and ge-se, and part of the south and lawn side walls in several views, so counts of windows and bays there are approximate.
-- Ground level detail (steps, rails, doors, porch, patio furniture) is warped in Google Earth. Street View captures from Elliston Place and from Louise would settle zones B, C and D and site parts 4, 5 and 7.
-- The pale lot paving and light grey shaded white walls are known game limits and were not scored.
-
-Nothing was removed from the denominator. This score is rubric-only. No model code was edited and no renders, tests or builds were run.

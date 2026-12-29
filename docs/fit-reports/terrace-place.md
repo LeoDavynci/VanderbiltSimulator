@@ -1,10 +1,51 @@
 # Terrace Place block (terrace-place) fit report
 
+Current score: **77.5 / 100** (second look, 2026-12-29). Rubric-only. 100 of 100 points were judged.
+
+| Look | Date | Total | Bar at the time |
+|---|---|---|---|
+| First | 2026-12-26 | 64 | 90, not passed |
+| Second | 2026-12-29 | 77.5 | 80 for this round (rubric file says 90), not passed |
+
+## Second look, 2026-12-29
+
+Scored again from scratch on the new renders. The lower bar did not change how items were judged.
+
+| Item | Points | First | Second | Note |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 18.5 | CLOSE. Footprints right, Barbizon annex and walled enclosure added. |
+| Heights within 10 percent | 15 | 14 | 14 | CLOSE. By eye on the matched pairs. |
+| Roof shapes and colors | 10 | 8 | 8 | CLOSE. Solar roof now tilted, cooling tower open, chimneys added. No front gable on the red house, cooling tower reads thin, counseling roof units barely show. |
+| Facade | 15 | 8.5 | 9.5 | CLOSE. See zones. |
+| Site parts | 25 | 8 | 16.5 | CLOSE. See parts. |
+| Colors and materials | 10 | 6.5 | 8 | CLOSE. Garage now beige and the Center alley face tan. Center tan panels darker than the photo, Broadway end and counseling brick redder, Barbizon annex is plain white with no brown roof. |
+| No visible defects | 5 | 1.5 | 3 | CLOSE. Loop lines and the drive through lawn are gone. Center north face still shows broken dark strokes, stall lines still break into dots from above, the south bed is a flat dark green square. |
+| **Total** | **100** | **64** | **77.5** | |
+
+Facade zones: Center north face 1.0 of 3, Center other faces 1.2 of 2, Barbizon 2.2 of 3, red house 2.2 of 3, counseling center 1.4 of 2, garage 1.5 of 2 (Broadway end should be brick).
+
+Site parts (3.1 each): south car park 1.9, middle car park 2.4, east car park 1.6, strip north of the Center 2.8, Broadway frontage 2.0, red house yards 2.3, counseling yard 1.8, Barbizon frontage 1.7.
+
+## Issues
+
+Shortest way to 80 with a small margin: fixes 1 to 3 give about 81.5, fix 4 brings it to about 82.5. Positions are about 2 m accurate.
+
+1. **East car park, u 398 to 443, w 48 to 90 (plan.png).** Model has lawn and drives at u 425 to 443 where the photo is asphalt, and its Barbizon lot rows sit about 10 m too far up u. Make it asphalt, with stalls at u 424.5 to 430.5 (w 48 to 75), a row at u 419 to 423.5 (w 58 to 75) and a row at u 404 to 408.5 (w 52 to 88). About +1.2 (site).
+2. **Center north face, u 362, w 48 to 93 (ge-ne, ge-se).** Piers still read as broken strokes. Replace the strokes with 7 solid piers 1.2 m wide and 0.8 m proud, 0 to 11.5 m, pale sides and caps, each with one dark slot at least 0.6 m wide. About +2 (facade 1.5, defects 0.5).
+3. **South car park (plan.png).** The 3 islands are turned 90 degrees and misplaced. Lay them 11 m along w by 4 m along u at w 23.6 to 35, u 290.7 to 294.5; w 5.5 to 16.5, u 274.5 to 278; w 42 to 53.5, u 274.5 to 278. Add the missing north row u 301.5 to 307 (w -3 to 40), south row u 261.5 to 267.5 (w 9 to 52) and hatching w -6 to -1.5, u 277 to 297. About +0.9 (site).
+4. **Red house front gable, w -1 to 4, u 387 to 394 (ge-ne).** Add a gable about 6 m wide with a white pediment, peak 14.8 m. About +0.9 (roof 0.5, facade 0.4).
+
+Also open, not needed for 80: brown roof and door on the Barbizon annex, counseling corner stair and fence, middle lot hatching and dumpster, garage Broadway end in brick.
+
+Could not judge and unusable angles are as in the first look. No code was edited and no renders, tests or builds were run.
+
+## First look, 2026-12-26
+
 Independent check, 2026-12-26. This is the first look. Rubric-only score.
 
 Scored as one place: the economists' building ("Center") and its low garage (way/544658975, way/723536872), the counseling center (way/544658967), the Barbizon Apartments (way/544658974), the red house (way/544658968), the solar roof (way/771275339) and the site around them. Neighbors, weather, street trees and cars are not judged. Positions are u and w in meters from plan.png, read by eye (about 2 m accuracy).
 
-## Scores
+## First look scores
 
 | Item | Points | Score | Note |
 |---|---|---|---|
@@ -43,7 +84,7 @@ The item scores add to 64.
 | Counseling yard and walks (u 310 to 337, w -10 to 45) | 1.3 | Bed, lawn and entry paving present. No corner deck, stair and fence. |
 | Barbizon frontage (u 383 to 398, w 85 to 100) | 0.9 | Lawn and a path. No low annex, awning or planting beds. |
 
-## Ranked fixes
+## Ranked fixes from the first look
 
 1. South car park: remove or hide the map drive loops and paint stalls. North row u 301.5 to 307, w -3 to 40. Row u 261.5 to 267.5, w 9 to 52. Columns at w 5.5 to 16.5, 24 to 34 and 42 to 53 (u 275 to 294). Double rows at w 62.5 to 73, 80 to 85, 92 to 103, 109.5 to 120. Islands 11 by 4 m at w 23.6 to 35 u 290.7 to 294.5, w 5.5 to 16.5 u 274.5 to 278, w 42 to 53.5 u 274.5 to 278. Bed w 60 to 68.5 u 299 to 309. Hedge 1 m tall at u 308, w -3.5 to 40. Hatching w -6 to -1.5, u 277 to 297. About +4.5 (site 2.5, defects 2).
 2. North of the Center: replace lawn and drive at u 362 to 383, w 46 to 95 with a pale walk u 362 to 366, a stall row u 366 to 373 (w 48 to 85) and asphalt u 373 to 383, plus stalls under the Barbizon wall u 376 to 383. About +3 (site 2.5, defects 0.5).
