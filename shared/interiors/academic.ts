@@ -69,7 +69,7 @@ function millwork(floor: PlanFloor, scale: number, height: number, style: Hall, 
       }
       if (o.kind === "open" || o.kind === "fullGlass" || o.glazed) continue;
       const window = o.kind === "window" || o.kind === "exteriorWindow";
-      const head = window ? 2.4 : o.head ?? 2.3, sill = window ? 0.9 : 0;
+      const head = o.head ?? (window ? 2.4 : 2.3), sill = window ? 0.9 : 0;
       // Rebate the lining into the leaf clearance so the bright wall beyond
       // cannot show through a closed door. The frame itself has no collider.
       if (!window && o.kind === "door") {

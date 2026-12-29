@@ -267,8 +267,9 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         const { length, depth, part } = along(p);
         const d = pane && plan.windowRows ? P.casing / 3 : P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
         const storefront = p.fullHeightGlass;
-        // A curved pane comes in short lengths, so its bars go by length too.
-        const panels = storefront || (slant && pane && !plan.windowRows) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
+        // Individual sash openings take one light and wider groups take several.
+        const byWidth = storefront || (pane && (plan.windowPanelsByWidth || (slant && !plan.windowRows)));
+        const panels = byWidth ? Math.max(1, Math.round(length / P.glazedPanelWidth))
           : pane || length > P.doubleDoor ? 2 : 1;
         for (let i = 0; i <= panels; i++) {
           const a = length * i / panels;
