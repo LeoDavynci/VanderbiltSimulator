@@ -124,13 +124,25 @@ export class Lighting implements System {
   /** Something that casts a shadow has moved: draw the still shadow map once more. */
   shadowsMoved(): void { this.shadowCache.dirty = true; }
 
+  /** While only these cast (they move, so they are drawn every frame), the casters of the world wait. Null puts them back. The Hyper style's own maps stay as they are. */
+  only(casters: (() => AbstractMesh[]) | null): void {
+    const map = this.shadows?.getShadowMap();
+    if (!map || this.cascaded) return;
+    if (casters && !this.few) this.resting = map.renderList ?? [];
+    if (!casters && this.few) map.renderList = this.resting.filter((m) => !m.isDisposed());
+    this.few = casters;
+    this.shadowCache.dirty = true;
+  }
+  private few: (() => AbstractMesh[]) | null = null;
+  private resting: AbstractMesh[] = [];
+
   /** Streamed chunk meshes announce themselves by name. Casters leave the shadow map when they dispose. */
   private register(m: AbstractMesh): void {
     const sg = this.shadows;
     if (!sg) return;
     const hyper = isHyper(this.scene);
     if (isShadowCaster(m.name, hyper)) {
-      sg.addShadowCaster(m as Mesh);
+      if (this.few) this.resting.push(m); else sg.addShadowCaster(m as Mesh);
       this.shadowCache.dirty = true;
       m.onDisposeObservable.addOnce(() => {
         sg.removeShadowCaster(m as Mesh);
@@ -151,6 +163,17 @@ export class Lighting implements System {
         this.sun.direction.copyFrom(this.lightDir);
         map.resetRefreshCounter();
       }
+      return;
+    }
+    if (this.few) {
+      const at = this.scene.activeCamera ? this.scene.activeCamera.globalPosition.add(this.scene.activeCamera.getForwardRay(F.fewAheadM).direction.scale(F.fewAheadM)) : eye, e = F.fewHalfExtent;
+      map.renderList = this.few();
+      this.sun.orthoLeft = this.sun.orthoBottom = -e;
+      this.sun.orthoRight = this.sun.orthoTop = e;
+      this.sun.direction.copyFrom(this.lightDir);
+      this.sun.position.set(at.x, this.focus().y, at.z).subtractInPlace(this.lightDir.scale(L.sunDistance));
+      map.resetRefreshCounter();
+      c.dirty = true;
       return;
     }
     const ground = this.groundAt(eye.x, eye.z);

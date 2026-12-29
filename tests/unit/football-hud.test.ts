@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DefensePlay, FootballTeam, GameState, OffensePlay, RGB, Ruling, Uniform } from "../../src/sim/footballTypes";
 import { arrowTarget, defenseArt, offenseArt, type Mark } from "../../src/ui/footballHud";
-import { ANNOUNCER, clockText, contrast, downLine, downShort, finalLine, gamePaints, HINTS, inkOn, quarterShort, quarterText, resultLine, resultView, spotText, statRows, teamPaint, TEXT } from "../../src/ui/footballText";
+import { ANNOUNCER, clockText, contrast, downLine, downShort, finalLine, gamePaints, HINTS, inkOn, quarterShort, quarterText, passName, resultLine, resultView, spotText, statRows, teamPaint, TEXT } from "../../src/ui/footballText";
 
 const VANDY = { name: "Vanderbilt" }, TENN = { name: "Tennessee" }, TEAMS = [VANDY, TENN] as const;
 const state = (more: Partial<GameState> = {}): GameState => ({ quarter: 1, clock: 90, running: true, offense: 0, on: 40, hashX: 0, down: 2, toGo: 4, score: [0, 0], timeouts: [3, 3], stage: "scrimmage", opening: 0, overtime: null, ...more });
@@ -16,6 +16,7 @@ describe("downs, clock and quarters", () => {
     expect(downShort(state({ on: 94, toGo: 6, down: 1 }))).toBe("1st & Goal");
     expect(downShort(state({ stage: "try" }))).toBe("Try");
     expect(downShort(state({ stage: "over" }))).toBe("Final");
+    expect([0, 0.5, 1].map(passName)).toEqual(["Lob", "Touch", "Bullet"]);
     const teams = [{ short: "VAN" }, { short: "UGA" }];
     expect([25, 50, 64.6, 99.8].map((on) => spotText(state({ on, offense: 0 }), teams))).toEqual(["VAN 25", "50", "UGA 35", "UGA 1"]);
     expect(spotText(state({ on: 25, offense: 1 }), teams)).toBe("UGA 25");
@@ -47,6 +48,9 @@ describe("result lines", () => {
     const half = { quarterEnded: true, state: state({ quarter: 3, offense: 1, down: 1, toGo: 10 }) };
     expect(resultLine(ruling("gain", 4, half), TEAMS, 0)).toBe("Gain of 4.");
     expect(resultLine(ruling("firstDown", 14, half), TEAMS, 0)).toBe("First down, Vanderbilt! Gain of 14.");
+    const again = { state: state({ quarter: 6, offense: 1, overtime: { first: 1, possession: 0 } }), quarterEnded: true }; // a new overtime, and the same side starts it
+    expect(resultLine(ruling("downs", 0, again), TEAMS, 1)).toBe("Turnover on downs.");
+    expect(resultLine(ruling("downs"), TEAMS, 1)).toBe("Turnover on downs. Vanderbilt ball.");
     expect(resultLine(ruling("gain", 4, { state: state({ stage: "over" }) }), TEAMS, 0)).toBe("Gain of 4.");
     expect(resultLine(ruling("gain", 4, { quarterEnded: true, state: state({ quarter: 2 }) }), TEAMS, 0)).toBe("Gain of 4. 2nd and 4.");
   });

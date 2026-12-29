@@ -1,3 +1,4 @@
+import { CONFIG } from "../core/config";
 import type { Difficulty, FootballTeam, GameState, RGB, Ruling, Side, TeamStats } from "../sim/footballTypes";
 import { FIELD_YARDS, other } from "../sim/footballTypes";
 
@@ -48,7 +49,7 @@ export const ANNOUNCER: Readonly<Record<Ruling["call"] | "welcome" | "turf" | "h
   touchdown: "Touchdown. Somebody cue the horn.",
   extraPoint: "And the extra point is up, good, and mildly stressful.",
   twoPoint: "Two-point try converted. Bold choice, tidy result.",
-  tryFailed: "The try is no good. Back to regular math.",
+  tryFailed: "The try is no good. The scoreboard shrugs.",
   fieldGoal: "Field goal is good. Straight through the big yellow forks.",
   missed: "Kick missed. We will pretend that was a practice swing.",
   safety: "Safety. Football's rarest math problem.",
@@ -68,6 +69,7 @@ export const ANNOUNCER: Readonly<Record<Ruling["call"] | "welcome" | "turf" | "h
 
 // Numbers
 
+const H = CONFIG.football.hud;
 const ORDINAL = ["1st", "2nd", "3rd", "4th"] as const;
 type Spot = Pick<GameState, "down" | "toGo" | "on" | "stage">;
 const toGo = (s: Spot): string => (s.on + s.toGo > 99.5 ? "goal" : String(Math.max(1, Math.round(s.toGo))));
@@ -80,6 +82,8 @@ export const spotText = (s: Pick<GameState, "on" | "offense" | "stage">, teams: 
   const on = Math.round(s.on);
   return s.stage !== "scrimmage" ? "" : on === 50 ? "50" : on < 50 ? `${teams[s.offense]!.short} ${Math.max(1, on)}` : `${teams[other(s.offense)]!.short} ${Math.max(1, FIELD_YARDS - on)}`;
 };
+/** What letting go of the key now would throw. */
+export const passName = (power: number): "Lob" | "Touch" | "Bullet" => (power < H.touchFrom ? "Lob" : power < H.bulletFrom ? "Touch" : "Bullet");
 /** Seconds left as "1:05", never 0:00 while any are left. */
 export const clockText = (sec: number): string => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 export const quarterText = (q: number): string => (q <= 4 ? `${ORDINAL[q - 1]!} Quarter` : q === 5 ? "Overtime" : `Overtime ${q - 4}`);
@@ -98,7 +102,8 @@ export function finalLine(teams: Pair<Named>, score: Pair<number>, friend = fals
 /** How a play is called on screen. offense: who snapped it. The state in a ruling is already the next play's, on the other side of a half even with the ball the other way. */
 export function resultLine(r: Ruling, teams: Pair<Named>, offense: Side): string {
   const yards = Math.round(Math.abs(r.gained)), us = teams[offense].name, them = teams[other(offense)].name, scorer = teams[r.points?.side ?? offense].name;
-  const next = r.state.stage === "scrimmage" && !(r.quarterEnded && (r.state.quarter === 3 || r.state.quarter > 4)) ? ` ${downLine(r.state)}.` : ""; // no down to name at the half or the end
+  const goesOn = r.state.stage !== "over" && !(r.quarterEnded && (r.state.quarter === 3 || r.state.quarter > 4)); // no down or ball to name at the half, in a new overtime or at the end
+  const next = goesOn ? ` ${downLine(r.state)}.` : "", ball = goesOn ? ` ${them} ball.` : "";
   switch (r.call) {
     case "gain": return (yards ? `Gain of ${yards}.` : "No gain.") + next;
     case "loss": return (yards ? `Loss of ${yards}.` : "No gain.") + next;
@@ -113,10 +118,10 @@ export function resultLine(r: Ruling, teams: Pair<Named>, offense: Side): string
     case "tryFailed": return "Try no good.";
     case "safety": return `Safety! Two points for ${scorer}.`;
     case "interception": return `Intercepted by ${them}!`;
-    case "fumble": return `Fumble! ${them} ball.`;
-    case "downs": return `Turnover on downs. ${them} ball.`;
-    case "punt": return `Punt of ${yards} yards. ${them} ball.`;
-    case "touchback": return `Touchback. ${them} ball on the 20.`;
+    case "fumble": return `Fumble!${ball}`;
+    case "downs": return `Turnover on downs.${ball}`;
+    case "punt": return `Punt of ${yards} yards.${ball}`;
+    case "touchback": return goesOn ? `Touchback. ${them} ball on the 20.` : "Touchback.";
   }
 }
 
