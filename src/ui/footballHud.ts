@@ -2,7 +2,7 @@ import "./football.css";
 import { CONFIG } from "../core/config";
 import { type Card, type DefensePlay, type Difficulty, type FootballTeam, type GameState, type OffensePlay, type Side, type TeamId, type TeamStats } from "../sim/footballTypes";
 import { el } from "./dom";
-import { ANNOUNCER, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, passName, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
+import { ANNOUNCER, cardColors, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, passName, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
 import { splitKeys } from "./howToPlayData";
 import { celebrate } from "./kickHud";
 import { setSportText } from "./sportBar";
@@ -120,7 +120,8 @@ function button(parent: HTMLElement, cls: string, words: string, does: () => voi
   b.onclick = () => { if (!b.closest(".u-fb-screen")) b.blur(); does(); }; // Space snaps the ball next, it must not press a card again
   return b;
 }
-const paintOn = (node: HTMLElement, p: Paint): void => { for (const k of ["main", "ink"] as const) node.style.setProperty(`--${k}`, css(p[k])); };
+/** side: for the two teams of a game, set on the root. */
+const paintOn = (node: HTMLElement, p: Paint, side: Side | "" = ""): void => { const c = cardColors(p); for (const k of ["main", "edge", "ink"] as const) node.style.setProperty(`--${k}${side}`, css(c[k])); };
 
 /** The logo on a white disc. With no logo, or one that does not load, the short name on the team's own color turned round. */
 function crest(parent: HTMLElement, team: FootballTeam): HTMLElement {
@@ -295,7 +296,7 @@ export class FootballHud {
     if (this.bugTeams?.[0] !== teams[0] || this.bugTeams[1] !== teams[1]) {
       this.bugTeams = teams;
       const paints = gamePaints(teams);
-      paints.forEach((p, i) => { for (const k of ["main", "ink"] as const) this.root.style.setProperty(`--${k}${i}`, css(p[k])); }); // the result line uses them too
+      for (const i of [0, 1] as const) paintOn(this.root, paints[i], i); // the result line uses them too
       this.sides.forEach(({ box, score, marks }, i) => {
         box.replaceChildren();
         paintOn(box, paints[i]!);

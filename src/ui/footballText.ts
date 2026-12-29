@@ -156,6 +156,9 @@ export const inkOn = (c: RGB): RGB => (contrast(c, WHITE) >= contrast(c, BLACK) 
 export const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(v * 255)).join(" ")})`;
 
 export interface Paint { readonly main: RGB; readonly trim: RGB; readonly ink: RGB } // ink: text on main
+/** A team's card on the screens. A black team's card is dark gray, so its edge, a darker shade of the team's color like everyone's, still shows. */
+export const cardColors = ({ main: [r, g, b], ink }: Paint): { readonly main: RGB; readonly edge: RGB; readonly ink: RGB } =>
+  ({ main: Math.max(r, g, b) < H.card.black ? H.card.lifted : [r, g, b], edge: [r * H.card.edge, g * H.card.edge, b * H.card.edge], ink });
 const apart = (a: RGB, b: RGB): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** A school's color and its second one. A team that wears white at home shows the color it wears away. */
 export function teamPaint({ home, away }: Pick<FootballTeam, "home" | "away">): Paint {

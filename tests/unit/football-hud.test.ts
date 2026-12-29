@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { SEC_TEAMS, teamOf } from "../../shared/secTeams";
 import type { DefensePlay, FootballTeam, GameState, OffensePlay, RGB, Ruling, Uniform } from "../../src/sim/footballTypes";
 import { arrowTarget, defenseArt, offenseArt, type Mark } from "../../src/ui/footballHud";
-import { ANNOUNCER, clockText, contrast, downLine, downShort, finalLine, gamePaints, HINTS, inkOn, quarterShort, quarterText, passName, resultLine, resultView, spotText, statRows, teamPaint, TEXT } from "../../src/ui/footballText";
+import { ANNOUNCER, cardColors, clockText, contrast, downLine, downShort, finalLine, gamePaints, HINTS, inkOn, quarterShort, quarterText, passName, resultLine, resultView, spotText, statRows, teamPaint, TEXT } from "../../src/ui/footballText";
 
 const VANDY = { name: "Vanderbilt" }, TENN = { name: "Tennessee" }, TEAMS = [VANDY, TENN] as const;
 const state = (more: Partial<GameState> = {}): GameState => ({ quarter: 1, clock: 90, running: true, offense: 0, on: 40, hashX: 0, down: 2, toGo: 4, score: [0, 0], timeouts: [3, 3], stage: "scrimmage", opening: 0, overtime: null, ...more });
@@ -77,6 +78,14 @@ describe("team colors", () => {
   const kit = (jersey: RGB, trim: RGB, away: RGB = [1, 1, 1]): Pick<FootballTeam, "home" | "away"> => ({ home: uniform(jersey, trim), away: uniform(away, trim) });
   it("put readable ink on every color there is", () => {
     for (let r = 0; r <= 1; r += 0.05) for (let g = 0; g <= 1; g += 0.05) for (let b = 0; b <= 1; b += 0.05) if (contrast([r, g, b], inkOn([r, g, b])) < 4.5) throw new Error(`${r} ${g} ${b}`);
+  });
+  it("gives every team a card with a darker edge that shows, black teams too", () => {
+    for (const team of SEC_TEAMS) {
+      const { main, edge, ink } = cardColors(teamPaint(team));
+      expect(Math.max(...main) - Math.max(...edge), team.name).toBeGreaterThan(0.08);
+      expect(contrast(main, ink), team.name).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(cardColors(teamPaint(teamOf("vanderbilt"))).edge.map((c) => Math.round(c * 20))).toEqual([0, 0, 0]); // black
   });
   it("show the away color of a team that wears white at home", () => {
     expect(teamPaint(kit([1, 1, 1], [0.99, 0.82, 0.14], [0.27, 0.11, 0.49])).main).toEqual([0.27, 0.11, 0.49]);

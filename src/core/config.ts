@@ -3057,7 +3057,7 @@ export const CONFIG = {
     },
     // src/ui/footballHud.ts. Seconds left on the play clock when it turns red, how far in from each side the arrow to the ball stays (px, clear of the score bug and the hint),
     // and how long a screen ignores Enter and Space after it opens, so a juke mashed at the whistle does not press Play Again.
-    hud: { lateSec: 5, touchFrom: 0.15, bulletFrom: 0.75, /* throw power that shows as a touch pass and as a bullet */ arrowInset: { left: 40, top: 110, right: 40, bottom: 120 }, guardMs: 500 },
+    hud: { card: { edge: 0.65, black: 0.1, lifted: [0.17, 0.17, 0.17] as const }, /* the edge along the foot of a team card is this share of its color. A team with nothing brighter than black in its color gets a lifted card, so its edge shows */ lateSec: 5, touchFrom: 0.15, bulletFrom: 0.75, /* throw power that shows as a touch pass and as a bullet */ arrowInset: { left: 40, top: 110, right: 40, bottom: 120 }, guardMs: 500 },
     crowd: {
       seed: 187083441, spacing: 0.73, aisleClear: 0.43, rowInset: 0.46,
       // Limits in the stadium grid, inside the press box, south suites and angled video board.
