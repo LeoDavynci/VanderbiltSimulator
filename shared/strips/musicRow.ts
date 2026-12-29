@@ -84,7 +84,8 @@ function deck18(): Lot {
   open(f, 21, 66.6, 8); open(f, 1, 20, 4, T); open(b, 17, 78, 11); open(b, 6.2, 7, 1, T); open(r, 6, D - 1, 5, H, 0.8); open(l, 1, 30, 6, T);
   // the two ways in for cars: a plain bay each, with a barrier on 18th
   f.op(70.3, 0, 7, 10.4, 0.6, P); f.op(70.3, 0, 6, 2.6, 0.66, "dark"); b.op(11.6, 0, 9, T + 1, 0.6, P); b.op(11.6, 2.9, 6, 2.8, 0.66, "dark"); b.op(11.6, 5.9, 3.4, 0.7, 0.75, "yellow");
-  f.op(22.4, 0, 0.2, H, 0.6, "trimWhite"); for (const [x, h, w] of [[34, 5.4, 3.4], [38.6, 7.4, 4], [44, 6.2, 3.8], [49.4, 8, 3.6]] as const) f.op(x, 0, w, h, 0.56, "moss");
+  f.op(22.4, 0, 0.2, H, 0.6, "trimWhite"); // ivy: many small overlapping clumps, thick at the foot and ragged at the top
+  for (let i = 0; i < 46; i++) { const x = 32 + ((i * 7.31) % 20), top = 3.4 + 4.2 * Math.abs(Math.sin(x * 0.9)), y = ((i * 0.618) % 1) * top; f.op(x, Math.max(0, y - 0.6), 1.5 + (i % 3) * 0.5, 1.1 + (i % 4) * 0.25, 0.54 + (i % 5) * 0.03, "moss"); }
   /** A stair in an open tower bay: flights that go up to and fro, with a rail. a, b: the bay along the front, z: its depth. */
   const stair = (a: number, e: number, z: number, y0: number, n: number): Op[] => Array.from({ length: n }, (_, i): Op[] => { const lo = y0 + i * 2.9, up = i % 2 === 0, y: [number, number] = up ? [lo, lo + 2.9] : [lo + 2.9, lo]; return [[z, 0.8, 0, 0.35], [z + (z < 9 ? -0.05 : 0.75), 0.08, 0.95, 0.1]].map(([q, d, h, deep]): Op => ({ k: "ramp", pts: [[a, -q!], [e, -q!], [e, -(q! + d!)], [a, -(q! + d!)]], tops: [y[0] + h!, y[1] + h!, y[1] + h!, y[0] + h!], deep: deep!, tone: h ? "trimWhite" : P })); }).flat();
   b.op(3.8, 2.7, 4.5, 11.6, 0.1, "ink"); for (const x of [1.3, 6.3]) b.op(x, 0, 0.5, 16.6, 0.9, P); f.op(77.2, 2.6, 3.6, 9.4, 0.1, "ink"); f.door(75.2, 1, 2.2, "18th Avenue parking");
