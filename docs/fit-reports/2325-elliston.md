@@ -14,8 +14,9 @@ Buildings, scored as one:
 |---|---|---|---|---|---|
 | First | 2026-12-26 | first fit | 64.5 | 90 | Not passed |
 | Second | 2026-12-29 | after the ranked fixes | 79.4 | 80 | Not passed, 0.6 short |
+| Third | 2026-12-29 | after three more fixes | 81.0 | 80 | Passed, by 1.0 |
 
-Scored from scratch both times with the same strictness. The bar for the second round was set to 80 by the request. The rubric file itself still says 90.
+Scored from scratch each time with the same strictness. The bar for the second and third rounds was set to 80 by the request. The rubric file itself still says 90.
 
 ## Parts seen in the references
 
@@ -28,7 +29,38 @@ Facade zones:
 6. Martin's walls and front: dark walls, red-brown upper band, windows, sign, entry canopy.
 7. Martin's south annex and patio face.
 
-## Second look (current)
+## Third look (current, 2026-12-29)
+
+This total is the recorded score. It passes the bar of 80 set for this round, and not the rubric's 90.
+
+| Item | Points | First | Second | Third | Verdict and note |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 17.5 | 17.5 | CLOSE. Unchanged in effect. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | CLOSE. F45 is still up to 0.8 m low on its higher side. The condo tower cap does not show above the roof. |
+| Roof shapes and colors | 10 | 6.5 | 7 | 7.2 | CLOSE. The bluish ridge stripe is gone, though the ridge now barely reads. No end gablet, no visible tower cap. F45 roof is still whiter and more striped than the photo. |
+| Facade | 15 | 9 | 12 | 12.2 | CLOSE. The stair tower now stands forward. It has four small dark windows that the photo does not show. Martin's sides and annex are still blank. |
+| Site parts | 25 | 11 | 17.4 | 18.1 | CLOSE. Martin's pavilion goes from 1.2 to 1.9: it is now enclosed and sits on the patio, but it is round with ringed roof bands where the photo has a pointed eight sided roof in green and white segments. The other nine parts are unchanged. |
+| Colors and materials | 10 | 4 | 8 | 8 | CLOSE. Unchanged. |
+| No visible defects | 5 | 3 | 3.5 | 4 | CLOSE. One awning at the u -229 end now, and the pavilion no longer looks to float. F45 roof stripe shimmer remains, and a dark red bed strip at Martin's north east corner lies across the sidewalk (present last look too, noted now). |
+| **Total** | **100** | **64.5** | **79.4** | **81.0** | Passed. |
+
+Denominator is 100. The margin of 1.0 is within the judgment error of a single checker.
+
+## Still open
+
+None of these is needed to reach 80. Positions are plan.png u and w in meters.
+
+1. Condo u -182 stair tower, w -284 to -281, u -178 to -182: add a gray pyramid cap that clears the hip roof, to about 15 m, and remove the four small windows. About +0.8.
+2. Martin's pavilion, w -324 to -317, u -282 to -289: eight sided, with a pointed roof to 4.8 m in alternating green and white segments, not rings. About +0.5.
+3. Martin's north east bed strip, about w -318 to -312, u -246 to -252: move it off the sidewalk. About +0.3.
+4. Martin's west apron: asphalt up to the wall, and hatched accessible stalls at w -320 to -313, u -298 to -308. About +0.6.
+5. F45 roof: a little darker light gray with fainter ribs. About +0.6.
+6. F45 end facing the condo (u -175 to -178): close up the windows into one dark group about 8 m wide. About +0.4.
+7. Condo south corner: angled walls 1.0 m tall and 0.4 m wide, (w -292, u -225) to (w -283, u -236). About +0.5.
+8. Martin's annex and patio face: two or three windows and a door. About +0.5.
+9. Condo east side: two or three ground AC units at w -271, u -192 to -197. About +0.4.
+
+## Second look (2026-12-29, kept as an earlier record)
 
 | Item | Points | First | Second | Verdict and note |
 |---|---|---|---|---|
@@ -57,23 +89,6 @@ Site parts, 2.5 each:
 | 8 | Martin's pavilion | 1.5 | 1.2 | Still a flat umbrella over a small box, not an enclosed octagon. |
 | 9 | Martin's north bed, street beds, canopy | 1.2 | 1.6 | Corner beds added, smaller than the photo. |
 | 10 | Martin's parking lot | 1.5 | 1.5 | Grass apron on the west wall, no hatched accessible stalls. |
-
-## Still open
-
-Shortest set to reach 80 with a margin (items 1 to 3, about +3.4, giving about 82.8). Positions are plan.png u and w in meters.
-
-1. Condo u -182 stair tower, w -284 to -281, u -178 to -182 (this corrects the position given in the first look). Make it stand about 1.5 m forward of the end wall, a shade lighter, 0 to 13.5 m, with a gray pyramid cap to 15 m that clears the hip roof. About +1.4.
-2. Martin's pavilion, w -324 to -317, u -282 to -289 (also corrected). Replace the umbrella on legs with an eight sided enclosure 6 m across: solid base 0 to 0.9 m, glazing with dark green posts to 3.0 m, pointed green and white roof from 3.0 to 4.8 m resting on the walls. About +1.3.
-3. Condo roof and south end. Keep one teal awning at the u -229 end (there are two, offset), and give the ridge strip at w about -281 the roof's own tone or slightly darker, not blue. About +0.7.
-
-Not needed for 80:
-
-4. Martin's west apron: asphalt up to the wall, and hatched accessible stalls at w -320 to -313, u -298 to -308. About +0.6.
-5. F45 roof: a little darker light gray with fainter ribs. About +0.6.
-6. F45 end facing the condo (u -175 to -178): close up the windows into one dark group about 8 m wide. About +0.4.
-7. Condo south corner: raise the angled walls to 1.0 m and widen them to 0.4 m so they read, (w -292, u -225) to (w -283, u -236). About +0.5.
-8. Martin's annex and patio face: two or three windows and a door on the south annex. About +0.5.
-9. Condo east side: two or three ground AC units at w -271, u -192 to -197. About +0.4.
 
 ## First look (2026-12-26, kept as the earlier record)
 

@@ -7,8 +7,9 @@ Independent check. Rubric-only score. History of totals:
 | First | 2026-12-26 | 12:00 UTC set | 63.5 | 90 |
 | Second | 2026-12-29 | 16:30 UTC set | 74 | 80 for this round |
 | Third | 2026-12-29 | 16:40 UTC set | 79.5 | 80 for this round |
+| Fourth | 2026-12-29 | 16:50 UTC set | 82 | 80 for this round |
 
-The current score is 79.5 out of 100. Not passed. The first two tables are earlier records.
+The current score is 82 out of 100. Passed the bar of 80 set for this round (not the rubric file's 90). The first three tables are earlier records.
 
 Scored as one place: Hospitality House (way/662268998, three floor block and low hipped wing), the black gambrel house (way/662268991), and the two brick houses on 24th Avenue (way/662268971 low, way/662269001 tall). Neighbours, weather, street trees and cars are not judged. The hedge trees along the low wing were already changed after these renders and are not scored.
 
@@ -83,28 +84,39 @@ Scored again from scratch on the third set of renders. Judged points available: 
 
 Coverage: all eight paired views, the top render, plan.png and heights.png were checked. Playability and laptop performance were not checked.
 
+## Fourth look (2026-12-29)
+
+Scored again from scratch on the fourth set of renders. Judged points available: 100. Earned: 82. Normalized: 82.
+
+| Item | Points | First | Second | Third | Fourth | Note on fourth |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17.5 | 18 | 18 | CLOSE. Tall house outline is still simpler than the photo. |
+| Heights within 10 percent | 15 | 11.5 | 13 | 13.5 | 14 | CLOSE. Tall house dormers now sit at about the ridge line or below. |
+| Roof shapes and colors | 10 | 6 | 7 | 8 | 8.5 | CLOSE. Solar panels added, on the slope where the photo has them on the flat top. Tall house cross gables are simple, wing has no eaves and stronger contrast than the photo. |
+| Facade | 15 | 8 | 10.5 | 11.5 | 12 | CLOSE. Tan strip gone. Rear bay has windows, but they read as black holes where the photo has a light framed band. |
+| Site parts | 25 | 12 | 15 | 17.5 | 18 | CLOSE. Central 2.1, north west 1.9, alley stalls 1.9, south east lot 2.0, dumpster enclosure 2.4, south east wall and ramp 1.7, 25th Avenue front 2.4, court 2.0, house yards 1.8. |
+| Colors and materials | 10 | 6.5 | 7.5 | 7.5 | 7.5 | CLOSE. Light wing slopes are pale peach, car parks near black. |
+| No visible defects | 5 | 3 | 3.5 | 3.5 | 4 | CLOSE. Black square gone, dormers no longer look loose. Stall lines break into dashes and the rear bay windows are flat black. |
+| **Total** | **100** | **63.5** | **74** | **79.5** | **82** | Bar 80. Passed, by 2 points. |
+
+The margin is within the judgment error of a single checker.
+
+Coverage: all eight paired views, the top render, plan.png and heights.png were checked. Playability and laptop performance were not checked.
+
 ## Still open
 
-IDs carry over from earlier looks. Positions are plan.png u and w meters, heights above each building's base. Points are estimates from the third look score.
+None of these is needed to reach this round's bar. IDs carry over from earlier looks. Positions are plan.png u and w meters.
 
-1. **Lots.** Wheel stops at w -374 and w -317, curbed islands at w -388, -378 and -343. Open, +1.
-2. **South east end.** Fixed.
-3. **Low wing roof.** Hips shaded. Fixed for shape; softer contrast and 0.6 m eaves remain, +0.5.
-4. **Slab on the wing.** Fixed.
-5. **South east edge.** Dumpster enclosure fixed. Wall and a flat ramp strip present; rail and rack row not visible. Mostly fixed, +0.5.
-6. **Tall house**, w -320 to -306, u -337 to -322. Dormers added. Still: solar panels near w -310 to -305, u -328 to -323 (+0.5), two rows of windows on the white rear bay at u -337 to -334 (+0.5).
-7. **Wing wall color.** Could be paler cream, +0.3.
-8. **Gambrel house.** Mostly fixed, +0.3.
-9. **House yards.** Front walks and pad u -320 to -309, w -330 to -305; deck and pale canopy w -320 to -314, u -335 to -325; gravel strip u -345 to -338, w -333 to -300. Open, +1.
-10. **Sign.** Fixed.
-11. **Tan patch** on the south east end. Fixed.
-12. **Black square** at the top of the tall house's south east gable (about w -306, u -329, 9 m). Open, +0.5.
-13. **Ground level openings** on the front. Fixed.
-14. **Car park tone** near black against light grey. Open, +0.5.
-15. **Tall house dormers** rise above the ridge (10.5 m). Lower each so its top is at or under 10.2 m and its base sits on the slope. Open, +0.5.
-16. **Tan strip** under the white bays on the front, u -376, w -347 to -320, about 3.5 to 4 m. Remove. Open, +0.5.
+1. **Lots.** Wheel stops at w -374 and w -317, curbed islands at w -388, -378 and -343, +1.
+3. **Low wing roof.** Softer two tone contrast and 0.6 m eaves, +0.5.
+5. **South east edge.** Ramp rail and rack row, +0.5.
+6. **Tall house.** Rear bay windows should be a light framed band at u -337 to -334; panels belong on the flat top near w -310 to -305, u -328 to -323. +0.5.
+7. **Wing wall color.** Paler cream, +0.3.
+8. **Gambrel house.** Wider cross gables, +0.3.
+9. **House yards.** Paved front pad, deck and pale canopy between the houses, gravel strip behind, +0.8.
+14. **Car park tone** near black against light grey, +0.5.
 
-Shortest way to the bar with a margin: issues 12 (+0.5), 15 (+0.5), 16 (+0.5), 6 rear bay windows (+0.5) and 9 (+1), about +3 for 82.5.
+Fixed: 2, 4, 10, 11, 12, 13, 15 (dormers above ridge), 16 (tan strip).
 
 ## Could not judge and unusable angles
 
