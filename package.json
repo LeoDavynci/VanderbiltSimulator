@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "data:osm": "tsx tools/fetch/osm.ts",
     "data:roads": "tsx tools/fetch/roads.ts",
+    "data:rosters": "tsx tools/fetch/secRosters.ts",
     "data:lidar": "tools/python/.venv/bin/python tools/python/lidar.py",
     "build:world": "tsx tools/build/buildings.ts && npm run -s build:broadway",
     "build:specs": "tsx tools/build/specs.ts",
