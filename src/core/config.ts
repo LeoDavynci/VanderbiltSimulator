@@ -2859,10 +2859,24 @@ export const CONFIG = {
     gear: {}, // src/world/footballGear.ts
     view: {}, // src/sim/footballView.ts
     game: {}, // src/systems/footballGame.ts
-    crowd: {}, // the stands
     // src/ui/footballHud.ts. Seconds left on the play clock when it turns red, how far in from each side the arrow to the ball stays (px, clear of the score bug and the hint),
     // and how long a screen ignores Enter and Space after it opens, so a juke mashed at the whistle does not press Play Again.
     hud: { lateSec: 5, arrowInset: { left: 40, top: 110, right: 40, bottom: 120 }, guardMs: 500 },
+    crowd: {
+      seed: 187083441, count: 3900, batch: 350, spacing: 0.73, aisleClear: 0.43, rowInset: 0.46,
+      // Limits in the stadium grid, inside the press box, south suites and angled video board.
+      limits: { westW: -535, southU: -625, westU: -594, eastU: -599, southW: [-492, -439] },
+      middleBias: 0.27, scatter: 0.56, height: 1.37, radius: 0.345, size: 0.19, shade: 0.18,
+      primary: 0.48, secondary: 0.32, neutral: [[0.96, 0.95, 0.91], [0.92, 0.91, 0.85], [0.77, 0.53, 0.38], [0.54, 0.34, 0.21], [0.32, 0.36, 0.44]],
+      cheerSec: 3.6, thirdSec: 2.5, fadeSec: 0.38, jump: 0.23, jumpHz: 1.85, slump: 0.23,
+      waveEvery: 48, waveSec: 7, waveWidth: 0.09, stir: 0.46, phase: [6.3, 9.7],
+      sideline: {
+        apron: 0.54, playersPerGroup: 6, groups: [-25, -13.5, -4, 7, 14, 26], spacing: 1.08,
+        turn: 0.32, size: 0.12, playerOut: 2.7, stagger: 0.65, benchOut: 4, coolerOut: 3.9, coachOut: 1.75, mascotOut: 1.65,
+        markerOut: 0.7, pylonOut: 0.12, coachAt: [-6, 12], mascotAt: 0, coolerOffset: 2.8, orange: [1, 0.27, 0.025], white: [0.96, 0.95, 0.92], black: [0.07, 0.07, 0.08],
+        cheerArm: 2.7, slumpLean: 0.38, slumpNod: 0.42,
+      },
+    },
   },
   // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
   fieldGoal: {
