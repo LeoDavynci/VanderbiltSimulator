@@ -2853,18 +2853,18 @@ export const CONFIG = {
         // What a coach learns from the playbook: yards each defense gives up to each play, a pick counted as 30 lost. adapt: how much the AI goes by it against the last few plays (memory) it saw.
         memory: 6, adapt: { easy: 0, normal: 0.2, hard: 0.6 },
         gives: {
-          inside: { cover2: 5.4, cover3: 5.8, man: 4.0, blitz: 2.6, goalLine: 5.1, prevent: 7.9 },
-          outside: { cover2: 4.0, cover3: 2.1, man: 12.9, blitz: 2.2, goalLine: 7.5, prevent: 2.8 },
-          draw: { cover2: 6.1, cover3: 7.2, man: 5.1, blitz: 3.2, goalLine: 4.8, prevent: 6.9 },
-          slants: { cover2: 6.6, cover3: 5.6, man: 7.6, blitz: 7.0, goalLine: 8.7, prevent: 5.7 },
-          curls: { cover2: 6.2, cover3: 7.5, man: 5.7, blitz: 3.9, goalLine: 5.2, prevent: 7.0 },
-          screen: { cover2: 6.6, cover3: 6.8, man: 4.7, blitz: 5.8, goalLine: 7.8, prevent: 6.3 },
-          crossers: { cover2: 4.3, cover3: 6.5, man: 14.9, blitz: 7.4, goalLine: 5.0, prevent: 6.4 },
-          verticals: { cover2: 3.7, cover3: 1.5, man: 1.8, blitz: -2.2, goalLine: 1.6, prevent: 7.6 },
-          postCorner: { cover2: 6.0, cover3: 8.4, man: 9.5, blitz: 2.9, goalLine: 8.5, prevent: 8.7 },
-          flood: { cover2: 4.5, cover3: 5.5, man: 4.7, blitz: 0.8, goalLine: 4.7, prevent: 3.6 },
-          endAround: { cover2: 3.6, cover3: 3.6, man: 5.9, blitz: 6.2, goalLine: 1.4, prevent: 6.3 },
-          reverse: { cover2: -0.2, cover3: 3.3, man: 3.4, blitz: 0.8, goalLine: 2.3, prevent: 3.4 },
+          inside: { cover2: 5.7, cover3: 5.7, man: 3.8, blitz: 3.2, goalLine: 4.3, prevent: 8.0 },
+          outside: { cover2: 4.9, cover3: 2.2, man: 13.4, blitz: 1.7, goalLine: 1.4, prevent: 2.4 },
+          draw: { cover2: 6.4, cover3: 7.4, man: 4.8, blitz: 2.9, goalLine: 3.3, prevent: 7.2 },
+          slants: { cover2: 6.7, cover3: 5.7, man: 7.4, blitz: 6.9, goalLine: 8.5, prevent: 5.5 },
+          curls: { cover2: 6.2, cover3: 7.3, man: 5.6, blitz: 3.7, goalLine: 3.9, prevent: 7.1 },
+          screen: { cover2: 6.7, cover3: 5.1, man: 3.4, blitz: 4.9, goalLine: 5.4, prevent: 7.4 },
+          crossers: { cover2: 4.3, cover3: 6.4, man: 15.0, blitz: 6.5, goalLine: 7.1, prevent: 6.9 },
+          verticals: { cover2: 4.1, cover3: 1.6, man: 1.3, blitz: -2.1, goalLine: -1.3, prevent: 7.3 },
+          postCorner: { cover2: 5.5, cover3: 8.0, man: 10.1, blitz: 2.5, goalLine: 1.5, prevent: 8.7 },
+          flood: { cover2: 5.0, cover3: 5.4, man: 4.3, blitz: 0.8, goalLine: 1.0, prevent: 3.1 },
+          endAround: { cover2: 3.4, cover3: 3.2, man: 5.3, blitz: 5.7, goalLine: 13.8, prevent: 6.3 },
+          reverse: { cover2: -0.1, cover3: 3.7, man: 2.1, blitz: 1.1, goalLine: 2.7, prevent: 3.5 },
         },
         goForTwo: [-10, -5, -2, 1, 5] as readonly number[], // points ahead after a late touchdown when two is worth trying
       },
@@ -2916,7 +2916,7 @@ export const CONFIG = {
     sim: {
       rankEdge: 2.5, // points of rating the league's first is over par, and its last under it
       stepSec: 1 / 60, frameSec: 0.25, maxSec: 15, par: 75, halfW: 24.38, back: 9.144, // frameSec: the most one step() catches up. back: how deep an end zone is
-      top: { QB: 7.7, RB: 8.7, WR: 9, TE: 8, OL: 6, DL: 6.4, LB: 8, CB: 9, S: 8.8, K: 7 }, accel: { QB: 8, RB: 11, WR: 9.5, TE: 8, OL: 6.5, DL: 7, LB: 8.5, CB: 9.5, S: 9, K: 7 },
+      top: { QB: 7.7, RB: 8.7, WR: 9, TE: 8, OL: 7, DL: 7.4, LB: 8, CB: 9, S: 8.8, K: 7 }, accel: { QB: 8, RB: 11, WR: 9.5, TE: 8, OL: 6.5, DL: 7, LB: 8.5, CB: 9.5, S: 9, K: 7 },
       radius: { QB: 0.38, RB: 0.38, WR: 0.36, TE: 0.42, OL: 0.46, DL: 0.46, LB: 0.42, CB: 0.36, S: 0.38, K: 0.36 }, topPer: 0.022, accelPer: 0.02,
       brake: 14, fade: 0.8, startLuck: 0.12, turn: 10, cruise: 0.9, effort: 0.96, // brake: to slow down or cut. fade: how much of the push is gone at top speed. startLuck: how much quicker or slower off the mark a man is from one play to the next. cruise: a controlled player who is not sprinting. effort: everybody else flat out
       pushMax: 0.05, pushTurf: 0.5, drainSec: 3.6, restSec: 9, carryBrake: [14, 9.5], // pushMax: the most two bodies are moved apart in a step. drainSec, restSec: a full sprint, and getting it back. carryBrake: brake for whoever runs with the ball, slow and flat out: a cut at full speed is a wide one

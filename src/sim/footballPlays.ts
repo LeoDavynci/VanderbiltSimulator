@@ -57,8 +57,8 @@ export const DEFENSE_PLAYS: readonly DefensePlay[] = [
     jobs: [RUSH, RUSH, RUSH, RUSH, man(1), zone(0, 9, 7), man(5), man(2), man(3), zone(0, 20, 16), man(4)] },
   { id: "blitz", name: "Blitz", blurb: "Send six. Get there first or get burned.", line: [...FRONT, [-3, 3], [0, 4.5], [3.4, 3], [-16, 4], [16, 4], [5, 7], [-8, 5]],
     jobs: [CONTAIN, RUSH, RUSH, CONTAIN, BLITZ, man(1), BLITZ, man(2), man(3), man(5), man(4)] },
-  { id: "goalLine", name: "Goal Line", blurb: "Pack the middle and stop the run.", line: [...FRONT, [-3.2, 2.6], [0, 2.8], [3.6, 2.6], [-16, 3.5], [16, 3.5], [5.6, 5], [-7, 4.5]],
-    jobs: [CONTAIN, RUSH, RUSH, CONTAIN, zone(-5, 4, 5), zone(0, 5, 5), zone(5, 4, 5), man(2), man(3), man(5), man(4)] },
+  { id: "goalLine", name: "Goal Line", blurb: "Pack the middle and stop the run.", line: [...FRONT, [-3.2, 2.6], [0, 4.2], [3.6, 2.6], [-16, 3.5], [16, 3.5], [6.4, 6], [-7, 6]],
+    jobs: [CONTAIN, RUSH, RUSH, CONTAIN, BLITZ, man(1), BLITZ, man(2), man(3), man(5), man(4)] },
   { id: "prevent", name: "Prevent", blurb: "Give up the short stuff. Nothing gets behind you.", line: [...FRONT, [-8, 9], [0, 10], [8, 9], [-16, 13], [16, 13], [-7, 19], [7, 19]],
     jobs: [CONTAIN, RUSH, RUSH, CONTAIN, zone(-12, 11, 8), zone(0, 11, 8), zone(12, 11, 8), zone(-19, 25, 9), zone(19, 25, 9), zone(-7, 28, 10), zone(7, 28, 10)] },
 ];
