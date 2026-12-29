@@ -12,6 +12,7 @@ Evidence: plan.png, heights.png (lidar), the Google Earth set and four sheets of
 |---|---|---|---|---|
 | First | 2026-12-29 | 59.8 | 80 | Not passed, 20.2 short |
 | Second | 2026-12-29 | 79.0 | 80 | Not passed, 1.0 short |
+| Third | 2026-12-29 | 81.7 | 80 | Passed, by 1.7 |
 
 The bar of 80 was set for this round by the request. The rubric file says 90.
 
@@ -21,7 +22,33 @@ Facade zones: north block street face (tall pale glazing band over a tan base, s
 
 Site parts (10, 2.5 points each): see the second table.
 
-## Second look (current, 79.0)
+## Third look (current, 2026-12-29)
+
+This total is the recorded score. It passes the bar of 80 set for this round, and not the rubric's 90. Scored from scratch on the new renders (sheets C).
+
+| Item | Points | First | Second | Third | Verdict and note |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18 | 18 | CLOSE. Unchanged. The south edge is still square where the plan is angled. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 7 | 8 | 8.5 | CLOSE. The V cut is now dark gray and reads better, though still flat. |
+| Facade | 15 | 6 | 11.5 | 12 | CLOSE. The window group above the west door is in. Window positions in shaded and hidden walls remain approximate. |
+| Site parts | 25 | 8.8 | 19 | 19.2 | CLOSE. The fence and beds now stop short of the neighbor car park (part 7 from 1.5 to 1.7). The other parts are as in the second look. |
+| Colors and materials | 10 | 4.5 | 6 | 7 | CLOSE. West wall (#747a7d) now matches well. North upper (#5c767c against #919fa7) and tan (#796f59 against #d3c4ae) are still darker than the photo. The south end reads very pale. |
+| No visible defects | 5 | 2.5 | 2.5 | 3 | CLOSE. Nothing runs through the parked cars now. Dotted seam lines remain on the south block, a drive strip still crosses the south mulch bed, and one shrub stands on the neighbor asphalt at the fence end. |
+| **Total** | **100** | **59.8** | **79.0** | **81.7** | Passed. |
+
+Denominator is 100. Nothing was excluded. The margin of 1.7 is within the judgment error of a single checker.
+
+## Still open
+
+None of these is needed to reach 80. Positions are plan.png u and w in meters.
+
+1. Tan walls (north block base and south block street wall): lighter, to read near #c6b79f, about +0.7. North upper walls toward #8f9ea8.
+2. Dotted seam lines near the eaves and corners of the south block, about +0.5.
+3. South mulch bed, u 81 to 87, w 567 to 571: cover or stop the drive strip that crosses it, about +0.3.
+4. Lone shrub on the neighbor asphalt at the north end of the fence, near w 562, u 111: remove, about +0.2.
+
+## Second look (79.0, kept as an earlier record)
 
 Scored from scratch on the new renders (sheets B) with the same strictness.
 
@@ -50,17 +77,6 @@ Denominator is 100. Nothing was excluded.
 | 8 | Evergreen row | 1.8 | 1.8 | Unchanged. |
 | 9 | South trees and mulch bed | 0.3 | 1.7 | Five trees in one line, bed cut by a drive strip. |
 | 10 | North forecourt | 0.3 | 1.7 | Paving, beds and black planter present, beds read faintly. |
-
-## Still open
-
-Ranked. The first two give about 82. Positions are plan.png u and w in meters.
-
-1. Wall colors, about +2. Lighten the tones until the render reads near: north upper #8f9ea8, tan base and south street wall #c6b79f, west and end walls #6f7780. The faces are shaded in game, so the source tones need to be lighter still.
-2. Fence overlap, about +1.1. At w 561 to 565.5, u 112 to 128, the fence and shrubs stand in the neighbor car park and pass through a parked car. Either pull that car park back to w 561 or end the fence and beds where it begins.
-3. Dotted seam lines near the eaves and corners of the south block, about +0.5.
-4. West face, w 578.5, u 98 to 101: add the taller window group above the awning, about 4.5 to 7 m, about +0.5.
-5. V cut, about (u 84 to 95, w 580 to 583): dark gray near #3f4449 instead of black, edge trim flush with the roof, about +0.5.
-6. South mulch bed, u 81 to 87, w 567 to 571: cover or stop the drive strip that crosses it, about +0.3.
 
 ## First look (59.8, kept as an earlier record)
 
