@@ -9,6 +9,8 @@ export function hipped(x0: number, x1: number, b0: number, b1: number, y: number
   const w = x1 - x0 + over * 2, d = b1 - b0 + over * 2, r = run ?? Math.min(w, d) / 2;
   return [unit((x0 + x1) / 2, y - 0.1, (b0 + b1) / 2, w, 0.22, d, eave), { k: "gable", x: (x0 + x1) / 2, y: y + 0.12, back: b0 - over + 0.2, w, h, depth: d, tone, flat: [Math.max(0, w - r * 2), Math.max(0, d - r * 2)] }];
 }
+/** Pale strips along the four hips of a pyramid roof. The same box as the roof itself, y at its eave. */
+export const hipLines = (x0: number, x1: number, b0: number, b1: number, y: number, h: number, tone: Tone = "stone"): Op[] => { const X = (x0 + x1) / 2, B = (b0 + b1) / 2; return ([[x0, b0], [x1, b0], [x1, b1], [x0, b1]] as const).map(([x, b]): Op => { const l = Math.hypot(X - x, B - b), p = (0.12 * (B - b)) / l, q = (-0.12 * (X - x)) / l; return { k: "ramp", pts: [[x + p, -(b + q)], [X + p, -(B + q)], [X - p, -(B - q)], [x - p, -(b - q)]], tops: [y + 0.12, y + h + 0.12, y + h + 0.12, y + 0.12], deep: 0.2, tone }; }); };
 export const arched: Partial<Win> = { round: true, arch: 0.55, panes: "pane", frame: "limestone", trim: 0.12, cols: 1 };
 export const post = (x: number, back: number, y: number, h: number, r = 0.15, tone: Tone = "trimWhite"): Op => ({ k: "tank", x, y, back, r, h, tone });
 /** A slope along a side wall that leans on a higher wall: a at the eave, b where it meets that wall. */
