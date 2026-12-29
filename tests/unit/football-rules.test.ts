@@ -25,6 +25,10 @@ describe("downs", () => {
   it("gives a new first down for a ball lost and won back on one play", () => {
     for (const play of ["interception", "fumble"] as const) expect(go({ down: 4, on: 60 }, down(58, { play }))).toMatchObject({ call: "firstDown", state: { offense: 0, down: 1, toGo: 10, on: 58 } });
   });
+  it("stops the clock on a first down in the second and fourth quarters only", () => {
+    expect([1, 2, 3, 4].map((quarter) => go({ quarter }, down(40)).state.running)).toEqual([true, false, true, false]);
+    expect(go({ quarter: 4 }, down(28)).state.running).toBe(true);
+  });
   it("never asks for more than the goal line", () => {
     expect(go({ on: 80 }, down(94))).toMatchObject({ call: "firstDown", state: { toGo: 6 } });
   });
@@ -46,7 +50,7 @@ describe("scoring", () => {
   it("scores field goals, and gives a miss to the other side where it was kicked, never inside the 20", () => {
     expect(kickYards(at({ on: 70 }))).toBe(47);
     expect(go({ on: 70 }, kick(true))).toMatchObject({ call: "fieldGoal", points: { side: 0, n: 3 }, state: { score: [3, 0], offense: 1, on: 25 } });
-    expect(go({ on: 60 }, kick(false))).toMatchObject({ call: "missed", state: { offense: 1, on: 47 } });
+    expect(go({ on: 60 }, kick(false))).toMatchObject({ call: "missed", state: { offense: 1, on: 40 } });
     expect(go({ on: 95 }, kick(false)).state.on).toBe(20);
   });
   it("gives the defense two points and the ball for a safety", () => {
@@ -122,7 +126,14 @@ describe("overtime", () => {
     expect(applyResult(td, down(80, { ball: 0, play: "fumble" })).state.stage).toBe("over");
     expect(applyResult(start, down(0, { ball: 1, play: "interception" })).state).toMatchObject({ stage: "over", score: [0, 6] });
   });
-  it("asks for two points from the third one on", () => {
-    expect([5, 6, 7, 8].map((quarter) => mustGoForTwo({ ...start, quarter }))).toEqual([false, false, true, true]);
+  it("asks for two points from the second one on, and has nothing but tries for two from the third", () => {
+    expect([5, 6, 7, 8].map((quarter) => mustGoForTwo({ ...start, quarter }))).toEqual([false, true, true, true]);
+    const third = applyResult({ ...start, quarter: 6, overtime: { first: 1, possession: 1 } }, kick(false)).state, two = down(100);
+    expect(third).toMatchObject({ quarter: 7, stage: "try", offense: 0, on: 97, toGo: 3, overtime: { first: 0, possession: 0 } });
+    const answer = applyResult(third, two).state;
+    expect(answer).toMatchObject({ quarter: 7, stage: "try", offense: 1, on: 97, score: [2, 0] });
+    expect(applyResult(answer, down(100, { ball: 1 })).state).toMatchObject({ quarter: 8, stage: "try", offense: 1, score: [2, 2] });
+    expect(applyResult(answer, miss).state).toMatchObject({ stage: "over", score: [2, 0] });
+    expect(applyResult(third, down(0, { ball: 1, play: "interception" })).state).toMatchObject({ stage: "over", score: [0, 2] });
   });
 });

@@ -2828,8 +2828,8 @@ export const CONFIG = {
   },
   // Football against the SEC at FirstBank Stadium (docs/plans/football.md). One block for each file, each with one owner.
   football: {
-    // src/modes/footballRules.ts. on: yards from the offense's own goal line. from: which overtime the one point kick is gone from.
-    rules: { quarterSec: 120, timeouts: 3, driveOn: 25, touchbackOn: 20, tryOn: 97, overtimeOn: 75, twoPointFrom: 3, kickBack: 7, endZone: 10 },
+    // src/modes/footballRules.ts. on: yards from the offense's own goal line. twoPointFrom, onlyTriesFrom: which overtime the one point kick is gone from, and the drives.
+    rules: { quarterSec: 120, timeouts: 3, driveOn: 25, touchbackOn: 20, tryOn: 97, overtimeOn: 75, twoPointFrom: 2, onlyTriesFrom: 3, kickBack: 7, endZone: 10 },
     // src/sim/footballMatch.ts, and the play calls in src/sim/footballCalls.ts. Seconds.
     match: {
       stepSec: 1 / 60, skipSteps: 900, // steps of a skipped drive done in one frame at most

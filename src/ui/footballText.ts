@@ -1,5 +1,5 @@
 import type { Difficulty, FootballTeam, GameState, RGB, Ruling, Side, TeamStats } from "../sim/footballTypes";
-import { other } from "../sim/footballTypes";
+import { FIELD_YARDS, other } from "../sim/footballTypes";
 
 // Words, numbers and colors of the football screens. Pure. The copy is docs/ui/football-text.md, plus the few lines it has no entry for (marked).
 
@@ -79,7 +79,7 @@ export const clockText = (sec: number): string => { const s = Math.max(0, Math.c
 export const quarterText = (q: number): string => (q <= 4 ? `${ORDINAL[q - 1]!} Quarter` : q === 5 ? "Overtime" : `Overtime ${q - 4}`);
 export const quarterShort = (q: number): string => (q <= 4 ? ORDINAL[q - 1]! : q === 5 ? "OT" : `OT${q - 4}`);
 export const timeoutLine = (team: Named): string => `Timeout, ${team.name}.`;
-export const overtimeLine = (team: Named): string => `${team.name} ball from the 25.`;
+export const overtimeLine = (team: Named, on: number): string => `${team.name} ball from the ${FIELD_YARDS - on}.`;
 
 type Named = Pick<FootballTeam, "name">;
 type Pair<T> = readonly [T, T];
