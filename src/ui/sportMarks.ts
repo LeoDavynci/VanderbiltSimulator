@@ -14,8 +14,8 @@ export const FOOTBALL_RING: { readonly x: number; readonly z: number } = { x: mi
 /** Where the sports are, for the maps: one ring per spot to walk to. The hoops of one place share a ring. */
 export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basketball" | "Track dash" | "Volleyball" | "Frisbee catch" | "Spikeball" | "Beer pong" | "Go karts" | "Football"; x: number; z: number; color: string }[] = [
   { name: "Go karts" as const, x: CONFIG.rideHail.spot.x, z: CONFIG.rideHail.spot.z, color: CONFIG.ui.sportColors.karts }, // the ride there. First, so its name wins over the frisbee ring beside it
+  { name: "Football" as const, ...FOOTBALL_RING, color: CONFIG.ui.sportColors.football }, // before the field goals on the same field, so its name wins
   ...ENDS.map((end) => ({ name: "Field goals" as const, ...toWorld(end, { x: 0, z: -CONFIG.fieldGoal.haloM }), color: CONFIG.ui.sportColors.fieldGoal })),
-  { name: "Football" as const, ...FOOTBALL_RING, color: CONFIG.ui.sportColors.football },
   { name: "Track dash" as const, ...trackWorld(0, TRACK_WIDTH / 2), color: CONFIG.ui.sportColors.dash },
   ...CONFIG.discGolf.venues.map(({ x, z }) => ({ name: "Disc golf" as const, x, z, color: CONFIG.ui.sportColors.discGolf })),
   ...[...new Set(HOOP_SITES.map((h) => h.place))].map((place) => {

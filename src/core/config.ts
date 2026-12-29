@@ -2987,7 +2987,7 @@ export const CONFIG = {
     },
     // src/systems/footballGame.ts, footballPlayers.ts, footballField.ts and stadiumOnly.ts
     game: {
-      ring: { color: [0.75, 1, 0.2], height: 1.1, radius: 3, farWidth: 0, sink: 0.2 }, // the lime ring at midfield
+      ring: { color: [0.75, 1, 0.2], height: 2.4, radius: 4, farWidth: 0, sink: 0.2 }, // the lime ring at midfield
       stepHz: 60, maxSteps: 8,
       bulletSec: 0.5, lobSec: 0.12, // a throw key held this long is a full bullet, and let go before this a lob
       snapWaitSec: 2.6, snapM: 0.8, // the snap waits at most this long until everyone is this near their place

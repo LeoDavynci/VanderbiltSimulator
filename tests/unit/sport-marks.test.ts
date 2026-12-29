@@ -21,6 +21,7 @@ describe("the sport rings on the map", () => {
     expect(Math.abs(a!.x)).toBeLessThan(1);
     const mark = SPORT_MARKS.find((m) => m.name === "Football")!;
     expect(mark).toMatchObject({ ...FOOTBALL_RING, color: CONFIG.ui.sportColors.football });
+    expect(SPORT_MARKS.indexOf(mark)).toBeLessThan(SPORT_MARKS.findIndex((m) => m.name === "Field goals")); // where names would pile up on the map, the first is written
     for (const m of SPORT_MARKS) if (m.name === "Field goals") expect(Math.hypot(m.x - mark.x, m.z - mark.z)).toBeGreaterThan(20);
     expect(new Set(Object.values(CONFIG.ui.sportColors)).size).toBe(Object.keys(CONFIG.ui.sportColors).length);
   });
