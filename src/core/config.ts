@@ -2977,6 +2977,21 @@ export const CONFIG = {
       waitBack: 9, waitWide: 15, // the view while a play is called: how deep your defender is taken to be, and how far to each side the men stand
       buzzRate: 0.35, moodEase: 0.5, badgeY: 2.35, youY: 2.3,
     },
+    // src/systems/footballBoard.ts: the game on the two video boards. screens: the front of each stadiumScreen slab of shared/fitStadium.ts in the stadium's grid, meters, y over its base, bearing: the way it faces off the grid.
+    board: {
+      screens: [{ u: -473.8, w: -467, y: 15.8, width: 26, height: 9.8, bearing: 180 }, { u: -607.136, w: -428.661, y: 17.1, width: 19.6, height: 9.8, bearing: -40 }],
+      bezel: 0.25, proud: 0.08, // the dark frame left around the picture, and how far it stands off the screen: far enough that the two never flicker
+      width: 1024, gutter: 4, // pixels: the sheet both pictures are on, one over the other
+      cardSec: 4, // a big moment fills the board this long
+      back: "#0b0c10", white: "#ffffff", clock: "#ffd23f", anisotropy: 8, minContrast: 3, // the second line of a card is in the team's second color when it reads at least this well
+      // Shares of the height of a picture, or of its width where it says so.
+      layout: {
+        top: 0.6, gap: 0.02, middle: 0.24, who: 0.43, // the row of teams, the clock's share of the width, and of a team's panel the part with the logo and the name
+        crest: 0.34, crestY: 0.2, logo: 0.8, name: 0.24, nameY: 0.485, nameAlone: 0.32, score: 0.62, quarter: 0.24, quarterY: 0.15, clock: 0.36, clockY: 0.42,
+        down: 0.38, downWide: 0.5, spotWide: 0.32, ball: 0.24, ballTilt: -0.35, ballSlim: 0.6, pad: 0.04, drop: 0.035, // drop: capitals sit this share of their size under the middle of the line
+        card: 0.5, cardY: [0.29, 0.73], band: 0.035,
+      },
+    },
     // src/systems/footballAudio.ts. Hz, seconds, and gains from 0 to 1.
     sound: {
       nearM: 25, // full volume this close to the camera, then half at twice as far

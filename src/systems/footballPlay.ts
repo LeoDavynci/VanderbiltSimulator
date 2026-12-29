@@ -14,6 +14,7 @@ import { ANNOUNCER, overtimeLine, quarterText, resultLine, resultView, scoreLine
 import { gameRoster } from "../../shared/secTeams";
 import type { FootballSideline } from "../world/footballSideline";
 import { crowdTension, type FootballAudio } from "./footballAudio";
+import { FootballBoard } from "./footballBoard";
 import type { FootballCrowd } from "./footballCrowd";
 import { FootballField, puntAt } from "./footballField";
 import { FootballKeys, type KeySource, type KeysNow } from "./footballKeys";
@@ -48,6 +49,7 @@ export class FootballPlay {
   private readonly players: FootballPlayers;
   private readonly field: FootballField;
   private readonly marks: FootballMarks;
+  private readonly board: FootballBoard;
   private readonly clock = new FixedStep(G.stepHz, G.maxSteps);
   private readonly rig = newRig();
   private readonly ballWas = { x: 0, y: 0, z: 0 };
@@ -76,6 +78,7 @@ export class FootballPlay {
     this.players = new FootballPlayers(world.scene, teams, rosters);
     this.field = new FootballField(world.scene, world.floorAt, through);
     this.marks = new FootballMarks(world.scene);
+    this.board = new FootballBoard(world.scene, teams);
     world.crowd.show(teams[0].home, teams[1].away);
     world.sideline.show(teams[0].home, teams[1].away);
     this.bodies.place(this.match.state);
@@ -353,6 +356,7 @@ export class FootballPlay {
     hud.showResult(this.note?.view ?? null);
     hud.showAnnouncer(this.say?.line ?? null);
     hud.showMoment(this.moment);
+    this.board.update(m, dt);
     const meter = m.phase === "kick" && k && this.attack && (k.t ?? -1) < 0.15; // gone with the ball
     if (meter) {
       const live = k.t === null;
@@ -391,7 +395,7 @@ export class FootballPlay {
 
   dispose(): void {
     if (this.metered) this.world.events.emit("kickView", { view: null });
-    this.players.dispose(); this.field.dispose(); this.marks.dispose();
+    this.players.dispose(); this.field.dispose(); this.marks.dispose(); this.board.dispose();
     this.world.crowd.hide(); this.world.sideline.hide(); this.world.audio.stop();
   }
 }
