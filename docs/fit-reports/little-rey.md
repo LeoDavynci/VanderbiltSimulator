@@ -12,6 +12,7 @@ Independent check, 2026-12-26. Rubric-only score. Pass bar 90. References and sh
 | Fourth | 84.5 |
 | Fifth (scored from scratch) | 79.5 |
 | Sixth | 86.5 |
+| Seventh | 89.5 |
 
 The fifth total is lower than the fourth although the listed fixes mostly landed. A fresh count found a street side wall and grass strips that earlier looks missed, and the new renders show grass and mulch beside the building.
 
@@ -72,3 +73,32 @@ Both give about 90.5, a margin of only half a point. Also worth doing: hatched b
 A gap in the cross street sidewalk and wall near the east end is not clearly in any photo. It was not deducted.
 
 No code was edited and no renders, tests or builds were run.
+
+## Seventh look (2026-12-29)
+
+Judged on the seventh set of sheets, with the updated rubric.
+
+| Item | Points | Sixth | Seventh | Note on seventh |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 17.5 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 13.5 | 13.5 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 9 | 9 | CLOSE. Unchanged. |
+| Facade | 15 | 13 | 13.5 | CLOSE. The front arch is a little taller. It is still a narrow half round with flat shoulders, where the photo has a wide raised center with wavy ends. The sign sits low, close on the canopy. |
+| Site parts | 25 | 22 | 22.5 | CLOSE. Six equal shares: lot 3.6 (hatched bays not found), patio 3.6, sidewalks 4, cross street wall 4, dumpster enclosure 4, rear tables 3.4 (rounded down in the total). |
+| Colors and materials | 10 | 8.5 | 9 | CLOSE. The patio is light from every angle. |
+| No visible defects | 5 | 3 | 4.5 | CLOSE. The patio paving no longer drops out. A slight two tone patch shows on the patio. |
+| **Total** | **100** | **86.5** | **89.5** | Pass bar 90. Not passed, by half a point. |
+
+Earned 89.5 of 100 judged points, normalized 89.5. All seven items were judged. Coverage within them is partial: only ge-sw, ge-nw, ge-w0 and the aerial plan show Little Rey, and the rear wing walls are hidden in all of them. This is a score of visual fidelity only. Playability was not judged.
+
+The half point is within the judgment error of a single checker.
+
+### Shortest list of fixes to pass
+
+1. Front parapet of the main block, the wall behind the canopy, from about u 277, w -101.5 to u 287, w -112 (+1). Widen the raised center from about 6 m to about 9 m, give it a flatter top with rounded wavy ends, and lift the red letters about 0.3 m clear of the canopy.
+
+That alone gives about 90.5. Also worth doing: the hatched bays at u 262 to 272, w -111 to -107 and u 272 to 276, w -100 to -92 cannot be found in any render (+0.5).
+
+The rubric now points to two files under .claude/skills/building-common (reporting.md and validation.md) that are not in this working copy, so their checklist was not applied.
+
+Rubric-only. No code was edited and no renders, tests or builds were run.
