@@ -2,7 +2,7 @@
 
 Independent check, 2026-12-29. Rubric-only score. This round's bar is 80 (set by the request). The rubric file itself says 90.
 
-**Total: 73.4 of 100 (second look). Not passed, 6.6 short of 80.** Denominator 100, nothing excluded, so reference coverage is 100 percent of points.
+**Total: 80.1 of 100 (third look). Passed this round's bar of 80, by 0.1.** Not passed against the rubric's 90. Denominator 100, nothing excluded, so reference coverage is 100 percent of points. A margin of 0.1 is well inside the judgment error of a single checker.
 
 ## Score history
 
@@ -10,8 +10,9 @@ Independent check, 2026-12-29. Rubric-only score. This round's bar is 80 (set by
 |---|---|---|---|---|
 | First | 22:56 to 22:58 UTC | 62.1 | 80 | Not passed, 17.9 short |
 | Second | 23:32 to 23:34 UTC, after the seven ranked fixes | 73.4 | 80 | Not passed, 6.6 short |
+| Third | 23:47 to 23:49 UTC, after the six fixes and spares | 80.1 | 80 | Passed, by 0.1 |
 
-Both scored from scratch with the same strictness.
+All three scored from scratch with the same strictness.
 
 Buildings, scored as one. Positions below are plan.png u and w in meters.
 
@@ -21,7 +22,47 @@ Buildings, scored as one. Positions below are plan.png u and w in meters.
 - The Wax Pot Studio (way/573984100), u 767 to 784, w 170 to 187.
 - Virginia's Market (way/573984102), u 770 to 791, w 157 to 178.
 
-## Second look (current)
+## Third look (current)
+
+This total is the recorded score.
+
+| Item | Points | First | Second | Third | Verdict and note |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17.5 | 18 | CLOSE. All five outlines sit well. Red Door's patio now reads as a dark opening. Its roof pieces are still simpler than the aerial. |
+| Heights within 10 percent | 15 | 10.5 | 13.5 | 13.5 | CLOSE. Unchanged. Virginia's may sit up to about 0.7 m high once its raised floor is counted. |
+| Roof shapes and colors | 10 | 5.5 | 7 | 8 | CLOSE. Hip lines now read on the pyramids. Virginia's drawing is a ring of dashes, not yet a clear cat face. Red Door's small flat pieces remain. |
+| Facade | 15 | 8.5 | 9.5 | 10.5 | CLOSE. 803 now has two tall windows per floor. Red Door has only a short tan board wall. Wax Pot's green sign is barely visible behind its tree. |
+| Site parts | 25 | 12.1 | 16.4 | 18.6 | CLOSE. See below. |
+| Colors and materials | 10 | 6 | 7 | 7.5 | CLOSE. Gravel and aprons are light, though sand tan where the photos show gray asphalt. The lot between CHORD and 803 is still near black. |
+| No visible defects | 5 | 3 | 2.5 | 4 | CLOSE. Planter strip, buried car and doubled windows are fixed. A thin grass wedge cuts into the gravel at about (u 764, w 172), and the roof drawing on Virginia's is speckled. |
+| **Total** | **100** | **62.1** | **73.4** | **80.1** | Passed the bar of 80. |
+
+Site parts, 2.5 each:
+
+| # | Part | First | Second | Third | Note |
+|---|---|---|---|---|---|
+| 1 | Parking lot between CHORD and 803 | 1.7 | 1.5 | 1.9 | Short hedge strips now along the 18th Avenue edge. Asphalt still dark. |
+| 2 | Cleared gravel lot | 1.5 | 1.9 | 2.0 | Full size, one grass wedge. |
+| 3 | Billboard | 1.0 | 2.1 | 2.1 | In place. |
+| 4 | Division side apron and parking | 2.0 | 1.8 | 2.1 | Lighter, cars clear. |
+| 5 | 803 front | 0.7 | 1.3 | 1.7 | Pad with two cars and a canopy. Stair rails do not read. |
+| 6 | Wax Pot bed and rear stair | 1.4 | 1.7 | 1.7 | No change seen. |
+| 7 | Red Door deck, stair, patio wall | 0.3 | 1.3 | 1.5 | Short board wall on Division. |
+| 8 | CHORD walk, patio, bed | 0.8 | 1.5 | 1.5 | No change seen. |
+| 9 | Sidewalk, alley, poles | 2.2 | 2.2 | 2.2 | Present. |
+| 10 | Trees and planting | 0.5 | 1.1 | 1.9 | Large crowns at CHORD and street trees in front of 803 and Wax Pot. Shapes are simple. |
+
+## Still open
+
+None of these is needed to reach 80. Each would widen the thin margin.
+
+1. Asphalt gray instead of near black on the lot u 740 to 757, and a gray rather than sand tone on the Division apron (about +0.8).
+2. Red Door: a pale wall about 3 m high along the whole open patio, u 701 to 712, w 154 to 157 (about +1.0).
+3. Fill the grass wedge in the gravel at about (u 764, w 172) (about +0.3).
+4. Virginia's roof: a solid face outline with two ears and eyes, near (u 780, w 166) (about +0.5).
+5. 803 front: larger white stair rails between (u 773, w 186) and (u 765, w 194) (about +0.4).
+
+## Second look (2026-12-29, kept as an earlier record)
 
 | Item | Points | First | Second | Verdict and note |
 |---|---|---|---|---|
@@ -49,7 +90,7 @@ Site parts, 2.5 each:
 | 9 | Sidewalk, alley, poles | 2.2 | 2.2 | Present. |
 | 10 | Trees and planting | 0.5 | 1.1 | Small round trees at CHORD. None of the large crowns, none in front of Wax Pot or 803. |
 
-## Shortest fixes to 80 with a margin (about 82)
+### Second look: fixes asked for
 
 Fixes 1 to 6 sum to 9.0.
 
