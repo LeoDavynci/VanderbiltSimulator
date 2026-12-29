@@ -14,6 +14,7 @@ type Point = { x: number; y: number; z: number };
 /** facing is the hit direction relative to yaw. The target is in meters from the feet, right/up/forward. */
 export interface FootballAct extends Pick<SimPlayer, "act" | "actT" | "facing"> {
   pos: Position; hasBall: boolean; target?: Point;
+  holds?: boolean; // down beside the tee, the target being the ball on it. None: it is gone
 }
 
 /** Center against the right palm in world space. Read after updating the shared rig's world matrices. */
@@ -93,6 +94,7 @@ function action(s: AvatarState, a: FootballAct): AvatarPose {
   const set = () => blendPose(planted(p, P.plant), p, smoothstep01(s.speed / P.stepMps));
   const run = { ...p, lean: p.lean + P.sprintLean };
   const pocket = () => ({ ...set(), ...P.pocket });
+  if (a.holds) return !a.target ? { ...planted(p, P.holder), ...P.read } : receiving(planted(p, P.holder), { ...a, act: "catch", hasBall: false }, s.scale ?? 1);
   switch (a.act) {
     case "stance": return { ...planted(p, P.line), ...P.threePoint };
     case "ready":

@@ -94,7 +94,11 @@ export class FootballMatch implements MatchSim {
     if (waiting) this.playClock = Math.max(0, this.playClock - dt);
     if (waiting || this.phase === "result") {
       const before = this.state;
-      for (const side of SIDES) if (pads[side] ? pads[side].timeout : wantsTimeout(this.state, side)) this.state = callTimeout(this.state, side);
+      for (const side of SIDES) if (pads[side] ? pads[side].timeout : wantsTimeout(this.state, side)) {
+        const was = this.state;
+        this.state = callTimeout(was, side);
+        if (this.state !== was && this.skip === null) this.events.push({ kind: "timeout", side });
+      }
       this.setState(runOff(this.state, dt));
       if (waiting && (this.state.quarter !== before.quarter || this.state.stage !== before.stage)) return this.startCall(); // too late to snap it
     }

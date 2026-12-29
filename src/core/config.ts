@@ -2835,7 +2835,7 @@ export const CONFIG = {
       stepSec: 1 / 60, skipSteps: 900, // steps of a skipped drive done in one frame at most
       playClock: 25, defenseSec: 8, setSec: 5, // to call and snap, for the defense once the offense has called, and always left to look over the lineup
       callSec: 1.5, snapSec: { hurry: 0.8, milk: 8, short: 2.5, long: 2.5, normal: 2.5 }, // how long the AI takes to call and to snap
-      kick: { clockSec: 12, aiSec: 1.5, flightSec: 3.2 }, // to stop the needle, and from the kick to the call
+      kick: { clockSec: 12, aiSec: 2.8, flightSec: 3.2 }, // to stop the needle, how long the AI takes (time to line up, then the run up), and from the kick to the call
       resultSec: 3, resultMinSec: 0.5,
       // The AI's kicks: how far off its timing is (seconds, one standard deviation) for a kicker rated 0 and 99, and by difficulty. The needle is faster from far out.
       aim: { sec: [0.17, 0.09] as const, by: { easy: 1.35, normal: 1, hard: 0.8 } },
@@ -2893,6 +2893,7 @@ export const CONFIG = {
       follow: { lean: 0.49, twist: -0.68, armL: -0.66, armR: 1.39, elbowL: 1.21, elbowR: 0.55, armOut: 0.23, outR: -0.33, turnR: -0.52 },
       give: { lean: 0.21, twist: 0.93, armL: 1.31, armR: 1.31, elbowL: 0.48, elbowR: 0.48, armOut: 0.09, turnL: -0.28, turnR: -0.28 },
       giveSec: 0.19, pullSec: 0.43,
+      holder: { depth: 0.42, stagger: 0.27, wide: 0.1 }, // down beside the tee, both hands on the ball
       receive: { x: 0, y: 1.77, z: 0.44 }, tip: { x: 0.26, y: 2.06, z: 0.15 },
       reach: { low: 0.66, high: 1.66, lean: 0.88, back: 0.08, yaw: 1.38, neck: 0.52, look: 0.59, aimMin: 0.09,
         readySec: 0.12, secureSec: 0.36, spread: 0.85, swatSec: 0.34 },
@@ -2976,14 +2977,14 @@ export const CONFIG = {
     // src/sim/footballView.ts. Meters over the turf, radians, and rates per second.
     view: {
       fovDeg: 60, fovMax: 88, lookY: 1.1, callDrop: 3.4, // the camera looks this high over the turf
-      set: { margin: 1.2, marginD: 2.2, behind: 8.5, behindD: 8, ahead: 7, height: 5.4, follow: 0.3, lookY: 2.2 }, // before the throw: room beside the widest men, behind the one furthest back (so the hint covers nobody), and how much it moves sideways with him. ...D: on defense. lookY: higher, so the offense stands lower in the picture
+      set: { margin: 1.3, marginD: 2.2, behind: 8.5, behindD: 8, ahead: 7, height: 5.4, follow: 0.3, lookY: 2.4 }, // before the throw: room beside the widest men from their middle, behind the one furthest back (so the hint covers nobody), and how much it moves sideways with him. ...D: on defense. lookY: higher, so the offense stands lower in the picture
       chase: { behind: 7.4, ahead: 4.5, lead: 0.55, margin: 3, height: 3.9, heightMax: 8, rise: 0.08, back: 0.08, pullMax: 11, farMax: 34 }, // lead: how far on from the one behind to the one in front it looks
       rest: { center: 0.78, dist: 14.5, height: 5.2, rise: 0.5, lookMaxY: 5.5 },
       kick: { back: 5.6, height: 1.9, ahead: 9, aside: 0.13, lookY: 2.5, lookMaxY: 6.5, rise: 0.75 },
       rate: 4.2, turnRate: 2.4, zoomRate: 2.2, calmRate: 9, maxSpeed: 30,
       look: { yaw: 0.45, pitch: 0.16, homeRate: 1.3, sensitivity: 0.0016 },
       shake: { fade: 6, rate: 55, hit: 0.16 },
-      bounds: { side: 26, south: -8.8, north: 100.2, low: 1.1, high: 13, lift: 0.3, liftMax: 2.6, near: 6.5 }, // between the benches and in front of both goalposts, which would stand in the picture. lift: higher by this much for each meter it is held off. near: what it opens up for is this much nearer than what it looks at
+      bounds: { side: 26, south: -8.8, north: 100.2, low: 1.1, high: 13, lift: 0.3, liftMax: 2.6, near: 8.5 }, // between the benches and in front of both goalposts, which would stand in the picture. lift: higher by this much for each meter it is held off. near: what it opens up for is this much nearer than what it looks at
       nearM: 0.3,
     },
     // src/systems/footballGame.ts, footballPlayers.ts, footballField.ts and stadiumOnly.ts
@@ -2999,17 +3000,17 @@ export const CONFIG = {
       ballEase: 16, ballGlideM: 3, spiral: 22, // how fast the ball gets into new hands, and its turns in the air, rad/s
       marks: { lift: 0.1, scrimmage: [0.16, 0.42, 1], first: [1, 0.86, 0.1], width: 0.24, alpha: 0.9 },
       job: { color: [1, 0.86, 0.1], alpha: 0.3, width: 0.32, dash: 0.7, gap: 0.9, head: 0.9, sides: 40, route: { color: [1, 1, 1], alpha: 0.55, width: 0.2 }, run: { wideYd: 5, behindYd: -3.5, bend: 1.15, pastYd: 6 }, ring: { color: [1, 0.82, 0.25], alpha: 0.85, inner: 0.58, outer: 0.74 } }, // what your defender is to do, the called play, and the ring under your man. gap: how far from both men a line ends
-      kick: { gap: 1.45, line: -0.7, rush: 0.9, holder: [-0.35, -0.55], runSec: 0.85 },
+      kick: { gap: 1.45, line: -0.7, rush: 0.9, holder: [-0.35, -0.55], runSec: 0.85, inM: 4, lineM: 0.35, lineSec: 2.5, seeSec: 2.3 }, // inM: everyone comes in from no further than this. lineM, lineSec: in place this near, or after this long whatever happens. seeSec: a friend sees the ball fly at least this long before the result
       punt: { back: 9, flySec: 2.3, peak: 15 },
       momentSec: 2.6, lineSec: 3.4, finalSec: 1.6, fadeMs: 220,
       stadium: { chunk: [-5, -4] as const, around: 1 }, // the chunk it is in, and how many around it still show their ground and plain blocks
       reachM: 3.2, // hands go to a loose ball or a pass this near
       darkSec: 0.35, buildMs: 12, // the fade stays this long after a game is made, and the time a frame of it goes to building the stands
       settleSec: 0.7, // drawn for this long even when a menu is up, so there is a picture behind it
-      flood: { power: 0.75, below: 0.55 }, // the players under the floodlights, and how much of it comes back up from the turf
+      flood: { power: 0.35, below: 0.55, dim: 0.3 }, // floodlight on the helmets and numbers, how much of it comes back up from the turf, and what skin and cloth give up of theirs, or the night bloom turns bare arms and white pants to neon
       bigHit: 0.85, bigGain: 15, // when the announcer mentions a tackle, and yards that get the stands up
-      waitBack: 9, waitWide: 15, // the view while a play is called: how deep your defender is taken to be, and how far to each side the men stand
-      buzzRate: 0.35, moodEase: 0.5, badgeY: 2.35, youY: 2.3,
+      waitBack: 9, // the view while a play is called: how deep your defender is taken to be
+      buzzRate: 0.35, moodEase: 0.5, badgeY: 2.35, youGap: 0.12, // over the turf, and over the top of your own man's helmet
     },
     // src/systems/footballBoard.ts: the game on the two video boards. screens: the front of each stadiumScreen slab of shared/fitStadium.ts in the stadium's grid, meters, y over its base, bearing: the way it faces off the grid.
     board: {
@@ -3085,7 +3086,7 @@ export const CONFIG = {
       snapHz: 10, padHz: 15, idleHz: 4, maxHz: 30, // snapshots, a pad that changed, one that did not, and the most however fast the keys go down
       joinSec: 4, quietSec: 2, handSec: 20, // no answer, "waiting for them", and the AI takes over
       staleSec: 1, frameSec: 0.25, // a press or a sound that waited this long is dropped, and the most one frame may count toward the times above
-      easeSec: 0.125, leadSec: 0.2, leadMps: 8, // the friend's screen: a snapshot is reached in this long, a little over the time between two. How far ahead of the news your own man may run at most, and how fast he gets there
+      easeSec: 0.125, leadSec: 0.2, leadMps: 8, leadBackMps: 2.5, // the friend's screen: a snapshot is reached in this long, a little over the time between two. How far ahead of the news your own man may run at most, and how fast he gets there, or after a block or a tackle
       queue: 64, rttBlend: 0.2, // most of anything kept waiting, and the share of a new round trip time in the shown one
     },
   },

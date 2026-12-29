@@ -35,7 +35,7 @@ const world = (page: Page): Promise<Record<string, unknown>> => page.evaluate(()
   const { game: { scene, only }, walker } = window as unknown as Dev, light = scene.lights.find((l) => l.name === "sun")!;
   return {
     resting: !!only, controls: walker.enabled, minZ: walker.camera.minZ, blocks: scene.meshes.filter((m) => /^buildings_-[456]_-[345]_shell$/.test(m.name) && m.isVisible).length,
-    casters: light.getShadowGenerator()?.getShadowMap()?.renderList?.length, football: scene.meshes.filter((m) => /^football/i.test(m.name) && m.name !== "football" && !/Tee|Shadow/.test(m.name)).length,
+    casters: light.getShadowGenerator()?.getShadowMap()?.renderList?.filter((m) => !m.name.startsWith("buildingShadow_")).length, football: scene.meshes.filter((m) => /^football/i.test(m.name) && m.name !== "football" && !/Tee|Shadow/.test(m.name)).length,
     hotbar: getComputedStyle(document.querySelector(".u-hotbar-bar")!).visibility, body: document.body.className, pads: document.querySelectorAll(".u-fb").length,
   };
 });
@@ -77,9 +77,17 @@ export async function toRing(page: Page): Promise<void> {
   await page.evaluate((r) => { const w = (window as unknown as Dev).walker; w.placeAt(r.x, w.pose.y + 0.1, r.z, 0); }, FOOTBALL_RING);
   await page.waitForTimeout(900);
 }
-export async function start(page: Page, team: string): Promise<void> {
+/** E on the ring, and the guide of a first game out of the way. */
+export async function openTeams(page: Page): Promise<void> {
+  await page.getByText("Play football").first().waitFor({ state: "visible" });
   await page.keyboard.press("KeyE");
   await page.locator(".u-fb-team").first().waitFor({ state: "visible" });
+  await page.waitForTimeout(400);
+  const guide = page.locator(".u-screen.s-sport");
+  if (await guide.isVisible()) { await page.keyboard.press("Escape"); await guide.waitFor({ state: "hidden" }); }
+}
+export async function start(page: Page, team: string): Promise<void> {
+  await openTeams(page);
   await page.getByRole("button", { name: new RegExp(`^${team},`) }).click();
   await page.waitForTimeout(500); // Enter counts only once the screen has been up a moment
   await page.keyboard.press("Enter");

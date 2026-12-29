@@ -138,7 +138,7 @@ export type PlaySnap = readonly number[];
 // The whole game (src/sim/footballMatch.ts)
 
 export type MatchPhase = "call" | "play" | "kick" | "result" | "over";
-export type MatchEvent = SimEvent | { readonly kind: "ruling"; readonly ruling: Ruling } | { readonly kind: "kick"; readonly needle: number; readonly good: boolean; readonly yards: number; readonly seed: number } | { readonly kind: "phase"; readonly phase: MatchPhase } | { readonly kind: "swapSides" };
+export type MatchEvent = SimEvent | { readonly kind: "ruling"; readonly ruling: Ruling } | { readonly kind: "kick"; readonly needle: number; readonly good: boolean; readonly yards: number; readonly seed: number } | { readonly kind: "phase"; readonly phase: MatchPhase } | { readonly kind: "swapSides" } | { readonly kind: "timeout"; readonly side: Side };
 export interface MatchSetup { readonly teams: readonly [TeamId, TeamId]; readonly rosters: readonly [Roster, Roster]; readonly difficulty: Difficulty; readonly human: readonly [boolean, boolean]; readonly seed: number }
 /** FootballMatch: `new FootballMatch(setup)`. Plays from the opening call to the final score when stepped, with an AI for every side without a pad. */
 export interface MatchSim {

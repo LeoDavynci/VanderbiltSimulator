@@ -18,10 +18,13 @@ class Computer {
   handler: Handler | null = null;
   play: FootballPlay | null = null;
   readonly link: FootballLink;
+  readonly said = new Set<string>();
   readonly screen = { result: null as ResultView | null, hint: null as HintId | null, moments: new Set<string>(), hints: new Set<string>(), friendly: true };
   readonly taps = new Set<string>(); readonly down = new Set<string>();
   readonly kicks: number[] = []; // when a ball was heard leaving the tee
   readonly camera: UniversalCamera;
+  slow = 1; // draws only every so many frames, and its clock falls behind as in a browser that cannot keep up
+  private turn = 0;
   constructor(readonly room: Room, readonly id: number) {
     const to = (run: () => void): void => room.post(run);
     const tell = (s: MatchState): void => { for (const c of room.all) to(() => c.handler?.onState(s)); };
@@ -35,12 +38,13 @@ class Computer {
     }, () => room.time);
   }
   frame(): void {
+    if (this.turn++ % this.slow) return;
     const { link, screen, room } = this;
     link.update(DT);
     if (link.setup && !this.play) {
       const quiet = new Proxy({}, { get: () => () => undefined });
       const hud = new Proxy({}, { get: (_t, name) => (v: unknown) => {
-        if (name === "showResult") screen.result = v as ResultView | null;
+        if (name === "showResult") { screen.result = v as ResultView | null; if (screen.result) this.said.add(screen.result.text); }
         if (name === "showHint") { screen.hint = v as HintId | null; if (v) screen.hints.add(String(v)); }
         if (name === "showMoment" && v) screen.moments.add((v as { title: string }).title);
         if (name === "friendly") screen.friendly = v as boolean;
@@ -52,7 +56,7 @@ class Computer {
     this.play?.update(DT, { pressed: (c) => this.taps.delete(c), held: (c) => this.down.has(c) });
     this.taps.clear();
   }
-  get kick(): { t: number | null; needle: number } | null { return (this.play as unknown as { kick: { t: number | null; needle: number } | null }).kick; }
+  get kick(): { t: number | null; needle: number; set: boolean } | null { return (this.play as unknown as { kick: { t: number | null; needle: number; set: boolean } | null }).kick; }
 }
 class Room {
   readonly engine = new NullEngine(); readonly scene = new Scene(this.engine);
@@ -125,7 +129,7 @@ it("has the kicker run up before the ball goes, on both screens, whoever kicks",
   for (const [side, kicker, other] of [[1, guest, host], [0, host, guest]] as const) {
     situation({ offense: side, on: 80, down: 4, toGo: 6, hashX: 0, stage: "scrimmage" });
     kicker.taps.add(`Digit${kicker.play!.match.cards(side).findIndex((c) => c.kind === "fieldGoal") + 1}`);
-    room.until(() => kicker.kick !== null && other.kick !== null, "the kick"); room.run(0.5);
+    room.until(() => kicker.kick !== null && other.kick !== null, "the kick"); room.run(2.5);
     room.until(() => Math.abs(kicker.kick!.needle) < 0.05, "the needle", 6);
     const pressed = room.time, before = [kicker.kicks.length, other.kicks.length];
     kicker.taps.add("KeyE"); room.frame(); room.frame();
@@ -139,6 +143,60 @@ it("has the kicker run up before the ball goes, on both screens, whoever kicks",
     expect([kicker.kicks.length, other.kicks.length]).toEqual([before[0]! + 1, before[1]! + 1]);
     same();
   }
+});
+
+/** How far each man in a kick is from his place, on the ground. */
+const outOfPlace = (c: Computer): number[] => (c.play as unknown as { bodies: { movers: { shown: boolean; leaves: boolean; goal: { e: number; n: number } | null; e: number; n: number }[] } }).bodies.movers.filter((m) => m.shown && !m.leaves && m.goal).map((m) => Math.hypot(m.goal!.e - m.e, m.goal!.n - m.n));
+it("lines everyone up before the run up on a fourth down after a real play, and shows a slow friend the ball in the air before the result", () => {
+  for (const [side, kicker, other] of [[0, host, guest], [1, guest, host]] as const) {
+    situation({ offense: side, on: 78, down: 3, toGo: 9, hashX: 5, stage: "scrimmage", running: false });
+    kicker.taps.add("Digit1"); other.taps.add("Digit1");
+    room.until(() => kicker.play!.match.phase === "play", "third down"); room.run(1.5); kicker.taps.add("Space");
+    room.until(() => kicker.play!.match.phase === "result", "the whistle", 25);
+    const m = host.play!.match;
+    m.state = { ...m.state, offense: side, on: 80, down: 4, toGo: 7, stage: "scrimmage" }; // short of it, wherever they really are
+    room.until(() => kicker.play!.match.phase === "call" && kicker.play!.match.cards(side).length > 0, "the call");
+    kicker.taps.add(`Digit${kicker.play!.match.cards(side).findIndex((c) => c.kind === "fieldGoal") + 1}`);
+    room.until(() => kicker.kick !== null && other.kick !== null, "the kick");
+    if (other === guest) guest.slow = 2;
+    let pressed = false, flown = 0;
+    const checked = new Set<Computer>();
+    room.until(() => other.play!.match.phase !== "kick", "the end of it", 18, () => { // a friend this slow may find the next call already on
+      if (!pressed) { kicker.taps.add("KeyE"); pressed = kicker.kick!.t !== null; }
+      for (const c of [kicker, other]) if (c.kick?.t != null && !checked.has(c)) { checked.add(c); const off = outOfPlace(c); expect(off.length).toBeGreaterThanOrEqual(20); expect(Math.max(...off), `side ${side}, computer ${c.id}`).toBeLessThan(0.5); }
+      if (kicker.kick?.set && kicker.play!.match.phase === "kick") expect(Math.max(...outOfPlace(kicker)), "nobody walks off again").toBeLessThan(0.6);
+      if ((other.kick?.t ?? -1) > 0) flown += DT;
+    });
+    guest.slow = 1;
+    expect(checked.size).toBe(2);
+    expect(flown).toBeGreaterThan(2);
+    room.until(() => kicker.play!.match.phase === "call" && other.play!.match.phase === "call", "the next call");
+  }
+});
+
+it("says a timeout only when one is called", () => {
+  situation({ quarter: 2, clock: 30, running: true, timeouts: [3, 3], offense: 1, stage: "scrimmage" });
+  for (const c of room.all) c.said.clear();
+  guest.taps.add("KeyT"); room.run(1);
+  for (const c of room.all) expect([...c.said]).toContain("Timeout, Georgia.");
+  expect(guest.play!.match.state.timeouts).toEqual([3, 2]);
+  room.run(4); for (const c of room.all) c.said.clear();
+  situation({ quarter: 2, clock: 0.3, running: true, timeouts: [0, 0], stage: "scrimmage" }); // counts that change by themselves
+  room.run(2);
+  expect(guest.play!.match.state.quarter).toBe(3);
+  for (const c of room.all) expect([...c.said].filter((t) => t.startsWith("Timeout"))).toEqual([]);
+});
+
+it("brings the guest's lead back slowly after a block", () => {
+  situation({ offense: 1, on: 40, down: 1, toGo: 10, hashX: 0 });
+  guest.taps.add("Digit2"); host.taps.add("Digit1");
+  const p = guest.play as unknown as { bodies: { lead: { e: number; n: number } }; match: FootballPlay["match"]; held: boolean };
+  room.until(() => p.match.phase === "play", "the lineup"); room.run(1.5); guest.taps.add("Space");
+  room.until(() => p.match.play?.phase === "live" && p.match.play.ball.held === 0, "the ball"); room.run(0.4);
+  const lead = (): number => Math.hypot(p.bodies.lead.e, p.bodies.lead.n), grown = (): number => { guest.down.add("KeyD"); room.run(0.1); guest.down.clear(); return lead(); };
+  const normal = grown(); room.run(0.5);
+  p.held = true; p.bodies.lead.e = p.bodies.lead.n = 0;
+  expect(normal).toBeGreaterThan(0.5); expect(grown()).toBeLessThan(0.3);
 });
 
 it("changes ends at halftime on both", () => {

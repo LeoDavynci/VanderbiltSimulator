@@ -104,7 +104,7 @@ export class FootballGame implements System {
     if (document.pointerLockElement) document.exitPointerLock();
     this.hud = new FootballHud(uiRoot(), {
       opponent: (team, difficulty) => this.start(team, difficulty), friend: () => this.findFriend(), back: () => this.quit(),
-      friendTeam: (team) => this.link.choose(team, true), friendBack: () => { this.lobby = false; this.link.leave(); this.hud!.showFriend(null); },
+      friendTeam: (team) => this.link.choose(team, true), friendBack: () => { this.lobby = false; this.link.leave(); this.choose(); },
       card: (i) => { this.play?.keys.card(i); this.audio.tick(); letGo(); }, timeout: () => { this.play?.keys.timeout(); letGo(); }, skip: () => { this.play?.keys.skip(); letGo(); },
       askLeave: () => this.ask(true), leave: () => this.leave(), stay: () => this.ask(false),
       again: () => { if (this.next?.link) { this.backToLobby(); this.findFriend(); } else if (this.next) this.start(this.next.teams[1].id, this.next.difficulty); }, done: () => this.leave(),
@@ -114,12 +114,12 @@ export class FootballGame implements System {
   }
 
   private get opponents(): Opponent[] { return SEC_TEAMS.filter((t) => t.id !== "vanderbilt").map((t) => ({ ...t, record: this.save.football?.[t.id] ?? { wins: 0, losses: 0 } })); }
-  private choose(): void { this.hud!.showOpponents({ teams: this.opponents, difficulty: this.difficulty, friend: this.net.matchesReady }); }
+  private choose(): void { this.hud!.showFriend(null); this.hud!.showOpponents({ teams: this.opponents, difficulty: this.difficulty, friend: this.net.matchesReady }); }
 
   // Playing a friend: whoever asks first is Vanderbilt and runs the match, the other one picks a team, and that starts it
 
-  private findFriend(): void { this.link.join(); this.lobby = true; }
-  /** From the field back to the screens. The last picture of the game stays behind them. */
+  private findFriend(): void { this.link.join(); this.lobby = true; this.hud!.showOpponents(null); this.meet(); } // one screen at a time: the one below would take the mouse
+  /** From the field back to the friend screen. The last picture of the game stays behind them. */
   private backToLobby(): void {
     this.ask(false);
     this.hud!.showFinal(null);
@@ -128,7 +128,6 @@ export class FootballGame implements System {
     if (this.phase === "in" || this.dark) this.events.emit("fade", { on: false });
     this.dark = false;
     this.to("pick");
-    this.choose();
   }
   private meet(): void {
     const { state, side, team, setup } = this.link, there = team ? teamOf(team) : null;

@@ -23,12 +23,13 @@ export interface Body {
   e: number; n: number; h: number; yaw: number; speed: number;
   act: Act; actT: number; facing: number; // facing: the yaw a hit came from, on the ground
   kick: number; // seconds into the kick, below 0 when not kicking
+  holds: boolean; // down beside the tee with his hands on the ball
   shown: boolean;
 }
 interface Mover extends Body { offE: number; offN: number; follows: boolean; goal: Ground | null; goalYaw: number; ready: Act; leaves: boolean }
 
 /** Where everyone waits for the call: an ordinary formation a step off the ball. In the frame of the play. */
-function waiting(s: GameState): { at: Flat; yaw: number }[] {
+export function waiting(s: GameState): { at: Flat; yaw: number }[] {
   const x = s.hashX, z = s.on * YARD, wide = HALF_W - 1, L = G.line;
   const offense = OFFENSE_PLAYS.find((p) => p.group === "short") ?? OFFENSE_PLAYS[0]!, defense = DEFENSE_PLAYS[0]!;
   return [
@@ -71,7 +72,7 @@ export class FootballBodies {
   private rnd = mulberry32(1);
 
   constructor() {
-    this.movers = Array.from({ length: BODIES }, () => ({ e: 0, n: 0, h: 0, yaw: 0, speed: 0, act: "ready", actT: 0, facing: 0, kick: -1, shown: false, offE: 0, offN: 0, follows: false, goal: null, goalYaw: 0, ready: "ready", leaves: false }));
+    this.movers = Array.from({ length: BODIES }, () => ({ e: 0, n: 0, h: 0, yaw: 0, speed: 0, act: "ready", actT: 0, facing: 0, kick: -1, holds: false, shown: false, offE: 0, offN: 0, follows: false, goal: null, goalYaw: 0, ready: "ready", leaves: false }));
     this.all = this.movers;
   }
 
@@ -92,7 +93,7 @@ export class FootballBodies {
 
   /** Everyone on their marks at once, for the first play and after a jump in the game. */
   place(s: GameState): void {
-    for (const m of this.movers) { m.shown = false; m.follows = false; m.goal = null; m.leaves = false; }
+    for (const m of this.movers) { m.shown = false; m.holds = false; m.follows = false; m.goal = null; m.leaves = false; }
     const h = attacks(s);
     waiting(s).forEach(({ at, yaw }, i) => {
       const m = this.movers[bodyOf(s.offense, i)]!, g = toGround(h, at);
@@ -108,7 +109,7 @@ export class FootballBodies {
       on.add(m);
       if (!m.follows) {
         if (!m.shown) this.enter(m, m === this.movers[bodyOf(0, i)] ? 0 : 1, at.n);
-        m.follows = true; m.offE = m.e - at.e; m.offN = m.n - at.n; m.goal = null; m.leaves = false; m.kick = -1;
+        m.follows = true; m.offE = m.e - at.e; m.offN = m.n - at.n; m.goal = null; m.leaves = false; m.kick = -1; m.holds = false;
       }
       const gap = Math.hypot(m.offE, m.offN), v = gap > W.farM ? Infinity : set ? clamp(gap / S.set, S.setMin, Math.max(S.setMax, gap / S.set)) : S.live, left = gap > 1e-3 ? Math.max(0, gap - v * dt) / gap : 0;
       m.offE *= left; m.offN *= left;
@@ -136,10 +137,26 @@ export class FootballBodies {
 
   /** Everyone walks or runs to where the next play begins. */
   lineUp(s: GameState, dt: number): void { this.gather(s, attacks(s), waiting(s), dt); }
+  /** A kick is next: nobody has far to go, whoever is not in it is gone, and the kicker will be at his spot. Between plays, with the camera somewhere new. */
+  kickOn(s: GameState, h: Heading, spot: Flat): void {
+    const on = new Set<Mover>(), far = G.kick.inM;
+    kicking(s, spot).forEach((to, i) => {
+      if (!to) return;
+      const m = this.movers[bodyOf(s.offense, i)]!, g = toGround(h, to.at);
+      on.add(m);
+      if (!m.shown) this.enter(m, i < 11 ? s.offense : other(s.offense), g.n);
+      const de = m.e - g.e, dn = m.n - g.n, d = Math.hypot(de, dn);
+      if (d > far) { m.e = g.e + de / d * far; m.n = g.n + dn / d * far; }
+    });
+    for (const m of this.movers) if (!on.has(m)) { m.shown = false; m.follows = false; m.goal = null; }
+  }
+  /** Everyone is where he should be for the kick. */
+  get lined(): boolean { return this.movers.every((m) => !m.shown || m.leaves || !m.goal || Math.hypot(m.goal.e - m.e, m.goal.n - m.n) < G.kick.lineM); }
   /** The same for a kick: at contact (t 0) the line blocks and the others jump. */
   kick(s: GameState, h: Heading, spot: Flat, look: number, t: number | null, dt: number): void {
-    this.gather(s, h, kicking(s, spot), dt, W.hurrySec);
-    const m = this.movers[kickerOf(s.offense)]!, { at, yaw } = kickerAt(spot, look, t ?? -Infinity), g = toGround(h, at);
+    const m = this.movers[kickerOf(s.offense)]!;
+    this.gather(s, h, kicking(s, spot), dt, W.hurrySec, m);
+    const { at, yaw } = kickerAt(spot, look, t ?? -Infinity), g = toGround(h, at);
     if (!m.shown) { this.enter(m, s.offense, g.n); m.e = g.e; m.n = g.n; m.yaw = turned(h, yaw); } // the ball is his at once, with the clock running
     m.leaves = false; m.goal = g; m.goalYaw = turned(h, yaw); m.ready = "ready";
     if (t !== null) {
@@ -152,6 +169,7 @@ export class FootballBodies {
     for (let i = 0; i < 22; i++) {
       const b = this.movers[bodyOf(s.offense, i)]!;
       if (i === 1 || !b.shown || b.speed > 0.5) continue;
+      b.holds = i === 0;
       const rush = t !== null && t > -0.15 && t < G.kick.rush;
       this.does(b, rush && i > 0 ? (i < 11 ? "block" : "swat") : i > 0 && t !== null && t >= G.kick.rush ? "ready" : "stance", dt);
       b.h = rush && i > 10 ? 0.45 * Math.max(0, Math.sin(Math.PI * clamp(t / G.kick.rush, 0, 1))) : 0;
@@ -164,19 +182,19 @@ export class FootballBodies {
   }
   /** Glad or sorry on the spot. */
   mood(side: Side, happy: boolean, dt: number): void {
-    for (let i = side * SQUAD; i < (side + 1) * SQUAD; i++) { const m = this.movers[i]!; if (m.shown && !m.leaves) { m.speed = 0; m.h = 0; m.kick = -1; this.does(m, happy ? "celebrate" : "slump", dt); } }
+    for (let i = side * SQUAD; i < (side + 1) * SQUAD; i++) { const m = this.movers[i]!; if (m.shown && !m.leaves) { m.speed = 0; m.h = 0; m.kick = -1; m.holds = false; this.does(m, happy ? "celebrate" : "slump", dt); } }
   }
 
-  private gather(s: GameState, h: Heading, spots: readonly ({ at: Flat; yaw: number } | null)[], dt: number, closeSec: number = W.closeSec): void {
+  private gather(s: GameState, h: Heading, spots: readonly ({ at: Flat; yaw: number } | null)[], dt: number, closeSec: number = W.closeSec, stays?: Mover): void {
     const on = new Set<Mover>();
     spots.forEach((spot, i) => {
       if (!spot) return;
       const m = this.movers[bodyOf(s.offense, i)]!, g = toGround(h, spot.at);
       on.add(m);
       if (!m.shown) this.enter(m, i < 11 ? s.offense : other(s.offense), g.n);
-      m.follows = false; m.leaves = false; m.goal = g; m.goalYaw = turned(h, spot.yaw); m.kick = -1; m.ready = "ready";
+      m.follows = false; m.leaves = false; m.goal = g; m.goalYaw = turned(h, spot.yaw); m.kick = -1; m.holds = false; m.ready = "ready";
     });
-    for (const m of this.movers) { if (!on.has(m)) { m.follows = false; this.leave(m); } this.walk(m, dt, closeSec); }
+    for (const m of this.movers) { if (m === stays) continue; if (!on.has(m)) { m.follows = false; this.leave(m); } this.walk(m, dt, closeSec); }
     this.apart(on);
   }
 

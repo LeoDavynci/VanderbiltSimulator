@@ -1,16 +1,16 @@
 // Plays football with a friend: two pages on a local relay, with a delay each way if asked for. Prints what goes over the wire.
 // First: cd server && npx wrangler dev --port 8797 --var ANY_ROOM:1
-// ./node_modules/.bin/tsx tests/e2e/footballFriends.ts play|leave [ms each way] [folder for the pictures]. Its two parts can run side by side.
+// ./node_modules/.bin/tsx tests/e2e/footballFriends.ts play|leave|more [ms each way] [folder for the pictures]. Its parts can run side by side. Every button is pressed with the mouse, so one that is covered fails.
 import { mkdirSync } from "node:fs";
 import type { Page, WebSocketRoute } from "playwright-core";
 import type { FootballGame } from "../../src/systems/footballGame";
 import type { GameState } from "../../src/sim/footballTypes";
-import { toRing } from "./football";
+import { openTeams, toRing } from "./football";
 import { openGame } from "./openGame";
 
 interface Dev { football: FootballGame }
 type Seat = 0 | 1;
-const RELAY = process.env.RELAY ?? "ws://localhost:8797", part = process.argv[2] === "leave" ? "leave" : "play", delay = Number(process.argv[3] ?? 0), dir = process.argv[4] ?? "tests/e2e/out/football-friends", room = `fb${part}${Date.now()}`;
+const RELAY = process.env.RELAY ?? "ws://localhost:8797", part = process.argv[2] ?? "play", delay = Number(process.argv[3] ?? 0), dir = process.argv[4] ?? "tests/e2e/out/football-friends", room = `fb${part}${Date.now()}`;
 const wrong: string[] = [], check = (ok: boolean, what: string): void => { console.log(ok ? "ok  " : "FAIL", what); if (!ok) wrong.push(what); };
 const began = Date.now(), stage = (what: string): void => console.log(`${((Date.now() - began) / 1000).toFixed(1)} s ${what}`);
 
@@ -48,23 +48,45 @@ async function until(page: Page, ok: (m: Now) => boolean, what: string, sec = 25
 }
 const seen = (page: Page, text: string, sec = 10): Promise<boolean> => page.getByText(text).first().waitFor({ state: "visible", timeout: sec * 1000 }).then(() => true, () => false);
 
+const friends = (page: Page): ReturnType<Page["getByRole"]> => page.getByRole("dialog", { name: "PLAY A FRIEND" });
+const grid = (page: Page): ReturnType<Page["getByRole"]> => page.getByRole("dialog", { name: "CHOOSE YOUR OPPONENT" });
+async function toFriends(page: Page): Promise<void> {
+  await page.bringToFront();
+  await toRing(page); await openTeams(page);
+  await page.getByRole("button", { name: "Play a Friend" }).click();
+  await friends(page).waitFor({ state: "visible" });
+  check(!(await grid(page).isVisible()), "the friend screen is the only one open");
+}
+async function pick(page: Page, team: string): Promise<void> {
+  await page.bringToFront();
+  await friends(page).getByRole("button", { name: new RegExp(`^${team},`) }).click();
+  await page.getByRole("button", { name: "Pick Team" }).click();
+}
 /** Both to the friend screen: the first in is Vanderbilt. */
-async function meet(a: Page, b: Page): Promise<void> {
-  for (const p of [a, b]) {
-    await toRing(p);
-    await p.keyboard.press("KeyE");
-    await p.locator(".u-fb-team").first().waitFor({ state: "visible" });
-    await p.waitForTimeout(400);
-    if (await p.locator(".u-screen.s-sport").isVisible()) { await p.keyboard.press("Escape"); await p.locator(".u-screen.s-sport").waitFor({ state: "hidden" }); } // the guide, the first time
-    await p.getByRole("button", { name: "Play a Friend" }).click();
-    if (p === a) check(await seen(a, "Waiting for your friend..."), "the first one waits");
-  }
+async function meet(a: Page, b: Page, team = "Georgia"): Promise<void> {
+  await toFriends(a);
+  check(await seen(a, "Waiting for your friend..."), "the first one waits");
+  await toFriends(b);
   check(await seen(a, "Your friend is picking a team."), "and sees that the friend is picking");
   await shot(a, "lobby-host"); await shot(b, "lobby-guest");
-  await b.getByRole("button", { name: /^Georgia,/ }).click();
-  await b.getByRole("button", { name: "Pick Team" }).click();
+  await pick(b, team);
   for (const p of [a, b]) await until(p, (m) => m.phase === "call", "the first call");
 }
+async function leaveGame(page: Page): Promise<void> {
+  await page.bringToFront();
+  await page.locator(".u-fb-callhead").waitFor({ state: "visible" });
+  await page.keyboard.press("KeyL");
+  const ask = page.getByRole("dialog", { name: "Leave the game?" });
+  await ask.waitFor({ state: "visible" });
+  await ask.getByRole("button", { name: "Leave", exact: true }).click();
+}
+/** The end of the match, set on the computer that runs it. */
+const finish = (host: Page): Promise<void> => host.evaluate(() => { const p = (window as unknown as Dev).football.current!; (p.match as { state: GameState }).state = { ...p.match.state, quarter: 4, clock: 0.3, running: true, score: [3, 10], timeouts: [0, 0], stage: "scrimmage" }; });
+interface Kick { kick: { t: number | null; set: boolean; gone: boolean; needle: number } | null; match: { phase: string }; bodies: { movers: { shown: boolean; leaves: boolean; goal: { e: number; n: number } | null; e: number; n: number }[] } }
+/** Waits for a moment of the kick on this screen: lined up with the needle near the middle, or so many seconds from the ball leaving. */
+const kickAt = (page: Page, sec: number | null): Promise<unknown> => page.waitForFunction((sec) => { const k = ((window as unknown as Dev).football.current as unknown as Kick).kick; return !!k && (sec === null ? k.set && Math.abs(k.needle) < 0.12 : k.t !== null && k.t >= sec); }, sec, { polling: "raf" });
+const outOfPlace = (page: Page): Promise<number> => page.evaluate(() => Math.max(...((window as unknown as Dev).football.current as unknown as Kick).bodies.movers.filter((m) => m.shown && !m.leaves && m.goal).map((m) => Math.hypot(m.goal!.e - m.e, m.goal!.n - m.n))));
+
 /** Another situation, set on the computer that runs the match. */
 async function situation(host: Page, s: Partial<GameState>): Promise<void> {
   await until(host, (m) => m.phase === "call" && !m.picked[0] && !m.picked[1], "a call");
@@ -75,12 +97,14 @@ const cardOf = (page: Page, kind: string): Promise<number> => page.evaluate((kin
 /** Both pick a card, and the offense snaps. */
 async function run(attack: Page, defend: Page, kind: string): Promise<void> {
   for (const [p, k] of [[attack, kind], [defend, "defense"]] as const) {
+    await p.bringToFront();
     if (k === "defense" && (kind === "fieldGoal" || kind === "punt")) continue;
     await p.locator(".u-fb-play-card").first().waitFor({ state: "visible" });
     await p.keyboard.press(`Digit${(await cardOf(p, k)) + 1}`);
   }
   if (kind === "fieldGoal" || kind === "punt") return;
   await until(attack, (m) => m.phase === "play", "the lineup");
+  await attack.bringToFront();
   await attack.waitForTimeout(1300);
   await attack.keyboard.press("Space");
   await until(attack, (m) => m.play === "live" || m.phase !== "play", "the snap", 8);
@@ -148,7 +172,7 @@ try {
     await run(a, b, "run"); await watch(b);
     await a.keyboard.down("KeyW");
     await Promise.all([chase(b), b.waitForTimeout(900).then(() => Promise.all([shot(a, "run-host"), shot(b, "run-guest")]))]);
-    await until(b, (m) => m.phase === "result", "the whistle"); await a.keyboard.up("KeyW");
+    await Promise.all([a, b].map((p) => until(p, (m) => m.phase === "result", "the whistle"))); await a.keyboard.up("KeyW");
     console.log("the guest's picture of a run", JSON.stringify(await watched(b)));
     await shot(b, "whistle-guest");
     const [ra, rb] = [(await now(a))!, (await now(b))!];
@@ -174,31 +198,57 @@ try {
     for (const [seat, k, other] of [[1, b, a], [0, a, b]] as const) {
       await situation(a, { offense: seat, on: 80, down: 4, toGo: 6, hashX: -2, stage: "scrimmage" });
       await run(k, other, "fieldGoal");
-      await until(k, (m) => m.phase === "kick", "the kick"); await k.waitForTimeout(500);
-      await k.waitForFunction(() => { const p = (window as unknown as Dev).football.current as unknown as { kick: { needle: number } | null }; return !!p.kick && Math.abs(p.kick.needle) < 0.12; }, undefined, { polling: "raf" });
-      await k.keyboard.press("KeyE"); await k.waitForTimeout(700); await shot(k, `kick-${seat}-runup`);
-      await k.waitForTimeout(600 + 2 * delay); await shot(k, `kick-${seat}`); await shot(other, `kick-${seat}-other`);
-      const m = await until(other, (q) => q.phase === "result", "the kick's end");
-      check(m.call === (await now(k))!.call, `a kick by side ${seat}: ${m.result}`);
+      await k.bringToFront();
+      await kickAt(k, null); await k.keyboard.press("KeyE");
+      await Promise.all([k, other].map((p) => kickAt(p, -0.8)));
+      const off = [await outOfPlace(k), await outOfPlace(other)];
+      await shot(k, `kick-${seat}-runup`);
+      check(Math.max(...off) < 0.6, `everyone is in place for the run up, on both screens: ${off.map((v) => v.toFixed(2)).join(" and ")} m off`);
+      const flying = kickAt(other, 0.5).then(() => now(other));
+      check((await flying)?.phase === "kick", "the other one sees the ball fly before the result"); await shot(other, `kick-${seat}-other`); await shot(k, `kick-${seat}`);
+      const [m, same] = await Promise.all([other, k].map((p) => until(p, (q) => q.phase === "result", "the kick's end"))) as [Now, Now];
+      check(m.call === same.call, `a kick by side ${seat}: ${m.result}`);
     }
 
     // Halftime, and a menu that stops nothing.
     await situation(a, { quarter: 2, clock: 0.6, running: true, offense: 0, timeouts: [0, 0], stage: "scrimmage" });
     for (const p of [a, b]) check((await until(p, (m) => m.state.quarter === 3, "halftime")).phase === "call" && await seen(p, "Halftime", 3), "halftime on both screens");
     await a.waitForTimeout(400); await shot(a, "halftime-host"); await shot(b, "halftime-guest");
+    await a.bringToFront();
     await a.keyboard.press("Escape"); await a.waitForTimeout(300);
     const clock = (await now(b))!, t0 = await b.evaluate(() => (window as unknown as Dev).football.current!.match.playClock);
     await b.waitForTimeout(1200);
     check(clock.online && t0 - (await b.evaluate(() => (window as unknown as Dev).football.current!.match.playClock)) > 0.5, "the host's menu stops nothing");
     await a.keyboard.press("Escape");
     stage("halftime done");
+  } else if (part === "more") {
+    // Someone else, while two are playing: told so, and one step back to the teams.
+    const c = await another(proxy(1));
+    await toFriends(c);
+    check(await seen(c, "Two friends are already playing. Try again after their game."), "a third player reads that it is full"); await shot(c, "full");
+    await c.keyboard.press("Enter"); await c.waitForTimeout(700); // Back has the keyboard
+    check(await grid(c).isVisible() && !(await friends(c).isVisible()) && !(await now(c)), "Enter on Back shows the teams again and starts no game");
+    await c.keyboard.press("Escape"); await c.waitForFunction(() => !(window as unknown as Dev).football.playing);
+    await c.context().close();
+    // To the end, again with another team, and Done.
+    await finish(a);
+    for (const p of [a, b]) { await until(p, (m) => m.phase === "over", "the end"); await p.bringToFront(); await p.getByRole("button", { name: /Play Again/ }).click(); await friends(p).waitFor({ state: "visible" }); check(!(await grid(p).isVisible()), "Play Again opens the friend screen alone"); }
+    await pick(b, "LSU");
+    for (const p of [a, b]) check((await until(p, (m) => m.phase === "call" && m.state.quarter === 1, "the second game")).state.score.join() === "0,0", "a new game from the start");
+    await finish(a);
+    for (const p of [a, b]) { await until(p, (m) => m.phase === "over", "the end"); await p.bringToFront(); await p.getByRole("button", { name: /Done/ }).click(); await p.waitForFunction(() => !(window as unknown as Dev).football.playing); }
+    // The host's tab goes to sleep: the guest is told, then plays on.
+    await a.waitForTimeout(600); await meet(a, b, "Tennessee");
+    await a.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+    check(await seen(b, "Waiting for your friend...", 8), "the guest reads that the host is quiet");
+    check(await seen(b, "Host left. Taking over vs the AI.", 26) && !!(await now(b))?.alone, "and plays on after 20 seconds");
   } else {
     // The friend leaves: the host plays on.
-    await b.keyboard.press("KeyL"); await b.getByRole("button", { name: "Leave" }).last().click();
+    await leaveGame(b);
     check(await seen(a, "Your friend left. Playing on vs the AI."), "the host reads that the friend left"); await shot(a, "left-host");
     const on = await until(a, (m) => m.phase === "play" || m.picked[0] || m.picked[1] || m.state.offense === 0, "the AI", 12);
     check(on.alone && !on.online, "and plays on against the AI");
-    await a.keyboard.press("KeyL"); await a.getByRole("button", { name: "Leave" }).last().click();
+    await leaveGame(a);
     for (const p of [a, b]) await p.waitForFunction(() => !(window as unknown as Dev).football.playing);
     await a.waitForTimeout(600);
 
@@ -208,11 +258,11 @@ try {
     await run(b, a, "run");
     await a.reload({ waitUntil: "commit" });
     check(await seen(b, "Host left. Taking over vs the AI.", 8), "the guest reads that the host left"); await shot(b, "left-guest");
-    await b.keyboard.down("KeyW");
+    await b.bringToFront(); await b.keyboard.down("KeyW");
     const end = await until(b, (m) => m.phase === "result", "the play to go on");
     await b.keyboard.up("KeyW");
     check(end.alone && end.you === 1, "and the play goes on against the AI");
-    await b.evaluate(() => { const p = (window as unknown as Dev).football.current!; (p.match as { state: GameState }).state = { ...p.match.state, quarter: 4, clock: 0.3, running: true, score: [3, 10], timeouts: [0, 0] }; });
+    await finish(b);
     await until(b, (m) => m.phase === "over", "the end"); await b.waitForTimeout(2300); await shot(b, "final-guest");
     check(await b.evaluate(() => JSON.stringify((JSON.parse(localStorage.getItem("vandy-game-save-v1") ?? "{}") as { football?: unknown }).football ?? {})) === "{}", "a game with a friend is on nobody's cards");
   }
@@ -224,5 +274,6 @@ try {
 } finally {
   for (const e of errors) console.log("page error", e);
   if (wrong.length || errors.length) process.exitCode = 1;
-  await close();
+  await Promise.race([close(), new Promise((r) => setTimeout(r, 8000))]);
+  process.exit(process.exitCode ?? 0);
 }

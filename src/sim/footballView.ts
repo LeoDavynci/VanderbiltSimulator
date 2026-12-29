@@ -39,7 +39,7 @@ export interface ViewNow {
   readonly me: Flat; // whom you play
   readonly ball: Point;
   readonly land: Flat | null; // where a pass in the air comes down
-  readonly wide: readonly [number, number]; // x of the men furthest left and right
+  readonly men: readonly Flat[]; // the five who can be thrown to
   readonly deep: number; // z of the man furthest back on offense
 }
 /** The camera stands dist behind the focus and height over the turf, and looks at the focus, which is y over the turf. yaw 0 looks the way the offense goes. */
@@ -55,12 +55,13 @@ export function shotOf(v: ViewNow, aspect: number): Shot {
     return { x: v.spot.x + Math.sin(look) * K.ahead, z: v.spot.z + Math.cos(look) * K.ahead, y: clamp(v.ball.y * K.rise, K.lookY, K.lookMaxY), yaw: look, dist: K.back + K.ahead, height: K.height };
   }
   if (v.scene === "rest") return { x: v.ball.x * V.rest.center, z: v.ball.z, y: V.lookY + Math.min(V.rest.lookMaxY, v.ball.y * V.rest.rise), yaw, dist: V.rest.dist, height: V.rest.height };
-  if (v.scene === "set" && v.attack) { // everyone who can catch it is in the picture
-    const S = V.set, [lo, hi] = v.wide, x = lerp((lo + hi) / 2, v.me.x, S.follow), back = Math.max(fitDistance(Math.max(hi - x, x - lo) + S.margin, aspect), v.spot.z - v.deep + S.behind);
+  const xs = v.men.map((p) => p.x), left = Math.min(...xs), right = Math.max(...xs);
+  if (v.scene === "set" && v.attack) { // everyone who can catch it is in the picture, and whoever stands behind the line is nearer
+    const S = V.set, x = lerp((left + right) / 2, v.me.x, S.follow), back = Math.max(...v.men.map((p) => fitDistance(Math.abs(p.x - x) + S.margin, aspect) + Math.max(0, v.spot.z - p.z)), v.spot.z - v.deep + S.behind);
     return { x, z: v.spot.z + S.ahead, y: S.lookY, yaw, dist: back + S.ahead, height: S.height };
   }
   if (v.scene === "set") { // all of them and your own man, from behind the defense
-    const S = V.set, lo = Math.min(v.wide[0], v.me.x), hi = Math.max(v.wide[1], v.me.x), mid = (lo + hi) / 2, deep = v.me.z - v.spot.z;
+    const S = V.set, lo = Math.min(left, v.me.x), hi = Math.max(right, v.me.x), mid = (lo + hi) / 2, deep = v.me.z - v.spot.z;
     const back = Math.max(fitDistance((hi - lo) / 2 + S.marginD, aspect), deep + Math.max(S.behindD, fitDistance(Math.abs(v.me.x - mid) + S.marginD, aspect))); // he is nearer than they are
     return { x: mid, z: v.spot.z - S.ahead, y: V.lookY, yaw, dist: back + S.ahead, height: S.height };
   }

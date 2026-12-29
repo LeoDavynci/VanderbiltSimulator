@@ -23,7 +23,7 @@ const CALLS: readonly Ruling["call"][] = ["gain", "loss", "firstDown", "incomple
 const EVENTS: Record<Exclude<MatchEvent["kind"], "ruling">, Record<string, Check>> = {
   snap: {}, throw: { who: WHO, power: UNIT }, handoff: { who: WHO }, catch: { who: WHO }, drop: { who: WHO }, swat: { who: WHO }, interception: { who: WHO }, fumble: { who: WHO }, recover: { who: WHO },
   tackle: { who: WHO, by: WHO, hard: UNIT }, broken: { who: WHO, by: WHO }, whistle: {},
-  kick: { needle: NEEDLE, good: BOOL, yards: YARDS, seed: SEED }, phase: { phase: oneOf(...PHASES) }, swapSides: {},
+  kick: { needle: NEEDLE, good: BOOL, yards: YARDS, seed: SEED }, phase: { phase: oneOf(...PHASES) }, swapSides: {}, timeout: { side: SIDE },
 };
 /** What the friend's screen needs. The rest are sounds and poses, and go first when there is too much to send. */
 const NEEDED: readonly unknown[] = ["ruling", "kick", "phase", "swapSides", "setup", "team", "pad"] satisfies readonly (MatchEvent["kind"] | "setup" | "team" | "pad")[];

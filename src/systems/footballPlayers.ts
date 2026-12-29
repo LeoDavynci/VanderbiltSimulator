@@ -1,5 +1,5 @@
 // Draws both football teams: one rig is posed for each man in turn, and the crowd's renderer and the gear draw them all together.
-import { Color3, HemisphericLight, Vector3, type Scene, type TransformNode } from "@babylonjs/core";
+import { Color3, HemisphericLight, StandardMaterial, Vector3, type AbstractMesh, type Scene, type TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { Avatar } from "../player/avatar";
 import { advancePhase, avatarPose, gaitStyle, strideLen, type AvatarPose, type AvatarState } from "../player/avatarAnim";
@@ -15,7 +15,7 @@ const G = CONFIG.football.game, TURF = CONFIG.fieldGoal.turfY;
 /** Held against the arm: where the ball is in the world, and the way it points. */
 export interface HeldBall { at: Point; along: Point }
 /** Who has the ball, who is reaching for it (an index into the bodies, -1 for nobody) and where it is, in the world. */
-export interface BallNow { readonly holder: number; readonly at: Point }
+export interface BallNow { readonly holder: number; readonly at: Point; readonly tee?: Point } // tee: where a ball stands to be kicked
 
 const squad = (r: Roster): FootballPlayer[] => [...r.offense, ...r.defense, r.kicker];
 
@@ -29,8 +29,11 @@ export class FootballPlayers {
   private readonly phase = new Float32Array(BODIES);
   private readonly poses: (AvatarPose | undefined)[] = [];
   private readonly styles = Array.from({ length: BODIES }, (_, i) => gaitStyle(i + 1));
-  private readonly lamp: HemisphericLight; // the floodlights, which only light the turf by themselves
+  private readonly lamp: HemisphericLight; // the floodlights on helmets and numbers, which they do not reach by themselves
+  private readonly cloth: StandardMaterial | null; // skin and cloth, which they do
   private time = 0;
+  /** The top of each helmet as drawn last, in the world. */
+  readonly tops: Point[] = Array.from({ length: BODIES }, () => ({ x: 0, y: 0, z: 0 }));
   /** Of whoever holds the ball, as drawn last. */
   readonly held: HeldBall = { at: { x: 0, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } };
 
@@ -44,12 +47,19 @@ export class FootballPlayers {
     this.nodes = this.rig.root.getDescendants(false) as TransformNode[];
     this.lamp = new HemisphericLight("footballFloodlight", new Vector3(0, 1, 0), scene);
     this.lamp.groundColor = Color3.White().scale(G.flood.below);
-    this.lamp.includedOnlyMeshes = scene.meshes.filter((m) => m.uniqueId > from);
+    const mine = scene.meshes.filter((m) => m.uniqueId > from), worn = (m: AbstractMesh) => m.material?.name === "crowd"; // skin and cloth share one material
+    this.lamp.includedOnlyMeshes = mine.filter((m) => !worn(m));
+    const mat = mine.find(worn)?.material;
+    this.cloth = mat instanceof StandardMaterial ? mat : null;
     this.lamp.intensity = 0;
   }
 
-  /** How dark it is, 0 to 1: the floodlights make up for it. */
-  light(night: number): void { this.lamp.intensity = night * G.flood.power; }
+  /** How dark it is, 0 to 1. */
+  light(night: number): void {
+    this.lamp.intensity = night * G.flood.power;
+    const left = 1 - night * G.flood.dim;
+    this.cloth?.diffuseColor.set(left, left, left);
+  }
 
   draw(bodies: readonly Body[], ball: BallNow, eye: { x: number; z: number }, dt: number): void {
     this.time += dt;
@@ -60,15 +70,17 @@ export class FootballPlayers {
       rig.root.scaling.setAll(scale);
       rig.place(x, TURF + b.h, z, yaw);
       const s: AvatarState = { mode: "walk", speed, grounded: b.h < 0.02, vy: 0, slide: false, ride: null, phase: this.phase[i]!, time: this.time + i, climbT: 0, stride, scale, style, seed: i, noStretch: true };
-      const dx = ball.at.x - x, dz = ball.at.z - z, sin = Math.sin(yaw), cos = Math.cos(yaw), near = ball.holder < 0 && Math.hypot(dx, dz) < G.reachM;
+      const to = b.holds && ball.tee ? ball.tee : ball.at, dx = to.x - x, dz = to.z - z, sin = Math.sin(yaw), cos = Math.cos(yaw), near = ball.holder < 0 && Math.hypot(dx, dz) < G.reachM && (!b.holds || !!ball.tee);
       const pose = b.kick >= 0 ? avatarPose({ ...s, emote: { kind: "kick", elapsed: b.kick } })
-        : footballPose(s, { act: b.act, actT: b.actT, facing: b.facing - b.yaw, pos: this.pos[i]!, hasBall: ball.holder === i, ...(near ? { target: { x: dx * cos - dz * sin, y: ball.at.y - TURF - b.h, z: dx * sin + dz * cos } } : {}) }, this.poses[i], dt || 1 / 60);
+        : footballPose(s, { act: b.act, actT: b.actT, facing: b.facing - b.yaw, pos: this.pos[i]!, hasBall: ball.holder === i, holds: b.holds, ...(near ? { target: { x: dx * cos - dz * sin, y: to.y - TURF - b.h, z: dx * sin + dz * cos } } : {}) }, this.poses[i], dt || 1 / 60);
       this.poses[i] = pose;
       rig.apply(pose);
       rig.root.computeWorldMatrix(true);
       for (const node of this.nodes) node.computeWorldMatrix(true);
       this.people.write(i, levelAt(Math.hypot(x - eye.x, z - eye.z), this.people.level(i)), rig, { phone: false, umbrella: false });
       this.gear.write(i, rig);
+      const head = rig.bones.head[0]!.getWorldMatrix().m, up = CONFIG.football.gear.crown[0]![1];
+      this.tops[i] = { x: head[12]! + head[4]! * up, y: head[13]! + head[5]! * up, z: head[14]! + head[6]! * up };
       if (ball.holder === i) {
         const m = rig.bones.forearm[1]!.getWorldMatrix().m, len = Math.hypot(m[4]!, m[5]!, m[6]!) || 1;
         this.held.at = footballBallSpot(rig);
