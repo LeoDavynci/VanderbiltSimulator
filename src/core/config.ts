@@ -2900,7 +2900,6 @@ export const CONFIG = {
     },
     view: {}, // src/sim/footballView.ts
     game: {}, // src/systems/footballGame.ts
-    crowd: {}, // the stands
     // src/systems/footballAudio.ts. Hz, seconds, and gains from 0 to 1.
     sound: {
       nearM: 25, // full volume this close to the camera, then half at twice as far
