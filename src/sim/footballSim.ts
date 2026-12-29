@@ -2,7 +2,7 @@
 // where the ones without a person want to go comes from src/sim/footballAi.ts. A person, a friend and the AI all play through the same Pad, and nobody gets help in secret.
 import { CONFIG } from "../core/config";
 import { mulberry32 } from "../props/ambientMath";
-import { aimPass, catchStyle, clamp, GOAL, HALF_W, heading, hypot, inPocket, lerp, markBlocks, offenseJob, quarterback, reactionOf, routeOf, runner, shedRate, tacklerMove, thinkDefense, thinkOffense, throwSkill, type BallMode, type Body, type Throw, type World } from "./footballAi";
+import { aimPass, catchStyle, clamp, covers, GOAL, HALF_W, heading, hypot, inPocket, lerp, markBlocks, offenseJob, quarterback, reactionOf, routeOf, runner, shedRate, tacklerMove, thinkDefense, thinkOffense, throwSkill, type BallMode, type Body, type Throw, type World } from "./footballAi";
 import { IDLE_PAD, other, RECEIVERS, YARD, type Act, type FootballPlayer, type Pad, type PlayResult, type PlaySetup, type PlaySim, type PlaySnap, type SimBall, type SimEvent } from "./footballTypes";
 
 const S = CONFIG.football.sim, A = CONFIG.football.ai;
@@ -140,7 +140,9 @@ export class FootballSim implements PlaySim, World {
       if (theirs.swap) this.swap(1, theirs.mx, theirs.mz);
       b.wx = theirs.mx * b.top * 0.5; b.wz = theirs.mz * b.top * 0.5;
       this.accelerate(b);
-      b.x = clamp(b.x + b.vx * DT, -HALF_W, HALF_W); b.z = clamp(b.z + b.vz * DT, this.los + (b.i < 15 ? S.lineUp.front : S.lineUp.back), GOAL + S.back);
+      const least = this.los + (b.i < 15 ? S.lineUp.front : S.lineUp.back);
+      b.x = clamp(b.x + b.vx * DT, -HALF_W, HALF_W); b.z = clamp(b.z + b.vz * DT, least, GOAL + S.back);
+      if (b.z === least) b.vz = 0; // as close as he may: no running start from there
       b.homeX = b.x; b.homeZ = b.z;
     }
     for (const b of this.bodies) this.pose(b);
@@ -322,7 +324,7 @@ export class FootballSim implements PlaySim, World {
         if (d.tie >= 0 || d.act === "down" || d.act === "dive" || hypot(dx, dz) > B.reach || dx * (fx - b.x) + dz * (fz - b.z) > B.front * hypot(dx, dz) * hypot(fx - b.x, fz - b.z) && !(job === "runBlock" && pocket)) continue; // from the front, not in the back
         b.tie = m; d.tie = i;
         const [lo, hi] = pocket && job === "passBlock" && runs === undefined ? B.pass : hole === null ? B.open : m > 14 && !team ? B.fill : B.run;
-        d.wait = lerp(lo, hi, this.rnd()) * Math.exp(k(b.who.ratings.block - (d.who.ratings.rush + d.who.ratings.strength) / 2, B.k)) * (job === "passBlock" && pocket && this.t > B.againFrom ? B.again : 1); // whoever picks up a rusher who is already loose does not hold him for long
+        d.wait = lerp(lo, hi, this.rnd()) * Math.exp(k(b.who.ratings.block - (d.who.ratings.rush + d.who.ratings.strength) / 2, B.k)) * (job === "passBlock" && pocket && this.t > B.againFrom && !covers(this, m) ? B.again : 1); // whoever picks up a rusher who is already loose does not hold him for long
       }
       const d = this.bodies[b.tie]!, dx = d.x - b.x, dz = d.z - b.z, dist = hypot(dx, dz) || 1, better = b.who.ratings.block + b.who.ratings.strength - d.who.ratings.rush - d.who.ratings.strength;
       if (dist > B.lose || d.wait <= 0) { this.untie(b); if (dist <= B.lose) b.wait = B.beatenSec; continue; }

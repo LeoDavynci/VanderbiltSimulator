@@ -36,6 +36,8 @@ export interface World {
 }
 
 export const offenseJob = (w: World, i: number): OffenseJob => w.setup.offensePlay.jobs[i]!;
+/** His card says to stay back in coverage: when he comes anyway, he is one more than they sent. */
+export const covers = (w: World, i: number): boolean => { const k = defenseJob(w, i).kind; return k === "man" || k === "zone"; };
 const defenseJob = (w: World, i: number): DefenseJob => w.setup.defensePlay.jobs[i - 11]!;
 /** The quarterback still has it behind the line, with a pass or a handoff to come. */
 export const inPocket = (w: World): boolean => w.mode === "held" && w.ball.held === 0 && w.bodies[0]!.z <= w.los;
@@ -128,6 +130,12 @@ function runRoute(w: World, b: Body): void {
 // Blocking
 
 const cost = new Float32Array(121), who = new Int8Array(121);
+/** A man who should cover is on his way to the quarterback instead. */
+function comes(w: World, d: Body): boolean {
+  const q = w.bodies[0]!, x = q.x - d.x, z = q.z - d.z;
+  return covers(w, d.i) && d.vx * x + d.vz * z > A.pocket.coming * hypot(x, z);
+}
+
 /** Shares out the defenders among the blockers, cheapest pairing first, so two never chase the same man while another runs free. */
 export function markBlocks(w: World): void {
   w.mark.fill(-1);
@@ -148,11 +156,11 @@ export function markBlocks(w: World): void {
       const dist = hypot(d.x - b.x, d.z - b.z);
       let c: number;
       if (protect) {
-        const dj = defenseJob(w, j).kind;
-        if ((dj === "man" || dj === "zone") && d.z > w.los + 0.5) continue;
-        const qd = hypot(qb.x - d.x, qb.z - d.z) || 1, px = d.x + (qb.x - d.x) / qd, pz = d.z + (qb.z - d.z) / qd;
+        const extra = covers(w, j), qd = hypot(qb.x - d.x, qb.z - d.z) || 1;
+        if (extra && d.z > w.los + 0.5 && !comes(w, d)) continue;
+        const px = d.x + (qb.x - d.x) / qd, pz = d.z + (qb.z - d.z) / qd;
         c = hypot(px - b.x, pz - b.z) + qd * 0.12; // the nearer to the quarterback, the sooner he needs a blocker
-        if (c > A.pocket.area + qd * 0.12) continue;
+        if (c > (extra ? A.pocket.wide : A.pocket.area) + qd * 0.12) continue;
       } else if (pocket) {
         if (d.z < b.z - 0.6) continue;
         c = hypot(d.x - b.x - shift, d.z - b.z) + Math.abs(d.x - w.spotX - shift) * (wide ? 0 : 0.15);
@@ -538,14 +546,15 @@ export function quarterback(w: World, b: Body, pad: Pad, think: boolean): void {
     steer(b.homeX, b.homeZ - (under ? Q.underDrop : draw ? 1.2 : 0), 0.7);
     return;
   }
-  let near = Infinity, nx = 0, nz = 0, block = Infinity;
+  let near = Infinity, nx = 0, nz = 0, block = Infinity, extra = Infinity; // extra: how near somebody is who left his man to come after him
   for (let i = 11; i < 22; i++) {
     const d = w.bodies[i]!, dx = b.x - d.x, dz = b.z - d.z, q = hypot(dx, dz);
     if (!up(d)) continue;
     if (d.tie < 0 && q < near) { near = q; nx = dx / (q || 1); nz = dz / (q || 1); }
+    if (d.tie < 0 && q < extra && comes(w, d)) extra = q;
     if (d.tie < 0 && d.z > b.z && Math.abs(d.x - b.x) < 2.5) block = Math.min(block, d.z - b.z);
   }
-  const feel = lerp(Q.feel[0], Q.feel[1], lerp(w.poise, 1, knows(w.setup.met) * sk.sense)), hot = near < (w.t < Q.blitzSec ? Q.blitzM : Q.pressM) * feel, // somebody loose this early is a blitz. Some plays he feels it coming, some he does not
+  const feel = lerp(Q.feel[0], Q.feel[1], lerp(w.poise, 1, knows(w.setup.met) * sk.sense)), hot = extra < Q.extraM * feel || near < (w.t < Q.blitzSec ? Q.blitzM : Q.pressM) * feel, // somebody loose this early is a blitz. Some plays he feels it coming, some he does not
     running = b.vz > 2.5 && w.t > 1.6;
   if ((w.t > Q.scramSec || near < Q.scramM * feel || running) && block > Q.scramLane && w.t > 1.3 && b.act !== "throw") { pad.mx = clamp(nx * 0.4, -0.5, 0.5); pad.mz = 0.9; pad.sprint = true; }
   else if (hot && w.t > 0.9) { // slide away from him, and up into the pocket rather than back
