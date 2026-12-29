@@ -33,7 +33,7 @@ export function groundWorld(g: Ground): Flat {
 
 /** What the camera needs to know of a moment. All places in the frame of the play. */
 export interface ViewNow {
-  readonly scene: "set" | "play" | "rest" | "kick"; // set: from the call until the ball is thrown or run. rest: after the whistle
+  readonly scene: "set" | "play" | "rest" | "kick"; // set: from the call until the ball is thrown or run, on defense only until the snap. rest: after the whistle
   readonly attack: boolean; // your side snaps the ball
   readonly spot: Flat; // where the ball is snapped or kicked from
   readonly me: Flat; // whom you play
@@ -57,6 +57,11 @@ export function shotOf(v: ViewNow, aspect: number): Shot {
   if (v.scene === "set" && v.attack) { // everyone who can catch it is in the picture
     const S = V.set, [lo, hi] = v.wide, mid = (lo + hi) / 2, back = Math.max(fitDistance((hi - lo) / 2 + S.margin, aspect), v.spot.z - v.me.z + S.behind);
     return { x: lerp(mid, v.me.x, S.follow), z: v.spot.z + S.ahead, y: V.lookY, yaw, dist: back + S.ahead, height: S.height };
+  }
+  if (v.scene === "set") { // all of them and your own man, from behind the defense
+    const S = V.set, lo = Math.min(v.wide[0], v.me.x), hi = Math.max(v.wide[1], v.me.x), mid = (lo + hi) / 2, deep = v.me.z - v.spot.z;
+    const back = Math.max(fitDistance((hi - lo) / 2 + S.margin, aspect), deep + Math.max(S.behindD, fitDistance(Math.abs(v.me.x - mid) + S.margin, aspect))); // he is nearer than they are
+    return { x: mid, z: v.spot.z - S.ahead, y: V.lookY, yaw, dist: back + S.ahead, height: S.height };
   }
   // Behind whoever is further back, you or the ball, with both in view.
   const C = V.chase, to = v.land && s * v.land.z < s * v.me.z ? v.land : v.ball, far = v.land ?? v.ball;
@@ -94,13 +99,13 @@ export function lookRig(r: Rig, yaw: number, pitch: number): void {
 }
 
 export interface Eye { readonly pos: Point; readonly at: Point; readonly fov: number } // x is e, z is n, y over the turf. fov: degrees
-/** Where the camera is and what it looks at, kept out of the stands, the posts' patio and the turf. Where there is no room to stand back it opens up instead, so as much is in the picture. */
+/** Where the camera is and what it looks at, kept out of the stands and the turf and in front of the goalposts. Where there is no room to stand back it opens up instead, so as much is in the picture. */
 export function eyeOf(r: Rig): Eye {
   const B = V.bounds, yaw = r.yaw + r.lookYaw, up = r.height + r.dist * Math.tan(-r.lookPitch);
   const e = r.e - Math.sin(yaw) * r.dist, n = r.n - Math.cos(yaw) * r.dist, ce = clamp(e, -B.side, B.side), cn = clamp(n, B.south, B.north);
   const lost = Math.hypot(e - ce, n - cn), S = V.shake; // pushed in: a little higher, to see the same over the men in front
   const jolt = r.shake * Math.sin(r.t * S.rate), jog = r.shake * Math.cos(r.t * S.rate * 1.3) * 0.6;
-  const flat = Math.hypot(r.e - ce, r.n - cn), wide = lost > 0 ? Math.max(1, r.dist / Math.max(1, flat)) : 1;
+  const flat = Math.hypot(r.e - ce, r.n - cn), wide = lost > 0 ? Math.max(1, (r.dist - B.near) / Math.max(1, flat - B.near)) : 1;
   const fov = Math.min(V.fovMax, 2 * Math.atan(Math.tan(V.fovDeg * Math.PI / 360) * wide) * 180 / Math.PI);
   return { fov, pos: { x: ce + jog, y: Math.max(B.low, Math.min(B.high, up + Math.min(B.liftMax, lost * B.lift)) + jolt), z: cn }, at: { x: r.e, y: r.y, z: r.n } };
 }

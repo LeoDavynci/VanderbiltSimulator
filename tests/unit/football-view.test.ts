@@ -37,10 +37,21 @@ describe("the camera", () => {
       const v = view({ scene: "set", spot: { x: hash, z: on * YARD }, me: at[0]!, ball: { x: hash, y: 0.1, z: on * YARD }, wide: [Math.min(...xs), Math.max(...xs)] });
       moveRig(rig, shotOf(v, aspect), h, DT, true, false);
       for (const i of RECEIVERS) {
-        const g = toGround(h, at[i]!), s = onScreen(eyeOf(rig), { x: g.e, y: 1, z: g.n }, aspect * 100, 100);
+        const g = toGround(h, at[i]!), s = onScreen(eyeOf(rig), { x: g.e, y: 1.5, z: g.n }, aspect * 100, 100);
         expect(s.behind, play.id).toBe(false);
         expect(s.x, `${play.id} ${i} at ${hash}, ${on}, ${aspect}`).toBeGreaterThan(0); expect(s.x, play.id).toBeLessThan(aspect * 100);
-        expect(s.y).toBeGreaterThan(0); expect(s.y).toBeLessThan(100);
+        expect(s.y).toBeGreaterThan(0); expect(s.y, `${play.id} ${i} at ${hash}, ${on}, ${aspect}`).toBeLessThan(100);
+      }
+    }
+  });
+  it("shows the same five and your own man from the other side while you wait for the snap on defense", () => {
+    for (const play of OFFENSE_PLAYS) for (const h of HEADINGS) for (const hash of [-6, 6]) for (const on of [3, 50, 96]) for (const me of [{ x: 0, z: 2 }, { x: -17, z: 7 }, { x: 12, z: 13 }]) {
+      const men = RECEIVERS.map((i) => ({ x: hash + play.line[i]![0] * YARD, z: (on + play.line[i]![1]) * YARD })), xs = men.map((p) => p.x), mine = { x: me.x, z: on * YARD + (on === 96 ? 3.2 : me.z) }, rig = newRig();
+      moveRig(rig, shotOf(view({ scene: "set", attack: false, spot: { x: hash, z: on * YARD }, me: mine, wide: [Math.min(...xs), Math.max(...xs)] }), 16 / 9), h, DT, true, false);
+      for (const p of [...men, mine]) {
+        const g = toGround(h, p), s = onScreen(eyeOf(rig), { x: g.e, y: 1, z: g.n }, 1600, 900);
+        expect(s.behind).toBe(false);
+        expect(s.x, `${play.id} ${hash} ${on} ${me.x} ${me.z} ${p === mine}`).toBeGreaterThan(0); expect(s.x).toBeLessThan(1600); expect(s.y).toBeLessThan(900);
       }
     }
   });

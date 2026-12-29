@@ -6,10 +6,13 @@ import { attacks } from "../../src/modes/footballRules";
 import { BODIES, FootballBodies } from "../../src/sim/footballBodies";
 import { FootballMatch } from "../../src/sim/footballMatch";
 import { IDLE_PAD, YARD, type Pad } from "../../src/sim/footballTypes";
-import { FIELD_M, POSTS_M, wrap } from "../../src/sim/footballView";
+import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
+import { FootballSim } from "../../src/sim/footballSim";
+import { FIELD_M, POSTS_M, toGround, wrap } from "../../src/sim/footballView";
 import { puntAt } from "../../src/systems/footballField";
 import { recordGame } from "../../src/systems/footballGame";
 import { FootballKeys, powerOf, type KeysNow } from "../../src/systems/footballKeys";
+import { jobShape, lineTo, playShape } from "../../src/systems/footballMarks";
 import { inStadium } from "../../src/systems/stadiumOnly";
 
 const DT = 1 / 60, G = CONFIG.football.game;
@@ -32,6 +35,13 @@ describe("the keys", () => {
     const a = k.take(), b = k.take();
     expect([a.hit, a.mz]).toEqual([true, 1]);
     expect([b.hit, b.mz]).toEqual([false, 1]); // what is held goes on
+  });
+  it("sends Space, E and X on your own play too: in the pocket and with the pass in the air", () => {
+    for (const passing of [true, false]) for (const [code, what] of [["Space", "action"], ["KeyE", "hit"], ["KeyX", "dive"]] as const) {
+      const keys = new Keys(), k = new FootballKeys();
+      k.read(keys, now({ passing }), ahead, DT); keys.press(code); k.read(keys, now({ passing }), ahead, DT);
+      expect(k.take()[what]).toBe(true); expect(k.take()[what]).toBe(false);
+    }
   });
   it("throws when the key is let go: a tap is a lob, half a second a bullet", () => {
     const power = (sec: number): Pad => {
@@ -147,6 +157,40 @@ it("flies a punt from the foot to where it comes down", () => {
   expect(puntAt(from, to, 0).at).toEqual(from); expect(puntAt(from, to, 1).at).toEqual(to);
   expect(puntAt(from, to, 0.5).y).toBeGreaterThan(G.punt.peak * 0.9);
   expect(puntAt(from, to, 1).y).toBeCloseTo(CONFIG.fieldGoal.ball.radius);
+});
+
+describe("the marks on the turf", () => {
+  const far = (c: number[], at: { e: number; n: number }): number[] => Array.from({ length: c.length / 2 }, (_, i) => Math.hypot(c[i * 2]! - at.e, c[i * 2 + 1]! - at.n));
+  it("draw a line between two men that touches neither", () => {
+    const a = { e: 3, n: 20 }, b = { e: -8, n: 34 }, J = G.job;
+    for (const dashed of [true, false]) { const c = lineTo(a, b, dashed); expect(c.length % 6).toBe(0); expect(Math.min(...far(c, a))).toBeGreaterThanOrEqual(J.gap - 1e-9); expect(Math.min(...far(c, b))).toBeGreaterThanOrEqual(J.gap - 1e-9); }
+    expect(lineTo(a, { e: 3.5, n: 20 }, false)).toEqual([]); // face to face: nothing to draw
+  });
+  it("say every job of every defense, both ways up the field", () => {
+    for (const defensePlay of DEFENSE_PLAYS) for (const h of [1, -1] as const) {
+      const p = new FootballSim({ offense: 1, on: 40, hashX: 5, rosters: [gameRoster("vanderbilt"), gameRoster("lsu")], offensePlay: OFFENSE_PLAYS[0]!, defensePlay, difficulty: "normal", human: [true, false], seed: 2 });
+      const at = (i: number): { e: number; n: number } => toGround(h, p.players[i]!);
+      defensePlay.jobs.forEach((job, k) => {
+        const c = jobShape(p, h, 11 + k, at);
+        expect(c.every(Number.isFinite)).toBe(true);
+        const to = at(job.kind === "man" ? job.slot : 0), me = at(11 + k);
+        if (job.kind === "zone" || Math.hypot(to.e - me.e, to.n - me.n) > 3) expect(c.length).toBeGreaterThan(0); // closer than that he can see it himself
+        if (job.kind === "zone") expect(Math.max(...c.filter((_, i) => i % 2 === 0)) - Math.min(...c.filter((_, i) => i % 2 === 0))).toBeCloseTo(2 * job.r * YARD, 1);
+      });
+      expect(jobShape(p, h, 0, at)).toEqual([]); // the offense has none
+    }
+  });
+});
+
+describe("the called play on the turf", () => {
+  it("shows a way for everyone who runs a route and for the runner, on the field", () => {
+    for (const offensePlay of OFFENSE_PLAYS) for (const h of [1, -1] as const) for (const on of [4, 97]) {
+      const p = new FootballSim({ offense: 0, on, hashX: -5, rosters: [gameRoster("vanderbilt"), gameRoster("lsu")], offensePlay, defensePlay: DEFENSE_PLAYS[0]!, difficulty: "normal", human: [true, false], seed: 2 });
+      const { routes, carry } = playShape(p, h), kinds = offensePlay.jobs.map((j) => j.kind as string);
+      expect(routes.length > 0, offensePlay.id).toBe(kinds.includes("route")); expect(carry.length > 0, offensePlay.id).toBe(kinds.includes("carry"));
+      [...routes, ...carry].forEach((v, i) => { if (i % 2) { expect(v).toBeGreaterThan(-POSTS_M - 1); expect(v).toBeLessThan(FIELD_M + POSTS_M + 1); } else expect(Math.abs(v), offensePlay.id).toBeLessThan(25); });
+    }
+  });
 });
 
 describe("the record", () => {

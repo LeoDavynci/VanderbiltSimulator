@@ -7,7 +7,7 @@ import { kickDistance, needleAt, sweepRate, zoneHalf } from "../modes/kick";
 import { FixedStep } from "../player/fixedStep";
 import { FootballBodies, bodyOf } from "../sim/footballBodies";
 import { FootballMatch } from "../sim/footballMatch";
-import { other, RECEIVERS, YARD, type Difficulty, type GameState, type MatchEvent, type Pad, type Ruling, type Side } from "../sim/footballTypes";
+import { other, RECEIVERS, YARD, type Difficulty, type GameState, type MatchEvent, type Pad, type PlaySim, type Ruling, type Side } from "../sim/footballTypes";
 import { eyeOf, FIELD_M, FIELD_YAW, groundWorld, lookRig, moveRig, newRig, onScreen, POSTS_M, shotOf, steer, toGround, toPlay, turned, type Eye, type Flat, type Ground, type Heading, type Point, type ViewNow } from "../sim/footballView";
 import type { FootballHud, Teams } from "../ui/footballHud";
 import { ANNOUNCER, overtimeLine, quarterText, resultLine, resultView, scoreLine, timeoutLine, type HintId, type ResultView } from "../ui/footballText";
@@ -17,6 +17,7 @@ import { crowdTension, type FootballAudio } from "./footballAudio";
 import type { FootballCrowd } from "./footballCrowd";
 import { FootballField, puntAt } from "./footballField";
 import { FootballKeys, type KeySource, type KeysNow } from "./footballKeys";
+import { FootballMarks, jobShape, playShape } from "./footballMarks";
 import { FootballPlayers } from "./footballPlayers";
 
 const F = CONFIG.football, G = F.game, V = F.view, TURF = CONFIG.fieldGoal.turfY, BALL_R = CONFIG.fieldGoal.ball.radius, KICK = F.match.kick;
@@ -46,6 +47,7 @@ export class FootballPlay {
   private readonly bodies = new FootballBodies();
   private readonly players: FootballPlayers;
   private readonly field: FootballField;
+  private readonly marks: FootballMarks;
   private readonly clock = new FixedStep(G.stepHz, G.maxSteps);
   private readonly rig = newRig();
   private readonly ballWas = { x: 0, y: 0, z: 0 };
@@ -73,6 +75,7 @@ export class FootballPlay {
     this.match = new FootballMatch({ teams: [teams[0].id, teams[1].id], rosters, difficulty, human: [you === 0, you === 1], seed });
     this.players = new FootballPlayers(world.scene, teams, rosters);
     this.field = new FootballField(world.scene, world.floorAt, through);
+    this.marks = new FootballMarks(world.scene);
     world.crowd.show(teams[0].home, teams[1].away);
     world.sideline.show(teams[0].home, teams[1].away);
     this.bodies.place(this.match.state);
@@ -163,7 +166,7 @@ export class FootballPlay {
       this.fresh = true;
       const q = m.state.quarter, { teams } = this.setup;
       if (m.state.stage === "over") return;
-      this.showMoment(q === 3 ? "Halftime" : quarterText(q), m.state.overtime ? overtimeLine(teams[m.state.offense]) : scoreLine(teams, m.state.score));
+      this.showMoment(q === 3 ? "Halftime" : quarterText(q), m.state.overtime ? overtimeLine(teams[m.state.offense], m.state.on) : scoreLine(teams, m.state.score));
       this.announce(q === 3 ? "halftime" : q > 4 ? "overtime" : "quarter");
     } else if (e.kind === "ruling") {
       const r = e.ruling, view = resultView(r, this.setup.teams, offense, this.you), took = r.call === "interception" || r.call === "fumble" || r.call === "downs" || r.call === "missed" || r.call === "tryFailed" || r.call === "sack" || r.call === "loss";
@@ -281,7 +284,12 @@ export class FootballPlay {
       }
     }
     this.lines(s);
+    const live = m.phase === "play" ? play : null, mine = live && this.mine(live), at = (i: number): Ground => b.all[bodyOf(live!.setup.offense, i)]!;
+    const set = live?.phase === "set" ? live : null, plan = set && set.setup.offense === this.you ? playShape(set, h) : null;
+    this.marks.show(mine === null ? null : at(mine), plan ? plan.carry : set && mine !== null ? jobShape(set, h, mine, at) : [], plan ? plan.routes : []);
   }
+  /** Whom the keys move, as an index into the players. While your own pass is in the air: whom it is for. */
+  private mine(p: PlaySim): number { return p.setup.offense === this.you && p.ball.held < 0 && p.ball.target >= 0 ? p.ball.target : p.controlled[this.you]; }
 
   /** The two lines on the turf and the chain crew, from the call to the whistle. */
   private lines(s: GameState): void {
@@ -300,13 +308,13 @@ export class FootballPlay {
     if (k && !this.free) return { ...none, scene: "kick", spot: k.tee, me: k.tee, ball: { ...k.tee, y: k.y } };
     if (inPlay) {
       const at = (i: number): Flat => { const b = this.bodies.all[bodyOf(side, i)]!; return toPlay(h, b); }, q = play.ball, land = q.held < 0 && q.land ? { x: q.land.x, z: q.land.z } : null;
-      const back = play.phase === "set" || (q.held === 0 && play.players[0]!.z <= spot.z), mine = attack && land !== null;
+      const back = play.phase === "set" || (attack && q.held === 0 && play.players[0]!.z <= spot.z), mine = attack && land !== null;
       const xs = RECEIVERS.map((i) => play.players[i]!.x);
       return { scene: back ? "set" : "play", attack, spot, me: mine ? ball : at(play.controlled[this.you]), ball, land, wide: [Math.min(...xs), Math.max(...xs)] };
     }
     if (m.phase === "over" || (m.phase === "result" && !this.free) || (this.punt && this.punt.t < G.punt.flySec)) return { ...none, scene: "rest", spot, me: ball, ball };
     const me = { x: spot.x, z: spot.z + (attack ? -5 : G.waitBack) };
-    return { ...none, scene: attack ? "set" : "play", spot, me, ball: { ...spot, y: 0 }, wide: [spot.x - G.waitWide, spot.x + G.waitWide] };
+    return { ...none, scene: "set", spot, me, ball: { ...spot, y: 0 }, wide: [spot.x - G.waitWide, spot.x + G.waitWide] };
   }
   private ballGround(): Ground {
     const o = groundWorld({ e: 0, n: 0 }), dx = this.ball.x - o.x, dz = this.ball.z - o.z, s = Math.sin(FIELD_YAW), c = Math.cos(FIELD_YAW);
@@ -370,7 +378,7 @@ export class FootballPlay {
   private labels(): Parameters<FootballHud["showField"]>[0] {
     const p = this.match.play!, attack = p.setup.offense === this.you, throwing = attack && (p.phase === "set" || (p.ball.held === 0 && p.players[0]!.z <= p.setup.on * YARD));
     const over = (i: number, y: number): { x: number; y: number } | null => { const b = this.bodies.all[bodyOf(p.setup.offense, i)]!, q = onScreen(this.eye, { x: b.e, y: b.h + y, z: b.n }, this.w, this.h); return q.behind ? null : q; };
-    const g = this.ballGround(), mine = attack && p.ball.held < 0 && p.ball.target >= 0 ? p.ball.target : p.controlled[this.you]; // your own pass: whom it is for
+    const g = this.ballGround(), mine = this.mine(p);
     return {
       badges: RECEIVERS.map((i) => (throwing ? over(i, G.badgeY) : null)), held: this.keys.held, you: throwing && p.phase === "set" ? null : over(mine, G.youY),
       ball: p.ball.held === mine || p.phase === "set" ? null : onScreen(this.eye, { x: g.e, y: this.ball.y - TURF, z: g.n }, this.w, this.h),
@@ -383,7 +391,7 @@ export class FootballPlay {
 
   dispose(): void {
     if (this.metered) this.world.events.emit("kickView", { view: null });
-    this.players.dispose(); this.field.dispose();
+    this.players.dispose(); this.field.dispose(); this.marks.dispose();
     this.world.crowd.hide(); this.world.sideline.hide(); this.world.audio.stop();
   }
 }
