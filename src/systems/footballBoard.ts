@@ -5,7 +5,7 @@ import { CONFIG } from "../core/config";
 import type { FootballMatch } from "../sim/footballMatch";
 import { other, type GameState, type Ruling, type Side } from "../sim/footballTypes";
 import type { Teams } from "../ui/footballHud";
-import { clockText, contrast, css, downShort, gamePaints, quarterShort, quarterText, spotText, type Paint } from "../ui/footballText";
+import { clockText, contrast, css, downShort, gamePaints, quarterShort, quarterText, type Paint } from "../ui/footballText";
 import { label, type Region } from "../world/arenaPrint";
 
 const B = CONFIG.football.board, L = B.layout, R = CONFIG.football.rules, F = CONFIG.stadium.field;
@@ -17,7 +17,7 @@ type Pair<T> = readonly [T, T];
 
 /** side: whose colors it is in. */
 export interface BoardCard { readonly kind: "card"; readonly lines: Pair<string>; readonly side: Side | null }
-export interface BoardScore { readonly kind: "score"; readonly names: Pair<string>; readonly score: Pair<number>; readonly quarter: string; readonly clock: string; readonly down: string; readonly spot: string; readonly offense: Side }
+export interface BoardScore { readonly kind: "score"; readonly names: Pair<string>; readonly score: Pair<number>; readonly quarter: string; readonly clock: string; readonly down: string; readonly offense: Side }
 export type BoardMatch = Pick<FootballMatch, "state" | "ruling" | "skipping"> & { readonly play: { readonly phase: string; readonly t: number; readonly setup: { readonly offense: Side } } | null };
 
 const BIG: Partial<Record<Ruling["call"], string>> = { touchdown: "TOUCHDOWN", fieldGoal: "FIELD GOAL", interception: "INTERCEPTION", fumble: "FUMBLE", sack: "SACK" };
@@ -42,7 +42,7 @@ export function cardOf(m: BoardMatch, teams: Teams): BoardCard | null {
 
 export function scoreOf(m: BoardMatch, teams: Teams): BoardScore {
   const s = m.state, gone = m.play?.phase === "live" && s.stage === "scrimmage" ? m.play.t : 0; // a play's time comes off the clock at the whistle
-  return { kind: "score", names: [teams[0].short, teams[1].short], score: s.score, quarter: quarterShort(s.quarter), clock: s.overtime ? "" : clockText(s.clock - gone), down: downShort(s), spot: spotText(s, teams), offense: s.offense };
+  return { kind: "score", names: [teams[0].short, teams[1].short], score: s.score, quarter: quarterShort(s.quarter), clock: s.overtime ? "" : clockText(s.clock - gone), down: downShort(s), offense: s.offense };
 }
 
 /** Which of the two is up: a card for a few seconds from when it comes up, the final score for good. */
@@ -103,16 +103,14 @@ function paintScore(g: Ctx, w: number, h: number, v: BoardScore, paints: Pair<Pa
   words(g, h, v.quarter, w / 2, v.clock ? L.quarterY : L.top / 2, v.clock ? L.quarter : L.clock, mid - 2 * pad, B.white);
   words(g, h, v.clock, w / 2, L.clockY, L.clock, mid - 2 * pad, B.clock);
   // The lower row is in the colors of the team with the ball, with the ball at its end.
-  const p = paints[v.offense], y = (1 + L.top + L.gap) / 2, ball = h * L.ball / 2, way = v.offense ? -1 : 1, from = v.offense ? w : 0, at = 2 * pad + ball;
+  const p = paints[v.offense], y = L.downY, ball = h * L.ball / 2, way = v.offense ? -1 : 1, from = v.offense ? w : 0, at = 2 * pad + ball;
   g.fillStyle = css(p.main); g.fillRect(0, h * (L.top + L.gap), w, h);
   g.save();
   g.translate(from + way * at, h * y); g.rotate(L.ballTilt);
   g.fillStyle = ink(p); g.beginPath(); g.ellipse(0, 0, ball, ball * L.ballSlim, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = css(p.main); g.fillRect(-ball / 2, -pad / 4, ball, pad / 2);
   g.restore();
-  const start = v.offense ? 0 : at + ball, room = w - at - ball, down = w * L.downWide, spot = w * L.spotWide, space = v.spot ? (room - down - spot) / 3 : (room - down) / 2;
-  words(g, h, v.down.toUpperCase(), start + space + down / 2, y, L.down, down, ink(p));
-  words(g, h, v.spot, start + room - space - spot / 2, y, L.down, spot, second(p));
+  words(g, h, v.down.toUpperCase(), w / 2 + way * (at + ball) / 2, y, L.down, w - at - ball - 2 * pad, ink(p));
 }
 
 export class FootballBoard {

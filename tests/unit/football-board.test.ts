@@ -16,7 +16,7 @@ const lines = (m: BoardMatch): unknown => { const c = cardOf(m, TEAMS); return c
 
 describe("what the video boards say", () => {
   it("shows the score, the clock, the down and whose ball it is", () => {
-    expect(scoreOf(calm(state({ offense: 1, on: 25, down: 2, toGo: 4, quarter: 2, clock: 65, score: [7, 3] })), TEAMS)).toEqual({ kind: "score", names: ["VAN", "UGA"], score: [7, 3], quarter: "2nd", clock: "1:05", down: "2nd & 4", spot: "UGA 25", offense: 1 });
+    expect(scoreOf(calm(state({ offense: 1, on: 25, down: 2, toGo: 4, quarter: 2, clock: 65, score: [7, 3] })), TEAMS)).toEqual({ kind: "score", names: ["VAN", "UGA"], score: [7, 3], quarter: "2nd", clock: "1:05", down: "2nd & 4", offense: 1 });
     expect(scoreOf({ ...calm(state()), play: { phase: "live", t: 4, setup: { offense: 0 } } }, TEAMS).clock).toBe("0:56");
     expect(scoreOf(calm(state({ quarter: 5, clock: 0, overtime: { first: 0, possession: 1 } })), TEAMS)).toMatchObject({ quarter: "OT", clock: "" });
   });

@@ -1,71 +1,79 @@
-// Pictures of the football game on the stadium's video boards, from every camera of the game, at noon and at night, and of each card.
-// ./node_modules/.bin/tsx tests/e2e/footballBoard.ts [folder for the pictures]
-import { mkdirSync } from "node:fs";
+// Pictures of the football game on the stadium's two video boards: the score from the cameras of the game, and each card. Under a minute.
+// ./node_modules/.bin/tsx tests/e2e/footballBoard.ts [noon | night] [folder for the pictures]
+import { mkdirSync, writeFileSync } from "node:fs";
+import type { DynamicTexture } from "@babylonjs/core";
 import type { FootballGame } from "../../src/systems/footballGame";
 import type { GameState, Ruling } from "../../src/sim/footballTypes";
+import { CONFIG } from "../../src/core/config";
 import type { Game } from "../../src/core/game";
-import { start, toRing } from "./football";
+import { toRing } from "./football";
 import { openGame } from "./openGame";
 
 interface Dev { game: Game; football: FootballGame; time: { set(h: number): void }; snapWeather(k: string): void }
 
-const dir = process.argv[2] ?? "tests/e2e/out/football-board";
+const when = process.argv[2] ?? "noon", dir = process.argv[3] ?? "tests/e2e/out/football-board";
 mkdirSync(dir, { recursive: true });
-const { page, errors, close } = await openGame(undefined, { capture: "football-board" });
-const shot = (name: string): Promise<unknown> => page.screenshot({ path: `${dir}/${name}.jpg`, type: "jpeg", quality: 88 });
-/** Between plays: another situation, with what the last play was if that is to be seen. */
-const put = async (s: Partial<GameState>, call?: Ruling["call"]): Promise<void> => {
-  await page.waitForFunction(() => ["call", "over"].includes((window as unknown as Dev).football.current!.match.phase), undefined, { timeout: 25_000 });
-  await page.evaluate(({ s, call }) => {
-    const p = (window as unknown as Dev).football.current!, m = p.match;
-    m.state = { ...m.state, stage: "scrimmage", overtime: null, hashX: 0, running: false, ...s };
-    m.playClock = 25;
-    (p as unknown as { changeEnds(): void }).changeEnds();
-    (p as unknown as { board: { show: { left: number } } }).board.show.left = 0;
-    if (call) { m.ruling = { state: m.state, call, gained: 0, quarterEnded: false, points: call === "touchdown" || call === "fieldGoal" ? { side: m.state.offense, n: 6 } : null }; }
-  }, { s, call });
-};
+const { page, errors, close } = await openGame(undefined, { capture: `football-board-${when}` });
+const shot = (name: string): Promise<unknown> => page.screenshot({ path: `${dir}/${when}-${name}.jpg`, type: "jpeg", quality: 88 });
+/** Straight to the next call in another situation. call: what the play before it was, for its card. */
+const put = (s: Partial<GameState>, call?: Ruling["call"]): Promise<void> => page.evaluate(({ s, call }) => {
+  const p = (window as unknown as Dev).football.current!, m = p.match;
+  m.state = { ...m.state, stage: "scrimmage", overtime: null, hashX: 0, running: false, quarter: 1, clock: 74, score: [14, 10], offense: 0, on: 35, down: 2, toGo: 7, ...s };
+  (m as unknown as { startCall(): void }).startCall();
+  (p as unknown as { changeEnds(): void }).changeEnds();
+  if (call) m.ruling = { state: m.state, call, gained: 0, quarterEnded: false, points: call === "touchdown" || call === "fieldGoal" ? { side: m.state.offense, n: 6 } : null };
+}, { s, call });
 try {
-  page.setDefaultTimeout(20_000);
-  await page.evaluate(() => { const w = window as unknown as Dev; w.time.set(12); w.snapWeather("clear"); });
+  page.setDefaultTimeout(15_000);
+  await page.evaluate((h) => { const w = window as unknown as Dev; w.time.set(h); w.snapWeather("clear"); }, when === "night" ? 22 : 12);
   await toRing(page);
   await shot("before");
-  await page.evaluate(() => (window as unknown as Dev).game.events.emit("sportGuide", { id: "football" })); // its first time popup, read and gone
-  await page.locator(".u-screen.s-sport").waitFor({ state: "visible" });
+  await page.keyboard.press("KeyE");
+  await page.locator(".u-screen.s-sport").waitFor({ state: "visible" }); // the guide of a first game lies over the teams
   await page.keyboard.press("Escape");
   await page.locator(".u-screen").waitFor({ state: "hidden" });
-  await start(page, "Georgia");
-  await page.waitForTimeout(2500);
-  for (const [when, hour] of [["noon", 12], ["night", 22]] as const) {
-    await page.evaluate((h) => (window as unknown as Dev).time.set(h), hour);
-    for (const quarter of [1, 2]) for (const offense of [0, 1] as const) { // both ways, with and without the ball
-      await put({ quarter, clock: 74, score: [14, 10], offense, on: 35, down: 2, toGo: 7 });
-      await page.waitForTimeout(1600);
-      await shot(`${when}-q${quarter}-${offense ? "defense" : "offense"}-call`);
-      await page.keyboard.press("Digit1");
-      await page.waitForTimeout(1300);
-      await shot(`${when}-q${quarter}-${offense ? "defense" : "offense"}-set`);
-      await page.keyboard.press("Space");
-      await page.waitForTimeout(300);
-      await page.keyboard.press("KeyX");
-    }
-    for (const quarter of [1, 2]) {
-      await put({ quarter, clock: 74, score: [14, 10], offense: 0, on: 80, down: 4, toGo: 7 });
-      await page.waitForTimeout(700);
-      const i = await page.evaluate(() => (window as unknown as Dev).football.current!.match.cards(0).findIndex((c) => c.kind === "fieldGoal"));
-      await page.keyboard.press(`Digit${i + 1}`);
-      await page.waitForTimeout(1300);
-      await shot(`${when}-q${quarter}-kick`);
-      await page.keyboard.press("KeyE");
-    }
+  await page.getByRole("button", { name: /^Georgia,/ }).click();
+  await page.waitForTimeout(500); // Enter counts only once the screen has been up a moment
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => !!(window as unknown as Dev).football.current);
+  await page.waitForTimeout(1500);
+
+  // In quarter 1 the home side goes for the north board, in quarter 2 for the south east one. Defense looks the same way as the offense would.
+  for (const [name, s, card] of [
+    ["north-offense", { quarter: 1 }, "Digit1"], ["south-east-offense", { quarter: 2 }, "Digit1"],
+    ["north-defense", { quarter: 1, offense: 1 }, "Digit1"], ["south-east-defense", { quarter: 2, offense: 1 }, "Digit1"],
+    ["north-kick", { quarter: 1, on: 80, down: 4 }, "fieldGoal"], ["south-east-kick", { quarter: 2, on: 80, down: 4 }, "fieldGoal"],
+  ] as const) {
+    await put(s);
+    await page.waitForTimeout(500);
+    const at = card === "fieldGoal" ? await page.evaluate(() => (window as unknown as Dev).football.current!.match.cards(0).findIndex((c) => c.kind === "fieldGoal")) + 1 : 1;
+    await page.keyboard.press(`Digit${at}`);
+    await page.waitForTimeout(1100);
+    await shot(name);
   }
-  const drawn = await page.evaluate(async () => {
-    const { game: { scene, engine } } = window as unknown as Dev, mesh = scene.meshes.find((m) => m.name === "footballBoard")!, size = mesh.material!.getActiveTextures()[0]!.getSize();
-    const calls = async (): Promise<number> => { await new Promise((r) => setTimeout(r, 300)); return (engine as unknown as { _drawCalls: { current: number } })._drawCalls.current; };
-    const on = await calls(); mesh.isVisible = false; const off = await calls(); mesh.isVisible = true;
-    return { on, off, size, parts: mesh.subMeshes.length };
+  const ot = { quarter: 5, clock: 0, on: CONFIG.football.rules.overtimeOn, down: 1, toGo: 10, overtime: { first: 0, possession: 0 } } as const;
+  // From the line up of a play, where the board stands clear of the score at the top of the screen. With Vanderbilt on offense a sack or a turnover is Georgia's.
+  for (const [name, s, call] of [
+    ["card-touchdown", { quarter: 1 }, "touchdown"], ["card-field-goal", { quarter: 2 }, "fieldGoal"], ["card-interception", { quarter: 1 }, "interception"], ["card-fumble", { quarter: 2 }, "fumble"], ["card-sack", { quarter: 1 }, "sack"],
+    ["card-hush", { quarter: 2, down: 3 }, undefined], ["card-noise", { quarter: 1, offense: 1, down: 3 }, undefined],
+    ["card-halftime", { quarter: 3, clock: CONFIG.football.rules.quarterSec }, undefined], ["card-overtime", ot, undefined], ["card-final", { quarter: 4, clock: 0, stage: "over" }, undefined],
+  ] as const) {
+    await put({}); await page.waitForTimeout(100); // so the next card is a new one
+    await put(s, call); await page.waitForTimeout(300);
+    await page.keyboard.press("Digit1"); await page.waitForTimeout(1000);
+    await shot(name);
+    // The sheet both boards are cut from, as it is painted: north above, south east below.
+    const png = await page.evaluate(() => {
+      const mesh = (window as unknown as Dev).game.scene.meshes.find((m) => m.name === "footballBoard")!;
+      return ((mesh.material!.getActiveTextures()[0] as DynamicTexture).getContext() as unknown as CanvasRenderingContext2D).canvas.toDataURL("image/png");
+    });
+    writeFileSync(`${dir}/sheet-${name}.png`, Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
+  }
+  const board = await page.evaluate(() => {
+    const mesh = (window as unknown as Dev).game.scene.meshes.find((m) => m.name === "footballBoard")!;
+    return { parts: mesh.subMeshes.length, size: mesh.material!.getActiveTextures()[0]!.getSize() };
   });
-  console.log("board", JSON.stringify(drawn));
+  console.log("draw calls and texture", JSON.stringify(board));
   for (const e of errors) console.log("page error", e);
   if (errors.length) process.exitCode = 1;
-} finally { await close(); }
+} catch (e) { await shot("stuck"); throw e; } finally { await close(); }
