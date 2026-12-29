@@ -216,12 +216,12 @@ export class FootballHud {
     this.staminaFill = el("i", "", "", this.stamina);
     this.hint = el("div", "u-panel u-fb-hint", "", this.low);
     this.hintWords = el("span", "", "", this.hint);
-    this.hintSkip = button(this.hint, "u-btn", TEXT.skip, () => on.skip());
+    this.hintSkip = button(this.hint, "u-btn u-fb-skip", TEXT.skip, () => on.skip());
     this.call = el("div", "u-fb-call", "", this.low);
     const head = el("div", "u-panel u-fb-callhead", "", this.call);
     this.callClock = el("b", "u-fb-play", "", head);
     this.callWords = el("span", "", "", head);
-    this.callSkip = button(head, "u-btn", TEXT.skip, () => on.skip());
+    this.callSkip = button(head, "u-btn u-fb-skip", TEXT.skip, () => on.skip());
     this.timeout = button(head, "u-btn", TEXT.timeout, () => on.timeout(), "T");
     this.timeoutLeft = el("span", "u-fb-count", "", this.timeout);
     button(head, "u-btn", TEXT.leave, () => on.askLeave(), "L");
@@ -238,6 +238,9 @@ export class FootballHud {
     window.addEventListener("keydown", this.onKey, true);
     window.addEventListener("resize", this.onResize);
   }
+
+  /** Against a friend no drive is skipped. */
+  friendly(on: boolean): void { this.root.classList.toggle("friendly", on); }
 
   /** The 15 cards, the difficulty and "Play a friend". */
   showOpponents(view: OpponentsView | null): void {

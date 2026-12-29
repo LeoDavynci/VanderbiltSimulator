@@ -14,6 +14,7 @@ export const TEXT = {
   friend: "Play a Friend", friendTitle: "PLAY A FRIEND", friendPick: "PICK YOUR TEAM", friendPickSub: "Your friend is Vanderbilt. Pick who you bring to Nashville.",
   friendPicking: "Your friend is picking a team.", pickTeam: "Pick Team", ready: "Ready", notReady: "Not ready",
   waitingCall: "Waiting for the other sideline...",
+  offline: "Cannot reach other players right now. Go back and try again.", full: "Two friends are already playing. Try again after their game.",
 } as const;
 export const DIFFICULTIES: readonly (readonly [Difficulty, string])[] = [["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]];
 

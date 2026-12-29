@@ -94,3 +94,4 @@ body.is-football :is(.u-hotbar-bar, .u-kick-bar .u-disc-score) { visibility: hid
 @keyframes u-fb-fade { from { opacity: 0; } }
 .u-fb.calm :is(.u-fb-result, .u-fb-moment, .u-fb-screen) { animation-duration: .01s !important; }
 @media (prefers-reduced-motion: reduce) { .u-fb :is(.u-fb-result, .u-fb-moment), .u-fb-screen { animation-duration: .01s !important; } }
+.u-fb.friendly .u-fb-skip { display: none; }

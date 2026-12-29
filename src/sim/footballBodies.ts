@@ -66,6 +66,8 @@ export class FootballBodies {
   private readonly movers: Mover[];
   private readonly was = new Float64Array(22 * 4); // of the play: x, z, h and yaw a step ago
   private wasPlay: PlaySim | null = null;
+  /** On a friend's screen: how far the man you move (an index into the play) is drawn ahead of the last news of him, in meters on the ground. */
+  readonly lead = { who: -1, e: 0, n: 0 };
   private rnd = mulberry32(1);
 
   constructor() {
@@ -73,10 +75,19 @@ export class FootballBodies {
     this.all = this.movers;
   }
 
-  /** Before each step of the match: where the play was, to draw between two steps. */
-  remember(play: PlaySim | null): void {
+  /** Before each step of the match: where the play was, to draw between two steps. part: only this much of the way there, for a picture between two snapshots. */
+  remember(play: PlaySim | null, part = 1): void {
+    const k = this.wasPlay === play ? part : 1, w = this.was;
     this.wasPlay = play;
-    play?.players.forEach((p, i) => { this.was[i * 4] = p.x; this.was[i * 4 + 1] = p.z; this.was[i * 4 + 2] = p.h; this.was[i * 4 + 3] = p.yaw; });
+    play?.players.forEach((p, i) => { const j = i * 4; w[j] = lerp(w[j]!, p.x, k); w[j + 1] = lerp(w[j + 1]!, p.z, k); w[j + 2] = lerp(w[j + 2]!, p.h, k); w[j + 3] = w[j + 3]! + wrap(p.yaw - w[j + 3]!) * k; });
+  }
+  /** Whom the lead is for from now on. The one before glides back to where he is. */
+  leadFor(play: PlaySim, who: number): void {
+    const L = this.lead;
+    if (who === L.who) return;
+    const m = L.who >= 0 ? this.movers[bodyOf(play.setup.offense, L.who)]! : null;
+    if (m?.follows) { m.offE += L.e; m.offN += L.n; }
+    Object.assign(L, { who, e: 0, n: 0 });
   }
 
   /** Everyone on their marks at once, for the first play and after a jump in the game. */
@@ -89,8 +100,8 @@ export class FootballBodies {
     });
   }
 
-  /** The 22 of the play, part of the way (alpha) from the step before to this one. Whoever is not in their place yet hurries to it. */
-  follow(play: PlaySim, h: Heading, alpha: number, dt: number): void {
+  /** The 22 of the play, part of the way (alpha) from the step before to this one. Whoever is not in their place yet hurries to it. age: seconds since the play was last heard of, on a friend's screen. */
+  follow(play: PlaySim, h: Heading, alpha: number, dt: number, age = 0): void {
     const from = this.wasPlay === play ? alpha : 1, set = play.phase === "set", on = new Set<Mover>();
     play.players.forEach((p, i) => {
       const m = this.movers[bodyOf(play.setup.offense, i)]!, w = this.was, j = i * 4, at = toGround(h, { x: lerp(w[j]!, p.x, from), z: lerp(w[j + 1]!, p.z, from) });
@@ -101,11 +112,11 @@ export class FootballBodies {
       }
       const gap = Math.hypot(m.offE, m.offN), v = gap > W.farM ? Infinity : set ? clamp(gap / S.set, S.setMin, Math.max(S.setMax, gap / S.set)) : S.live, left = gap > 1e-3 ? Math.max(0, gap - v * dt) / gap : 0;
       m.offE *= left; m.offN *= left;
-      const e = at.e + m.offE, n = at.n + m.offN, de = e - m.e, dn = n - m.n, moved = Math.hypot(de, dn), far = gap * left > S.run;
+      const ahead = i === this.lead.who ? this.lead : null, e = at.e + m.offE + (ahead?.e ?? 0), n = at.n + m.offN + (ahead?.n ?? 0), de = e - m.e, dn = n - m.n, moved = Math.hypot(de, dn), far = gap * left > S.run || (!!ahead && Math.hypot(ahead.e, ahead.n) > S.run);
       if (dt > 0) m.speed = Math.min(12, moved / dt);
       m.e = e; m.n = n; m.h = lerp(w[j + 2]!, p.h, from); m.facing = turned(h, p.facing);
       if (far && (p.act === "ready" || p.act === "stance" || p.act === "run")) { this.turn(m, Math.atan2(de, dn), dt); this.does(m, "run", dt); }
-      else { this.turn(m, turned(h, this.wasPlay === play ? w[j + 3]! + wrap(p.yaw - w[j + 3]!) * alpha : p.yaw), p.act === "down" ? 1 : dt * 2); m.act = p.act; m.actT = p.actT; }
+      else { this.turn(m, turned(h, this.wasPlay === play ? w[j + 3]! + wrap(p.yaw - w[j + 3]!) * alpha : p.yaw), p.act === "down" ? 1 : dt * 2); m.actT = age && m.act === p.act && Math.abs(p.actT + age - m.actT) < S.act ? m.actT + dt : p.actT + age; m.act = p.act; }
     });
     for (const m of this.movers) if (!on.has(m)) { m.follows = false; this.leave(m); this.walk(m, dt); }
   }

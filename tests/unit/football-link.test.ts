@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { gameRoster } from "../../shared/secTeams";
 import { CONFIG } from "../../src/core/config";
 import { decodeEvent, decodePress, encodeEvent, encodePress, FootballLink } from "../../src/net/footballLink";
 import { MATCH_EVENT_MAX_BYTES, MatchHub, type MatchGame, type MatchHost, type MatchState } from "../../src/net/matches";
+import { FootballMatch } from "../../src/sim/footballMatch";
 import { IDLE_PAD, type GameState, type MatchEvent, type MatchPhase, type MatchSetup, type MatchSim, type MatchSnap, type Pad, type Ruling, type Side } from "../../src/sim/footballTypes";
 
 const N = CONFIG.football.net;
@@ -252,6 +254,38 @@ describe("playing", () => {
     guest.link.leave(); host.link.join(); run(0.3);
     expect(host.link.state).toBe("waiting");
   });
+});
+
+it("shows both the same real game, play by play, with 150 ms each way", () => {
+  const relay = new Relay(), nets = [new Client(relay, 1), new Client(relay, 2)] as const, links = nets.map((n) => new FootballLink(n, () => relay.time)) as [FootballLink, FootballLink];
+  relay.delay = 75; // to the relay, and the same again from it
+  const matches: (FootballMatch | null)[] = [null, null], heard: string[][] = [[], []], plays: string[][] = [[], []];
+  let stopped = false;
+  const frame = (keys: [Pad, Pad]): void => {
+    relay.pass(1000 / 60);
+    links.forEach((link, i) => {
+      link.update(1 / 60);
+      if (link.setup) matches[i] ??= new FootballMatch({ teams: ["vanderbilt", link.setup.team], rosters: [gameRoster("vanderbilt"), gameRoster(link.setup.team)], difficulty: "normal", human: [true, true], seed: link.setup.seed });
+      const m = matches[i];
+      if (!m) return;
+      link.apply(m);
+      let news: MatchEvent[];
+      if (link.hosting) { if (!stopped) m.step(1 / 60, link.pads(keys[0])); news = m.drain(); link.send(m, news); } else { link.input(keys[1]); news = link.drain(); }
+      for (const e of news) if (e.kind === "ruling") heard[i]!.push(`${e.ruling.call} ${e.ruling.gained.toFixed(2)}`);
+      const p = m.phase === "play" ? m.play!.setup : null, name = p && `${p.offensePlay.id} ${p.defensePlay.id} ${p.seed} ${p.seen} ${p.last}`;
+      if (name && plays[i]!.at(-1) !== name) plays[i]!.push(name);
+    });
+  };
+  const run = (sec: number, keys: (i: number) => [Pad, Pad] = () => [{ ...IDLE_PAD }, { ...IDLE_PAD }]): void => { for (let i = 0; i < sec * 60; i++) frame(keys(i)); };
+  links[0].join(); run(0.5); links[1].join(); run(0.5); links[1].choose("lsu", true); run(1);
+  // Each calls, snaps and runs, by the state their own screen shows.
+  run(150, (i) => matches.map((m, side): Pad => ({ ...IDLE_PAD, call: m!.phase === "call" && !m!.picked[side] && i % 30 === 0 ? i / 30 % 4 : -1, action: m!.phase === "play" && m!.play!.phase === "set" && m!.state.offense === side && i % 60 === 0, mz: 1, needle: m!.phase === "kick" && i % 90 === 0 ? 0.1 : null })) as [Pad, Pad]);
+  stopped = true; run(1); // what is on its way gets there
+  expect(plays[0]!.length).toBeGreaterThan(6);
+  expect(plays[1]).toEqual(plays[0]);
+  expect(heard[1]).toEqual(heard[0]);
+  expect(matches[1]!.state.score).toEqual(matches[0]!.state.score);
+  expect(Math.max(...relay.sizes)).toBeLessThanOrEqual(MATCH_EVENT_MAX_BYTES);
 });
 
 describe("one of them goes", () => {

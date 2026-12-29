@@ -830,7 +830,7 @@ if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.
 keep({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
 // Football against the SEC, on a laptop: the ring at midfield of the stadium.
 if (!mobile) {
-  football = keep(new FootballGame(scene, game.events, input, walker, new StadiumOnly(scene, game, lighting, () => always), sportAudio, save, {
+  football = keep(new FootballGame(scene, game.events, input, walker, new StadiumOnly(scene, game, lighting, () => always), sportAudio, save, net, {
     allowed: () => freeToPlay() && !inGame(), talking: () => walker.talkingTo !== null, calm: () => walker.reduceMotion || stillPlease.matches, night: () => nightAmount(skyState(time.skyHour).elevationDeg),
     floorAt: (x, z) => net.floorAt(x, z), capture: () => safeRequestPointerLock(canvas),
   }));
