@@ -32,7 +32,6 @@ export interface FootballHost {
   readonly calm: () => boolean; // "Reduce camera motion"
   readonly floorAt: (x: number, z: number) => number;
   readonly capture: () => void; // take the mouse again
-  readonly crowdMul: number;
 }
 
 /** One more finished game against a team. A game cannot end level. */
@@ -61,7 +60,7 @@ export class FootballGame implements System {
   private dx = 0; private dy = 0;
 
   constructor(private readonly scene: Scene, private readonly events: EventBus, private readonly input: Input, private readonly walker: Walker, private readonly stadium: StadiumOnly, sport: SportAudio, private readonly save: SaveData, private readonly host: FootballHost) {
-    this.crowd = new FootballCrowd(scene, host.crowdMul);
+    this.crowd = new FootballCrowd(scene);
     this.sideline = new FootballSideline(scene);
     this.audio = new FootballAudio(sport);
     events.on("modeStarted", ({ kind }) => { if (kind !== "football") this.quit(); });

@@ -832,7 +832,7 @@ keep({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(tim
 if (!mobile) {
   football = keep(new FootballGame(scene, game.events, input, walker, new StadiumOnly(scene, game, lighting, () => always), sportAudio, save, {
     allowed: () => freeToPlay() && !inGame(), talking: () => walker.talkingTo !== null, calm: () => walker.reduceMotion || stillPlease.matches, night: () => nightAmount(skyState(time.skyHour).elevationDeg),
-    floorAt: (x, z) => net.floorAt(x, z), capture: () => safeRequestPointerLock(canvas), crowdMul: tierCfg.crowdMul,
+    floorAt: (x, z) => net.floorAt(x, z), capture: () => safeRequestPointerLock(canvas),
   }));
   sportRing({ ...FOOTBALL_RING, ring: CONFIG.football.game.ring }, () => football!.playing);
   sportGames.push(() => football!.playing);
