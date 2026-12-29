@@ -63,7 +63,7 @@ const mean = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0) / (v
 /** Yards a call may expect to gain, or give up, against the other side's last calls, over what that defense gives up to all plays alike: a team that mixes its calls gives nothing away. */
 const expected = (card: Extract<Card, { play: unknown }>, seen: readonly number[]): number => mean(seen.map((i, n) => {
   const attack = card.kind === "offense";
-  if (attack && seen.slice(0, n).filter((j) => j === i).length < C.chance) return 0; // twice may be chance, only a defense that keeps coming tells it something
+  if (attack && seen.slice(0, n).filter((j) => j === i).length < C.chance) return 0; // a few times may be chance, only a defense that keeps coming tells it something
   const defense = (attack ? DEFENSE_PLAYS[i]?.id : card.play.id) ?? "", yards = GIVES[(attack ? card.play.id : OFFENSE_PLAYS[i]?.id) ?? ""]?.[defense];
   return yards === undefined ? 0 : yards - mean(KNOWN.map((g) => g[defense]!));
 }));
