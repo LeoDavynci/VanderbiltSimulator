@@ -74,6 +74,11 @@ const toGo = (s: Spot): string => (s.on + s.toGo > 99.5 ? "goal" : String(Math.m
 export const downLine = (s: Spot): string => `${ORDINAL[s.down - 1]!} and ${toGo(s)}`;
 /** The same for the score bug: "2nd & 4", "1st & Goal", and what to call the try after a touchdown. */
 export const downShort = (s: Spot): string => (s.stage === "over" ? "Final" : s.stage === "try" ? "Try" : `${ORDINAL[s.down - 1]!} & ${toGo(s).replace("g", "G")}`);
+/** Where the ball is: "VAN 25", "UGA 35", "50". Nothing for a try or at the end. */
+export const spotText = (s: Pick<GameState, "on" | "offense" | "stage">, teams: readonly { readonly short: string }[]): string => {
+  const on = Math.round(s.on);
+  return s.stage !== "scrimmage" ? "" : on === 50 ? "50" : on < 50 ? `${teams[s.offense]!.short} ${Math.max(1, on)}` : `${teams[other(s.offense)]!.short} ${Math.max(1, FIELD_YARDS - on)}`;
+};
 /** Seconds left as "1:05", never 0:00 while any are left. */
 export const clockText = (sec: number): string => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 export const quarterText = (q: number): string => (q <= 4 ? `${ORDINAL[q - 1]!} Quarter` : q === 5 ? "Overtime" : `Overtime ${q - 4}`);
