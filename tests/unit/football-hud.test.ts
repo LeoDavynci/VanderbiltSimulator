@@ -71,6 +71,12 @@ describe("result lines", () => {
   it("have no em dashes", () => {
     for (const words of [...Object.values(TEXT), ...Object.values(HINTS), ...Object.values(ANNOUNCER)]) expect(words).not.toContain("\u2014");
   });
+  it("spell out movement keys as separate keycaps matching the rest of the game", () => {
+    for (const words of Object.values(HINTS)) expect(words).not.toContain("[WASD]");
+    expect(HINTS.quarterback).toContain("[W] [A] [S] [D]");
+    expect(HINTS.runner).toContain("[W] [A] [S] [D]");
+    expect(HINTS.defense).toContain("[W] [A] [S] [D]");
+  });
 });
 
 describe("team colors", () => {

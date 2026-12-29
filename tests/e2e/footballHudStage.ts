@@ -84,7 +84,7 @@ export const SCENES: Record<string, () => void> = {
   "touchdown-us": () => { bug(SC, { score: [20, 10], stage: "try" }); hud.showResult(resultView(ruling("touchdown", 8, { points: { side: 0, n: 6 } }), SC, 0, 0)); hud.showAnnouncer("touchdown"); },
   halftime: () => { bug(MSST, { quarter: 3, clock: 120 }, null); hud.showMoment({ title: "Halftime", sub: scoreLine(MSST, [14, 10]) }); hud.showAnnouncer("halftime"); },
   overtime: () => { bug([NONE, { ...by("south-carolina"), logo: "" }], { quarter: 5, overtime: { first: 0, possession: 0 } }, null); hud.showMoment({ title: quarterText(5), sub: overtimeLine(by("south-carolina"), 75) }); },
-  kick: () => { bug(TENN, { down: 4 }, null); hud.showResult({ text: "Timeout, South Carolina.", size: "small", side: null, cheer: false }); events.emit("kickView", { view: { needle: 0.2, zone: 0.3, meter: true, live: true, pick: false, title: "42 yards", hint: "Stop the needle in the zone", score: 0, best: 0, text: "", tone: "" } }); },
+  kick: () => { bug(TENN, { down: 4 }, null); hud.showResult({ text: "Timeout, South Carolina.", size: "small", side: null, cheer: false }); events.emit("kickView", { view: { needle: 0.2, zone: 0.3, meter: true, live: true, pick: false, title: "42 yards", hint: "For three points", score: 0, best: 0, text: "", tone: "", stopLabel: "Leave" } }); },
   final: () => { bug(SC, { stage: "over", quarter: 5 }, null); hud.showFinal({ teams: SC, score: [24, 17], stats: [stats(0), stats(4)], friend: false }); },
   "final-long": () => { bug(MSST, { stage: "over", score: [102, 118] }, null); hud.showFinal({ teams: MSST, score: [102, 118], stats: [stats(0), stats(4)], friend: true }); },
   leave: () => { bug(TENN); call(PLAYS); hud.showLeave(true); },

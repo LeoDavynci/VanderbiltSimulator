@@ -292,7 +292,7 @@ export function sportGuideSteps(id: SportGuideId, touch = false): readonly Guide
             ? ["Football needs a {laptop keyboard}. On a phone you can kick field goals at either end of the field."]
             : [
                 "Press [1] to [6] or click a card to call a play, then [Space] to snap.",
-                "Move with [WASD]. {Numbers} [1] to [5] float over your receivers: tap one to lob, hold for a bullet, hold a direction to lead. [X] throws it away.",
+                "Move with [W] [A] [S] [D]. {Numbers} [1] to [5] float over your receivers: tap one to lob, hold for a bullet, hold a direction to lead. [X] throws it away.",
                 "With the ball, wait for your blockers and then [Shift] sprints, [Space] jukes, [E] stiff arms and [X] dives. As a catch comes down, [Space] goes up for it and [E] makes sure of it.",
               ],
           figures: photo("football", 1, "Reading the defense before the snap"),

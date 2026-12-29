@@ -207,6 +207,7 @@ export class FootballHud {
     this.result.setAttribute("role", "status");
     this.line = el("b", "", "", this.result);
     this.announcer = el("div", "u-panel u-fb-announcer", "", top);
+    this.announcer.setAttribute("role", "status");
 
     this.moment = el("div", "u-panel u-fb-moment", "", root);
     this.moment.setAttribute("role", "status");
@@ -214,6 +215,7 @@ export class FootballHud {
 
     this.low = el("div", "u-fb-low", "", root);
     this.stamina = el("div", "u-fb-stamina", "", this.low);
+    this.stamina.setAttribute("aria-hidden", "true");
     this.staminaFill = el("i", "", "", this.stamina);
     this.hint = el("div", "u-panel u-fb-hint", "", this.low);
     this.hintWords = el("span", "", "", this.hint);
@@ -250,7 +252,7 @@ export class FootballHud {
       let difficulty = view!.difficulty;
       heading(panel, TEXT.chooseTitle, TEXT.chooseSub);
       const chosen = this.teamGrid(panel, teams, s), foot = el("div", "u-fb-foot", "", panel);
-      button(foot, "u-btn", TEXT.back, () => this.on.back(), "Esc");
+      button(foot, "u-btn", TEXT.back, () => this.on.back());
       const levels = el("div", "u-fb-levels", "", foot);
       levels.setAttribute("role", "group"); levels.setAttribute("aria-label", "Difficulty");
       const picks = DIFFICULTIES.map(([id, label]) => button(levels, "u-btn", label, () => { difficulty = id; light(); }));
@@ -258,7 +260,7 @@ export class FootballHud {
       light();
       if (friend) button(foot, "u-btn", TEXT.friend, () => this.on.friend());
       s.start = () => this.on.opponent(chosen(), difficulty);
-      button(foot, "u-btn primary", TEXT.kickOff, s.start, "Enter");
+      button(foot, "u-btn primary", TEXT.kickOff, s.start);
     });
   }
 
@@ -278,8 +280,8 @@ export class FootballHud {
         });
       }
       const foot = el("div", "u-fb-foot", "", panel);
-      const back = button(foot, "u-btn", TEXT.back, () => this.on.friendBack(), "Esc");
-      if (chosen) { s.start = () => this.on.friendTeam(chosen()); button(foot, "u-btn primary", TEXT.pickTeam, s.start, "Enter"); return; }
+      const back = button(foot, "u-btn", TEXT.back, () => this.on.friendBack());
+      if (chosen) { s.start = () => this.on.friendTeam(chosen()); button(foot, "u-btn primary", TEXT.pickTeam, s.start); return; }
       s.first = () => back;
       if (phase !== "ready") return;
       const go = button(foot, "u-btn primary", TEXT.ready, () => this.on.friendReady(), "Enter");
@@ -376,7 +378,9 @@ export class FootballHud {
     }
     if (!view) return;
     this.badges.forEach((b, i) => {
-      this.place(b, `badge${i}`, view.badges[i] ?? null);
+      const raw = view.badges[i] ?? null, pad = H.badgePad;
+      const clamped = raw ? { x: Math.min(this.w - pad, Math.max(pad, raw.x)), y: Math.min(this.h - pad, Math.max(pad, raw.y)) } : null;
+      this.place(b, `badge${i}`, clamped);
       const power = view.held?.key === i ? view.held.power : -1;
       if (!this.changed(`power${i}`, power.toFixed(2))) return;
       b.classList.toggle("held", power >= 0);
@@ -410,7 +414,7 @@ export class FootballHud {
   /** The card at the start of a quarter, at halftime and in overtime: a title, and the score under it. */
   showMoment(view: { readonly title: string; readonly sub: string } | null): void {
     this.moment.hidden = !view;
-    if (view) [view.title, view.sub].forEach((words, i) => setSportText(this.momentWords[i]!, words));
+    if (view) { this.root.classList.toggle("calm", this.calm()); [view.title, view.sub].forEach((words, i) => setSportText(this.momentWords[i]!, words)); }
   }
 
   showFinal(view: FinalView | null): void {
@@ -427,8 +431,8 @@ export class FootballHud {
       for (const words of [teams[0].short, "", teams[1].short]) el("th", "", words, head).scope = "col";
       for (const [a, label, b] of statRows(stats)) { const tr = el("tr", "", "", body); el("td", "", a, tr); el("th", "", label, tr).scope = "row"; el("td", "", b, tr); }
       const foot = el("div", "u-fb-foot", "", panel);
-      button(foot, "u-btn", TEXT.done, () => this.on.done(), "Esc");
-      const again = button(foot, "u-btn primary", TEXT.again, () => this.on.again(), "Enter");
+      button(foot, "u-btn", TEXT.done, () => this.on.done());
+      const again = button(foot, "u-btn primary", TEXT.again, () => this.on.again());
       s.first = () => again;
     });
   }
@@ -440,7 +444,7 @@ export class FootballHud {
       heading(panel, TEXT.leaveTitle, TEXT.leaveBody);
       const foot = el("div", "u-fb-foot", "", panel);
       button(foot, "u-btn", TEXT.leave, () => this.on.leave());
-      const stay = button(foot, "u-btn primary", TEXT.stay, () => this.on.stay(), "Esc");
+      const stay = button(foot, "u-btn primary", TEXT.stay, () => this.on.stay());
       s.first = () => stay;
     });
   }

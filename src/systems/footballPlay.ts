@@ -447,7 +447,7 @@ export class FootballPlay {
     const meter = m.phase === "kick" && k && this.attack && (k.t ?? -1) < 0.15; // gone with the ball
     if (meter) {
       const live = k.t === null;
-      events.emit("kickView", { view: { needle: k.needle, zone: zoneHalf(kickDistance(k.spot)), meter: true, live, pick: false, title: `${Math.round(kickYards(k.state))} yards`, tone: "", hint: s.stage === "try" ? "For one point" : "For three points", score: 0, best: 0, text: "" } });
+      events.emit("kickView", { view: { needle: k.needle, zone: zoneHalf(kickDistance(k.spot)), meter: true, live, pick: false, title: `${Math.round(kickYards(k.state))} yards`, tone: "", hint: s.stage === "try" ? "For one point" : "For three points", score: 0, best: 0, text: "", stopLabel: TEXT.leave } });
     } else if (this.metered) events.emit("kickView", { view: null });
     this.metered = !!meter;
     this.buzz *= Math.exp(-dt * G.buzzRate);
