@@ -48,6 +48,9 @@ describe("result lines", () => {
     const half = { quarterEnded: true, state: state({ quarter: 3, offense: 1, down: 1, toGo: 10 }) };
     expect(resultLine(ruling("gain", 4, half), TEAMS, 0)).toBe("Gain of 4.");
     expect(resultLine(ruling("firstDown", 14, half), TEAMS, 0)).toBe("First down, Vanderbilt! Gain of 14.");
+    const again = { state: state({ quarter: 6, offense: 1, overtime: { first: 1, possession: 0 } }), quarterEnded: true }; // a new overtime, and the same side starts it
+    expect(resultLine(ruling("downs", 0, again), TEAMS, 1)).toBe("Turnover on downs.");
+    expect(resultLine(ruling("downs"), TEAMS, 1)).toBe("Turnover on downs. Vanderbilt ball.");
     expect(resultLine(ruling("gain", 4, { state: state({ stage: "over" }) }), TEAMS, 0)).toBe("Gain of 4.");
     expect(resultLine(ruling("gain", 4, { quarterEnded: true, state: state({ quarter: 2 }) }), TEAMS, 0)).toBe("Gain of 4. 2nd and 4.");
   });
