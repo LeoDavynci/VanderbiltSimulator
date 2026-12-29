@@ -59,7 +59,7 @@ describe("2,000 plays", () => {
     expect(up.yards / up.plays).toBeGreaterThan(mine + 0.8); expect(down.yards / down.plays).toBeLessThan(mine - 0.8);
   });
   it("go better for the AI on hard than on easy, on both sides of the ball", () => {
-    const by = (difficulty: "easy" | "hard", side: 0 | 1): number => { const s = season(480, { offense: 0, difficulty, human: side ? [true, false] : [false, true] }); return s.yards / s.plays; };
+    const by = (difficulty: "easy" | "hard", side: 0 | 1): number => { const s = season(720, { offense: 0, difficulty, human: side ? [true, false] : [false, true] }); return (s.yards - 30 * s.picks) / s.plays; }; // a pick costs about 30 yards
     expect(by("hard", 0)).toBeGreaterThan(by("easy", 0) + 0.3); // it has the ball
     expect(by("hard", 1)).toBeLessThan(by("easy", 1) - 0.3); // it defends
   });

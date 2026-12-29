@@ -72,7 +72,8 @@ export class FootballSim implements PlaySim, World {
       const job = dp.jobs[n]!, corner = n === 7 || n === 8;
       let x = spot + dx * YARD;
       const m = job.kind === "man" ? bodies[job.slot]! : null, inside = Math.abs((m?.homeX ?? spot) - spot) > 3 ? 0.4 : 0;
-      if (m && m.i !== 1) x = m.homeX - Math.sign(m.homeX - spot) * inside; else if (corner) x = spot + (n === 7 ? lo : hi); // over his man, or over the widest receiver
+      if (m) x = m.homeX + (m.i === 1 ? S.backShade * YARD : -inside) * Math.sign(m.homeX - spot); // a step ahead of a back, who is quicker than he is
+      else if (corner) x = spot + (n === 7 ? lo : hi); // over his man, or over the widest receiver
       bodies.push(make(n + 11, setup.rosters[other(offense)].defense[n]!, clamp(x, -wide, wide), Math.min(GOAL + S.back - 1.5, this.los + dz * YARD)));
     });
     for (let i = 12; i < 22; i++) for (let j = 11; j < i; j++) if (hypot(bodies[i]!.x - bodies[j]!.x, bodies[i]!.z - bodies[j]!.z) < 1.5) bodies[i]!.homeZ = bodies[i]!.z += 2.2; // two called to one spot: one plays behind the other
@@ -191,10 +192,16 @@ export class FootballSim implements PlaySim, World {
       return;
     }
     if (holds) {
-      if (b.wait > 0 || this.wrapLeft > 0) { if (p.dive && this.wrapLeft <= 0) this.lunge(b, "dive"); return; }
+      const T = S.tackle;
+      if (this.wrapLeft > 0) return;
       if (p.dive) this.lunge(b, "dive");
-      else if (p.hit) { this.act(b, "stiffArm"); b.wait = S.tackle.moveSec; }
-      else if (p.action) { this.act(b, "juke"); b.wait = S.tackle.moveSec; b.vx += Math.cos(b.yaw) * Math.sign(p.mx || 1) * 1.5; }
+      else if (p.hit || p.action) {
+        const early = b.wait > 0, keep = early ? T.stumble : T.moveKeep;
+        b.wait = T.moveSec; b.vx *= keep; b.vz *= keep;
+        if (early) return; // not over the last one yet
+        this.act(b, p.hit ? "stiffArm" : "juke");
+        if (!p.hit) b.vx += Math.cos(b.yaw) * Math.sign(p.mx || 1) * T.sidestep;
+      }
     } else if (this.ballTeam !== b.team) {
       if (p.action) this.jump(b);
       if (b.wait <= 0 && b.tie < 0) { if (p.dive) this.lunge(b, "dive"); else if (p.hit) this.lunge(b, "tackle"); }
@@ -210,9 +217,9 @@ export class FootballSim implements PlaySim, World {
   private jump(b: Body): void { if (b.air > 0 || b.tie >= 0 || b.act === "down") return; b.air = DT; this.act(b, "swat"); }
   /** Throws himself the way he is going, or at the man with the ball. */
   private lunge(b: Body, act: "dive" | "tackle"): void {
-    const c = this.mode === "held" && this.ball.held !== b.i ? this.bodies[this.ball.held]! : null, near = c && hypot(c.x - b.x, c.z - b.z) < 3;
-    const a = near ? Math.atan2(c.x + c.vx * 0.15 - b.x, c.z + c.vz * 0.15 - b.z) : b.speed > 1 ? Math.atan2(b.vx, b.vz) : b.yaw, v = act === "dive" ? b.top * S.tackle.lunge : Math.max(b.speed, b.top * 0.7);
-    b.vx = lerp(b.vx, Math.sin(a) * v, 0.6); b.vz = lerp(b.vz, Math.cos(a) * v, 0.6);
+    const L = S.lunge, c = this.mode === "held" && this.ball.held !== b.i ? this.bodies[this.ball.held]! : null, near = c && hypot(c.x - b.x, c.z - b.z) < L.aimM;
+    const a = near ? Math.atan2(c.x + c.vx * L.lead - b.x, c.z + c.vz * L.lead - b.z) : b.speed > 1 ? Math.atan2(b.vx, b.vz) : b.yaw, v = act === "dive" ? b.top * L.dive : Math.max(b.speed, b.top * L.hit);
+    b.vx = lerp(b.vx, Math.sin(a) * v, L.turn); b.vz = lerp(b.vz, Math.cos(a) * v, L.turn);
     this.act(b, act);
   }
 
@@ -224,7 +231,7 @@ export class FootballSim implements PlaySim, World {
     const dx = b.wx - b.vx, dz = b.wz - b.vz, d = hypot(dx, dz);
     if (d < 1e-6) return;
     const s = hypot(b.vx, b.vz), cut = s > 0.1 ? (1 - (dx * b.vx + dz * b.vz) / (d * s)) / 2 : 0; // 0 speeding up straight ahead, 1 stopping
-    const m = Math.min(1, (lerp(b.accel * (1 - S.fade * Math.min(1, s / b.top)), S.brake, cut) * DT) / d);
+    const runs = this.mode === "held" && this.ball.held === b.i && !inPocket(this), m = Math.min(1, (lerp(b.accel * (1 - S.fade * Math.min(1, s / b.top)), runs ? lerp(S.carryBrake[0], S.carryBrake[1], clamp(s / b.top * 2 - 1, 0, 1)) : S.brake, cut) * DT) / d);
     b.vx += dx * m; b.vz += dz * m;
   }
 
@@ -261,12 +268,12 @@ export class FootballSim implements PlaySim, World {
         const b = this.bodies[j]!, dx = b.x - a.x, dz = b.z - a.z;
         if (dx > 1 || dx < -1 || dz > 1 || dz < -1 || b.act === "down") continue;
         // A man who has just beaten his block slips by it, and so does a runner by the quarterback who hands it to him.
-        const slip = i === 0 && this.carries.includes(j) ? 0.4 : i < 11 && j > 10 && ((a.wait > 0 && a.i !== this.ball.held && !this.ways[i]) || (b.wait > 0 && this.ballTeam === 1)) ? 0.55 : 1, need = (a.r + b.r) * slip, d = hypot(dx, dz);
+        const slip = j < 11 && this.carries.includes(j) && (i === 0 || this.carries.includes(i)) ? S.slip.mesh : i < 11 && j > 10 && ((a.wait > 0 && a.i !== this.ball.held && !this.ways[i]) || (b.wait > 0 && this.ballTeam === 1)) ? S.slip.beaten : 1, need = (a.r + b.r) * slip, d = hypot(dx, dz);
         if (d >= need || d < 1e-6) continue;
         const ux = dx / d, uz = dz / d, push = Math.min(S.pushMax, (need - d) * S.pushTurf), share = b.who.weightKg / (a.who.weightKg + b.who.weightKg);
         a.x -= ux * push * share; a.z -= uz * push * share; b.x += ux * push * (1 - share); b.z += uz * push * (1 - share);
         const v = (b.vx - a.vx) * ux + (b.vz - a.vz) * uz;
-        if (v < 0) { const m = v * 0.3; a.vx += ux * m * share; a.vz += uz * m * share; b.vx -= ux * m * (1 - share); b.vz -= uz * m * (1 - share); }
+        if (v < 0) { const m = v * S.bump; a.vx += ux * m * share; a.vz += uz * m * share; b.vx -= ux * m * (1 - share); b.vz -= uz * m * (1 - share); }
       }
     }
   }
@@ -286,24 +293,25 @@ export class FootballSim implements PlaySim, World {
       if (b.tie < 0) {
         if (m < 0 || b.wait > 0 || (pass && this.ways[i]) || i === this.ball.held || i === this.ball.target || b.act === "down" || (b.act !== "ready" && b.act !== "stance" && b.act !== "run" && b.act !== "block")) continue;
         const d = this.bodies[m]!, dx = d.x - b.x, dz = d.z - b.z;
-        if (d.tie >= 0 || d.act === "down" || d.act === "dive" || hypot(dx, dz) > B.reach || dx * (fx - b.x) + dz * (fz - b.z) > 0.35 * hypot(dx, dz) * hypot(fx - b.x, fz - b.z) && !(job === "runBlock" && pocket)) continue; // from the front, not in the back
+        if (d.tie >= 0 || d.act === "down" || d.act === "dive" || hypot(dx, dz) > B.reach || dx * (fx - b.x) + dz * (fz - b.z) > B.front * hypot(dx, dz) * hypot(fx - b.x, fz - b.z) && !(job === "runBlock" && pocket)) continue; // from the front, not in the back
         b.tie = m; d.tie = i;
-        const [lo, hi] = pocket && job === "passBlock" && runs === undefined ? B.pass : hole !== null ? B.run : B.open;
+        const [lo, hi] = pocket && job === "passBlock" && runs === undefined ? B.pass : hole === null ? B.open : m > 14 && !team ? B.fill : B.run;
         d.wait = lerp(lo, hi, this.rnd()) * Math.exp(k(b.who.ratings.block - (d.who.ratings.rush + d.who.ratings.strength) / 2, B.k)) * (job === "passBlock" && pocket && this.t > B.againFrom ? B.again : 1); // whoever picks up a rusher who is already loose does not hold him for long
       }
       const d = this.bodies[b.tie]!, dx = d.x - b.x, dz = d.z - b.z, dist = hypot(dx, dz) || 1, better = b.who.ratings.block + b.who.ratings.strength - d.who.ratings.rush - d.who.ratings.strength;
       if (dist > B.lose || d.wait <= 0) { this.untie(b); if (dist <= B.lose) b.wait = B.beatenSec; continue; }
+      if (pocket && Math.abs(this.ball.x - this.spotX) > A.edge.box && (this.ball.x - d.x) * (d.x - b.x) > 0) d.wait = Math.max(0, d.wait - DT * B.outside); // the ball is outside them, and he is on that side
       let vx: number, vz: number;
       if (job === "passBlock" && runs === undefined && (pocket || pass)) { // the rusher works toward the quarterback, around the blocker
-        const q = this.bodies[0]!, gx = q.x - d.x, gz = q.z - d.z, gd = hypot(gx, gz) || 1, v = Math.max(0.1, B.passDrift - k(better, B.driftK));
+        const q = this.bodies[0]!, gx = q.x - d.x, gz = q.z - d.z, gd = hypot(gx, gz) || 1, v = Math.max(B.driftMin, B.passDrift - k(better, B.driftK));
         vx = gx / gd * v; vz = gz / gd * v;
         const px = d.x + lerp(-dx / dist, gx / gd, B.around) * B.hold, pz = d.z + lerp(-dz / dist, gz / gd, B.around) * B.hold;
-        b.wx = vx + (px - b.x) * 5; b.wz = vz + (pz - b.z) * 5;
+        b.wx = vx + (px - b.x) * B.stick; b.wz = vz + (pz - b.z) * B.stick;
       } else { // driven off the ball
-        const v = Math.max(0.05, B.runDrift + k(better, B.driftK));
-        const side = hole === null ? 0 : clamp((d.x - hole) / 1.5, -1, 1) || 1; // and away from the hole the run is meant for
-        vx = dx / dist * v * 0.4 + side * v * B.part; vz = dz / dist * v * 0.4 + g * v * 0.4;
-        b.wx = vx + (dx - dx / dist * B.hold) * 5; b.wz = vz + (dz - dz / dist * B.hold) * 5;
+        const v = Math.max(B.driftMin, B.runDrift + k(better, B.driftK));
+        const side = hole === null ? 0 : clamp((d.x - hole) / B.holeM, -1, 1) || 1; // and away from the hole the run is meant for
+        vx = dx / dist * v * B.ahead + side * v * B.part; vz = dz / dist * v * B.ahead + g * v * B.ahead;
+        b.wx = vx + (dx - dx / dist * B.hold) * B.stick; b.wz = vz + (dz - dz / dist * B.hold) * B.stick;
       }
       d.wx = vx; d.wz = vz;
       b.look = Math.atan2(dx, dz); d.look = Math.atan2(-dx, -dz);
@@ -389,13 +397,13 @@ export class FootballSim implements PlaySim, World {
     let rec: Body | null = null, rd: number = C.reach, def: Body | null = null, dd: number = C.defend;
     for (const b of this.bodies) {
       if (b.act === "down") continue;
-      const d = hypot(b.x - q.x, b.z - q.z) - (b.i === q.target ? 0.3 : 0);
+      const d = hypot(b.x - q.x, b.z - q.z) - (b.i === q.target ? C.mine : 0);
       if (b.team === 0) { if (b.i >= 1 && b.i <= 5 && d < rd) { rd = Math.max(0, d); rec = b; } } else if (b.tie < 0 && d < dd) { dd = d; def = b; }
     }
-    const hands = def && (def.air > 0 || def.act === "swat") ? 1 : C.idle, skill = def ? Math.exp(k((def.who.ratings.cover + def.who.ratings.catch) / 2 - S.par, C.k * 1.5)) : 0;
-    const contest = def ? clamp(1.15 - dd / C.defend, 0, 1) * hands * skill : 0;
+    const hands = def && (def.air > 0 || def.act === "swat") ? 1 : C.idle, skill = def ? Math.exp(k((def.who.ratings.cover + def.who.ratings.catch) / 2 - S.par, C.k * C.defendK)) : 0;
+    const contest = def ? clamp(C.close - dd / C.defend, 0, 1) * hands * skill : 0;
     const inside = rec && Math.abs(rec.x) < HALF_W - 0.1 && rec.z < GOAL + S.back - 0.1;
-    const pick = def && Math.abs(def.x) < HALF_W ? contest * (rec ? C.pick * (dd < rd ? C.pickNear : 0.8) : C.pickAlone) : 0;
+    const pick = def && Math.abs(def.x) < HALF_W ? contest * (rec ? C.pick * (dd < rd ? C.pickNear : C.pickFar) : C.pickAlone) : 0;
     const got = rec && inside ? clamp((C.base + k(rec.who.ratings.catch - S.par, C.k)) * (1 - C.far * (rd / C.reach) ** 2) * (1 - C.contest * contest) - C.hard * this.power, 0, 0.99) : 0;
     const r = this.rnd();
     if (def && r < pick) this.catchIt(def);
@@ -469,7 +477,7 @@ export class FootballSim implements PlaySim, World {
       if (b.wait > 0 || d > T.reach + (diving ? T.dive : hitting ? T.hit : 0)) continue;
       const closing = Math.max(0, ((b.vx - c.vx) * dx + (b.vz - c.vz) * dz) / d), front = (dx * c.vx + dz * c.vz) / (d * (c.speed || 1)); // front: -1 head on, 1 from behind
       const r = b.who.ratings, o = c.who.ratings, juked = c.act === "juke", stiff = c.act === "stiffArm" && front < 0.6;
-      const p = (T.base + (hitting ? T.hitP : 0) + (diving ? T.diveP : 0) + k((r.tackle * 2 + r.strength - o.carry * 2 - o.strength) / 3, T.k) - Math.max(0, front) * T.behind) * (juked ? T.juke : stiff ? T.stiff : 1) + (near - 1) * T.gang;
+      const p = (T.base + (hitting ? T.hitP : 0) + (diving ? T.diveP : 0) + k((r.tackle * 2 + r.strength - o.carry * 2 - o.strength) / 3, T.k) - Math.max(0, front) * T.behind) * (juked ? T.juke : stiff ? T.stiff : 1) + (near - 1) * T.gang + (c.wait > 0 && !juked && !stiff ? T.off : 0);
       if (this.rnd() < Math.min(T.most, p)) { this.wrapUp(c, b, clamp((closing + (hitting ? 2 : 0)) / T.hardV, 0, 1)); return; }
       this.events.push({ kind: "broken", who: c.i, by: b.i });
       c.vx *= T.slow; c.vz *= T.slow;
@@ -537,7 +545,7 @@ export class FootballSim implements PlaySim, World {
     let z = b ? b.z + heading(this) * S.hold.front : q.z, team = this.ballTeam;
     if (b && (this.ballTeam ? z <= 0 : z >= GOAL)) how = "score"; // a fumble fallen on in the right end zone too
     if (!held && how === "out") { // a fumble out of an end zone it was not going to be a safety in is a touchback for the other team
-      if (z > GOAL && team === 0) team = 1; else if (z < 0 && team === 1) { team = 0; z = 20 * YARD; }
+      if (z > GOAL && team === 0) team = 1; else if (z < 0 && team === 1) { team = 0; z = CONFIG.football.rules.touchbackOn * YARD; }
     }
     const sack = this.kind === "run" && !this.passed && !this.handoffs && team === 0 && this.setup.offensePlay.reads.length > 0 && z < this.los;
     this.end({ kind: "down", on: z / YARD, x: clamp(b ? b.x : q.x, -HALF_W, HALF_W), sec: this.t, ball: team ? other(this.setup.offense) : this.setup.offense, how, play: sack ? "sack" : this.kind });

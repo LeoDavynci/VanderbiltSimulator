@@ -28,7 +28,7 @@ export const OFFENSE_PLAYS: readonly OffensePlay[] = [
   { id: "curls", name: "Curls", blurb: "Run deep, stop, turn around, catch.", group: "short", line: SHOTGUN, reads: [4, 2, 3, 5, 1],
     jobs: [QB, route([4, 3], [6, 4]), route([0, 12], [-1.5, 9.5]), route([0, 12], [-1.5, 9.5]), route([0, 8], [-1, 6]), route([0, 7], [-2, 5.5]), ...five(PASS)] },
   { id: "screen", name: "Screen Pass", blurb: "Let them rush, then dump it over their heads.", group: "short", line: SHOTGUN, reads: [1],
-    jobs: [QB, route([0.5, 1], [6, 1.5], [7, 6]), route([0, 14]), route([0, 16]), route([-2, 10]), route([0, 8]), PASS, run(-5), run(-4), PASS, PASS] },
+    jobs: [QB, route([0.5, 1], [6, 1.5], [7, 6]), route([0, 14]), route([0, 16]), run(-1), run(), PASS, run(-5), run(-4), PASS, PASS] },
   { id: "crossers", name: "Crossers", blurb: "Two receivers cross paths and lose their defenders.", group: "short", line: TIGHT, reads: [4, 5, 2, 3, 1],
     jobs: [QB, route([4, 4], [7, 5]), route([0, 11], [-11, 13]), route([1, 12], [4, 20]), route([-1, 3], [-20, 5.5]), route([0, 5], [-18, 8]), ...five(PASS)] },
   { id: "verticals", name: "Four Verticals", blurb: "Everybody go long.", group: "deep", line: SHOTGUN, reads: [4, 5, 2, 3, 1],

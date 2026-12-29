@@ -57,8 +57,19 @@ function wantsKick(s: GameState, cards: readonly Card[], difficulty: Difficulty,
   return has("punt") && !(last && ahead < 0) ? "punt" : null;
 }
 
-/** The AI's pick: an index into cards, -1 when there are none. */
-export function choose(s: GameState, cards: readonly Card[], difficulty: Difficulty, rnd: Rnd): number {
+const GIVES: Readonly<Record<string, Readonly<Record<string, number>>>> = C.gives, KNOWN = Object.values(GIVES);
+/** Yards a defense may expect to give up to the offense's last calls, over what it gives up to all plays alike: a team that mixes its plays gives nothing away. */
+function expected(defense: string, seen: readonly number[]): number {
+  let sum = 0;
+  for (const i of seen) {
+    const yards = GIVES[OFFENSE_PLAYS[i]?.id ?? ""]?.[defense];
+    if (yards !== undefined) sum += yards - KNOWN.reduce((a, g) => a + g[defense]!, 0) / KNOWN.length;
+  }
+  return sum / (seen.length || 1);
+}
+
+/** The AI's pick: an index into cards, -1 when there are none. seen: the plays the offense ran last, as places in OFFENSE_PLAYS. */
+export function choose(s: GameState, cards: readonly Card[], difficulty: Difficulty, rnd: Rnd, seen: readonly number[] = []): number {
   const kick = cards[0]?.kind === "defense" ? null : wantsKick(s, cards, difficulty, rnd);
   if (kick) return cards.findIndex((c) => c.kind === kick);
   const now = situation(s), anything = rnd() < C.blunder[difficulty];
@@ -66,7 +77,7 @@ export function choose(s: GameState, cards: readonly Card[], difficulty: Difficu
     if (c.kind === "punt" || c.kind === "fieldGoal") return 0;
     if (anything) return 1;
     if (c.kind === "offense") return C.mix[now][c.play.group];
-    return Math.exp(C.rushers[now] * (c.play.jobs.filter((j) => j.kind === "rush" || j.kind === "blitz" || j.kind === "contain").length - 4));
+    return Math.exp(C.rushers[now] * (c.play.jobs.filter((j) => j.kind === "rush" || j.kind === "blitz" || j.kind === "contain").length - 4) - C.adapt[difficulty] * expected(c.play.id, seen));
   });
   let left = rnd() * weights.reduce((a, b) => a + b, 0);
   const i = weights.findIndex((w) => w > 0 && (left -= w) <= 0);
