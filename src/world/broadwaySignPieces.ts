@@ -1101,5 +1101,64 @@ function rivieraFlag(b: Brush): void {
   band("RIVIERA", 0.936, -0.046, "#0b417f", "#1788fc");
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, redGuitar, recordShop, twelveThirty, oleRed };
+/** The east sign and the painted wall share the two-color star. */
+function rivieraEmblem(b: Brush, x: number, y: number, w: number, h: number, neon: boolean): void {
+  const star: P[] = [[0,-0.5],[0.12,-0.13],[0.5,-0.13],[0.19,0.09],[0.31,0.47],[0,0.24],[-0.31,0.47],[-0.19,0.09],[-0.5,-0.13],[-0.12,-0.13]];
+  const pts = star.map(([u,v]): P => [x+w*u, y+h*v]);
+  b.line(pts, true); b.fill("#ba1018", neon ? 0.72 : 0.1);
+  b.line(pts.slice(3,8), true); b.fill("#134e8e", neon ? 0.85 : 0.1);
+  if (neon) { b.line(pts, true); b.tube("#fff6e1", 0.03); b.line([pts[3]!, pts[7]!], false); b.tube("#fff6e1", 0.02); }
+}
+
+function rivieraStar(b: Brush): void {
+  b.line([[0.06,0.02],[0.94,0.02],[0.94,0.86],[0.5,0.98],[0.06,0.86]], true);
+  b.fill("#fcf0de", 0.36); b.tube("#233769", 0.025);
+  for (let i=0; i<6; i++) {
+    const x=0.11+i*0.14;
+    b.line([[x,0.17],[x+0.075,0.17],[x+0.075,0.66],[x,0.66]], true); b.fill("#ba0d1a", 0.49);
+  }
+  b.text("JOHN RICH’S",0.5,0.07,0.074,0.76,"slab","#172948");
+  rivieraEmblem(b,0.5,0.408,0.87,0.416,true);
+  for (const [y,word,ink,glow] of [[0.16,"REDNECK","#b02026","#ff3147"],[0.679,"RIVIERA","#124085","#1788fc"]] as const) {
+    const arc = (x: number): number => y+(y<0.5?1:-1)*0.18*(x-0.5)**2;
+    const edge = (offset: number): P[] => Array.from({length:13},(_,i) => {
+      const x=0.025+i*0.95/12;
+      return [x,arc(x)+offset];
+    });
+    b.line([...edge(-0.055),...edge(0.055).reverse()],true); b.fill("#fffced",0.52);
+    [...word].forEach((letter,i) => {
+      const x=0.5+(i-3)*0.128;
+      b.text(letter,x,arc(x),0.095,0.123,"slab",ink,{glow,slant:Math.atan((arc(x+0.01)-arc(x-0.01))*50*b.h/b.w)});
+    });
+  }
+  b.line([[0.02,0.72],[0.98,0.72],[0.96,0.808],[0.04,0.808]],true); b.fill("#ab0d17",0.64);
+  b.text("EAT • DRINK • PARTY",0.5,0.766,0.046,0.87,"slab","#fff7d7");
+  b.text("NASHVILLE",0.5,0.87,0.061,0.6,"west","#1e3c71");
+}
+
+/** Weathered paint on the east wall near the alley. */
+function rivieraMural(b: Brush): void {
+  b.line([[0,0],[1,0],[1,1],[0,1]],true); b.fill("#e6e2d4",0.08);
+  const blue="#164174";
+  rivieraEmblem(b,0.5,0.28,0.255,0.37,false);
+  for (const [x,word] of [[0.3,"WORK"],[0.7,"PLAY"]] as const) {
+    b.text(word,x,0.09,0.09,0.18,"slab",blue);
+    b.text("HARD",x,0.18,0.09,0.18,"slab",blue);
+  }
+  b.text("John Rich’s",0.215,0.337,0.12,0.305,"script",blue,{slant:-0.15});
+  b.text("REDNECK",0.5,0.569,0.188,0.77,"west","#992326");
+  b.text("RIVIERA",0.5,0.745,0.16,0.59,"west",blue);
+  for (const dx of [-1,1]) {
+    b.line([[0.5,0.89],[0.535,0.86],[0.5+dx*0.147,0.885],[0.5+dx*0.07,0.92]],true); b.fill(blue,0.12);
+  }
+  if (!b.night) {
+    b.g.fillStyle="rgba(87,60,46,0.14)";
+    for (let row=0; row<19; row++) {
+      b.g.fillRect(0,row*b.h/19,b.w,1);
+      for (let col=row%2;col<20;col+=2) b.g.fillRect(col*b.w/20,row*b.h/19,1,b.h/19);
+    }
+  }
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

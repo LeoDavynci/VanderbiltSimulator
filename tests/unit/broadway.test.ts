@@ -50,6 +50,14 @@ describe("Lower Broadway on the map", () => {
     expect(lot.windows.filter(w => w.cols === 3)).toHaveLength(2);
     expect(lot.blocks![0]!.back[0]).toBeGreaterThan(3);
   });
+  it("supports the east Riviera terrace all the way to the rear bar", () => {
+    const lot = LOTS.find(l => l.id === "way/464661052")!;
+    const deck = lot.ops.find(o => o.k === "deck")!;
+    expect(deck.to).toBe(lot.frontDepth);
+    expect(deck.to).toBe(lot.blocks![0]!.back[0]);
+    expect(lot.flank?.at).toBe("right");
+    expect(lot.flank?.signs?.[0]?.art).toBe("rivieraMural");
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

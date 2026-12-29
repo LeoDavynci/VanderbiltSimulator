@@ -905,6 +905,44 @@ function canesEscape(f: Sculpt): void {
   for (let i = 0; i < 36; i++) f.box(10.81, 3.5 + i*0.31, 1.11, 0.5, 0.04, 0.04, red);
 }
 
+// Local origin at the turf surface, with the alley to the right and the bar at the rear.
+function rivieraPatio(lot: Lot, detail: Sculpt): void {
+  const f = detail.part([0, lot.height + 0.12, 0], 0);
+  const iron = toneOf("ink"), red = toneOf("awningRed"), wood = toneOf("plank"), brick = toneOf("brown");
+  f.box(-3.9, -0.13, -0.12, 7.8, 1.08, 0.24, brick);
+  f.box(-7.68, -0.13, -5.62, 0.24, 1.08, 10.76, brick);
+  f.box(-3.9, 0.95, -0.24, 7.8, 0.08, 0.5, wood);
+  f.box(-7.56, 0.95, -5.75, 0.48, 0.08, 10.98, wood);
+  const stool = (x: number, z: number, color: Rgb) => {
+    f.box(x, 0.69, z, 0.39, 0.06, 0.39, color);
+    for (const d of [-0.15, 0.15]) {
+      for (const e of [-0.15, 0.15]) f.box(x+d, 0, z+e, 0.035, 0.7, 0.035, color);
+      f.box(x, 0.27, z+d, 0.32, 0.03, 0.03, color);
+    }
+  };
+  for (const x of [-1,-2.3,-3.6,-4.9,-6.2]) stool(x, -0.91, red);
+  for (const z of [-2,-3.3,-4.6,-5.9]) stool(-6.97, z, iron);
+  for (const [x,z] of [[-1.65,-2.6],[-4.8,-2.6],[-4.8,-5.3],[-1.65,-7.2]] as const) {
+    f.box(x, 1, z, 1, 0.07, 0.78, wood);
+    f.box(x, 0, z, 0.09, 1, 0.09, iron);
+    f.box(x, 0, z, 0.56, 0.05, 0.52, iron);
+    stool(x-0.74, z, red);
+    stool(x+0.74, z, iron);
+  }
+  // Supported canopy and serving counter.
+  f.box(-3.9, 2.72, -9.4, 7.56, 0.26, 3.42, wood);
+  for (const x of [-0.32, -3.9, -7.42]) f.box(x, 0, -7.85, 0.12, 2.74, 0.12, iron);
+  f.box(-4, 0, -9.82, 6.16, 1, 0.53, brick);
+  f.box(-4, 1, -9.82, 6.4, 0.1, 0.76, wood);
+  for (let i = 0; i < 6; i++) stool(-1.44-i, -8.94, red);
+  for (const x of [-2.2,-5.8]) {
+    f.box(x, 1.48, -10.9, 1.6, 0.93, 0.15, iron);
+    f.box(x, 1.53, -10.8, 1.49, 0.83, 0.06, toneOf("glass"));
+  }
+  f.lathe(-0.87, 0, -4.9, [[0.3,0],[0.36,0.43],[0.3,0.88],[0,0.88]], 12, wood);
+  for (const y of [0.1,0.71]) f.lathe(-0.87, y, -4.9, [[0.33,0],[0.33,0.05]], 12, iron);
+}
+
 function bentFront(s: Sculpt, f: Sculpt): void {
   for (const x of [-3.15, -5.65]) {
     s.lathe(x, 0, 0.22, [
@@ -1025,6 +1063,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (face === "front" && id === "way/465276089") bootBarnWestFront(lot, f);
     if (face === "front" && id === "way/464661778") bigTimeEntry(f);
     if (face === "front" && id === "way/464661765") jacksFront(s, f);
+    if (face === "front" && id === "way/464661052") rivieraPatio(lot, f);
     if (face === "front" && id === "way/464661037") streetFlag(f.part([-7.22, 0.83, 0.2], 0, 0.55), 0);
     if (face === "left" && id === "way/464661046") canesEscape(f);
     if (face === "front" && id === "way/465276108") bentFront(s, f);

@@ -1053,13 +1053,30 @@ const redneckWest: Lot = {
     { x: 4.1, y: 3.49, w: 5.86, h: 0.67, lines: ["★  HOME OF THE HEROES  ★"], font: "slab", bg: "#f3e8d0", ink: "#ac2327", out: 0.21 },
   ],
 };
-const rr2Win = row(1.2, 6.8, 3, 4.6, 1.0, 1.7, { cols: 1, panes: "colonial", frame: "white" });
-const rr2Doors = [{ x: 3.9, w: 1.7, h: 2.5, name: "Redneck Riviera" }];
+// 208 Broadway. The photograph taken from Chief’s shows red jambs and cream inset panels.
+const rr2Win = [1.75, 3.9, 6.05].map((x): Win => ({ x, y: 4.35, w: 1.02, h: 1.96, cols: 1, panes: "colonial", frame: "white" }));
+const rr2Bays = [1.69, 6.11];
 const redneckEast: Lot = {
-  id: "way/464661052", name: "Redneck Riviera", side: "N", u: [154.9, 162.7], front: -15.5, depth: 15.7, frontDepth: 9, height: 7.1, wall: "brown",
+  id: "way/464661052", name: "Redneck Riviera", side: "N", u: [154.9, 162.7], front: -15.5, depth: 15.7, frontDepth: 11, height: 7.1, wall: "brown", brickFinish: "brick_rect",
   blocks: [{ x: [0, 7.8], back: [11, 15.7], top: 10.2, wall: "dark" }],
-  ...join(shopfront(7.8, 3.3, "navy", 3, rr2Doors, { base: 0.6 }), { windows: rr2Win, ops: [...sills(rr2Win, "trimWhite"), box(3.9, 3.3, 7.8, 0.8, 0.24, "navy"), { k: "deck", x0: 0.3, x1: 7.5, from: 0.5, to: 10.8, y: 7.1, tone: "turf", rail: "ink", turf: true, umbrellas: { tone: "awningRed", n: 2 }, tables: 6 }, { k: "awning", x: 3.9, y: 9.8, w: 7.4, h: 0.6, out: -7.6, tone: "ink" }] }),
-  doors: rr2Doors, signs: [{ x: 3.9, y: 3.36, w: 6.6, h: 0.68, lines: ["REDNECK RIVIERA", "BAR & BBQ"], bg: "#173a72", ink: "#ffffff", tube: "#ff4b4b", out: 0.28, neon: 1.1, fonts: ["west", "tall"], sizes: [1, 0.6] }],
+  windows: [...rr2Win,
+    ...rr2Bays.map((x): Win => ({ x, y: 0.71, w: 2.18, h: 1.93, cols: 2, panes: "pane", frame: "door" })),
+    ...[...rr2Bays, 3.9].map((x): Win => ({ x, y: 2.78, w: x === 3.9 ? 1.52 : 2.18, h: 0.42, cols: 1, panes: "pane", frame: "door" })),
+  ],
+  ops: [
+    ...sills(rr2Win, "trimWhite", 0.1, 0.12),
+    ...rr2Bays.flatMap(x => [box(x, 0, 2.35, 0.7, 0.16, "maroon"), box(x, 0.14, 2.09, 0.42, 0.2, "trimCream"), box(x, 0.27, 1.63, 0.16, 0.23, "maroon")]),
+    ...[0.45, 2.97, 4.83, 7.35].flatMap(x => [box(x, 0, 0.27, 3.23, 0.2, "maroon"), box(x, 0.18, 0.06, 2.98, 0.22, "slate")]),
+    box(3.9, 2.64, 7, 0.14, 0.2, "maroon"), cornice(3.21, "ink", 0.18, 0.31),
+    { k: "deck", x0: 0.1, x1: 7.7, from: 0.1, to: 11, y: 7.1, tone: "turf", turf: true },
+  ],
+  doors: [{ x: 3.9, w: 1.52, h: 2.54, name: "Redneck Riviera" }],
+  signs: [{ x: 5, y: 3.49, w: 1.9, h: 3.05, blade: 0.38, body: [0.16,0.84,0.15,0.86], art: "rivieraStar", shape: "letters",
+    lines: ["John Rich’s", "REDNECK", "RIVIERA", "EAT • DRINK • PARTY"], bg: "transparent", ink: "#fff", neon: 1.1 }],
+  flank: { at: "right", windows: [{ ...rr2Win[0]!, x: 5.65 }],
+    ops: [box(5.65, 4.24, 1.26, 0.11, 0.14, "trimWhite")],
+    signs: [{ x: 2.5, y: 2.36, w: 3.82, h: 2.44, out: 0.04, art: "rivieraMural", lines: ["WORK HARD", "PLAY HARD", "REDNECK RIVIERA"], bg: "#efece1", ink: "#204577", neon: 0, px: 48 }],
+  },
 };
 
 // Chief's: three triplets and a narrow end bay. Two floors of colored glass above the marquee.

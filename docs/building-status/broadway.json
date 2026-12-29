@@ -390,10 +390,12 @@
       "buildings": [
         "way/464661052"
       ],
-      "score": null,
+      "score": 87,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Rebuild the east Redneck Riviera storefront and rooftop bar at 208 Broadway. Independent review 68 to 87."
+      ],
+      "done": true
     },
     {
       "name": "Chief's on Broadway",

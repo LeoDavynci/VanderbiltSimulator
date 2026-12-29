@@ -652,3 +652,21 @@ Independent rubric-only result **71 to 89/100**.
 | Visible defects | 5 | 5 |
 
 The roof setback is estimated. The bin is absent and the glazing is opaque and uniformly amber at night.
+
+## Redneck Riviera east, 208 Broadway
+
+2026-12-29. [The Rooftop Guide](https://www.therooftopguide.com/rooftop-bars-in-nashville/redneck-riviera-nashville.html) shows the alley mural, star blade, low parapet, tables and stools on turf. The view beside Chief’s guided the red trim. Kept 7.8 × 15.7 m against OSM 464661052 at 7.82 × 15.73 m and a rear roof of 10.2 m against 10 m lidar. Extended the deck support to the bar.
+
+Independent rubric-only result **68 to 87/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 7 | 9 |
+| Facade | 6 | 13 |
+| Site | 10 | 19 |
+| Materials | 5 | 8 |
+| Visible defects | 5 | 3 |
+
+Possible alley window overlap at the mural. Simplified glass and brick, missing screens and games, and uncertain rear equipment layout.
