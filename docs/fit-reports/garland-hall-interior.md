@@ -249,8 +249,16 @@ The current model uses 36 plan pixels per meter. Positions are estimates from th
 4. **Furniture, 0.39 points.** Keep the opening to 262 clear. In 260 on 2 give all six teaching groups rolling bases and extend both cabinet runs to the limits in the photo.
 5. **Lighting, 0.30 points.** Check one lit recess per bay over the first floor gallery and show one fixture over the 140 seating area.
 
-## Playability
+## Playability before the access and glazing revision
 
 December 28, 2026. Automated checks reached 141 marked locations and matched six entrances. Both elevators passed keyboard rides from floor 1 to 3. Collision tests traversed all ten stair connections in both directions. They also covered five basement routes, including the study landing, rear passage and the ramp and stairs to the service court.
 
 The in-game checks called each car, walked in, selected 3 and walked out at the destination. Other elevator destinations and a continuous manual walkthrough remain unverified. The alignment tool could not pair the custom glazing with exterior windows. Laptop frame rate remains unmeasured.
+
+## December 28, 2026 access and glazing revision
+
+The basement ramp now meets two continuous landings. Glass guards and a single cap rail follow the slope. The washroom stalls leave a clear cross aisle, the approach to 023 is open and a directory marks the turn at E2. A high glazed band runs above the lecture room partition. The terrace joint and two-storey study retain their tall glass even where there is no exterior view.
+
+The collision test climbs 0.9 m, rounds the landing, returns to the lower level and repeats in reverse with the glass installed. All 166 doorways passed a walk through the static geometry in both directions. The plan check reached 141 destinations and matched six exits. No perpendicular wall cuts through the 350 regular or 38 full-height glazed openings. The 51 matched views include the ramp, study, lecture partition and upper floors. Interior geometry totals 293,018 triangles.
+
+The earlier visual score is historical. This revision was checked against prior game views and was not re-scored. The opening counts include interior glazing. Exact placement relative to real windows remains an estimate where reference views are missing.

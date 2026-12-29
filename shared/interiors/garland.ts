@@ -27,7 +27,10 @@ const old: PlanRect[] = [[20, 340, 680, 1425], [340, 1785, 680, 1245], [1785, 20
 const wing: PlanRect[] = [[340, 2090, 100, 490], [340, 2010, 490, 680]];
 const atrium: PlanRect = [640, 1540, 600, 780];
 const loungeVoid: PlanRect = [1872, 2090, 100, 474];
-const pavilionWindows = [790, 930, 1175, 1315];
+// Center each triplet between the actual office partitions. The narrow eastern
+// lights on the gable flank the three central sashes.
+const pavilionWindows = [765, 913, 1211, 1353];
+const sash = (c: number, half = 14): PlanOpening => ({ a: c - half, b: c + half, kind: "window" });
 
 function envelope(id: string, footprint: PlanRect[]): PlanWall[] {
   const gaps: OutlineGap[] = [];
@@ -35,30 +38,50 @@ function envelope(id: string, footprint: PlanRect[]): PlanWall[] {
     gaps.push(...openings.map((o) => ({ ...o, dir, at })));
   };
   row("y", 20, brickWindows(pavilionWindows));
-  row("y", 2090, brickWindows(pavilionWindows));
+  row("y", 2090, brickWindows(id === "1" ? [765, 900, 1211, 1353] : pavilionWindows));
   row("x", 1425, brickWindows([100, 254, 1865, 2010]));
-  row("x", 680, brickWindows([100, 255]));
-  row("y", 340, id === "B" ? [glass(106, 474)] : [glass(106, 474), glass(488, 675)]);
+  row("x", 680, [sash(65), sash(125), sash(197), sash(234), sash(291), sash(2047)]);
+  // Glazed north lobby and recessed joint. Keep the joint above the garden
+  // terrace transparent on both gallery levels, even without a campus view.
+  row("y", 340, id === "B" ? [glass(106, 498), glass(505, 536), glass(620, 673)] :
+    [glass(106, 481), glass(498, 673)]);
+  if (id !== "B") row("y", 2010, id === "1" ? [glass(574, 673)] : [glass(498, 673)]);
   if (id === "1") {
     gaps.push(exit("x", 1245, 1058, 86, "Library Lawn"), exit("y", 2090, 1022, 72, "South lawn"), exit("y", 2010, 539, 62, "Garden terrace"));
   }
   if (id === "B") {
     gaps.push(exit("y", 340, 578, 76, "North plaza"), exit("x", 100, 450, 42, "Rock garden"), exit("x", 100, 1728, 40, "Service court"));
-    row("x", 100, [glass(476, 1580)]);
+    row("x", 100, [glass(347, 425), glass(476, 849), glass(861, 1580)]);
+    row("x", 1245, brickWindows([758, 903]));
   } else {
-    row("x", 1245, brickWindows([600, 755, 905, 1209, 1360, 1512, ...(id === "1" ? [] : [1058])]));
-    for (const centre of [495, 620, 740, 860, 980, 1100, 1219, 1340, 1460, 1580]) {
-      row("x", 100, [{ a: centre - 34, b: centre + 34, kind: "window" }]);
+    // The rooms change width between levels. Align the reveals with masonry,
+    // leaving room for each intersecting partition and its dark casing.
+    const lawn = id === "1" ? [619, 749, 900, 1179, 1289, 1508]
+      : [608, 720, 836, 957, 1067, 1181, 1290, 1508];
+    for (const c of lawn) row("x", 1245, [-33, 0, 33].map(d => sash(c + d, 13)));
+    row("x", 100, [glass(347, 422)]);
+    // Red panel wing, two singles and eight paired bays between the end piers.
+    for (const c of [532, 644, 760, 876, 992, 1108, 1224, 1340, 1456, 1572]) {
+      row("x", 100, [1108, 1572].includes(c) ? [sash(id === "1" && c === 1108 ? 1124 : c)] : [sash(c - 19), sash(c + 19)]);
     }
-    for (const c of [1820, 1960]) row("x", 100, [-34, 0, 34].map((offset) => glass(c + offset - 12, c + offset + 12)));
-    row("y", 2090, [-35, 0, 35].map((offset) => glass(247 + offset, 272 + offset)));
+    // The two-storey study has a triplet facing east and two facing south.
+    // The offices above it have the same arrangement with proper sills.
+    const slots = (c: number) => [-33, 0, 33].map(offset =>
+      id === "3" ? sash(c + offset, 12) : glass(c + offset - 11, c + offset + 11));
+    row("x", 100, slots(1920));
+    row("y", 2090, [...slots(192), ...slots(397)]);
   }
   return outlineWalls(footprint, 10, gaps).map((wall) => ({
     ...wall,
     // Continue each return as a single wall through the office, flush with the exterior masonry.
     from: wall.dir === "x" && wall.from === 2010 && wall.at === 680 && id !== "B" ? 1785
       : wall.dir === "x" && wall.from === 2010 && wall.at === 490 && id === "3" ? 1725 : wall.from,
-    openings: wall.openings?.map((o) => o.kind === "exit" && o.name !== "Library Lawn" && o.name !== "South lawn" ? { ...o, glazed: true, rise: o.name === "Service court" ? 1.54 : 0 } : o),
+    openings: wall.openings?.map(o => {
+      if (o.kind === "window") return { ...o, head: wall.dir === "x" && wall.at === 100 ? 3.64 : 3.24 };
+      if (o.kind === "exit" && o.name !== "Library Lawn" && o.name !== "South lawn")
+        return { ...o, glazed: true, rise: o.name === "Service court" ? 1.54 : 0 };
+      return o;
+    }),
   }));
 }
 
@@ -69,7 +92,7 @@ function level(id: string, elevation: number, height: number) {
   const room = (name: string, rect: PlanRect, kind: AcademicRoom["kind"], front: Side) => {
     mark(name, [(rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2]);
     furniture.push({ name, rect, kind, front, aisle: kind === "lab" ? 1.17 : 0.98,
-      lectern: name === "101" || name === "001" ? "left" : "right" });
+      lectern: name === "101" || name === "001" || name === "023" ? "left" : "right" });
   };
   const finish = (slabs: PlanRect[], lights: PlanPoint[], extras: Partial<PlanFloor> = {}) => furnishAcademic({
     id, y: elevation, slabs, walls, fixtures, tubes, guards, beams, signs, rooms, lights, hideLamps: true, ...extras,
@@ -121,7 +144,7 @@ function first() {
     x(930, 648, 836, shut(735), shut(811)), x(904, 836, 930), y(930, 780, 1008),
     y(648, 930, 1008, door(977)), y(836, 930, 1008, door(967)),
     y(1188, 780, 1008), y(1352, 780, 1008), x(944, 1188, 1352, leaf(1288, "bottom")),
-    y(1640, 780, 1008, door(818, "134")), y(1785, 680, 1425, leaf(861, "right", "b")));
+    y(1640, 780, 1008, door(818, "134")), y(1785, 680, 1245, leaf(861, "right", "b")));
   room("101", [20, 340, 1005, 1425], "classroom", "top");
   room("102", [20, 340, 680, 1005], "classroom", "bottom");
   room("120", [490, 625, 780, 1008], "restroom", "left");
@@ -191,7 +214,7 @@ function suites(f: Level, n: number) {
     f.walls.push(y(at(164), 680, 798), row(798, 143, 216, door(at(187), label(10))),
       y(at(216), 798, 826), row(826, 216, outer), row(cross, 205, outer),
       y(at(outer), 680, 1008, leaf(857, south ? "right" : "left"), door(923, label(1))),
-      y(at(outer), 1008, 1425), row(1344, 143, 205), y(at(164), 1344, 1425),
+      y(at(outer), 1008, 1245), row(1344, 143, 205), y(at(164), 1344, 1425),
       y(at(143), 798, 1344, ...[834, 883, 1024, 1259, 1309].map((v, i) => door(v, label(9 - i), 36))),
       y(at(205), cross, 1344, ...[south ? 1117 : 1039, 1259, 1309].map((v, i) => door(v, label(2 + i), 36))));
     for (const v of [857, 1002, 1142, 1284]) f.walls.push(row(v, 20, 143));
@@ -227,7 +250,7 @@ function upper(n: 2 | 3) {
   walls.push(x(780, 490, 1640, ...brickWindows([564, 705, 845, 990, 1132, 1270, 1415, 1552])),
     x(1024, 340, 1785, pair(414, "bottom"), open(666, 730), door(844, label(26)), door(lab ? 987 : 1128, label(28)), open(1267, 1309), pair(1693, "bottom")),
     y(490, 780, 1024), y(580, 910, 1024, leaf(961, "left")), x(910, 490, 645, leaf(612, "top")), y(645, 780, 910),
-    x(928, 645, 768, shut(738)), y(768, 780, 1024), y(lab ? 875 : 911, 780, 1024),
+    x(928, 645, 768, shut(738)), y(768, 780, 1024), y(lab ? 904 : 911, 780, 1024),
     y(1188, 780, 1024), y(1352, 780, 1024), x(928, 1188, 1352, leaf(1287, "bottom")), y(1640, 780, 1024, door(816, label(34))),
     y(1575, 1100, 1245), x(1100, 1440, 1575, shut(1472)), y(1440, 1100, 1145));
   if (lab) {
@@ -236,8 +259,8 @@ function upper(n: 2 | 3) {
   }
   room(label(20), [490, 580, 910, 1008], "restroom", "left");
   room(label(22), [490, 631, 780, 910], "restroom", "left");
-  room(label(26), [768, lab ? 875 : 911, 780, 1008], lab ? "office" : "lab", lab ? "top" : "right");
-  room(label(28), [lab ? 875 : 911, lab ? 1054 : 1188, 780, 1008], lab ? "office" : "lab", lab ? "top" : "left");
+  room(label(26), [768, lab ? 904 : 911, 780, 1008], lab ? "office" : "lab", lab ? "top" : "right");
+  room(label(28), [lab ? 904 : 911, lab ? 1054 : 1188, 780, 1008], lab ? "office" : "lab", lab ? "top" : "left");
   room(label(32), [1188, 1330, 794, 928], "restroom", "left");
   room(label(34), [1352, 1640, 780, 1008], "seminar", "left");
   const bays = lab ? [550, 666, 777, 895, 1009, 1126, 1235, 1345] : [550, 666, 777, 895, 1126, 1235, 1345];
@@ -292,41 +315,53 @@ function basement() {
   lifts(f);
   // The west link skirts the lift and leads to the rear of the lecture
   // room. The store and the small anterooms do not connect the two corridors.
-  walls.push(y(340, 680, 1425, open(1016, 1095)), x(971, 20, 340, door(292, "002")), x(1100, 20, 340, door(291, "001")),
+  walls.push(y(340, 680, 1245, open(1016, 1095)), x(971, 20, 340, door(292, "002")), x(1100, 20, 340, door(291, "001")),
     x(1008, 340, 1136, pair(419, "top", 73), pair(555, "top", 79), leaf(909, "top"), leaf(1042, "top")),
     x(1008, 1136, 1785, shut(1190), door(1310, "032"), shut(1560)),
-    y(480, 790, 1008), x(790, 480, 861, open(640, 788)), x(778, 861, 1785, pair(1327, "bottom", 64), door(1490, "034")),
-    x(801, 480, 814), y(814, 801, 930), x(930, 480, 870, leaf(530, "top"), leaf(735, "top")),
+    y(480, 801, 1008), x(778, 870, 1785, pair(1327, "bottom", 64), door(1490, "034")),
+    x(801, 480, 870), y(814, 801, 930), x(930, 480, 870, leaf(530, "top"), leaf(735, "top")),
     y(870, 778, 1008), x(801, 870, 966), y(966, 778, 1008), x(847, 966, 1074, shut(1041)),
     y(1074, 778, 1008), y(1136, 778, 1008), y(1272, 778, 1008), y(1456, 778, 1008),
-    x(915, 1136, 1272), x(1097, 550, 1060, shut(630), door(974, "023")), y(550, 1097, 1245), y(695, 1097, 1245), y(1060, 1097, 1245),
+    x(915, 1136, 1272), x(1097, 550, 1060, shut(630), door(990, "023")), y(550, 1097, 1245), y(695, 1097, 1245), y(1060, 1097, 1245),
     x(1076, 1060, 1345, leaf(1094, "bottom")), x(1097, 1440, 1570, shut(1509)), y(1570, 1097, 1245));
   room("001", [20, 340, 1100, 1425], "classroom", "top");
   room("002", [20, 340, 680, 971], "classroom", "bottom");
-  room("020", [480, 814, 802, 930], "restroom", "top");
+  room("020", [480, 814, 802, 896], "restroom", "top");
   room("022", [870, 966, 801, 942], "restroom", "top");
   room("024", [966, 1074, 877, 978], "office", "left");
-  room("023", [707, 1070, 1097, 1245], "classroom", "bottom");
+  room("023", [695, 1060, 1097, 1245], "classroom", "top");
   room("029", [1060, 1345, 1106, 1245], "restroom", "bottom");
   // McCormack Lecture Hall, glass transom over the prefunction area and service rooms at the far end.
   // Recessed classroom entries, a return to the court and its service rooms.
-  walls.push(y(855, 100, 700, door(292, "064"), door(553, "064 north")), y(1610, 100, 710, door(156), door(666)),
-    x(710, 855, 1694), x(505, 340, 675, open(532, 665)), x(588, 405, 855, pair(453, "bottom"), open(521, 805)),
-    y(855, 700, 778, leaf(749, "right")), y(1694, 100, 237), y(1694, 310, 710, shut(350), leaf(591,"left")),
+  walls.push({ ...y(855, 100, 710, door(292, "064"), door(553, "064 north")), height: 2.42 }, y(1610, 100, 710, door(156), door(666)),
+    x(710, 855, 1694), x(588, 405, 578, pair(435, "bottom", 49)),
+    y(855, 710, 778, leaf(749, "right")), y(1694, 100, 237), y(1694, 310, 710, shut(350), leaf(591,"left")),
     x(310, 1610, 1904, open(1700,1754)), x(375, 1610, 1694, shut(1646)), x(506, 1610, 1694),
     y(1760, 100, 242), y(1760, 310, 710, shut(357), shut(563)), x(242, 1760, 2090, shut(1794)),
     y(1904, 242, 490, shut(270)), x(490, 1785, 2090));
-  room("060", [340, 504, 160, 488], "lounge", "bottom");
+  room("060", [340, 465, 172, 489], "lounge", "bottom");
   f.mark("062 Study", [744, 540]);
   f.mark("064 Active learning", [910, 325]);
   room("032", [1272, 1456, 778, 1008], "office", "right");
   room("034", [1456, 1785, 816, 1008], "seminar", "right");
+  // The stalls back onto the two short returns in the washroom. Keep the
+  // cross aisle between the sinks and doors clear all the way along.
+  for (const u of [571, 610, 649, 688, 761]) {
+    f.fixtures.push(box([u,u+2,874,928],0.19,1.76,nickel,"solid"),
+      box([u+10,u+28,897,922],0,0.42,cream,"solid"),
+      box([u+2,u+36,874,876],0.19,1.73,slate),
+      box([u+5,u+8,872,874],1,0.05,nickel));
+  }
   // The stalls in 029 stop short of the entrance at the west end.
   for (const u of [1142, 1182, 1222, 1262, 1302]) {
     f.fixtures.push(box([u, u+2, 1079, 1137], 0.19, 1.74, nickel, "solid"),
       box([u+11, u+30, 1088, 1113], 0, 0.42, cream, "solid"), box([u+10, u+31, 1080, 1089], 0.41, 0.4, cream),
       box([u+3, u+37, 1135, 1137], 0.19, 1.71, slate), box([u+8, u+11, 1137, 1139], 1, 0.055, nickel));
   }
+  // The solid back of E2 faces the bend to the atrium stair and study ramp.
+  f.fixtures.push(box([642,646,674,756],0.92,1.22,slate));
+  f.signs.push({ at: [646.4,715], faces: "right", width: 2.19, height: 1.13, y: 0.96, style: "screen",
+    text: "Garland Hall    /    B\n060   Study      064   Lecture hall\nE2   Elevator     1   Atrium upstairs" });
   // AV store and equipment rack between the lecture room and service corridor.
   f.fixtures.push(box([1616,1660,512,533],0,1.95,slate,"solid"),
     box([1662,1688,514,534],0,0.9,nickel,"solid"), box([1656,1677,571,625],3.8,0.12,light,"glow"));
@@ -347,7 +382,7 @@ function attic() {
     const a = 568 + i * 174;
     f.fixtures.push(box([a, a + 120, 236, 307], 0, 1.64, nickel, "solid"), box([a + 3, a + 46, 303, 309], 0.3, 1.1, slate),
       box([a, a + 95, 407, 460], 0, 1.5, bronze, "solid"), box([a, a + 55, 332, 338], 3, 0.06, light, "glow"));
-    for (let j = 0; j < 7; j++) f.fixtures.push(box([a + 4, a + 45, 309, 311], 0.42 + j * 0.14, 0.04, nickel));
+    for (let j = 0; j < 7; j++) f.fixtures.push({ ...box([a + 4, a + 45, 309, 311], 0.42 + j * 0.14, 0.04, nickel), trimAlong: "x" });
     f.tubes.push({ from: [a + 67, 275, 1.64], to: [a + 67, 275, 2.8], color: nickel, radius: 0.25 });
   }
   for (const v of [267, 279, 434]) f.tubes.push({ from: [425, v, 2.8], to: [1749, v, 2.8], color: slate, radius: 0.16 });
@@ -370,6 +405,7 @@ const stairs: PlanStair[] = [
 
 export const GARLAND_INTERIOR: InteriorPlan = {
   get backdrop() { return academicView(this); },
+  windowPanelsByWidth: true,
   slug: "garland-hall", landmark: "Garland Hall", buildingId: "way/261715432",
   grid: 6.6, elevation: 2600, storey: 3.6,
   frame: { px: [1058, 1245], uw: [-171.5, 124.8], top: "+w", pxPerM: SCALE },
@@ -398,8 +434,8 @@ function gallery(f: Level, n: number) {
     }
     fixtures.push(box([c - 56, c + 56, 770, 778], 0.81, 0.09, cream));
     for (const d of [-37, 0, 37]) {
-      fixtures.push(box([c + d - 15, c + d + 15, 774, 780], 2.37, 0.07, dark));
-      for (const side of [-15, 15]) fixtures.push(box([c + d + side - 1, c + d + side + 1, 774, 780], 0.9, 1.5, dark));
+      fixtures.push({ ...box([c + d - 15, c + d + 15, 774, 780], 2.37, 0.07, dark), trimAlong: "x" });
+      for (const side of [-15, 15]) fixtures.push({ ...box([c + d + side - 1, c + d + side + 1, 774, 780], 0.9, 1.5, dark), trimAlong: "x" });
     }
   }
   // The recessed bays over the old sash groups have a dark linear return
@@ -418,8 +454,8 @@ function gallery(f: Level, n: number) {
       box([u - 26, u + 26, 494, 494.5], 0.97, 1.36, cream));
     for (let j = 0; j < 10; j++) {
       const h = 0.39 + Math.cos(j * 0.61 + i + n) * 0.3, a = u - 20 + j * 4;
-      fixtures.push(box([a, a + 3, 494.5, 495], 1.16, h, ink),
-        box([a, a + 3, 494.5, 495], 1.19 + h, 0.91 - h, j % 3 ? oak : mint));
+      fixtures.push({ ...box([a, a + 3, 494.5, 495], 1.16, h, ink), trimAlong: "x" },
+        { ...box([a, a + 3, 494.5, 495], 1.19 + h, 0.91 - h, j % 3 ? oak : mint), trimAlong: "x" });
     }
   }
   // Board-formed soffits and inset downlights over the gallery walk.
@@ -506,13 +542,17 @@ function lecture(f: Level) {
         const a = u + d * (end ? 45 : 16), b = v + side * (end ? 14 : 41);
         const faces = end ? d > 0 ? "left" : "right" : side > 0 ? "top" : "bottom";
         fixtures.push({ ...box([a - 8, a + 8, b - 8, b + 8], 0.4, 0.06, slate), seat: { rise: 0, faces, table: { ahead: 0.52, top: 0.767 } } },
-          box([a - 8, a + 8, b - 1, b + 1], 0.05, 0.035, nickel),
-          box([a - 1, a + 1, b - 8, b + 8], 0.05, 0.035, nickel),
+          // Both exposed sides of the steel feet and the post are enough
+          // below the seat. The dark pads finish the ends of each runner.
+          { ...box([a - 8, a + 8, b - 1, b + 1], 0.04, 0.044, nickel), trimAlong: "x" },
+          { ...box([a - 1, a + 1, b - 8, b + 8], 0.04, 0.044, nickel), trimAlong: "y" },
           box([a - 1, a + 1, b - 1, b + 1], 0.07, 0.34, slate),
-          box(end ? [a + d * 8 - 1, a + d * 8 + 1, b - 7, b + 7] : [a - 7, a + 7, b + side * 8 - 1, b + side * 8 + 1], 0.46, 0.43, dark));
-        for (const [dx, dy] of [[7, 0], [-7, 0], [0, 7], [0, -7]] as const)
-          fixtures.push({ ...box([a + dx - 1, a + dx + 1, b + dy - 1, b + dy + 1], 0, 0.054, dark),
-            trimAlong: dx ? "x" : "y" });
+          { ...box(end ? [a + d * 8 - 1, a + d * 8 + 1, b - 7, b + 7] : [a - 7, a + 7, b + side * 8 - 1, b + side * 8 + 1], 0.46, 0.43, dark),
+            trimAlong: end ? "y" : "x" });
+        for (const sign of [-1, 1]) {
+          const u = end ? a + 7 * sign : a, v = end ? b : b + 7 * sign;
+          fixtures.push({ ...box([u-1,u+1,v-1,v+1],0,0.054,dark),trimAlong:end ? "x" : "y" });
+        }
       }
     }
   }
@@ -529,9 +569,9 @@ function lecture(f: Level) {
       text: v === 414 ? welcome : prompt });
   }
   // Keep the soffit and pendants out of the open stair to the atrium.
-  for (let v = 113; v < 690; v += 5) {
-    const start = v + 3.5 >= lobbyFlight[2] && v <= lobbyFlight[3] ? lobbyFlight[1] + 3 : v < 500 ? 348 : 670;
-    fixtures.push(box([start, 1609, v, v + 3.5], 3.8, 0.12, oak));
+  for (let v = 113; v < 690; v += 6) {
+    const start = v + 4.5 >= lobbyFlight[2] && v <= lobbyFlight[3] ? lobbyFlight[1] + 3 : v < 500 ? 348 : 670;
+    fixtures.push(box([start, 1609, v, v + 4.5], 3.8, 0.12, oak));
   }
   for (const u of [420, 534, 642])
     for (const v of [135, 255, 375]) fixtures.push(box([u, u + 3, v, v + 86], 3.74, 0.065, light, "glow"));
@@ -541,14 +581,12 @@ function lecture(f: Level) {
     fixtures.push(box([u, u + 3, v, v + 85], 3.68, 0.06, light, "glow"));
     tubes.push({ from: [u, v + 100, 3.82], to: [u, v + 100, 3.45], color: dark, radius: 0.045, endRadius: 0.14 });
   }
-  // Board joints, perimeter speakers and inset transoms face the study landing.
-  for (const centre of [292, 553]) {
-    for (const u of [850, 860]) {
-      fixtures.push(box([u-1,u+1,centre-23,centre+23], 2.38, 0.65, dark),
-        box([u-1.5,u+1.5,centre-21,centre+21], 2.43, 0.54, [0.54,0.67,0.69,1]),
-        box([u-2,u+2,centre-1,centre+1], 2.43, 0.54, dark));
-    }
-  }
+  // The lecture hall's high glass band sits on the opaque partition.
+  fixtures.push(box([854,856,105,707],2.42,1.38,mint,"glass"));
+  for (const v of [105, 159, 215, 270, 314, 368, 422, 476, 531, 575, 640, 707])
+    fixtures.push(box([852,858,v-1,v+1],2.42,1.38,dark));
+  fixtures.push(box([852,858,105,707],2.39,0.06,dark));
+  // Board joints and perimeter speakers.
   for (let u = 884; u < 1600; u += 47)
     fixtures.push(box([u,u+0.6,706,709], 0.12, 3.64, nickel));
   for (const u of [906, 1251, 1550]) fixtures.push(box([u-5,u+5,696,708], 3.05, 0.42, dark));
@@ -580,23 +618,34 @@ function splitLevels(f: Level) {
   }
   steps([631,688,136,236],"left",0,0.9,5);
   steps([570,630,514,580],"left",0,0.9,5);
-  // Two half landings at opposite ends of the glass-sided ramp.
-  fixtures.push(box([514,631,119,237],0,0.9,nickel,"platform"),
-    box([511,570,491,582],0,0.9,nickel,"platform"),
-    {...box([515,570,237,491],0,0.9,nickel),uphill:"bottom"},
-    {...box([570,631,237,491],0,0.9,nickel),uphill:"top"},
-    box([673,698,246,490],0,0.4,nickel,"solid"));
-  for (const u of [515,631]) {
-    const h = (v: number) => 0.9*(u === 515 ? v-237 : 491-v)/254;
-    beams.push({ from:[u,237,h(237)+1],to:[u,491,h(491)+1],size:[0.05,0.05],color:nickel });
-    for (let j=0;j<12;j++) {
-      const v=237+j*254/12;
-      fixtures.push(box([u-0.55,u+0.55,v,v+21],h(v+10),1.03,mint,"glass"));
+  // The upper walk connects the two stair heads. The parallel ramp reaches it
+  // from the clear area in front of 062. Neither end runs into a platform.
+  fixtures.push(box([466,631,119,237],0,0.9,nickel,"platform"),
+    box([466,570,237,582],0,0.9,nickel,"platform"),
+    { ...box([570,631,237,456],0,0.9,nickel), uphill:"top" });
+  // Frosted glass and continuous cap rails, with a lower brushed-steel grip.
+  for (const [u,start,end,low] of [[466,119,582,0.9],[570,237,512,0.9],[631,237,456,0]] as const) {
+    const span = end - start, panels = Math.ceil(span / 43);
+    const grade = (v: number) => 0.9 + (low - 0.9) * (v - start) / span;
+    for (const [offset, width, color] of [[1.04,0.06,bronze],[0.84,0.035,nickel]] as const) {
+      const x = u + (offset === 1.04 ? 0 : u === 466 ? 4 : -4);
+      beams.push({from:[x,start,0.9+offset],to:[x,end,low+offset],size:[width,width],color});
+    }
+    for (let j=0;j<panels;j++) {
+      const v=start+span*j/panels, next=start+span*(j+1)/panels;
+      beams.push({from:[u,v,grade(v)+0.52],to:[u,next,grade(next)+0.52],size:[0.033,1.03],color:mint,glass:true});
+      fixtures.push(box([u-1,u+1,v-1,v+1],grade(v),1.04,nickel));
     }
   }
+  // The curb closes the exposed side beneath the sloping glass.
+  beams.push({from:[631,237,0.42],to:[631,456,-0.48],size:[0.065,0.98],color:nickel});
+  fixtures.push(box([467,630,119,121],0.9,1.03,mint,"glass"),
+    box([466,631,119,121],1.93,0.055,bronze), box([661,688,246,450],0,0.4,nickel,"solid"),
+    box([661,689,246,450],0.01,0.075,dark));
   for (let i=0;i<6;i++) {
-    const v=251+i*39;
-    fixtures.push({...box([672,699,v,v+30],0.4,0.05,oak),seat:{faces:"right",rise:0}});
+    const v=250+i*33;
+    fixtures.push({ ...box([660,689,v,v+26],0.4,0.055,oak),seat:{faces:"right",rise:0} },
+      box([686,689,v,v+26],0.3,0.11,oak));
   }
   steps([964,1044,718,773],"right",0,1.05,7);
   fixtures.push(box([1044,1101,717,774],0,1.05,nickel,"platform"),
