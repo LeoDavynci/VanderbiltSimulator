@@ -2,7 +2,47 @@
 
 Independent check. Rubric-only score. Building way/818000388, an office in an old house at the corner of 18th Avenue South.
 
-## Score
+## Score history
+
+| Look | Date | Renders | Total | Bar | Result |
+|---|---|---|---|---|---|
+| First | 2026-12-29 | first fit | 55.5 | 80 | Not passed |
+| Second | 2026-12-29 | rebuilt as its own house | 82.5 | 80 | Passed, by 2.5 |
+
+Both were scored from scratch with the same strictness. The rubric file says 90; the bar of 80 was set by the request.
+
+## Second look (current)
+
+This total is the recorded score.
+
+| Item | Points | First | Second | Verdict and note |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 15 | 18.5 | CLOSE. Footprint, porch and the flat south west corner now match. The rear stair landing runs past the south wall. |
+| Heights within 10 percent | 15 | 12.5 | 13.5 | CLOSE. Ridge 12.1, rear wing about 10.5 and flat corner 8.4 agree with the scan. Eave 7.8 is up to 0.7 m low and the porch roof is still below the 5.0 to 5.3 m reading. |
+| Roof shapes and colors | 10 | 4.5 | 7 | CLOSE. Hip, flat corner and three white chimneys are right. With one flat tone and no hip lines the slopes, rear wing and dormers barely read. Vents are tall white posts where the photos show low square boxes. Color is browner than the gray taupe. |
+| Facade | 15 | 6 | 12.5 | CLOSE. Two tall storeys, two shuttered front pairs, rear window band, door and red awnings. |
+| Site parts | 25 | 11.5 | 20.5 | CLOSE. See below. |
+| Colors and materials | 10 | 4 | 7.5 | CLOSE. Off white walls and white chimneys match. Roof is tan brown against gray taupe, awnings a darker red than the photo's red orange. |
+| No visible defects | 5 | 2 | 3 | CLOSE. The south awning and the stair landing and post cut into 903. Small eave stubs at the flat corner, one north shrub mostly sunk, dormers look like white brackets. |
+| **Total** | **100** | **55.5** | **82.5** | Passed. |
+
+Denominator is 100. Nothing was excluded.
+
+Site parts, 25/7 (about 3.6) each:
+
+| # | Part | Score | Note |
+|---|---|---|---|
+| 1 | Front porch | 3.2 | Placed, with posts and rail. |
+| 2 | Front walk and brick landing | 3.0 | Reaches the sidewalk. The landing is a flat pad, not a step. |
+| 3 | Sign slabs at the corner | 3.2 | Present and placed. |
+| 4 | Front beds and shrubs | 2.6 | Shrubs placed. Most of the front yard is still lawn. |
+| 5 | Both sidewalks and the verge | 3.2 | Present. |
+| 6 | Rear paving and parking lot | 2.9 | Present. |
+| 7 | Rear stair and AC unit | 2.4 | Both present. The stair runs into 903 and reaches no upper door. |
+
+Both invented trees are gone.
+
+## First look (kept as the earlier record)
 
 | Item | Points | Score | Verdict and note |
 |---|---|---|---|
@@ -17,14 +57,14 @@ Independent check. Rubric-only score. Building way/818000388, an office in an ol
 
 Denominator is 100. Nothing was excluded.
 
-## Facade zones
+### Facade zones
 
 - Front (east): OFF. The photos show one floor of windows above the porch, as two pairs with dark shutters. The render has two floors of four evenly spaced singles above the porch.
 - South and north sides: OFF. Three storeys of windows where the photos show two tall ones.
 - Rear (west): OFF. No red awnings, no rear window band, no outside stair.
 - Porch: CLOSE. Posts, rails and roof read.
 
-## Site parts
+### Site parts
 
 | # | Part | Points | Score | Note |
 |---|---|---|---|---|
@@ -40,21 +80,18 @@ The part scores add to 12.1. 0.6 is taken off for the two trees in the render at
 
 ## Coverage and angles
 
-- Used: ne, se, sw, nw, w0, u0 and top.
+- Used in both looks: ne, se, sw, nw, w0, u0 and top.
 - Unusable renders: w1 has its camera inside the garage roof across 18th, and u1 is mostly blocked by the tall building to the north. The front was judged from ne and se against ge-w1.
 - Would unblock: a lower or closer front camera from 18th Avenue, and a street photo of the front and of the rear stair.
 - Playability (door, walking routes) and frame rate were not checked.
 
 ## Still open
 
-Positions are plan.png u and w in meters. House footprint is u 130.2 to 142, w 679.8 to 695.9. In the strip code, x is about u minus 130.2 and back is about 695.9 minus w. Points are estimates.
+None of these is needed to reach 80. Positions are plan.png u and w in meters. In the strip code x is about u minus 130.2 and back is about 695.9 minus w.
 
-1. **Facade, all faces.** Two storeys, not three, with tall windows. Front upper floor: two pairs of windows with dark shutters, centered near u 133.2 and u 139. South face upper: two pairs or singles to match; rear: a window band on the flat section and two windows per floor beside it. Red awnings: along w 680.3 from u 131 to 135.5, and on the south face at u 130.2, w 680.5 to 684, about 6 to 7 m up. About +6.5.
-2. **Site.** Delete both trees. Concrete walk u 138.2 to 139.3 from w 698.5 to 702.5 with a brick landing w 698.3 to 699.3. Sign: a long low pale slab from (u 142.8, w 699.7) to (u 141.1, w 700.9) and a short one at (u 143, w 698.3 to 699.2). Brown mulch beds in the front and north yards, shrubs at w 699, u 131 to 136. Pave up to the rear wall. Outside stair on the west face near u 132 to 135.5 up to the first floor. AC unit at (u 138.4, w 679.3). About +7.5.
-3. **Roof.** Remove the broken cross gable ramps and the cream box under them. Main hip with ridge near w 690 at 12.1 m. A lower hip wing to the north west (ridge along w near u 139, about 10.5 m, w 680 to 687). Hip roofed dormers with a white vent strip on the front slope (about u 137, w 690 to 694) and on the south slope between the chimneys (about u 132, centered w 690). Three white chimneys at (u 131.4, w 687.2), (u 131.5, w 692.3) and (u 138.9, w 680.7). Four white vents in a north to south row at w 686.3, u 134.3 to 137.3, and two at u 138.3, w 683.6 and 685.2. About +4 roof and +2.5 defects.
-4. **Colors.** Walls off white, roof gray taupe for main roof, wings and porch, chimneys white, awnings red orange. About +4.5.
-5. **Rear flat section.** Remove the box that sticks out at the north west. Make a flat gray roof at 8.3 m over u 131 to 135.6, w 680.3 to 683.6, cut out of the hip roof. About +3 plan and +1.5 heights.
-
-With all five the estimate is about 85.
+1. Rear stair and south awning cut into 903 (u below 130.2). Keep the landing and posts at u 130.3 or above, put a door at the landing, and cut the south awning to reach no lower than u 129.9 or raise it clear of 903's roof. About +1.5.
+2. Roof: add hip lines on the main hip, the north west wing and the two dormers so the slopes read; make the vents low boxes about 0.3 m tall; a grayer taupe. About +2.
+3. Porch roof up to about 4.2 m over the porch floor if the upper windows allow. About +0.5.
+4. Brown beds over the rest of the front yard, u 130.5 to 144, w 698.5 to 701. About +0.7.
 
 This score is rubric-only. No code was edited and no renders, tests or builds were run.
