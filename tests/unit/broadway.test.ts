@@ -42,6 +42,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps two displays beside the west Boot Barn entry and aligns the shared sign", () => {
+    const west = LOTS.find(l => l.id === "way/465276089")!;
+    const east = LOTS.find(l => l.id === "way/465276083")!;
+    const displays = west.windows.filter(w => w.y < 1);
+    expect(displays).toHaveLength(2);
+    expect(displays.every(w => w.x > west.doors[0]!.x)).toBe(true);
+    expect(west.windows.filter(w => w.y > 2.4 && w.y < 3.5).map(w => w.cols)).toEqual([2, 2, 2]);
+    expect(west.windows.filter(w => w.panes === "sash")).toHaveLength(6);
+    expect(west.signs[0]!.y).toBe(east.signs[0]!.y);
+  });
   it("keeps the annex blade between the shallow arches and the club door between flat bays", () => {
     const lot = LOTS.find(l => l.id === "way/464661770")!;
     const bays = lot.windows.filter(w => w.y < 1);

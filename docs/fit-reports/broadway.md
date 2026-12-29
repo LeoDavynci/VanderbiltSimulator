@@ -556,3 +556,21 @@ Independent rubric-only result **67 to 88/100**. The reference and game camera a
 | Visible defects | 5 | 5 |
 
 The 12 m shell exceeds the 9 m lidar estimate and accommodates the playable 11.4 m club ceiling. The brick looks coarse, windows glow uniformly and the night view limits comparison of sign lighting. Roof equipment is unverified.
+
+## Boot Barn west, 320 Broadway
+
+[Storefront photograph](https://commons.wikimedia.org/wiki/File:Boot_Barn_Sign,_Broadway,_Nashville,_TN_(54384660360).jpg) and earlier west storefront view (local marg/ref4). OSM 465276089, 6.9 × 37 m. Kept the 13.3 m shell against 13.1 m lidar. Restored the two display windows, transoms, contrasting sash frames, brick relief and stepped parapet. Both words use matching slab lettering. The slope still leaves BOOT slightly above BARN.
+
+Independent rubric-only result **72 to 90/100**. The newer photograph shows clothing in the right bay. The secondary door at left follows the earlier view and its present location remains uncertain. The adjoining brick storefront at 318 requires a separate review.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 7 | 9 |
+| Facade | 6 | 13 |
+| Site | 15 | 20 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 5 |
+
+The seven views show opaque glazing and flat clothing displays. Roof equipment remains unverified.

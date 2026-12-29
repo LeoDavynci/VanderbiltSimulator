@@ -804,6 +804,31 @@ function luckyAnnexFront(lot: Lot, f: Sculpt): void {
   }
 }
 
+/** At 320 Broadway, the painted brick steps out every other course along each jamb. */
+function bootBarnWestFront(lot: Lot, f: Sculpt): void {
+  const red = toneOf("redPaint"), shadow = toneOf("maroon");
+  for (const w of lot.windows) {
+    if (w.y < 5) continue;
+    const x = -w.x, top = w.y + w.h, course = w.h / 12;
+    f.box(x, w.y - 0.13, 0.08, w.w + 0.55, 0.13, 0.18, red);
+    f.box(x, top, 0.055, w.w + 0.49, 0.12, 0.13, red);
+    f.box(x, top + 0.12, 0.075, w.w + 0.63, 0.11, 0.17, red);
+    for (const side of [-1, 1]) {
+      const edge = x + side * w.w / 2;
+      f.box(edge + side * 0.08, w.y, 0.04, 0.16, w.h, 0.1, red);
+      for (let i = 1; i < 12; i += 2) {
+        f.box(edge + side * 0.2, w.y + i * course, 0.045, 0.08, course, 0.11, red);
+      }
+    }
+    if (w.y < 8) {
+      for (const dx of [-0.3, -0.1, 0.1, 0.3]) {
+        f.box(x + dx, top + 0.41, 0.012, 0.09, 0.78, 0.03, shadow);
+        f.box(x + dx + 0.06, top + 0.41, 0.025, 0.03, 0.78, 0.06, red);
+      }
+    }
+  }
+}
+
 function bigTimeEntry(f: Sculpt): void {
   const red = toneOf("awningRed"), cream = toneOf("trimCream"), iron = toneOf("ink");
   f.box(-3.15, 0.025, -0.45, 1.86, 0.025, 1.13, iron);
@@ -981,6 +1006,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
     if (face === "front" && id === "way/464661799") fiddleFront(s, f);
     if (face === "front" && id === "way/464661770") luckyAnnexFront(lot, f);
+    if (face === "front" && id === "way/465276089") bootBarnWestFront(lot, f);
     if (face === "front" && id === "way/464661778") bigTimeEntry(f);
     if (face === "front" && id === "way/464661765") jacksFront(s, f);
     if (face === "front" && id === "way/465276108") bentFront(s, f);

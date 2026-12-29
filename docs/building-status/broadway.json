@@ -257,10 +257,12 @@
       "buildings": [
         "way/465276089"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Red west storefront, sash surrounds, parapet, transoms, clothing displays and shared lettering. Independent review 72 to 90."
+      ],
+      "done": true
     },
     {
       "name": "Boot Barn (318)",
