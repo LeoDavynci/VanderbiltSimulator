@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
+import { runner } from "../../src/sim/footballAi";
 import { FootballSim } from "../../src/sim/footballSim";
 import { IDLE_PAD, type Pad, type PlayResult, type PlaySetup, type SimEvent } from "../../src/sim/footballTypes";
 import { plainRoster } from "../support/footballRoster";
@@ -202,6 +203,25 @@ describe("offense choices", () => {
     expect(open.down.atOnce, show).toBe(open.down.catches);
   });
 
+  it("goes up for it as well for a key pressed early as for one pressed late", () => {
+    const up = (pressAt: number): { inAir: number; caught: number } => { // pressed this long before it comes down, or as soon as it is thrown
+      const n = { inAir: 0, caught: 0 };
+      for (let seed = 1; seed <= 150; seed++) {
+        const sim = snapped(setup("curls", "prevent", { ...mine, seed })); let pressed = false, air = 0;
+        const e = finish(sim, (s) => {
+          if (s.ball.held === 0) return [{ ...IDLE_PAD, throwTo: s.t > 1.9 && s.players[0]!.act !== "throw" ? 0 : -1, power: 0.2 }, null];
+          if (pressed || !s.ball.land || s.ball.land.t > pressAt) return [IDLE_PAD, null];
+          pressed = true; return [{ ...IDLE_PAD, action: true }, null];
+        }, () => { if (sim.ball.target === 2) air = sim.bodies[2]!.h; });
+        if (air > 0.3) n.inAir++;
+        if (e.some((x) => x.kind === "catch")) n.caught++;
+      }
+      return n;
+    };
+    const late = up(0.25);
+    for (const at of [0.59, 9]) { const early = up(at), show = JSON.stringify({ at, early, late }); expect(early.inAir, show).toBeGreaterThanOrEqual(late.inAir); expect(early.caught, show).toBeGreaterThan(late.caught * 0.93); }
+  });
+
   it("throws it away on X, unless the sack comes first, and only behind the line", () => {
     const away = (after: number): PlayResult[] => Array.from({ length: 40 }, (_, seed) => { const sim = snapped(setup("curls", "blitz", { ...mine, seed })); const e = finish(sim, (s) => [{ ...IDLE_PAD, dive: s.t > after && s.ball.held === 0 }, null]); expect(e.some((x) => x.kind === "interception" || x.kind === "catch")).toBe(false); return sim.result!; });
     expect(away(1).every((r) => r.kind === "incomplete")).toBe(true);
@@ -211,12 +231,13 @@ describe("offense choices", () => {
   it("holds blocks longer for a runner who waits behind the line", () => {
     const yards = (wait: boolean): number => {
       let sum = 0;
-      for (let seed = 1; seed <= 400; seed++) {
-        const sim = snapped(setup("inside", DEFENSE_PLAYS[seed % 10]!.id, { ...mine, seed }));
-        finish(sim, (s) => { const b = s.players[1]!, x = 0.8 * 0.9144 - b.x, z = Math.max(0.8, s.los + 0.8 - b.z), d = Math.hypot(x, z); return [s.ball.held === 1 ? { ...IDLE_PAD, mx: b.z < s.los ? x / d : 0, mz: b.z < s.los ? z / d : 1, sprint: !wait || b.z > s.los - 0.3 } : IDLE_PAD, null]; });
+      for (let seed = 1; seed <= 800; seed++) {
+        const sim = snapped(setup("draw", DEFENSE_PLAYS[seed % 10]!.id, { ...mine, seed }));
+        const pad = { ...IDLE_PAD };
+        finish(sim, (s) => { const b = s.bodies[1]!; if (s.ball.held !== 1) return [IDLE_PAD, null]; runner(s, b, pad, DT, true); return [{ ...pad, sprint: !wait || b.z > s.los - 0.3, action: false, hit: false, dive: false }, null]; });
         sum += sim.result?.kind === "down" ? sim.result.on - 30 : 0;
       }
-      return sum / 400;
+      return sum / 800;
     };
     const patient = yards(true), hasty = yards(false); expect(patient, `${patient} ${hasty}`).toBeGreaterThan(hasty + 0.5);
   });
@@ -232,6 +253,14 @@ describe("defense buttons", () => {
     sim.step(DT, [{ ...IDLE_PAD, swap: true, mx: 1 }, null]); expect(at().x).toBeGreaterThan(from + 2);
     sim.step(DT, [{ ...IDLE_PAD, swap: true, mz: 1 }, null]); expect(at().z).toBeGreaterThan(sim.los + 9);
     sim.step(DT, [{ ...IDLE_PAD, swap: true }, null]); expect(at().z).toBeLessThan(sim.los + 2);
+  });
+
+  it("lets a linebacker walk up before the snap, but not onto the line", () => {
+    for (const [who, least] of [[15, 1.99], [14, 0.79]] as const) {
+      const sim = new FootballSim(setup("curls", "goalLine", people)); pick(sim, who);
+      for (let i = 0; i < 180; i++) sim.step(DT, [{ ...IDLE_PAD, mz: -1 }, null]);
+      const z = sim.players[who]!.z - sim.los; expect(z).toBeGreaterThan(least); expect(z).toBeLessThan(least + 0.1);
+    }
   });
 
   it("gets off a block sooner with good timing, and no sooner by mashing", () => {
@@ -268,7 +297,7 @@ describe("defense buttons", () => {
     };
     const pick = count("action"), knock = count("hit"), none = count(null), show = JSON.stringify({ pick, knock, none });
     expect(pick.picks, show).toBeGreaterThan(none.picks * 1.5); expect(knock.picks, show).toBeLessThan(pick.picks / 4);
-    expect(knock.catches, show).toBeLessThan(none.catches * 0.85); expect(knock.catches, show).toBeLessThan(pick.catches);
+    expect(knock.catches, show).toBeLessThan(none.catches * 0.85); expect(knock.catches, show).toBeLessThan(pick.catches * 0.8); // the safe stop
     expect(pick.down, show).toBeGreaterThan(knock.down); // he is on the ground after a miss
   });
 

@@ -114,6 +114,7 @@ export interface PlaySetup {
   readonly difficulty: Difficulty; readonly human: readonly [boolean, boolean]; // by side: the difficulty is only for a side without a person
   readonly seed: number;
   readonly seen?: number; // how often the offense ran this play among its last few: the defense knows it when it comes again
+  readonly met?: number; // and how many of the defense's last calls were this same one
   readonly last?: boolean; // fourth down or a try: no use in throwing it away
 }
 /** FootballSim: `new FootballSim(setup)`. players: 11 of the offense in OFFENSE_SLOTS order, then 11 of the defense in DEFENSE_SLOTS order. */
