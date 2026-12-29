@@ -34,7 +34,7 @@ Only the maintainers can merge.
   you do not spend your tokens on something we cannot take.
 - **One thing per pull request.** One building or one feature.
 - **Look at it yourself.** Run the game and add before and after screenshots.
-- **No real people**, weapons or injuries. The tone is comedic.
+- **No real people** (except football starters, see [docs/decisions.md](docs/decisions.md)), weapons or injuries. The tone is comedic.
 - **Nothing copied.** Google imagery is for looking at only. List any new asset in
   `CREDITS.md` with its source and license.
 - **Leave these alone** unless your issue is about them: `.github/`, `.claude/`,

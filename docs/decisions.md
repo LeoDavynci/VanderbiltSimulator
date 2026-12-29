@@ -156,3 +156,12 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 ## 2026-12-27 Steady frames, and no Christmas tree
 - Asked for by the user: the Christmas tree on Alumni Lawn is gone, with its code. Its spot is open lawn again.
 - Frames are capped at 60 by default (`CONFIG.frame`), always a whole number of screen refreshes apart (`src/core/frameTime.ts`). Uncapped, a 180 Hz screen showed frames 11, 17 and 22 ms apart, which looked jerky at a steady average. A 75 Hz screen runs at 75. Players can still pick 30 or uncapped.
+
+## 2026-12-29 Football against the SEC
+- Asked for directly by the user: a full 11 on 11 football game mode at FirstBank Stadium, Vanderbilt against the other 15 SEC teams (`docs/plans/football.md`).
+- Other SEC schools' names, colors and logos and the 2026 starters' real names are allowed in this mode only. This overrides the "no real people" rule and the Vanderbilt-marks-only rule for football only.
+- No photos or face likenesses are used. Skin and hair are varied at random rather than taken from the real person. Ratings (1 to 99) are our own, worked out by one formula from public 2026 stats, never copied from Madden or EA.
+- No jokes are made about a named player. Comedy stays about the game and the made-up stadium announcer.
+- All other schools' logos sit in `public/football/logos/` and all real player names sit in `shared/secRosters.ts`, so they can be taken out in one commit if a school asks. The game must still work without them, falling back to plain colors and numbers.
+- No mascots are used except Mr. C on Vanderbilt's sideline.
+- Left out on purpose: penalties (delay of game simply snaps the ball), kickoffs and punt returns (drives start on the 25 and punts resolve as a result), audibles, hot routes, custom playbooks, player upgrades, trades, franchise mode, replays, commentary voices, teammates on the same side, and phone controls.

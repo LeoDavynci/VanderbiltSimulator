@@ -39,7 +39,7 @@ pull request open (6).
 - Feature or fix: tell them your plan in a few lines, then make the smallest version that works. Follow `CLAUDE.md`.
 - One building or one feature. Leave other files alone, and never touch `.github/`, `.claude/`, `.agents/`, `server/`,
   `supabase/`, `package.json` or account code unless the approved issue is about them.
-- No new dependency, no real people, no copied imagery, no keys or passwords.
+- No new dependency, no real people (except football starters, see docs/decisions.md), no copied imagery, no keys or passwords.
 
 ## 4. Test
 1. `npm test` and `npm run build`. Fix what fails. Do not weaken or delete a test to make it pass.
