@@ -7,6 +7,7 @@ Copy for the 11 on 11 football mode at FirstBank Stadium (`docs/plans/football.m
 | Where | Text |
 | --- | --- |
 | Midfield ring prompt | `Play football` |
+| Midfield ring, stadium not loaded yet | `Loading the stadium...` |
 | Map label | `Football` |
 
 ## Opponent screen

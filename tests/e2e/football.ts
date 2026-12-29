@@ -76,6 +76,7 @@ async function snap(page: Page): Promise<void> {
 export async function toRing(page: Page): Promise<void> {
   await page.evaluate((r) => { const w = (window as unknown as Dev).walker; w.placeAt(r.x, w.pose.y + 0.1, r.z, 0); }, FOOTBALL_RING);
   await page.waitForTimeout(900);
+  await page.waitForFunction(() => (window as unknown as { streamerStats(): { ready: boolean } }).streamerStats().ready, undefined, { timeout: 90_000 }); // slow with three pages at once
 }
 /** E on the ring, and the guide of a first game out of the way. */
 export async function openTeams(page: Page): Promise<void> {

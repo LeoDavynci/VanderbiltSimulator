@@ -96,6 +96,9 @@ export class Weather implements System {
   /** In a multiplayer room the weather follows the shared wall clock with the fixed seed, the same for everyone; a forced weather (an admin's) wins over the schedule. */
   synced = false;
 
+  /** The ground is kept clear while it snows on: the lines of a football game are on it. */
+  swept: () => boolean = () => false;
+
   update(dt: number): void {
     this.t += dt;
     this.hours += (dt * 24) / (CONFIG.time.dayLengthMinutes * 60);
@@ -134,7 +137,7 @@ export class Weather implements System {
   }
 
   private coverSnow(): void {
-    this.snowState.cover = this.cover;
+    this.snowState.cover = this.swept() ? 0 : this.cover;
     this.snowState.light = 0.3 + 0.7 * Math.min(1, this.lighting.sun.intensity / 0.6); // snow reads bright by day, grey at night
     if (this.cover > 0.001 && this.scene.materials.length !== this.seen) { // attach SnowPlugin lazily once snow appears, cutting shader cost on clear days
       this.seen = this.scene.materials.length;

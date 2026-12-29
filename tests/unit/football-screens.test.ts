@@ -26,6 +26,7 @@ vi.mock("../../src/systems/footballPlay", () => ({ FootballPlay: class {
 } }));
 const { FootballGame } = await import("../../src/systems/footballGame");
 
+let loaded = true;
 let game: InstanceType<typeof FootballGame>, tell: (seats: (number | null)[]) => void, full: () => void, net: { matchesReady: boolean }, taps: Set<string>;
 const on = (): FootballHudCallbacks => ui.on as FootballHudCallbacks, screens = (): Name[] => [...ui.open.keys()] as Name[];
 const run = (sec: number): void => { for (let i = 0; i < sec * 60; i++) { game.update(1 / 60); expect(screens().length, screens().join(" over ")).toBeLessThanOrEqual(1); } };
@@ -40,11 +41,17 @@ beforeEach(() => {
   full = () => handler!.onFull!(0);
   const walker = { pose: { ...FOOTBALL_RING, y: 0 }, canSit: true, enabled: true, camera: {}, body: {}, placeAt: () => {}, resetChaseView: () => {}, hideAvatar: () => {} };
   const stadium = { make: (f: () => unknown) => f(), start: () => {}, stop: () => {}, tidy: () => {} }, input = { active: true, pressed: (c: string) => taps.delete(c), held: () => false, clearTaps: () => taps.clear() };
-  game = new FootballGame({} as never, new EventBus(), input as never, walker as never, stadium as never, {} as never, {} as never, host as never, { allowed: () => true, talking: () => false, night: () => 0, calm: () => false, floorAt: () => 0, capture: () => {} });
+  game = new FootballGame({} as never, new EventBus(), input as never, walker as never, stadium as never, {} as never, {} as never, host as never, { allowed: () => true, ready: () => loaded, talking: () => false, night: () => 0, calm: () => false, floorAt: () => 0, capture: () => {} });
   run(0.05);
 });
 afterEach(() => { expect(ui.most).toBeLessThanOrEqual(1); vi.unstubAllGlobals(); });
 
+it("waits for the stadium before the first screen opens", () => {
+  on().back(); loaded = false;
+  taps.add("KeyE"); run(0.05); expect(game.playing).toBe(false);
+  loaded = true;
+  taps.add("KeyE"); run(0.05); expect(game.playing).toBe(true); expect(screens()).toEqual(["opponents"]);
+});
 it("closes the teams when the friend screen opens, and brings them back on Back", () => {
   expect(screens()).toEqual(["opponents"]);
   on().friend(); expect(screens()).toEqual(["friend"]);

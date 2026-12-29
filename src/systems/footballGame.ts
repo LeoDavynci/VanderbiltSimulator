@@ -31,6 +31,7 @@ const PLAYING = "is-football-game";
 
 export interface FootballHost {
   allowed(): boolean; // on foot in the world, with no other game on
+  ready(): boolean; // the stadium has loaded: once a game is on, nothing more does
   talking(): boolean; // a conversation has E
   readonly night: () => number; // how dark it is, 0 to 1
   readonly calm: () => boolean; // "Reduce camera motion"
@@ -95,8 +96,9 @@ export class FootballGame implements System {
 
   private ring(): void {
     const p = this.walker.pose, here = Math.hypot(p.x - FOOTBALL_RING.x, p.z - FOOTBALL_RING.z) <= G.ring.radius && this.host.allowed() && !this.host.talking() && this.walker.canSit;
-    this.prompt(here ? "Play football" : "");
-    if (!here || !this.input.pressed("KeyE")) return;
+    const ready = this.host.ready();
+    this.prompt(!here ? "" : ready ? "Play football" : "Loading the stadium...");
+    if (!here || !ready || !this.input.pressed("KeyE")) return;
     this.prompt("");
     document.body.classList.add(PLAYING); // before the lock goes
     this.events.emit("modeStarted", { kind: "football" }); // stops whatever else is on, and shows the guide the first time

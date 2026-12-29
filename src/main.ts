@@ -830,12 +830,15 @@ if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.
 keep({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
 // Football against the SEC, on a laptop: the ring at midfield of the stadium.
 if (!mobile) {
-  football = keep(new FootballGame(scene, game.events, input, walker, new StadiumOnly(scene, game, lighting, () => always), sportAudio, save, net, {
-    allowed: () => freeToPlay() && !inGame() && (streamer?.areaReady ?? true), talking: () => walker.talkingTo !== null, calm: () => walker.reduceMotion || stillPlease.matches, night: () => nightAmount(skyState(time.skyHour).elevationDeg),
+  const stadium = new StadiumOnly(scene, game, lighting, () => always);
+  weather.swept = () => stadium.on;
+  football = keep(new FootballGame(scene, game.events, input, walker, stadium, sportAudio, save, net, {
+    allowed: () => freeToPlay() && !inGame(), ready: () => streamer?.areaReady ?? true, talking: () => walker.talkingTo !== null, calm: () => walker.reduceMotion || stillPlease.matches, night: () => nightAmount(skyState(time.skyHour).elevationDeg),
     floorAt: (x, z) => net.floorAt(x, z), capture: () => safeRequestPointerLock(canvas),
   }));
   sportRing({ ...FOOTBALL_RING, ring: CONFIG.football.game.ring }, () => football!.playing);
   sportGames.push(() => football!.playing);
+  game.awake = () => !!football!.current?.online;
   if (import.meta.env.DEV) Object.assign(window, { football });
 }
 game.events.on("indoorsChanged", ({ indoors, room }) => {
