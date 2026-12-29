@@ -362,7 +362,7 @@ const hintCtx = (): HintCtx => ({ inHand: cafe?.inHand,
   broadwaySeat: walker.sitting && downtown(walker.body.position.x) ? (walker.sitting.ride ? "bull" : walker.sitting.tour ? "tour" : "chair") : undefined,
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state === "playing" || !walker.inGame() ? lawnGames?.state : undefined, spike: spikeball?.playing, pong: beerPong?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
+const hud = keep(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
 let fading = false, dozing = false; // dozing: passed out, see passOut
 /** Our own line: our avatar mouths it and peeps it. */
@@ -831,7 +831,7 @@ keep({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(tim
 // Football against the SEC, on a laptop: the ring at midfield of the stadium.
 if (!mobile) {
   football = keep(new FootballGame(scene, game.events, input, walker, new StadiumOnly(scene, game, lighting, () => always), sportAudio, save, net, {
-    allowed: () => freeToPlay() && !inGame(), talking: () => walker.talkingTo !== null, calm: () => walker.reduceMotion || stillPlease.matches, night: () => nightAmount(skyState(time.skyHour).elevationDeg),
+    allowed: () => freeToPlay() && !inGame() && (streamer?.areaReady ?? true), talking: () => walker.talkingTo !== null, calm: () => walker.reduceMotion || stillPlease.matches, night: () => nightAmount(skyState(time.skyHour).elevationDeg),
     floorAt: (x, z) => net.floorAt(x, z), capture: () => safeRequestPointerLock(canvas),
   }));
   sportRing({ ...FOOTBALL_RING, ring: CONFIG.football.game.ring }, () => football!.playing);
@@ -846,7 +846,7 @@ game.events.on("indoorsChanged", ({ indoors, room }) => {
 });
 const colliders = new Colliders();
 colliders.addDynamic(tours.colliders);
-if (!mobile) game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
+if (!mobile) keep(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
 let campusSurface: ReturnType<typeof campusLookup> | undefined;
 // The body is parked while the drone or a menu has the controls: report it as standing still so no footsteps play.
@@ -1222,7 +1222,7 @@ async function prepareWorld(): Promise<void> {
   game.add(new BarLines(crowd, () => walker.body.position, () => time.hour));
   events.onNear = (title, body) => { if (menus.playing) game.events.emit("toast", { title, body }); };
   colliders.addDynamic(events.colliderSource, true);
-  const campusAudio = game.add(new CampusAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), { sounds: () => events.sounds, pos: () => walker.body.position, time: () => ({ hour: time.hour, weekday: time.date.weekday }) }));
+  const campusAudio = keep(new CampusAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), { sounds: () => events.sounds, pos: () => walker.body.position, time: () => ({ hour: time.hour, weekday: time.date.weekday }) }));
   const dogs = game.add(new Dogs(scene, crowd, peopleFloor, () => walker.body.position, (x, z, r) => {
     const p = walker.body.position;
     return walker.squirrel && !walker.indoors && Math.hypot(p.x - x, p.z - z) < r ? { x: p.x, z: p.z } : ambient?.squirrelNear(x, z, r) ?? null;

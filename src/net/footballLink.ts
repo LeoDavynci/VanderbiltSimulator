@@ -102,6 +102,8 @@ export class FootballLink {
   friend = 0;
   /** The friend left a running match: it goes on here against the AI, off the network. */
   alone = false;
+  /** It was our own connection that went, not the friend. */
+  dropped = false;
   /** What the visitor is looking at while choosing, then their team. */
   team: TeamId | null = null;
   /** Build the match as soon as this is there. Do not wait to see `ready`: the first snapshot can come in the same moment. */
@@ -110,7 +112,6 @@ export class FootballLink {
   rtt: number | null = null;
 
   private boss = false; // this seat's computer runs the match
-  private seed = 0;
   private wait = 0; // seconds since asking for a seat
   private quiet = 0; // seconds since the friend was last heard
   private gap = Infinity; // seconds since the last message sent
@@ -132,7 +133,7 @@ export class FootballLink {
   private events: { event: MatchEvent; at: number }[] = [];
   private snap: MatchSnap | null = null;
 
-  constructor(private readonly host: MatchHost, private readonly now: () => number = () => performance.now()) {
+  constructor(private readonly host: MatchHost, private readonly now: () => number = () => performance.now(), private readonly rnd: () => number = Math.random) {
     host.setMatchHandler(GAME, {
       onState: (s) => this.onState(s),
       onEvent: (spot, id, ev) => this.onEvent(spot, id, ev),
@@ -177,7 +178,7 @@ export class FootballLink {
     this.wait += dt; this.gap += dt; this.snapWait -= dt;
     if (this.off) return;
     if (!this.host.matchesReady) {
-      if (this.running) this.goOn(); else { this.reset(); this.state = "offline"; }
+      if (this.running) this.goOn(true); else { this.reset(); this.state = "offline"; }
       return;
     }
     if (this.state === "joining" && this.wait > N.joinSec) { this.host.leaveMatch(GAME, SPOT); this.state = "offline"; }
@@ -236,7 +237,7 @@ export class FootballLink {
   }
 
   private reset(): void {
-    this.friend = 0; this.alone = this.handover = false; this.boss = false; this.team = this.setup = this.rtt = this.snap = null;
+    this.friend = 0; this.alone = this.dropped = this.handover = false; this.boss = false; this.team = this.setup = this.rtt = this.snap = null;
     this.quiet = this.snapWait = this.heard = this.got = 0;
     this.out = []; this.presses = []; this.events = []; this.sentAt.clear();
     this.urgent = this.fresh = false;
@@ -244,7 +245,8 @@ export class FootballLink {
   }
 
   /** The friend is gone from a running match. The seats are given up, so two others can start while this one is played out here. */
-  private goOn(): void {
+  private goOn(dropped = false): void {
+    this.dropped = dropped;
     this.alone = this.handover = true;
     this.out = []; this.presses = [];
   }
@@ -253,7 +255,7 @@ export class FootballLink {
     if (s.spot !== SPOT || this.off) return;
     const seat = s.seats.indexOf(this.host.id);
     if (seat < 0) {
-      if (this.running) this.goOn(); // our own connection dropped
+      if (this.running) this.goOn(true); // our own connection dropped
       else if (this.state !== "joining") { this.reset(); this.wait = 0; this.state = "joining"; } // a late answer to an earlier leave. The one to our join follows, or time runs out
       return;
     }
@@ -261,7 +263,7 @@ export class FootballLink {
     if (this.state !== "joining" && friend === this.friend) return;
     if (this.running) { this.host.leaveMatch(GAME, SPOT); this.goOn(); return; }
     this.reset();
-    this.side = seat ? 1 : 0; this.boss = s.host === this.host.id; this.seed = s.seed;
+    this.side = seat ? 1 : 0; this.boss = s.host === this.host.id;
     this.friend = friend;
     this.state = friend ? "choosing" : "waiting";
   }
@@ -295,8 +297,9 @@ export class FootballLink {
       if (kind === "team" && this.state === "choosing" && isVisitor(v[0])) {
         this.team = v[0];
         if (v[1] !== true) return;
-        this.setup = { team: v[0], seed: this.seed }; this.state = "ready";
-        this.queue(["setup", v[0], this.seed]);
+        const seed = Math.floor(this.rnd() * 0xffffffff); // the seats keep one seed for as long as somebody sits there, and a rematch is a new game
+        this.setup = { team: v[0], seed }; this.state = "ready";
+        this.queue(["setup", v[0], seed]);
       } else if (kind === "pad" && this.state === "playing" && this.presses.length < N.queue) {
         const pad = decodePress(v);
         if (pad) this.presses.push({ pad, at });

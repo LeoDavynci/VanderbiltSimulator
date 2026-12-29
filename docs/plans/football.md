@@ -110,7 +110,7 @@ meters for movement. Field frame: `x` to the offense's right, `z` toward the goa
 | File | Job |
 | --- | --- |
 | `shared/secTeams.ts` | 16 teams: id, name, colors, logo file |
-| `shared/secRosters.ts` | Every real player's name, number, position, size and ratings. The only file with real people in it |
+| `shared/secRosters.ts` | Every real player's name, number, position, size and ratings. Real people are only in here and in `tools/fetch/secStarters.json`, which it is made from |
 | `public/football/logos/` | The 16 logos. The only folder with other schools' marks in it |
 | `src/modes/footballRules.ts` | Pure. Game state and `applyResult(state, playResult)`: downs, clock, score, possession, overtime |
 | `src/sim/footballPlays.ts` | Pure data. About 12 offense plays and 6 defense calls: where each of the 11 lines up and what they do |

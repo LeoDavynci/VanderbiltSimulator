@@ -191,7 +191,7 @@ export class FootballPlay {
     this.wasAlone = true;
     this.bodies.lead.who = -1; this.age = 0;
     this.world.hud.friendly(false);
-    if (this.match.phase !== "over") this.note = { view: small(this.you ? TEXT.hostLeft : TEXT.friendLeft), left: G.lineSec, stays: true };
+    if (this.match.phase !== "over") this.note = { view: small(link.dropped ? TEXT.dropped : this.you ? TEXT.hostLeft : TEXT.friendLeft), left: G.lineSec, stays: true };
   }
 
   /** Whoever kicks runs up first: their needle waits until they are at the ball. */

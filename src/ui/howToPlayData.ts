@@ -132,7 +132,7 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
   const photos = (id: string, a: string, b: string): GuideFigure[] => [{ kind: "photo", src: `/news/${id}-1.jpg`, caption: a }, { kind: "photo", src: `/news/${id}-2.jpg`, caption: b }];
   return [
     {
-      id: "football", title: "Football against the SEC", color: color.football, play: spots.football,
+      id: "football", title: "Football against the SEC", color: color.football, ...(touch ? {} : { play: spots.football }),
       body: [`${map} and look for the {lime ring} in the middle of the football field.`, touch ? "Football needs a laptop keyboard." : "Walk into the ring, press [E] and pick one of the other 15 SEC teams. Call the plays, throw, run and defend for four quarters. [L] leaves, and leaving is not a loss."],
       figures: photos("football", "Reading the defense before the snap", "Breaking into the open field"),
     },

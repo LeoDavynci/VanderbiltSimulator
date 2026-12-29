@@ -35,7 +35,7 @@ class Computer {
       joinMatch: (g, spot) => to(() => room.hub.join(id, g, spot).changes.forEach(tell)),
       leaveMatch: (g, spot) => to(() => { const s = room.hub.leave(id, g, spot); if (s) tell(s); }),
       sendMatchEvent: (g, spot, ev) => { const text = JSON.stringify(ev); to(() => { if (room.hub.has(id, g, spot)) for (const c of room.all) if (c !== this && room.hub.has(c.id, g, spot)) to(() => c.handler?.onEvent(spot, id, JSON.parse(text) as Record<string, unknown>)); }); },
-    }, () => room.time);
+    }, () => room.time, () => 0.25); // always the same game
   }
   frame(): void {
     if (this.turn++ % this.slow) return;

@@ -217,6 +217,15 @@ describe("snapshots", () => {
     far.applySnapshot(copy(m.snapshot())); expect(far.phase).toBe("over"); expect(far.state).toEqual(m.state);
     expect(seen.size).toBe(4); expect(own).toBeLessThan(260);
   });
+  it("keeps the cards the same while the clock runs into another situation", () => {
+    const m = game({ human: [true, true] }), far = game({ human: [true, true] });
+    m.state = state({ quarter: 2, clock: M.calls.halfSec + 0.5, running: true }); (m as unknown as { startCall(): void }).startCall();
+    const cards = [m.cards(0), m.cards(1)];
+    for (let i = 0; i < 90; i++) m.step(DT, [pad(), pad()]);
+    expect(m.phase).toBe("call"); expect(m.state.clock).toBeLessThan(M.calls.halfSec);
+    expect([m.cards(0), m.cards(1)]).toEqual(cards);
+    far.applySnapshot(copy(m.snapshot())); expect([far.cards(0), far.cards(1)]).toEqual(cards);
+  });
   it("lets the other computer finish the game", () => {
     for (const steps of [30, 200, 400, 700, 5000]) {
       const m = game({ human: [true, true] }), far = game();

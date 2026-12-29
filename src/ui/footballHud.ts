@@ -480,7 +480,7 @@ export class FootballHud {
     s.start = null; s.first = () => null;
     this.root.classList.toggle("calm", this.calm());
     if (now) build(s);
-    this.top()?.first()?.focus({ preventScroll: true });
+    if (!typing()) this.top()?.first()?.focus({ preventScroll: true });
   }
   private top(): Screen | undefined { return Object.values(this.screens).find((s) => s.key); }
 
@@ -509,7 +509,7 @@ export class FootballHud {
 
   private readonly onKey = (e: KeyboardEvent): void => {
     const s = this.top();
-    if (!s || document.querySelector(".u-screen:not([hidden], .u-fadeout)")) return; // the pause menu is over it
+    if (!s || typing() || document.querySelector(".u-screen:not([hidden], .u-fadeout)")) return; // the pause menu is over it
     e.stopImmediatePropagation(); // nothing on campus hears it
     const list = [...s.root.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")], at = list.indexOf(document.activeElement as HTMLButtonElement);
     const go = (i: number): void => { e.preventDefault(); (list[i] ?? list[0])?.focus({ preventScroll: true }); };
@@ -527,6 +527,9 @@ export class FootballHud {
     }
   };
 }
+
+/** The chat box is open: the keys are its own. */
+const typing = (): boolean => document.body.matches(".is-chatting");
 
 function heading(panel: HTMLElement, title: string, sub: string): HTMLElement {
   const head = el("div", "u-fb-head", "", panel);

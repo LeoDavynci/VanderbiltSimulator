@@ -140,8 +140,12 @@ describe("sitting down and choosing", () => {
     b.link.choose("auburn"); run(0.2);
     expect([a.link.team, a.link.state]).toEqual(["auburn", "choosing"]);
     b.link.choose("lsu"); b.link.choose("georgia", true); run(0.5);
-    expect(a.link.setup).toEqual({ team: "georgia", seed: Math.floor(0.25 * 0xffffffff) });
+    expect(a.link.setup!.team).toBe("georgia");
     expect(b.link.setup).toEqual(a.link.setup);
+    const { seed } = a.link.setup!;
+    a.link.join(); run(0.3); b.link.join(); run(0.3); b.link.choose("georgia", true); a.link.choose("georgia", true); run(0.5);
+    expect(b.link.setup).toEqual(a.link.setup);
+    expect(a.link.setup!.seed).not.toBe(seed); // a rematch is a new game, with its own coin toss and cards
     expect(a.link.rtt).toBeGreaterThan(100); // 4 ways of 40 ms
     expect(a.link.rtt).toBeLessThan(230);
   });
@@ -257,7 +261,7 @@ describe("playing", () => {
 });
 
 it("shows both the same real game, play by play, with 150 ms each way", () => {
-  const relay = new Relay(), nets = [new Client(relay, 1), new Client(relay, 2)] as const, links = nets.map((n) => new FootballLink(n, () => relay.time)) as [FootballLink, FootballLink];
+  const relay = new Relay(), nets = [new Client(relay, 1), new Client(relay, 2)] as const, links = nets.map((n) => new FootballLink(n, () => relay.time, () => 0.25)) as [FootballLink, FootballLink];
   relay.delay = 75; // to the relay, and the same again from it
   const matches: (FootballMatch | null)[] = [null, null], heard: string[][] = [[], []], plays: string[][] = [[], []];
   let stopped = false;
@@ -312,6 +316,7 @@ describe("one of them goes", () => {
     const { host, guest, run } = playing();
     guest.net.drop(); run(0.5);
     expect(host.match!.humans).toEqual([[1, false]]);
+    expect([host.link.dropped, guest.link.dropped]).toEqual([false, true]); // whose fault it was
     expect(host.match!.pads.at(-1)![1]).toBeNull();
     expect(guest.match!.humans).toEqual([[0, false]]);
     expect([host.link.state, guest.link.state]).toEqual(["playing", "playing"]);

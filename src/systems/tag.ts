@@ -20,7 +20,7 @@ interface Mark { root: TransformNode; arrow: Mesh; body: Mesh; ring: Mesh }
 // (src/net/tag.ts); this draws the ring, the marks over the other players and the prompt.
 export class Tag implements System {
   private game: TagGame | null = null;
-  private invite: { from: number; left: number } | null = null;
+  private invite: { from: number; until: number } | null = null;
   private outLeft: number = C.outSec;
   private wall: Mesh | null = null;
   private readonly marks = new Map<number, Mark>();
@@ -40,7 +40,7 @@ export class Tag implements System {
     uiRoot().appendChild(this.panel);
     net.onTag = (game, left, loser) => { this.left = left; this.setGame(game, loser); };
     net.onTagNote = (note) => {
-      if (note.t === "tinvited") this.invite = { from: note.from, left: TAG_INVITE_SEC };
+      if (note.t === "tinvited") this.invite = { from: note.from, until: performance.now() + TAG_INVITE_SEC * 1000 }; // by the clock: this system rests during a football game
       else this.toast(note.busy ? "A game is already running. Ask a player to invite you." : `${net.nameOf(note.id)} said no.`);
     };
     events.on("screenChanged", ({ screen }) => { this.covered = screen !== "none"; });
@@ -178,7 +178,7 @@ export class Tag implements System {
   }
 
   update(dt: number): void {
-    if (this.invite && (this.invite.left -= dt) <= 0) this.invite = null;
+    if (this.invite && performance.now() >= this.invite.until) this.invite = null;
     const other = !this.playing && this.walker.inGame(); // in another game: no invites either way until it is over
     const invite = other ? null : this.invite, target = invite || other ? null : this.inviteTarget();
     if (invite) {

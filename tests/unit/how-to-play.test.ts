@@ -83,6 +83,10 @@ describe("newsSteps on a phone", () => {
     const text = newsSteps({ swing: "R", glider: "", dive: "", map: "" }, true).flatMap((s) => s.body).join(" ");
     expect(text).not.toMatch(/Press|press|Click|mouse|\[(E|L|R|Space)\]/);
   });
+  it("has no PLAY for football, which needs a keyboard", () => {
+    const steps = newsSteps({ swing: "R", glider: "", dive: "", map: "" }, true);
+    expect([steps.find((s) => s.id === "football")!.play, steps.find((s) => s.id === "kick")!.play === undefined]).toEqual([undefined, false]);
+  });
 });
 
 describe("newsSteps games", () => {

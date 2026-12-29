@@ -104,6 +104,7 @@ One line for every `call` value in `Ruling` (`src/sim/footballTypes.ts`). Slots:
 | Friend joined | `Friend connected. Ready to snap.` |
 | Friend left | `Your friend left. Playing on vs the AI.` |
 | Host left | `Host left. Taking over vs the AI.` |
+| Your own connection dropped | `Connection lost. Playing on vs the AI.` |
 | No connection to others | `Cannot reach other players right now. Go back and try again.` |
 | A match is already on | `Two friends are already playing. Try again after their game.` |
 | Timeout called | `Timeout, {team}.` |

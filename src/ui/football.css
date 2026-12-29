@@ -9,7 +9,7 @@ body.is-title .u-fb { display: none; }
 .u-fb kbd { display: inline-grid; place-items: center; min-width: calc(var(--u) * 20); padding: calc(var(--u) * 1) calc(var(--u) * 6); background: var(--surface); border: 1px solid var(--border); border-radius: calc(var(--u) * 6); corner-shape: squircle; font: inherit; font-size: calc(var(--u) * 12); font-weight: 600; line-height: 1.35; letter-spacing: normal; text-transform: none; color: var(--fg); }
 .u-fb .u-btn.primary kbd { color: #111; background: rgba(0, 0, 0, .08); border-color: rgba(0, 0, 0, .35); }
 /* The campus HUD is put away for the game. The hotbar keeps its place, since the kick bar sits on it. */
-body.is-football :is(.u-mini-box, .u-top, .u-br, .u-hotbar-cap, .u-hotbar-warn) { display: none; }
+body.is-football :is(.u-mini-box, .u-wp, .u-top, .u-br, .u-hotbar-cap, .u-hotbar-warn) { display: none; }
 body.is-football :is(.u-hotbar-bar, .u-kick-bar .u-disc-score) { visibility: hidden; } /* a field goal in a game has no kicking score */
 body.is-football:has(.u-fb-call:not([hidden])) .u-chat:not(.open) { visibility: hidden; } /* card 1 covers the chat box at 1920 x 1080 */
 

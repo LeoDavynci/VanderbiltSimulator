@@ -31,6 +31,7 @@ export class FootballMatch implements MatchSim {
   private needle: number | null = null; // where it stopped: the kick is in the air
   private draws = 0; // how far along the match's generator is
   private snaps = 0; // calls made so far, for the seed of the cards
+  private dealt = 0; // the game clock when they were dealt: it runs on, and they must not change under a finger
   private seen: [number[], number[]] = [[], []]; // the last plays each side ran on offense, as places in OFFENSE_PLAYS, for the coach across the field
   private met: [number[], number[]] = [[], []]; // and the last defenses each side called, as places in DEFENSE_PLAYS
   private skip: Side | null = null; // whose drive is being played out at once
@@ -39,7 +40,7 @@ export class FootballMatch implements MatchSim {
   constructor(readonly setup: MatchSetup, private makePlay: (s: PlaySetup) => PlaySim = (s) => new FootballSim(s)) {
     this.human = [...setup.human];
     this.state = kickoff(this.rnd() < 0.5 ? 0 : 1);
-    this.heading = attacks(this.state);
+    this.heading = attacks(this.state); this.dealt = this.state.clock;
   }
 
   get picked(): readonly [boolean, boolean] { return [!!this.picks[0], !!this.picks[1]]; }
@@ -65,7 +66,7 @@ export class FootballMatch implements MatchSim {
 
   /** The nth number of mulberry32(seed), so that n alone is its position. */
   private rnd = (): number => mulberry32(this.setup.seed + Math.imul(this.draws++, 0x6d2b79f5))();
-  private hand(side: Side): Card[] { return offered(this.state, side, this.setup.seed + this.snaps * 7919); }
+  private hand(side: Side): Card[] { return offered({ ...this.state, clock: this.dealt }, side, this.setup.seed + this.snaps * 7919); }
   /** The difficulty is only for a side without a person. When the AI fills in for someone it plays them as normal. */
   private level(side: Side): Difficulty { return this.human[side] ? "normal" : this.setup.difficulty; }
 
@@ -76,7 +77,7 @@ export class FootballMatch implements MatchSim {
   }
   private startCall(): void {
     this.play = null; this.ruling = null;
-    this.playClock = M.playClock; this.snaps++;
+    this.playClock = M.playClock; this.snaps++; this.dealt = this.state.clock;
     this.enter(this.state.stage === "over" ? "over" : "call");
   }
   private setState(s: GameState): void {
@@ -194,7 +195,7 @@ export class FootballMatch implements MatchSim {
   snapshot(): MatchSnap {
     const s = this.state, r = this.ruling, p = this.play, k = Math.round;
     return [
-      [PHASES.indexOf(this.phase), k(this.t * 100), k(this.playClock * 100), this.draws, this.snaps, this.heading, encodeCard(this.picks[0]), encodeCard(this.picks[1]), this.needle === null ? NO_NEEDLE : k(this.needle * 10000), ...[...this.seen, ...this.met].map(packSeen)],
+      [PHASES.indexOf(this.phase), k(this.t * 100), k(this.playClock * 100), this.draws, this.snaps, this.heading, encodeCard(this.picks[0]), encodeCard(this.picks[1]), this.needle === null ? NO_NEEDLE : k(this.needle * 10000), ...[...this.seen, ...this.met].map(packSeen), Math.ceil(this.dealt * 100 - 1e-6)],
       // The clock is rounded up: at 0 the quarter would be over.
       [s.quarter, Math.ceil(s.clock * 100 - 1e-6), +s.running, s.offense, k(s.on * 10), k(s.hashX * 10), s.down, k(s.toGo * 10), ...s.score, ...s.timeouts, STAGES.indexOf(s.stage), s.opening, s.overtime ? 1 + s.overtime.first : 0, s.overtime?.possession ?? 0],
       this.stats.flatMap((x) => STATS.map((f) => k(x[f] * (f.endsWith("Yards") ? 10 : 1)))),
@@ -225,7 +226,7 @@ export class FootballMatch implements MatchSim {
       score: [s[8]!, s[9]!], timeouts: [s[10]!, s[11]!], stage, opening: s[13] as Side, overtime: ot ? { first: (ot - 1) as Side, possession: s[15] as 0 | 1 } : null,
     };
     this.phase = phase; this.t = m[1]! / 100; this.playClock = m[2]! / 100; this.draws = m[3]!; this.snaps = m[4]!; this.heading = m[5]! < 0 ? -1 : 1;
-    this.picks = picks; this.needle = phase !== "kick" || m[8] === NO_NEEDLE ? null : m[8]! / 10000; this.skip = null; this.seen = [unpackSeen(m[9]!), unpackSeen(m[10]!)]; this.met = [unpackSeen(m[11]!), unpackSeen(m[12]!)];
+    this.picks = picks; this.needle = phase !== "kick" || m[8] === NO_NEEDLE ? null : m[8]! / 10000; this.skip = null; this.seen = [unpackSeen(m[9]!), unpackSeen(m[10]!)]; this.met = [unpackSeen(m[11]!), unpackSeen(m[12]!)]; this.dealt = m[13]! / 100;
     this.stats = [0, 1].map((side) => Object.fromEntries(STATS.map((f, i) => [f, st[side * STATS.length + i]! / (f.endsWith("Yards") ? 10 : 1)])) as unknown as TeamStats) as [TeamStats, TeamStats];
     this.ruling = empty(r) ? null : { state: this.state, call: CALLS[r[0]!]!, gained: r[1]! / 10, quarterEnded: !!r[2], points: r[4] ? { side: r[3] as Side, n: r[4] as 1 | 2 | 3 | 6 } : null };
   }
@@ -255,7 +256,7 @@ const NO_NEEDLE = 10001, MAX_BODY = 400, MANY = 1e6, HASH = Math.round(CONFIG.st
 type Range = readonly [number, number];
 const BIT: Range = [0, 1], COUNT: Range = [0, MANY], CARD: Range = [0, OFFENSE_PLAYS.length + DEFENSE_PLAYS.length + 2];
 const SEEN = M.calls.memory, BASE = Math.max(OFFENSE_PLAYS.length, DEFENSE_PLAYS.length) + 1, CALLED: Range = [0, BASE ** SEEN - 1]; // one number for the remembered calls of a side, 0 where there is none
-const MATCH: readonly Range[] = [[0, 4], COUNT, [0, M.playClock * 100], COUNT, COUNT, [-1, 1], CARD, CARD, [-10000, NO_NEEDLE], CALLED, CALLED, CALLED, CALLED];
+const MATCH: readonly Range[] = [[0, 4], COUNT, [0, M.playClock * 100], COUNT, COUNT, [-1, 1], CARD, CARD, [-10000, NO_NEEDLE], CALLED, CALLED, CALLED, CALLED, [0, R.quarterSec * 100]];
 const STATE: readonly Range[] = [[1, 1000], [0, R.quarterSec * 100], BIT, BIT, [1, 999], [-HASH, HASH], [1, 4], [1, 999], COUNT, COUNT, [0, R.timeouts], [0, R.timeouts], [0, 2], BIT, [0, 2], BIT];
 const STAT: readonly Range[] = Array.from({ length: 2 * STATS.length }, () => [-MANY, MANY] as const);
 const RULING: readonly Range[] = [[0, CALLS.length - 1], [-1000, 1000], BIT, BIT, [0, 6]];

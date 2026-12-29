@@ -8,7 +8,7 @@ export const TEXT = {
   chooseTitle: "CHOOSE YOUR OPPONENT", chooseSub: "Pick an SEC team and a difficulty. Four quarters, two minutes each.",
   kickOff: "Kick Off", back: "Back", timeout: "Timeout", skip: "Skip to our ball", again: "Play Again", done: "Done",
   leaveTitle: "Leave the game?", leaveBody: "Leaving is not a loss.", leave: "Leave", stay: "Keep Playing",
-  waiting: "Waiting for your friend...", friendLeft: "Your friend left. Playing on vs the AI.", hostLeft: "Host left. Taking over vs the AI.",
+  waiting: "Waiting for your friend...", friendLeft: "Your friend left. Playing on vs the AI.", hostLeft: "Host left. Taking over vs the AI.", dropped: "Connection lost. Playing on vs the AI.",
   // Not in the text file.
   friend: "Play a Friend", friendTitle: "PLAY A FRIEND", friendPick: "PICK YOUR TEAM", friendPickSub: "Your friend is Vanderbilt. Pick who you bring to Nashville.",
   friendPicking: "Your friend is picking a team.", pickTeam: "Pick Team",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameRoster } from "../../shared/secTeams";
+import { gameRoster, SEC_TEAMS } from "../../shared/secTeams";
 import { CONFIG } from "../../src/core/config";
 import { readFootball } from "../../src/core/save";
 import { attacks } from "../../src/modes/footballRules";
@@ -223,6 +223,10 @@ describe("the record", () => {
     let r = recordGame(undefined, "georgia", true);
     r = recordGame(r, "georgia", false); r = recordGame(r, "lsu", false);
     expect(r).toEqual({ georgia: { wins: 1, losses: 1 }, lsu: { wins: 0, losses: 1 } });
+  });
+  it("keeps a record against every team there is", () => {
+    const all = Object.fromEntries(SEC_TEAMS.filter((t) => t.id !== "vanderbilt").map((t) => [t.id, { wins: 1, losses: 2 }]));
+    expect(readFootball(all)).toEqual(all);
   });
   it("survives anything in the stored text", () => {
     for (const bad of [null, 3, "x", [], { georgia: 5 }, { georgia: null }, { georgia: { wins: "9", losses: NaN } }, { nobody: { wins: 1, losses: 1 } }, { vanderbilt: { wins: 1, losses: 0 } }]) expect(readFootball(bad)).toEqual({});
