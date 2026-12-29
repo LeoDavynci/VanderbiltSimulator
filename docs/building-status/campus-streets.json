@@ -802,26 +802,6 @@
       ]
     },
     {
-      "name": "Red Door Saloon",
-      "buildings": [
-        "way/683936779"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Division Street"
-      ]
-    },
-    {
-      "name": "19th Avenue offices",
-      "buildings": [
-        "way/683962487"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 19th Avenue South"
-      ]
-    },
-    {
       "name": "West End Discount Liquors & Wines",
       "buildings": [
         "way/704700702"
@@ -2232,46 +2212,6 @@
       ]
     },
     {
-      "name": "Virginia's Market",
-      "buildings": [
-        "way/573984102"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 18th Avenue South below Division"
-      ]
-    },
-    {
-      "name": "The Wax Pot Studio",
-      "buildings": [
-        "way/573984100"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 18th Avenue South below Division"
-      ]
-    },
-    {
-      "name": "803 18th Avenue South",
-      "buildings": [
-        "way/683936777"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 18th Avenue South below Division"
-      ]
-    },
-    {
-      "name": "CHORD Real Estate",
-      "buildings": [
-        "way/573984091"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 18th Avenue South below Division"
-      ]
-    },
-    {
       "name": "G7 Entertainment Marketing",
       "buildings": [
         "way/573984090"
@@ -2579,26 +2519,6 @@
       "score": null,
       "pushes": [
         "Dec 25: Adelicia Street"
-      ]
-    },
-    {
-      "name": "University Catholic",
-      "buildings": [
-        "way/543962488"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, north side"
-      ]
-    },
-    {
-      "name": "Terrace Place shed",
-      "buildings": [
-        "way/544658973"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, north side"
       ]
     },
     {
