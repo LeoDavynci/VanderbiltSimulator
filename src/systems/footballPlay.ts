@@ -375,7 +375,7 @@ export class FootballPlay {
     const p = this.match.play!, attack = p.setup.offense === this.you;
     if (p.phase === "set") return attack ? "set" : "defense";
     const { held } = p.ball, mine = held >= 0 && (held < 11) === attack;
-    if (held < 0) return p.ball.land ? "air" : attack ? null : "defense";
+    if (held < 0) return p.ball.land ? (attack ? "catch" : "air") : attack ? null : "defense";
     return !mine ? "defense" : held === 0 && p.players[0]!.z <= p.setup.on * YARD ? "quarterback" : "runner";
   }
 

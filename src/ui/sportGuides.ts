@@ -292,8 +292,8 @@ export function sportGuideSteps(id: SportGuideId, touch = false): readonly Guide
             ? ["Football needs a {laptop keyboard}. On a phone you can kick field goals at either end of the field."]
             : [
                 "Press [1] to [6] or click a card to call a play, then [Space] to snap.",
-                "Move with [WASD]. {Numbers} [1] to [5] float over your receivers: tap one to lob, hold for a bullet, hold a direction to lead.",
-                "With the ball, [Shift] sprints, [Space] jukes, [E] stiff arms and [X] dives.",
+                "Move with [WASD]. {Numbers} [1] to [5] float over your receivers: tap one to lob, hold for a bullet, hold a direction to lead. [X] throws it away.",
+                "With the ball, wait for your blockers and then [Shift] sprints, [Space] jukes, [E] stiff arms and [X] dives. As a catch comes down, [Space] goes up for it and [E] makes sure of it.",
               ],
           figures: photo("football", 1, "Reading the defense before the snap"),
         },
@@ -304,7 +304,8 @@ export function sportGuideSteps(id: SportGuideId, touch = false): readonly Guide
           body: touch
             ? ["Four quarters against any of the other {15 SEC teams}, on offense and defense."]
             : [
-                "On defense, [Q] switches player, [E] tackles and [Space] jumps for a pass. Skip to our ball plays the rest of their drive for you.",
+                "On defense, run into him to tackle, or [E] for a {big hit} that can miss. [Q] switches player, the way you hold. On a pass, [Space] goes for the pick and [E] knocks it down. Blocked? Time [E] or [Space] to get loose.",
+                "Skip to our ball plays the rest of their drive for you.",
                 "On 4th down, punt and field goal join the row. Press [E] to stop the kick needle in the {green zone}.",
                 "[T] calls a timeout. Press [L] to leave early. Leaving is not a loss.",
               ],

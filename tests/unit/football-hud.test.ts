@@ -112,7 +112,7 @@ describe("play drawings", () => {
   });
   it("show the defense from behind it: zones, a line to the man covered, rushers going up", () => {
     const rush = { kind: "rush" } as const;
-    const play: DefensePlay = { id: "d", name: "D", blurb: "", line: [[-4, 1], [-1, 1], [1, 1], [4, 1], [-5, 4], [0, 5], [5, 4], [-16, 5], [16, 5], [-9, 13], [9, 13]], jobs: [{ kind: "contain" }, rush, rush, rush, { kind: "blitz" }, { kind: "zone", x: 0, z: 9, r: 6 }, { kind: "man", slot: 5 }, { kind: "man", slot: 2 }, { kind: "man", slot: 3 }, { kind: "zone", x: -12, z: 25, r: 10 }, { kind: "zone", x: 12, z: 25, r: 10 }] };
+    const play: DefensePlay = { id: "d", name: "D", blurb: "", group: "zone", line: [[-4, 1], [-1, 1], [1, 1], [4, 1], [-5, 4], [0, 5], [5, 4], [-16, 5], [16, 5], [-9, 13], [9, 13]], jobs: [{ kind: "contain" }, rush, rush, rush, { kind: "blitz" }, { kind: "zone", x: 0, z: 9, r: 6 }, { kind: "man", slot: 5 }, { kind: "man", slot: 2 }, { kind: "man", slot: 3 }, { kind: "zone", x: -12, z: 25, r: 10 }, { kind: "zone", x: 12, z: 25, r: 10 }] };
     const { box, marks } = defenseArt(play), lines = at(marks, "line"), man = lines.filter((l) => l.role === "man");
     expect(at(marks, "dot").filter((d) => d.role === "us")).toHaveLength(11);
     expect(at(marks, "zone")).toHaveLength(3);

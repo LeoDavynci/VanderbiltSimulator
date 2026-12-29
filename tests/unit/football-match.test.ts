@@ -11,7 +11,7 @@ vi.mock("../../src/sim/footballPlays", () => {
   const groups = ["run", "run", "run", "short", "short", "short", "deep", "deep", "trick", "trick"];
   return {
     OFFENSE_PLAYS: groups.map((group, i) => ({ id: `o${i}`, name: `o${i}`, blurb: "", group, line: [], jobs: [], reads: [] })),
-    DEFENSE_PLAYS: [3, 4, 4, 5, 6, 7].map((n, i) => ({ id: `d${i}`, name: `d${i}`, blurb: "", line: [], jobs: Array.from({ length: n }, () => ({ kind: "rush" })) })),
+    DEFENSE_PLAYS: [3, 4, 4, 5, 6, 7].map((n, i) => ({ id: `d${i}`, name: `d${i}`, blurb: "", line: [], jobs: Array.from({ length: n }, () => ({ kind: "rush" })), group: "zone" })),
   };
 });
 
