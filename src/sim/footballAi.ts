@@ -45,8 +45,10 @@ const skillOf = (w: World, team: 0 | 1): (typeof A.skill)["mates" | "easy" | "no
   const side = team ? 1 - w.setup.offense : w.setup.offense;
   return A.skill[w.setup.human[side] ? "mates" : w.setup.difficulty];
 };
+/** 0 to 1: how well a team knows what the other side called, by how many of its last calls were the same one. */
+const knows = (times = 0): number => clamp((times - A.learn.free) / A.learn.full, 0, 1);
 export const reactionOf = (setup: PlaySetup, team: 0 | 1, rating: number, luck: number): number => {
-  const side = team ? 1 - setup.offense : setup.offense, skill = A.skill[setup.human[side] ? "mates" : setup.difficulty], known = team ? clamp(((setup.seen ?? 0) - A.learn.free) / A.learn.full, 0, 1) : 0;
+  const side = team ? 1 - setup.offense : setup.offense, skill = A.skill[setup.human[side] ? "mates" : setup.difficulty], known = team ? knows(setup.seen) : 0;
   return Math.max(0.05, (A.react - (rating - S.par) * A.reactPer + (luck - 0.5) * 2 * A.reactSpread) * skill.react * (1 - known * skill.learn));
 };
 export const throwSkill = (w: World): number => skillOf(w, 0).error;
@@ -543,7 +545,7 @@ export function quarterback(w: World, b: Body, pad: Pad, think: boolean): void {
     if (d.tie < 0 && q < near) { near = q; nx = dx / (q || 1); nz = dz / (q || 1); }
     if (d.tie < 0 && d.z > b.z && Math.abs(d.x - b.x) < 2.5) block = Math.min(block, d.z - b.z);
   }
-  const feel = lerp(Q.feel[0], Q.feel[1], w.poise), hot = near < (w.t < Q.blitzSec ? Q.blitzM : Q.pressM) * feel, // somebody loose this early is a blitz. Some plays he feels it coming, some he does not
+  const feel = lerp(Q.feel[0], Q.feel[1], lerp(w.poise, 1, knows(w.setup.met) * sk.sense)), hot = near < (w.t < Q.blitzSec ? Q.blitzM : Q.pressM) * feel, // somebody loose this early is a blitz. Some plays he feels it coming, some he does not
     running = b.vz > 2.5 && w.t > 1.6;
   if ((w.t > Q.scramSec || near < Q.scramM * feel || running) && block > Q.scramLane && w.t > 1.3 && b.act !== "throw") { pad.mx = clamp(nx * 0.4, -0.5, 0.5); pad.mz = 0.9; pad.sprint = true; }
   else if (hot && w.t > 0.9) { // slide away from him, and up into the pocket rather than back
