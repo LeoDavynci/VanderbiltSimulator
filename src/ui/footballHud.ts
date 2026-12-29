@@ -241,7 +241,7 @@ export class FootballHud {
       return { root: s, key: "", first: () => null, start: null, esc, at: 0 };
     };
     this.screens = { leave: screen(TEXT.leaveTitle, () => on.stay()), final: screen("Final", () => on.done()), friend: screen(TEXT.friendTitle, () => on.friendBack()), opponents: screen(TEXT.chooseTitle, () => on.back()) };
-    for (const part of [this.field, this.bug, this.result, this.announcer, this.moment, this.stamina, this.hint, this.call, ...Object.values(this.screens).map((s) => s.root)]) part.hidden = true;
+    for (const part of [this.field, this.bug, this.result, this.announcer, this.moment, this.man, this.stamina, this.hint, this.call, ...Object.values(this.screens).map((s) => s.root)]) part.hidden = true;
     window.addEventListener("keydown", this.onKey, true);
     window.addEventListener("resize", this.onResize);
   }
