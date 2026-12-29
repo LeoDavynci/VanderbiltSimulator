@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-29",
   "places": [
     {
       "name": "The Place at Fifth + Broadway",
@@ -269,10 +269,12 @@
       "buildings": [
         "way/465276083"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Rotating monogram, leveled shared sign, numbered recessed entrance and three sashes. Independent review 68 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Tin Roof",

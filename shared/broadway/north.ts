@@ -630,13 +630,43 @@ const bootBarnWest: Lot = {
   ],
   signs: [barnLettering(5.69, "BOOT"), { x: 4.55, y: 2.48, w: 0.7, h: 0.8, blade: 0.22, lines: ["BOOT", "BARN"], bg: "#a91a37", ink: "#ffe9df", font: "slab" }],
 };
-const bbDoorsE = [{ x: 1.6, w: 1.4, h: 2.4, name: "Boot Barn" }];
-const bbUp = row(2.6, 7.2, 2, 5.6, 1.05, 1.9, { cols: 1, panes: "sash", frame: "iron" });
+// 318 Broadway. The center sash is wider and shares the outer pair's lintel.
+const bbUp: Win[] = [1.72, 3.85, 5.98].map(x => {
+  const middle = x === 3.85, y = middle ? 5.62 : 5.05;
+  return { x, y, w: middle ? 1.22 : 0.94, h: 7.56 - y, cols: 1, panes: "sash", frame: "commonsRed", trim: 0.07 };
+});
+const barnGlass = [{ x: 1.41, w: 1.56 }, { x: 3.45, w: 2.12 }, { x: 5.9, w: 2.38 }];
+// The sidewalk drops 21 cm between lot origins. Carry the fascia across at one world height.
+const barnDrop = 0.21;
 const bootBarnEast: Lot = {
   id: "way/465276083", name: "Boot Barn (318)", side: "N", u: [33.3, 41], front: -15.7, depth: 38, height: 10.5, wall: "orange",
-  ...join(shopfront(7.7, 3.5, "awningRed", 3, bbDoorsE, { base: 0.6 }), { windows: bbUp, ops: [...sills(bbUp, "orange"), ...hoods(bbUp, "orange", 0.2, 0.12), box(3.85, 3.5, 7.7, 1.0, 0.24, "awningRed"), cornice(9.8, "ink", 0.7, 0.24), plant(3, 10.3, 9), plant(5, 10, 16)] }),
-  doors: bbDoorsE,
-  signs: [barnLettering(1.21, "BARN"), { x: 6.3, y: 4.9, w: 1.9, h: 2.2, lines: ["(a boot, turning)"], art: "robertsBoot", blade: 0.6, spin: 9, body: [0.55, 0.9, 0.12, 0.9], bg: "#8b2f1d", ink: "#ffe9bd", tube: "#ffab40", neon: 1.1 }],
+  brickFinish: "brick_house_orange",
+  notch: { x: [2.39, 4.51], back: 0.7, h: 2.36 },
+  doors: [{ x: 3.45, w: 1.9, h: 2.29, back: 0.7, name: "Boot Barn" }],
+  windows: [
+    ...bbUp,
+    ...barnGlass.map((bay): Win => ({ ...bay, y: 2.56, h: 0.64, cols: 1, panes: "pane", frame: "commonsRed" })),
+    ...barnGlass.filter(b => b.x !== 3.45).map((bay): Win => ({ ...bay, y: 0.32, h: 2.02, cols: 1, panes: "pane", frame: "commonsRed" })),
+  ],
+  ops: [
+    ...sills(bbUp, "stone"), ...hoods(bbUp, "maroon", 0.08, 0.1),
+    box(3.85, 10.22, 7.7, 0.28, 0.11, "redPaint"),
+    box(0.66, 5.7, 0.41, 0.74, 0.14, "steel"), box(0.66, 6.04, 0.22, 0.66, 0.66, "ink"),
+    ...[0.54, 2.29, 4.61, 7.18].map(x => box(x, 0, 0.18, 3.24, 0.16, "awningRed")),
+    ...[barnGlass[0]!, barnGlass[2]!].map(b => box(b.x, 0, b.w, 0.32, 0.18, "awningRed")),
+    ...shirts(1.12, 1.08, 2, 4), ...shirts(5.06, 1.06, 4, 0),
+    box(3.86, 2.34, 6.8, 0.22, 0.18, "awningRed"),
+    box(3.85, 3.2, 7.7, 1.3 + barnDrop, 0.24, "awningRed"),
+    ...[3.2, 3.5 + barnDrop, 4.43 + barnDrop].map(y => box(3.85, y, 7.7, 0.07, 0.29, "awningRed")),
+    ...Array.from({ length: 8 }, (_, i) => box(0.07 + i * 1.08, 3.25, 0.055, 1.39, 0.27, "awningRed")),
+    plant(3, 10.3, 9), plant(5, 10, 16),
+  ],
+  signs: [
+    { ...barnLettering(1.21, "BARN"), y: 3.65 + barnDrop },
+    { x: 3.45, y: 2.37, w: 0.38, h: 0.15, lines: ["318"], shape: "letters", bg: "transparent", ink: "#fff2dd", out: 0.22 },
+    { x: 0.66, y: 6.7, w: 1.55, h: 1.78, lines: ["Boot Barn"], art: "barnMonogram", blade: 0.48, spin: 9, shape: "letters",
+      body: [0.15, 0.31, 0.34, 0.9], bg: "transparent", ink: "#ffb9c4", tube: "#ff2859", neon: 1.05 },
+  ],
 };
 
 // 316 Broadway. Two openable storefront bays and the recessed right-hand

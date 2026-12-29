@@ -87,6 +87,24 @@ function roberts(b: Brush): void {
   b.text("Twang", 0.285, 0.705, 0.055, 0.2, "script", "#ffe1c4", { glow: "#ffd9b0", slant: b.flip ? 0.18 : -0.18 });
 }
 
+// Boot Barn, 318 Broadway. The curled upper stroke floats clear of the lower bowl.
+function barnMonogram(b: Brush): void {
+  const { g, w, h } = b;
+  const face = new Path2D(
+    "M6 128 Q25 123 22 96 Q21 80 10 77 Q22 73 22 56 L22 34 Q22 21 10 16 L14 8 L110 8 " +
+    "C149 8 152 48 113 66 C84 79 72 91 88 103 C62 103 66 79 82 64 L78 54 " +
+    "C109 78 135 2 64 18 Q53 21 53 33 L53 93 Q53 117 15 131 Q36 144 72 130 L72 138 " +
+    "L94 138 Q105 138 105 121 L105 78 C152 73 164 151 103 151 L7 151 Z",
+  );
+  if (b.flip) g.translate(w, 0);
+  g.scale((b.flip ? -w : w) / 150, h / 160);
+  g.strokeStyle = "#701029"; g.lineWidth = 7; g.stroke(face);
+  g.fillStyle = b.night ? "#ff4762" : "#ffadbe"; g.fill(face);
+  if (b.night) { g.shadowColor = "#ff1649"; g.shadowBlur = w * 0.07; }
+  g.strokeStyle = "#eb2047"; g.lineWidth = 4; g.stroke(face);
+  g.strokeStyle = b.night ? "#fff3ed" : "#ffd6df"; g.lineWidth = 1.5; g.stroke(face);
+}
+
 /** The red boot over the sign, toe to the street, with an inlay of stitching. */
 function robertsBoot(b: Brush): void {
   const boot: P[] = [[0.44, 0.02], [0.72, 0.06], [0.985, 0.015], [0.975, 0.4], [0.95, 0.7], [0.965, 0.985], [0.76, 0.985], [0.74, 0.9], [0.5, 0.96], [0.12, 0.965], [0.02, 0.9], [0.05, 0.8], [0.25, 0.73], [0.42, 0.62], [0.47, 0.42]];
@@ -947,5 +965,5 @@ function luckyAnnex(b: Brush): void {
   });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

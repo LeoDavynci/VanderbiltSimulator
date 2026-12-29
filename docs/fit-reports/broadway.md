@@ -574,3 +574,23 @@ Independent rubric-only result **72 to 90/100**. The newer photograph shows clot
 | Visible defects | 5 | 5 |
 
 The seven views show opaque glazing and flat clothing displays. Roof equipment remains unverified.
+
+## Boot Barn east, 318 Broadway
+
+2026-12-29. [Street detail](https://commons.wikimedia.org/wiki/File:Boot_Barn_Sign,_Broadway,_Nashville,_TN_(54384660360).jpg), oblique Tin Roof view (tin/ref2) and earlier full elevation (marg/ref4). OSM 465276083. Kept the 7.7 × 38 m shell at 10.5 m against a mapped 7.66 × 37.5 m main rectangle and 10.1 m lidar estimate.
+
+Replaced the cowboy boot with a rotating pink monogram near the west pier. Added a recessed numbered entrance, clothing displays, paneled fascia, a taller pair of outer sashes flanking a raised middle window, stone sills and a thin parapet cap. Lifted BARN by 0.21 m to align both words in world space.
+
+Independent rubric-only result **68 to 88/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 18 | 18 |
+| Height | 15 | 15 |
+| Roof | 8 | 9 |
+| Facade | 6 | 14 |
+| Site | 12 | 20 |
+| Materials | 5 | 7 |
+| Visible defects | 4 | 5 |
+
+Still open: brick reads light, display glass looks opaque and the clothing is flat. The west rear extension (about 5.25 × 2.9 m) remains omitted and roof equipment is unverified. Traffic obscured the entrance in the night view.

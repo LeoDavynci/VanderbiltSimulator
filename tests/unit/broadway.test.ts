@@ -14,7 +14,7 @@ import { covered, cut, tidyFace } from "../../shared/broadway/tidy";
 import { CONFIG } from "../../src/core/config";
 import { stopNear } from "../../src/systems/shuttle";
 import { isShuttleMark, mapShuttle, shuttleMarks } from "../../src/ui/shuttleMarks";
-import { allSigns, packSigns } from "../../src/world/broadwaySigns";
+import { allSigns, lotSigns, packSigns } from "../../src/world/broadwaySigns";
 import { bridgeMesh } from "../../src/world/broadwayStreet";
 import { WalkGrid, crossings, type Area } from "../../tools/validate/walkAudit";
 import { buildings, chunks, furniture, groundAt, lostWindows, lotAt, LOTS, paths, posts, site, specs } from "../support/broadwayScene";
@@ -50,7 +50,17 @@ describe("Lower Broadway on the map", () => {
     expect(displays.every(w => w.x > west.doors[0]!.x)).toBe(true);
     expect(west.windows.filter(w => w.y > 2.4 && w.y < 3.5).map(w => w.cols)).toEqual([2, 2, 2]);
     expect(west.windows.filter(w => w.panes === "sash")).toHaveLength(6);
-    expect(west.signs[0]!.y).toBe(east.signs[0]!.y);
+    const words = lotSigns([west, east], id => buildings.find(b => b.id === id)?.footprint)
+      .filter(p => p.sign.lines.length === 1 && ["BOOT", "BARN"].includes(p.sign.lines[0]!))
+      .map(p => p.foot(groundAt) + p.sign.y);
+    expect(words).toHaveLength(2);
+    expect(Math.abs(words[0]! - words[1]!)).toBeLessThan(0.015);
+    const sash = east.windows.filter(w => w.panes === "sash");
+    expect(sash).toHaveLength(3);
+    expect(sash[1]!.y).toBeGreaterThan(sash[0]!.y);
+    const logo = east.signs.find(s => s.art === "barnMonogram")!;
+    expect(logo.spin).toBeGreaterThan(0);
+    expect(logo.x).toBeLessThan(sash[0]!.x);
   });
   it("keeps the annex blade between the shallow arches and the club door between flat bays", () => {
     const lot = LOTS.find(l => l.id === "way/464661770")!;
