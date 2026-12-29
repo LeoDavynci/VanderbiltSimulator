@@ -85,6 +85,16 @@ extra points, two point tries, field goals, safeties, interceptions, fumbles, pu
 from the 25 (two points are a must from the second one, and from the third on it is only tries for two). Where college and NFL rules differ, college wins: a missed
 field goal comes back to the line of scrimmage, and touchbacks to the 20.
 
+### Compared with Madden and real football
+
+Asked for by the user on 2026-12-29: three helpers compared the game with Madden 24 to 26, EA College Football 25 and 26, and the college rules. Taken over, with no new keys:
+
+- Offense: the badge names a lob, touch pass or bullet; going up for a catch, securing it or keeping stride; throwing the ball away; runners who wait for their blocks; the called play drawn on the turf before the snap.
+- Defense: pushing or slipping out of a block; knocking a pass down or going for the interception; the hard tackle as a gamble; switching toward a held direction; more defenses, dealt by situation; a wide view and your man's job on the turf before the snap.
+- Both: the college rules above, the ball's yard line on the scoreboard, and averages near those of the SEC.
+
+Not taken over: hidden boosts for the computer on hard, menus before the snap, star abilities, icons that shake or vanish in a loud stadium.
+
 ### Left out on purpose
 
 - Penalties, except that delay of game simply snaps the ball.

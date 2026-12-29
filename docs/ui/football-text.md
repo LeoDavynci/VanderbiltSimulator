@@ -42,7 +42,7 @@ Shown in the bottom bar while playing.
 | --- | --- |
 | Call a play | `[1]-[6] Pick a play · Click a card` |
 | Before the snap | `[Space] Snap · Numbers [1]-[5] show receivers` |
-| Quarterback | `[WASD] Move · [1]-[5] Throw (tap lob, hold bullet)` |
+| Quarterback | `[WASD] Move · [1]-[5] Throw (tap to lob, hold for a bullet)` |
 | Runner | `[WASD] Move · [Shift] Sprint · [Space] Juke · [E] Stiff arm · [X] Dive` |
 | Defense | `[WASD] Move · [Q] Switch · [E] Tackle · [Space] Jump · Skip to our ball` |
 | Pass in the air | `[Space] Jump for the ball · [Q] Switch defender` |

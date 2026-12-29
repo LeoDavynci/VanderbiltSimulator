@@ -2,7 +2,7 @@ import "./football.css";
 import { CONFIG } from "../core/config";
 import { type Card, type DefensePlay, type Difficulty, type FootballTeam, type GameState, type OffensePlay, type Side, type TeamId, type TeamStats } from "../sim/footballTypes";
 import { el } from "./dom";
-import { ANNOUNCER, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
+import { ANNOUNCER, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, passName, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
 import { splitKeys } from "./howToPlayData";
 import { celebrate } from "./kickHud";
 import { setSportText } from "./sportBar";
@@ -377,6 +377,7 @@ export class FootballHud {
       if (!this.changed(`power${i}`, power.toFixed(2))) return;
       b.classList.toggle("held", power >= 0);
       b.style.setProperty("--p", Math.max(0, power).toFixed(2));
+      b.dataset.pass = passName(power);
     });
     this.place(this.you, "you", view.you);
     const mark = view.ball && edgeMark(view.ball.x, view.ball.y, view.ball.behind, this.w, this.h, H.arrowInset);

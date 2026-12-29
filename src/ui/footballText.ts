@@ -1,3 +1,4 @@
+import { CONFIG } from "../core/config";
 import type { Difficulty, FootballTeam, GameState, RGB, Ruling, Side, TeamStats } from "../sim/footballTypes";
 import { FIELD_YARDS, other } from "../sim/footballTypes";
 
@@ -20,7 +21,7 @@ export const DIFFICULTIES: readonly (readonly [Difficulty, string])[] = [["easy"
 export const HINTS = {
   call: "[1]-[6] Pick a play · Click a card",
   set: "[Space] Snap · Numbers [1]-[5] show receivers",
-  quarterback: "[WASD] Move · [1]-[5] Throw (tap lob, hold bullet)",
+  quarterback: "[WASD] Move · [1]-[5] Throw (tap to lob, hold for a bullet)",
   runner: "[WASD] Move · [Shift] Sprint · [Space] Juke · [E] Stiff arm · [X] Dive",
   defense: "[WASD] Move · [Q] Switch · [E] Tackle · [Space] Jump",
   air: "[Space] Jump for the ball · [Q] Switch defender",
@@ -67,6 +68,7 @@ export const ANNOUNCER: Readonly<Record<Ruling["call"] | "welcome" | "turf" | "h
 
 // Numbers
 
+const H = CONFIG.football.hud;
 const ORDINAL = ["1st", "2nd", "3rd", "4th"] as const;
 type Spot = Pick<GameState, "down" | "toGo" | "on" | "stage">;
 const toGo = (s: Spot): string => (s.on + s.toGo > 99.5 ? "goal" : String(Math.max(1, Math.round(s.toGo))));
@@ -79,6 +81,8 @@ export const spotText = (s: Pick<GameState, "on" | "offense" | "stage">, teams: 
   const on = Math.round(s.on);
   return s.stage !== "scrimmage" ? "" : on === 50 ? "50" : on < 50 ? `${teams[s.offense]!.short} ${Math.max(1, on)}` : `${teams[other(s.offense)]!.short} ${Math.max(1, FIELD_YARDS - on)}`;
 };
+/** What letting go of the key now would throw. */
+export const passName = (power: number): "Lob" | "Touch" | "Bullet" => (power < H.touchFrom ? "Lob" : power < H.bulletFrom ? "Touch" : "Bullet");
 /** Seconds left as "1:05", never 0:00 while any are left. */
 export const clockText = (sec: number): string => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 export const quarterText = (q: number): string => (q <= 4 ? `${ORDINAL[q - 1]!} Quarter` : q === 5 ? "Overtime" : `Overtime ${q - 4}`);
