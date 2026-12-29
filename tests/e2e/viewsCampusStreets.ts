@@ -32,7 +32,7 @@ const FRAMED: Readonly<Record<string, FitSpot>> = {
   "2325-elliston": { grid: 46.004, u: -205.97, w: -296.50, reach: 155.91, height: 12.5 },
   "901-eighteenth": { grid: 8.175, u: 136.16, w: 687.87, reach: 30.00, height: 6.3 },
   "brandau-place": { grid: 58.501, u: -113.14, w: -423.91, reach: 88.34, height: 6.8 },
-  "broadway-wedge-bars": { grid: 42.002, u: 354.85, w: 228.03, reach: 47.21, height: 9.9 },
+  "broadway-wedge-bars": { grid: 48.2, u: 379.4, w: 188.6, reach: 56, height: 10 },
   "division-bars": { grid: 55.496, u: 493.00, w: 177.36, reach: 137.15, height: 23.2 },
   "division-east": { grid: 55.486, u: 589.46, w: 146.70, reach: 97.36, height: 11.8 },
   "eighteenth-row": { grid: 55.495, u: 746.55, w: 191.09, reach: 88.83, height: 6.6 },
