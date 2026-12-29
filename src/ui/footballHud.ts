@@ -120,7 +120,7 @@ function button(parent: HTMLElement, cls: string, words: string, does: () => voi
   b.onclick = () => { if (!b.closest(".u-fb-screen")) b.blur(); does(); }; // Space snaps the ball next, it must not press a card again
   return b;
 }
-const paintOn = (node: HTMLElement, p: Paint): void => { for (const k of ["main", "trim", "ink"] as const) node.style.setProperty(`--${k}`, css(p[k])); };
+const paintOn = (node: HTMLElement, p: Paint): void => { for (const k of ["main", "ink"] as const) node.style.setProperty(`--${k}`, css(p[k])); };
 
 /** The logo on a white disc. With no logo, or one that does not load, the short name on the team's own color turned round. */
 function crest(parent: HTMLElement, team: FootballTeam): HTMLElement {
@@ -295,7 +295,7 @@ export class FootballHud {
     if (this.bugTeams?.[0] !== teams[0] || this.bugTeams[1] !== teams[1]) {
       this.bugTeams = teams;
       const paints = gamePaints(teams);
-      paints.forEach((p, i) => { for (const k of ["main", "trim", "ink"] as const) this.root.style.setProperty(`--${k}${i}`, css(p[k])); }); // the result line uses them too
+      paints.forEach((p, i) => { for (const k of ["main", "ink"] as const) this.root.style.setProperty(`--${k}${i}`, css(p[k])); }); // the result line uses them too
       this.sides.forEach(({ box, score, marks }, i) => {
         box.replaceChildren();
         paintOn(box, paints[i]!);
