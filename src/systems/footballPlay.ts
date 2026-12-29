@@ -2,15 +2,16 @@
 import { Vector3, type Scene, type UniversalCamera } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
+import type { FootballLink } from "../net/footballLink";
 import { attacks, kickYards } from "../modes/footballRules";
 import { kickDistance, needleAt, sweepRate, zoneHalf } from "../modes/kick";
 import { FixedStep } from "../player/fixedStep";
 import { FootballBodies, bodyOf } from "../sim/footballBodies";
 import { FootballMatch } from "../sim/footballMatch";
-import { other, RECEIVERS, YARD, type Difficulty, type GameState, type MatchEvent, type Pad, type PlaySim, type Ruling, type Side } from "../sim/footballTypes";
+import { IDLE_PAD, other, RECEIVERS, YARD, type Difficulty, type GameState, type MatchEvent, type Pad, type PlaySim, type Ruling, type Side } from "../sim/footballTypes";
 import { eyeOf, FIELD_M, FIELD_YAW, groundWorld, lookRig, moveRig, newRig, onScreen, POSTS_M, shotOf, steer, toGround, toPlay, turned, type Eye, type Flat, type Ground, type Heading, type Point, type ViewNow } from "../sim/footballView";
 import type { FootballHud, Teams } from "../ui/footballHud";
-import { ANNOUNCER, overtimeLine, quarterText, resultLine, resultView, scoreLine, timeoutLine, type HintId, type ResultView } from "../ui/footballText";
+import { ANNOUNCER, overtimeLine, quarterText, resultLine, resultView, scoreLine, TEXT, timeoutLine, type HintId, type ResultView } from "../ui/footballText";
 import { gameRoster } from "../../shared/secTeams";
 import type { FootballSideline } from "../world/footballSideline";
 import { crowdTension, type FootballAudio } from "./footballAudio";
@@ -20,9 +21,11 @@ import { FootballKeys, type KeySource, type KeysNow } from "./footballKeys";
 import { FootballMarks, jobShape, playShape } from "./footballMarks";
 import { FootballPlayers } from "./footballPlayers";
 
-const F = CONFIG.football, G = F.game, V = F.view, TURF = CONFIG.fieldGoal.turfY, BALL_R = CONFIG.fieldGoal.ball.radius, KICK = F.match.kick;
+const F = CONFIG.football, G = F.game, V = F.view, N = F.net, TURF = CONFIG.fieldGoal.turfY, BALL_R = CONFIG.fieldGoal.ball.radius, KICK = F.match.kick;
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 const FAR: Point = { x: 0, y: -1e4, z: 0 }; // no ball for anyone to reach for
+const small = (text: string): ResultView => ({ text, size: "small", side: null, cheer: false });
+const WAITING = small(TEXT.waiting);
 type Announce = keyof typeof ANNOUNCER;
 /** The calls the stadium announcer has something to say about. The rest would be too much talking. */
 const SAID: ReadonlySet<Ruling["call"]> = new Set<Ruling["call"]>(["touchdown", "twoPoint", "tryFailed", "fieldGoal", "missed", "safety", "interception", "fumble", "downs", "punt"]);
@@ -34,10 +37,11 @@ export interface PlayWorld {
   readonly night: () => number; // how dark it is, 0 to 1
   readonly calm: () => boolean; // "Reduce camera motion"
 }
-export interface GameSetup { readonly teams: Teams; readonly you: Side; readonly difficulty: Difficulty; readonly seed: number }
+export interface GameSetup { readonly teams: Teams; readonly you: Side; readonly difficulty: Difficulty; readonly seed: number; readonly link?: FootballLink } // link: against a friend
 
 /** The kick going on: where from, and who saw to it. t: seconds from the ball leaving the tee, below 0 in the run up, null before that. */
 interface KickNow { readonly state: GameState; readonly heading: Heading; readonly spot: Flat; readonly tee: Flat; readonly look: number; sweeps: number; needle: number; t: number | null; y: number; good: boolean | null }
+type Pads = readonly [Pad | null, Pad | null];
 interface PuntNow { readonly from: Ground; readonly to: Ground; readonly side: Side; t: number }
 
 export class FootballPlay {
@@ -52,6 +56,12 @@ export class FootballPlay {
   private readonly rig = newRig();
   private readonly ballWas = { x: 0, y: 0, z: 0 };
   private readonly ball = { x: 0, y: 0, z: 0 }; // where it is drawn, in the world
+  private alpha = 0; // how far the picture is from where they were to where they are
+  private left = 0; private age = 0; // on the friend's screen: seconds until it should be there, and since the last snapshot
+  private moving = 0; // seconds your man has been told to run
+  private snapper: Side = 0; // who has or had the ball: in a result the state is already the next one
+  private struck: MatchEvent | null = null; // on the friend's screen: a kick that waits for the kicker to get there
+  private wasAlone = false;
   private cut = true; // the camera is there at once this frame
   private phaseT = 0;
   private free = false; // after a whistle: they are on their way to the next line up
@@ -60,7 +70,7 @@ export class FootballPlay {
   private punt: PuntNow | null = null;
   private happy: Side | null = null; // who has something to celebrate
   private skipped: Ruling[] | null = null; // the plays of a drive played out at once
-  private note: { view: ResultView; left: number } | null = null;
+  private note: { view: ResultView; left: number; stays?: boolean } | null = null;
   private say: { line: Announce; left: number } | null = null;
   private moment: { title: string; sub: string; left: number } | null = null;
   private mood = 0.5; // of the stands, 0 to 1
@@ -70,9 +80,9 @@ export class FootballPlay {
   private readonly at = new Vector3();
 
   constructor(private readonly world: PlayWorld, readonly setup: GameSetup, through: ConstructorParameters<typeof FootballField>[2]) {
-    const { teams, you, difficulty, seed } = setup, rosters = [gameRoster(teams[0].id), gameRoster(teams[1].id)] as const;
+    const { teams, you, difficulty, seed, link } = setup, rosters = [gameRoster(teams[0].id), gameRoster(teams[1].id)] as const;
     this.you = you;
-    this.match = new FootballMatch({ teams: [teams[0].id, teams[1].id], rosters, difficulty, human: [you === 0, you === 1], seed });
+    this.match = new FootballMatch({ teams: [teams[0].id, teams[1].id], rosters, difficulty, human: [!!link || you === 0, !!link || you === 1], seed });
     this.players = new FootballPlayers(world.scene, teams, rosters);
     this.field = new FootballField(world.scene, world.floorAt, through);
     this.marks = new FootballMarks(world.scene);
@@ -83,6 +93,8 @@ export class FootballPlay {
     this.showMoment(quarterText(1), `${teams[this.match.state.offense].name} ball`);
   }
 
+  /** A friend is on the other side: nothing pauses, and no drive is skipped. */
+  get online(): boolean { return !!this.setup.link && !this.setup.link.alone; }
   /** Seconds the final score has been up for, 0 while the game is on. */
   get overFor(): number { return this.overT; }
 
@@ -113,35 +125,109 @@ export class FootballPlay {
   }
 
   private advance(dt: number): void {
-    const m = this.match;
+    const m = this.match, { link } = this.setup;
     this.phaseT += dt;
+    if (link && !link.hosting) return this.mirror(dt, link);
+    if (link) { link.apply(m); this.friendGone(link); }
+    this.work(dt);
+    this.alpha = this.clock.alpha;
+    link?.send(m, this.news);
+    this.news.length = 0;
+  }
+  private readonly news: MatchEvent[] = []; // of this frame, for the friend
+
+  private work(dt: number): void {
+    const m = this.match;
     if (m.skipping) { this.step(this.clock.h, null); return; } // a long one is worked through over a few frames
     this.runKick(dt);
     for (let n = this.clock.advance(dt); n > 0; n--) this.step(this.clock.h, this.keys.take());
   }
 
+  /** The friend's computer steps the match. This one sends the keys, and draws the way from its last picture to the newest snapshot. */
+  private mirror(dt: number, link: FootballLink): void {
+    const m = this.match, { play, phase } = m, { timeouts } = m.state, late = m.playClock <= 2 / N.snapHz, k = this.kick;
+    this.bodies.remember(play, this.alpha);
+    Object.assign(this.ballWas, toPlay(this.heading, this.ballGround()), { y: this.ball.y - TURF });
+    this.runKick(dt);
+    for (let n = this.clock.advance(dt); n > 0; n--) {
+      const pad = this.keys.take();
+      if (pad.needle !== null && k && k.t === null) { k.needle = pad.needle; k.t = -G.kick.runSec - (link.rtt ?? 0) / 1000; } // so that he gets there with the answer
+      this.steerAhead(pad, this.clock.h, link);
+      link.input(pad);
+    }
+    this.age += dt;
+    if (phase !== "result" && phase !== "over") this.snapper = m.state.offense;
+    if (link.apply(m)) { this.left = N.easeSec; this.age = 0; }
+    this.alpha = dt < this.left ? dt / this.left : 1;
+    this.left = Math.max(0, this.left - dt);
+    if (m.play && m.play !== play) Object.assign(this.ballWas, { x: m.play.ball.x, y: m.play.ball.y, z: m.play.ball.z });
+    for (const e of link.drain()) if (e.kind === "kick") { if (m.phase === "kick") this.struck = e; } else if (e.kind !== "phase") this.hear(e, this.snapper, late);
+    if (m.phase !== phase || (m.play && m.play !== play) || (m.phase === "call" && this.fresh)) this.enter();
+    if (this.struck && this.kick) this.kick.t ??= -G.kick.runSec;
+    this.timeouts(timeouts);
+    this.friendGone(link);
+  }
+  /** Your own man answers the keys at once: he is drawn where he will be when the news of it gets back. */
+  private steerAhead(pad: Pad, h: number, link: FootballLink): void {
+    const p = this.match.play, L = this.bodies.lead;
+    if (!p) { L.who = -1; return; }
+    const who = p.controlled[this.you], man = p.players[who]!, go = Math.hypot(pad.mx, pad.mz), squad = this.match.setup.rosters[this.you], { pos } = (who < 11 ? squad.offense[who] : squad.defense[who - 11])!;
+    this.bodies.leadFor(p, who);
+    this.moving = go > 0.1 ? this.moving + h : 0;
+    const free = this.match.phase === "play" && p.phase === "live" && (man.act === "ready" || man.act === "run"), sec = Math.min(N.leadSec, (link.rtt ?? 0) / 1000 + N.easeSec), top = F.sim.top[pos] * (pad.sprint ? 1 : F.sim.cruise);
+    const by = free ? sec * (this.moving < sec + 0.15 ? top : Math.min(top, man.speed)) : 0, to = this.heading > 0 ? by : -by, de = pad.mx * to - L.e, dn = pad.mz * to - L.n, far = Math.hypot(de, dn), part = far > 0 ? Math.min(1, N.leadMps * h / far) : 0; // held up by a blocker, he is where he is
+    L.e += de * part; L.n += dn * part;
+  }
+  private friendGone(link: FootballLink): void {
+    if (this.wasAlone || !link.alone) return;
+    this.wasAlone = true;
+    this.bodies.lead.who = -1; this.age = 0;
+    this.world.hud.friendly(false);
+    if (this.match.phase !== "over") this.note = { view: small(this.you ? TEXT.hostLeft : TEXT.friendLeft), left: G.lineSec, stays: true };
+  }
+
+  /** Whoever kicks runs up first: their needle waits until they are at the ball. */
+  private runUp(pads: Pads, late: boolean): Pads {
+    const k = this.kick, side = this.match.state.offense, pad = pads[side];
+    if (!k || !pad || this.match.phase !== "kick") return pads;
+    if (pad.needle !== null && k.t === null) { k.needle = pad.needle; k.t = -G.kick.runSec; }
+    const now = { ...pad, needle: k.t !== null && (k.t >= 0 || late) ? k.needle : null };
+    return side ? [pads[0], now] : [now, pads[1]];
+  }
+
   private step(h: number, pad: Pad | null): void {
-    const m = this.match, play = m.play, offense = m.state.offense, timeouts = m.state.timeouts, late = m.playClock <= h;
+    const m = this.match, play = m.play, offense = m.state.offense, { timeouts } = m.state, late = m.playClock <= h;
+    if (m.phase !== "result" && m.phase !== "over") this.snapper = offense;
     this.bodies.remember(play);
     if (play) Object.assign(this.ballWas, { x: play.ball.x, y: play.ball.y, z: play.ball.z });
-    if (pad && this.kick && offense === this.you && m.phase === "kick" && this.kick.t !== null) pad = { ...pad, needle: this.kick.t >= 0 || late ? this.kick.needle : null };
-    if (pad?.skip && offense !== this.you && m.phase !== "over") this.skipped = []; // it may all be done within this one step
-    m.step(h, this.you ? [null, pad] : [pad, null]);
-    for (const e of m.drain()) this.hear(e, offense, late);
-    m.state.timeouts.forEach((left, side) => { if (left < timeouts[side]! && m.state.quarter < 5) { this.tell({ text: timeoutLine(this.setup.teams[side as Side]), size: "small", side: null, cheer: false }); this.announce("timeout"); } });
+    if (pad?.skip && offense !== this.you && m.phase !== "over" && !this.online) this.skipped = []; // it may all be done within this one step
+    m.step(h, this.runUp(this.setup.link?.pads(pad ?? IDLE_PAD) ?? (this.you ? [null, pad] : [pad, null]), late));
+    for (const e of m.drain()) { this.news.push(e); this.hear(e, this.snapper, late); }
+    this.timeouts(timeouts);
     if (this.skipped && !m.skipping) this.endSkip();
+  }
+  private timeouts(before: GameState["timeouts"]): void {
+    const s = this.match.state;
+    s.timeouts.forEach((left, side) => { if (left < before[side]! && s.quarter < 5) { this.tell(small(timeoutLine(this.setup.teams[side as Side]))); this.announce("timeout"); } });
   }
 
   /** The needle, and the kicker's run up: the ball has to leave as he gets there, whoever kicks. */
   private runKick(dt: number): void {
     const m = this.match, k = this.kick;
     if (!k) return;
-    if (k.t !== null) { k.t += dt; return; }
+    if (k.t !== null) {
+      const running = k.t < 0;
+      k.t += dt;
+      if (!running || k.t < 0) return;
+      if (this.struck) { const e = this.struck; this.struck = null; this.hear(e, k.state.offense, false); }
+      else if (this.online && !this.setup.link!.hosting) k.t = -1e-3; // at the ball, and no word yet that it is gone
+      return;
+    }
     if (m.phase !== "kick") return;
     if (k.state.offense === this.you) {
       k.sweeps += sweepRate(kickDistance(k.spot)) * dt;
       k.needle = needleAt(k.sweeps);
-    } else if (this.phaseT >= KICK.aiSec - G.kick.runSec) k.t = this.phaseT - KICK.aiSec;
+    } else if (!this.online && this.phaseT >= KICK.aiSec - G.kick.runSec) k.t = this.phaseT - KICK.aiSec;
   }
 
   // What happened
@@ -186,6 +272,7 @@ export class FootballPlay {
   private enter(): void {
     const m = this.match, s = m.state;
     this.phaseT = 0;
+    if (m.phase !== "kick") this.struck = null;
     if (this.world.calm()) this.cut = true;
     if (m.phase === "call" || m.phase === "over") {
       this.kick = null; this.field.endKick();
@@ -241,11 +328,11 @@ export class FootballPlay {
     const m = this.match, s = m.state, h = this.heading, play = m.play, b = this.bodies, k = this.kick, moodSec = m.ruling?.points ? G.scoreMoodSec : G.moodSec;
     if (m.phase === "call") b.lineUp(s, dt);
     else if (m.phase === "over") { const won: Side = s.score[0] >= s.score[1] ? 0 : 1; b.mood(won, true, dt); b.mood(other(won), false, dt); }
-    else if (m.phase === "play" && play) b.follow(play, h, this.clock.alpha, dt);
+    else if (m.phase === "play" && play) b.follow(play, h, this.alpha, dt, this.age);
     else if (m.phase === "kick" && k) b.kick(k.state, k.heading, k.tee, k.look, k.t, dt);
     else if (m.phase === "result" && !m.skipping) {
       if (this.free || (this.fresh && this.phaseT > moodSec)) { if (!this.fresh) b.lineUp(s, dt); if (this.punt) b.punter(this.punt.side, this.punt.t); }
-      else if (play) { b.follow(play, h, this.clock.alpha, dt); this.free = !this.fresh && b.release(play, this.phaseT > moodSec); }
+      else if (play) { b.follow(play, h, this.alpha, dt, this.age); this.free = !this.fresh && b.release(play, this.phaseT > moodSec); }
       else if (k) { b.mood(k.state.offense, !!k.good, dt); b.mood(other(k.state.offense), !k.good, dt); this.free = this.phaseT > moodSec; if (this.free) { this.field.endKick(); if (k.state.offense !== this.you) this.cut = true; } }
       else this.free = true;
     }
@@ -255,7 +342,7 @@ export class FootballPlay {
     if (m.phase === "play" || (m.phase === "result" && play && !this.free)) {
       const q = play!.ball, snapping = play!.phase === "live" && play!.t < F.sim.snapSec;
       if (q.held >= 0 && play!.phase !== "set" && !snapping) holder = bodyOf(play!.setup.offense, q.held);
-      const a = this.clock.alpha, w = this.ballWas, g = groundWorld(toGround(h, { x: w.x + (q.x - w.x) * a, z: w.z + (q.z - w.z) * a })), at = { x: g.x, y: TURF + w.y + (q.y - w.y) * a, z: g.z };
+      const a = this.alpha, w = this.ballWas, g = groundWorld(toGround(h, { x: w.x + (q.x - w.x) * a, z: w.z + (q.z - w.z) * a })), at = { x: g.x, y: TURF + w.y + (q.y - w.y) * a, z: g.z };
       if (holder < 0) {
         const fast = Math.hypot(q.vx, q.vz) > 1, yaw = FIELD_YAW + turned(h, Math.atan2(q.vx, q.vz)), flat = Math.hypot(q.vx, q.vz);
         const flying = play!.phase === "live" && q.land !== null, way = fast ? { x: Math.sin(yaw) * flat, y: flying ? q.vy : 0, z: Math.cos(yaw) * flat } : along;
@@ -304,13 +391,13 @@ export class FootballPlay {
   private viewNow(): ViewNow {
     const m = this.match, s = m.state, h = this.heading, play = m.play, k = this.kick, inPlay = m.phase === "play" && play, side = this.free || m.phase === "call" ? s.offense : play?.setup.offense ?? k?.state.offense ?? s.offense; // a result's state is already the next one
     const world = this.ballGround(), ball: Point = { ...toPlay(h, world), y: this.ball.y - TURF }, attack = side === this.you, spot = { x: s.hashX, z: s.on * YARD };
-    const none = { attack, land: null, wide: [spot.x, spot.x] as const };
+    const none = { attack, land: null, wide: [spot.x, spot.x] as const, deep: spot.z - 5 };
     if (k && !this.free) return { ...none, scene: "kick", spot: k.tee, me: k.tee, ball: { ...k.tee, y: k.y } };
     if (inPlay) {
       const at = (i: number): Flat => { const b = this.bodies.all[bodyOf(side, i)]!; return toPlay(h, b); }, q = play.ball, land = q.held < 0 && q.land ? { x: q.land.x, z: q.land.z } : null;
       const back = play.phase === "set" || (attack && q.held === 0 && play.players[0]!.z <= spot.z), mine = attack && land !== null;
       const xs = RECEIVERS.map((i) => play.players[i]!.x);
-      return { scene: back ? "set" : "play", attack, spot, me: mine ? ball : at(play.controlled[this.you]), ball, land, wide: [Math.min(...xs), Math.max(...xs)] };
+      return { scene: back ? "set" : "play", attack, spot, me: mine ? ball : at(play.controlled[this.you]), ball, land, wide: [Math.min(...xs), Math.max(...xs)], deep: Math.min(play.players[0]!.z, play.players[1]!.z) };
     }
     if (m.phase === "over" || (m.phase === "result" && !this.free) || (this.punt && this.punt.t < G.punt.flySec)) return { ...none, scene: "rest", spot, me: ball, ball };
     const me = { x: spot.x, z: spot.z + (attack ? -5 : G.waitBack) };
@@ -326,8 +413,8 @@ export class FootballPlay {
     const engine = this.world.scene.getEngine(), cam = this.world.camera;
     this.aspect = engine.getAspectRatio(cam);
     this.w = window.innerWidth; this.h = window.innerHeight;
-    const shot = shotOf(this.viewNow(), this.aspect), low = this.match.phase === "call" ? V.callDrop : 0; // the cards cover the lower half, so the men stand higher in the picture
-    moveRig(this.rig, { ...shot, y: shot.y - low }, this.heading, dt, this.cut, this.world.calm());
+    const shot = shotOf(this.viewNow(), this.aspect), y = this.match.phase === "call" ? V.lookY - V.callDrop : shot.y; // the cards cover the lower half, so the men stand higher in the picture
+    moveRig(this.rig, { ...shot, y }, this.heading, dt, this.cut, this.world.calm());
     this.cut = false;
     const { pos, at } = (this.eye = eyeOf(this.rig)), p = groundWorld({ e: pos.x, n: pos.z }), t = groundWorld({ e: at.x, n: at.z });
     cam.position.set(p.x, TURF + pos.y, p.z);
@@ -341,7 +428,7 @@ export class FootballPlay {
   private show(dt: number): void {
     const { hud, audio, events } = this.world, m = this.match, { teams } = this.setup, s = m.state, play = m.play, live = m.phase === "play" && play ? play : null, k = this.kick;
     for (const x of [this.note, this.say, this.moment]) if (x) x.left -= dt;
-    if (this.note && (this.note.left <= 0 || m.phase === "play")) this.note = null;
+    if (this.note && (this.note.left <= 0 || (m.phase === "play" && !this.note.stays))) this.note = null;
     if (this.say && this.say.left <= 0) this.say = null;
     if (this.moment && (this.moment.left <= 0 || m.phase === "play")) this.moment = null;
     const waiting = m.phase === "call" || live?.phase === "set" || (m.phase === "kick" && k?.t == null);
@@ -350,7 +437,7 @@ export class FootballPlay {
     hud.showCall(m.phase === "call" && !this.moment && !m.skipping ? { cards: hand, defense: !this.attack, onTry: s.stage === "try", seconds: m.playClock, timeouts: s.timeouts[this.you], waiting: m.picked[this.you] } : null);
     hud.showHint(live ? this.hint() : null);
     hud.showField(live ? this.labels() : null);
-    hud.showResult(this.note?.view ?? null);
+    hud.showResult(this.setup.link?.lagging ? WAITING : this.note?.view ?? null);
     hud.showAnnouncer(this.say?.line ?? null);
     hud.showMoment(this.moment);
     const meter = m.phase === "kick" && k && this.attack && (k.t ?? -1) < 0.15; // gone with the ball

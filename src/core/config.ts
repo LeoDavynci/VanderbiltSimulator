@@ -2942,14 +2942,14 @@ export const CONFIG = {
     // src/sim/footballView.ts. Meters over the turf, radians, and rates per second.
     view: {
       fovDeg: 60, fovMax: 88, lookY: 1.1, callDrop: 3.4, // the camera looks this high over the turf
-      set: { margin: 2.2, behind: 8.5, behindD: 8, ahead: 7, height: 5.4, follow: 0.45 }, // before the throw: room beside the widest men, behind the quarterback, and how much it moves sideways with him
+      set: { margin: 1.2, marginD: 2.2, behind: 8.5, behindD: 8, ahead: 7, height: 5.4, follow: 0.3, lookY: 2.2 }, // before the throw: room beside the widest men, behind the one furthest back (so the hint covers nobody), and how much it moves sideways with him. ...D: on defense. lookY: higher, so the offense stands lower in the picture
       chase: { behind: 7.4, ahead: 4.5, lead: 0.55, margin: 3, height: 3.9, heightMax: 8, rise: 0.08, back: 0.08, pullMax: 11, farMax: 34 }, // lead: how far on from the one behind to the one in front it looks
       rest: { center: 0.78, dist: 14.5, height: 5.2, rise: 0.5, lookMaxY: 5.5 },
       kick: { back: 5.6, height: 1.9, ahead: 9, aside: 0.13, lookY: 2.5, lookMaxY: 6.5, rise: 0.75 },
       rate: 4.2, turnRate: 2.4, zoomRate: 2.2, calmRate: 9, maxSpeed: 30,
       look: { yaw: 0.45, pitch: 0.16, homeRate: 1.3, sensitivity: 0.0016 },
       shake: { fade: 6, rate: 55, hit: 0.16 },
-      bounds: { side: 26, south: -8.8, north: 100.2, low: 1.1, high: 13, lift: 0.3, liftMax: 2.6, near: 4 }, // between the benches and in front of both goalposts, which would stand in the picture. lift: higher by this much for each meter it is held off. near: what it opens up for is this much nearer than what it looks at
+      bounds: { side: 26, south: -8.8, north: 100.2, low: 1.1, high: 13, lift: 0.3, liftMax: 2.6, near: 6.5 }, // between the benches and in front of both goalposts, which would stand in the picture. lift: higher by this much for each meter it is held off. near: what it opens up for is this much nearer than what it looks at
       nearM: 0.3,
     },
     // src/systems/footballGame.ts, footballPlayers.ts, footballField.ts and stadiumOnly.ts
@@ -2961,7 +2961,7 @@ export const CONFIG = {
       moodSec: 1.5, scoreMoodSec: 2.9, // glad or sorry after the whistle before they head for the next line up
       walk: { slow: 1.7, fast: 8.2, closeSec: 0.85, hurrySec: 0.6, wholeSec: 3.4, near: 0.25, accel: 9, turn: 9, apart: 0.75, farM: 42 }, // wholeSec: the longest way takes no longer than about this. farM: further than this they are simply there
       line: { offense: 0.9, defense: 1.2 }, bench: { side: 27.5, spread: 1.6, far: 14 }, // where they wait off the line for the call, and where men come on and go off
-      settle: { set: 0.8, setMin: 2.4, setMax: 8.6, live: 10.5, run: 0.35 }, // catching up with the play: seconds to close the gap before the snap, and the most m/s before and after it
+      settle: { set: 0.8, setMin: 2.4, setMax: 8.6, live: 10.5, run: 0.35, act: 0.15 }, // catching up with the play: seconds to close the gap before the snap, and the most m/s before and after it. act: how far off the news a pose may be before it jumps
       ballEase: 16, ballGlideM: 3, spiral: 22, // how fast the ball gets into new hands, and its turns in the air, rad/s
       marks: { lift: 0.1, scrimmage: [0.16, 0.42, 1], first: [1, 0.86, 0.1], width: 0.24, alpha: 0.9 },
       job: { color: [1, 0.86, 0.1], alpha: 0.3, width: 0.32, dash: 0.7, gap: 0.9, head: 0.9, sides: 40, route: { color: [1, 1, 1], alpha: 0.55, width: 0.2 }, run: { wideYd: 5, behindYd: -3.5, bend: 1.15, pastYd: 6 }, ring: { color: [1, 0.82, 0.25], alpha: 0.85, inner: 0.58, outer: 0.74 } }, // what your defender is to do, the called play, and the ring under your man. gap: how far from both men a line ends
@@ -3036,6 +3036,7 @@ export const CONFIG = {
       snapHz: 10, padHz: 15, idleHz: 4, maxHz: 30, // snapshots, a pad that changed, one that did not, and the most however fast the keys go down
       joinSec: 4, quietSec: 2, handSec: 20, // no answer, "waiting for them", and the AI takes over
       staleSec: 1, frameSec: 0.25, // a press or a sound that waited this long is dropped, and the most one frame may count toward the times above
+      easeSec: 0.125, leadSec: 0.2, leadMps: 8, // the friend's screen: a snapshot is reached in this long, a little over the time between two. How far ahead of the news your own man may run at most, and how fast he gets there
       queue: 64, rttBlend: 0.2, // most of anything kept waiting, and the share of a new round trip time in the shown one
     },
   },

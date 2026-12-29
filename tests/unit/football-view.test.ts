@@ -8,7 +8,7 @@ import { FOOTBALL_RING } from "../../src/ui/sportMarks";
 
 const V = CONFIG.football.view, B = V.bounds, DT = 1 / 60;
 const HEADINGS: Heading[] = [1, -1];
-const view = (more: Partial<ViewNow>): ViewNow => ({ scene: "play", attack: true, spot: { x: 0, z: 30 }, me: { x: 0, z: 26 }, ball: { x: 0, y: 1, z: 26 }, land: null, wide: [-15, 15], ...more });
+const view = (more: Partial<ViewNow>): ViewNow => ({ scene: "play", attack: true, spot: { x: 0, z: 30 }, me: { x: 0, z: 26 }, ball: { x: 0, y: 1, z: 26 }, land: null, wide: [-15, 15], deep: 26, ...more });
 
 describe("frames", () => {
   it("round trips between the play and the ground, both ways up the field", () => {
@@ -34,7 +34,7 @@ describe("the camera", () => {
   it("shows every receiver of every play before the snap, from any hash, both ways, on wide and square screens", () => {
     for (const play of OFFENSE_PLAYS) for (const h of HEADINGS) for (const hash of [-6, 0, 6]) for (const on of [2, 30, 97]) for (const aspect of [1.5, 16 / 9, 21 / 9]) {
       const at = play.line.map(([dx, dz]) => ({ x: hash + dx * YARD, z: (on + dz) * YARD })), xs = RECEIVERS.map((i) => at[i]!.x), rig = newRig();
-      const v = view({ scene: "set", spot: { x: hash, z: on * YARD }, me: at[0]!, ball: { x: hash, y: 0.1, z: on * YARD }, wide: [Math.min(...xs), Math.max(...xs)] });
+      const v = view({ scene: "set", spot: { x: hash, z: on * YARD }, me: at[0]!, ball: { x: hash, y: 0.1, z: on * YARD }, wide: [Math.min(...xs), Math.max(...xs)], deep: Math.min(...at.map((p) => p.z)) });
       moveRig(rig, shotOf(v, aspect), h, DT, true, false);
       for (const i of RECEIVERS) {
         const g = toGround(h, at[i]!), s = onScreen(eyeOf(rig), { x: g.e, y: 1.5, z: g.n }, aspect * 100, 100);
@@ -42,6 +42,15 @@ describe("the camera", () => {
         expect(s.x, `${play.id} ${i} at ${hash}, ${on}, ${aspect}`).toBeGreaterThan(0); expect(s.x, play.id).toBeLessThan(aspect * 100);
         expect(s.y).toBeGreaterThan(0); expect(s.y, `${play.id} ${i} at ${hash}, ${on}, ${aspect}`).toBeLessThan(100);
       }
+    }
+  });
+  it("stands close enough before the snap, with nobody behind the hint at the bottom", () => {
+    for (const play of OFFENSE_PLAYS) for (const h of HEADINGS) for (const hash of [-6, 0, 6]) for (const aspect of [1.6, 16 / 9]) {
+      const at = play.line.map(([dx, dz]) => ({ x: hash + dx * YARD, z: (40 + dz) * YARD })), xs = RECEIVERS.map((i) => at[i]!.x), rig = newRig();
+      moveRig(rig, shotOf(view({ scene: "set", spot: { x: hash, z: 40 * YARD }, me: at[0]!, wide: [Math.min(...xs), Math.max(...xs)], deep: Math.min(...at.map((p) => p.z)) }), aspect), h, DT, true, false);
+      const y = (i: number, up: number): number => { const g = toGround(h, at[i]!); return onScreen(eyeOf(rig), { x: g.e, y: up, z: g.n }, aspect, 1).y; };
+      at.forEach((_, i) => expect(y(i, 0), `${play.id} ${i}`).toBeLessThan(0.892)); // the hint starts at 645 of 720
+      expect(Math.max(...at.map((_, i) => y(i, 0))), play.id).toBeGreaterThan(0.74); // no empty third below the last man
     }
   });
   it("shows the same five and your own man from the other side while you wait for the snap on defense", () => {

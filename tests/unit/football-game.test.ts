@@ -143,6 +143,31 @@ describe("the players on the ground", () => {
     expect(snaps).toBeGreaterThan(6);
     expect(late).toBeLessThanOrEqual(2); // after a turnover the other eleven have to come on
   });
+  it("glide between the snapshots of a friend's game, with your own man ahead of the news", () => {
+    const make = (): FootballSim => new FootballSim({ offense: 0, on: 40, hashX: 0, rosters: [gameRoster("vanderbilt"), gameRoster("lsu")], offensePlay: OFFENSE_PLAYS[0]!, defensePlay: DEFENSE_PLAYS[0]!, difficulty: "normal", human: [true, true], seed: 4 });
+    const host = make(), guest = make(), b = new FootballBodies(), pad: Pad = { ...IDLE_PAD, mz: 1 }, ease = CONFIG.football.net.easeSec;
+    let left = 0, age = 0, alpha = 0, fastest = 0;
+    b.follow(guest, 1, 1, 60); // everyone on from the benches
+    for (let f = 0; f < 150; f++) {
+      host.step(DT, [{ ...pad, action: f === 5 }, IDLE_PAD]); host.drain();
+      const was = b.all.map((p) => ({ e: p.e, n: p.n }));
+      b.remember(guest, alpha); age += DT;
+      if (f % 6 === 0) { guest.applySnapshot(host.snapshot()); left = ease; age = 0; }
+      alpha = DT < left ? DT / left : 1; left = Math.max(0, left - DT);
+      b.follow(guest, 1, alpha, DT, age);
+      if (f > 30) b.all.forEach((p, i) => { if (p.shown) fastest = Math.max(fastest, Math.hypot(p.e - was[i]!.e, p.n - was[i]!.n) / DT); });
+    }
+    expect(fastest).toBeLessThan(15); // flat out is 9 m/s, and a snapshot is 100 ms of it: a jump would be 50 and more
+    const me = b.all[0]!, at = me.n;
+    b.leadFor(guest, 0); b.lead.n = 1;
+    b.remember(guest); b.follow(guest, 1, 1, 0);
+    expect(me.n - toGround(1, guest.players[0]!).n).toBeCloseTo(1, 1);
+    expect(at).toBeLessThan(me.n);
+    b.leadFor(guest, 3); b.remember(guest); b.follow(guest, 1, 1, 0);
+    expect(me.n - toGround(1, guest.players[0]!).n).toBeCloseTo(1, 1); // another man now: he does not jump back
+    for (let f = 0; f < 30; f++) { b.remember(guest); b.follow(guest, 1, 1, DT); }
+    expect(me.n).toBeCloseTo(toGround(1, guest.players[0]!).n);
+  });
   it("start out on either side of the ball, facing each other", () => {
     const m = new FootballMatch({ teams: ["vanderbilt", "auburn"], rosters: [gameRoster("vanderbilt"), gameRoster("auburn")], difficulty: "easy", human: [true, false], seed: 1 }), b = new FootballBodies();
     b.place(m.state);
