@@ -4,12 +4,13 @@ import { benchPoints, groundUse } from "../../src/props/placement";
 import { CONFIG } from "../../src/core/config";
 import { plantedBenches, plantedTrees } from "../../src/props/treeClearings";
 import { drawnBenches, drawnTrees, type TreesJson } from "../../src/world/trees";
+import { crownFits, crownWalls, fitTreeAtWalls } from "../../tools/build/treeCrowns";
 import { settle, settleProps, worldSite } from "../../tools/build/settle";
 
 type P = { x: number; z: number; yaw?: number; crownRadius?: number };
 const site = worldSite(), data = JSON.parse(readFileSync("public/world/trees.json", "utf8")) as TreesJson;
-const trees = drawnTrees(data.trees, site.buildings, site.paths), benches = drawnBenches(data.benches, site.paths);
-const key = ({ x, z }: P): string => `${x},${z}`, hand = new Set([...plantedTrees(), ...plantedBenches()].map(key));
+const trees = drawnTrees(data, site.buildings, site.paths), benches = drawnBenches(data.benches, site.paths);
+const key = ({ x, z }: P): string => `${x},${z}`, hand = new Set([...(data.planted ?? plantedTrees()), ...plantedBenches()].map(key));
 const trunkR = (r: number): number => Math.max(CONFIG.trees.settle.edge, Math.min(CONFIG.colliders.trunkMax, Math.max(CONFIG.colliders.trunkMin, r * CONFIG.trees.sizeMul * CONFIG.colliders.trunkFrac)));
 /** Non-hand-planted trees and benches must stay strictly on grass (not roads, walks, plazas, paving, buildings, walls or water). */
 const bad = (list: readonly P[], bench = false): string[] => list.flatMap((t) => {
@@ -26,9 +27,40 @@ describe("trees and benches on the whole map", () => {
     expect(benches.length).toBeGreaterThan(60);
   });
   it("keeps every trunk out of buildings, water, roads and walks", () => expect(bad(trees)).toEqual([]));
+  it("keeps standard and Hyper crowns clear of all campus buildings", () => {
+    expect(site.walls.length).toBeGreaterThanOrEqual(site.buildings.length);
+    expect(data.planted).toHaveLength(plantedTrees().length);
+    for (const list of [trees, drawnTrees(data, site.buildings, site.paths, true)]) {
+      expect(list.filter(t => !crownFits(t, site.walls))).toEqual([]);
+    }
+  });
+  it("checks fallback footprints and elevated wings while leaving fitted courtyards open", () => {
+    const walls = crownWalls([
+      { id: "plain", footprint: [[0, 0], [12, 0], [12, 12], [0, 12]] },
+      { id: "court", footprint: [[20, 0], [70, 0], [70, 30], [20, 30]] },
+    ], [{ id: "court", massing: { grid: 90, volumes: [
+      { u: [20, 30], w: [-30, 0], eave: 15, roof: "flat" },
+      { u: [60, 70], w: [-30, 0], y0: 6, eave: 15, roof: "flat" },
+    ] } }]);
+    const fits = (x: number, z: number) => crownFits({ x, z, height: 12, crownRadius: 2 }, walls);
+    expect(fits(13, 6)).toBe(false);
+    expect(fits(45, 15)).toBe(true);
+    expect(fits(59, 15)).toBe(false);
+  });
+  it("moves a tree trapped against a wall to the open side and keeps the result stable", () => {
+    const walls = [[[0, 0], [10, 0], [10, 10], [0, 10]]] as const;
+    const tree = { x: 10.1, z: 5, height: 5, crownRadius: 1.5, genus: "Acer" };
+    const fitted = fitTreeAtWalls(tree, walls, p => p.x > 10 && p.z >= 5)!;
+    expect(fitted.x).toBeGreaterThan(tree.x);
+    expect(fitted.z).toBeGreaterThanOrEqual(5);
+    expect(fitted.genus).toBe(tree.genus);
+    expect(crownFits(fitted, walls)).toBe(true);
+    expect(fitTreeAtWalls(fitted, walls, () => true)).toBe(fitted);
+  });
   it("keeps every bench out of buildings, water, roads and walks", () => expect(bad(benches, true)).toEqual([]));
   it("has nothing left for the tree build to move (else run npx tsx tools/build/settle.ts)", () => {
-    const { moved, dropped } = settle(data, site);
+    const { moved, dropped, planted } = settle(data, site);
+    expect(planted).toEqual(data.planted);
     expect([moved, dropped]).toEqual([0, 0]);
   });
 });

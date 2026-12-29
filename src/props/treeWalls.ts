@@ -1,5 +1,5 @@
-// Keeps tree crowns out of the walls, canopies and sails of the buildings listed in CONFIG.trees.crownKeepOut.
-// Elsewhere a surveyed tree only goes when its trunk is inside a footprint, so its crown may brush a wall.
+// Additional walls, canopies and sails for the medical buildings. The campus
+// tree build adds these to the fitted volumes and fallback footprints.
 import { MEDICAL_CENTER_NORTH, MEDICAL_CENTER_NORTH_CANOPIES } from "../../shared/fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "../../shared/fitZerfossHealthCenter";
 import { gridPoint } from "../../shared/grid";

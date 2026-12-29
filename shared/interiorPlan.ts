@@ -31,7 +31,7 @@ export interface PlanOpening {
   a: number;
   b: number;
   name?: string;
-  /** Doors only: height of the header over the gap, meters, for tall or cased openings. */
+  /** Height of a door or window head above the floor, in meters. */
   head?: number;
   /** Exits only: meters the floor just inside stands above its storey, for a vestibule up a few steps. */
   rise?: number;
@@ -77,6 +77,10 @@ export interface PlanFixture {
   uphill?: Side;
   /** Platforms collide but form part of a walkable route between slopes. "glass" is a clear pane that collides. */
   surface?: "solid" | "platform" | "exteriorWindow" | "glass" | "glow" | "detail";
+  /** Draw only the two exposed faces parallel to this wall, leaving elevator doors clear. */
+  trimAlong?: "x" | "y";
+  /** A masonry veneer on this face, including where a wall spans a floor opening. */
+  brickFace?: Side;
 }
 
 /** Convex floor outlines, furniture and sloping rails. Points use the floor plan frame. */
@@ -139,7 +143,18 @@ export interface PlanGuard extends GuardFinish {
   /** Lowers the band, to line up with a stringer that leaves the stone showing. */
   drop?: number;
 }
+/** Printed artwork in meters. Wall art uses the bottom centre. Floor art uses the centre and runs along the plan's x axis. */
+export interface PlanSign {
+  at: PlanPoint;
+  faces: Side | "up";
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+  style: "number" | "exit" | "chalk" | "marker" | "screen" | "notice" | "art" | "directory" | "rug" | "panel";
+}
 export interface PlanFloor {
+  signs?: readonly PlanSign[];
   prisms?: readonly PlanPrism[];
   beams?: readonly PlanBeam[];
   tubes?: readonly PlanTube[];
@@ -251,6 +266,8 @@ export interface InteriorPlan {
   /** Exact plan units and measured window openings can differ from scan defaults. */
   dimensions?: Partial<Pick<InteriorDims, "snapPx" | "windowSill" | "windowHead">>;
   windowRows?: number;
+  /** Fit vertical divisions to each measured bay instead of halving every opening. */
+  windowPanelsByWidth?: boolean;
   leverColor?: Color;
   plaque?: { back: string; ink: string; edge: string; stripe: string };
   floors: readonly PlanFloor[];
@@ -513,9 +530,10 @@ function cutWall({ wall, thick, ends, openings, put, leaf, middle, where }: Wall
       continue;
     }
     if (o.kind === "window" || o.kind === "exteriorWindow") {
+      const head = Math.min(o.head ?? dims.windowHead, top);
       put(o.a, o.b, 0, dims.windowSill, "sill");
-      put(o.a, o.b, dims.windowSill, dims.windowHead - dims.windowSill, o.kind === "window" ? "glass" : o.kind, thick / 4);
-      put(o.a, o.b, dims.windowHead, top - dims.windowHead, "wall");
+      put(o.a, o.b, dims.windowSill, head - dims.windowSill, o.kind === "window" ? "glass" : o.kind, thick / 4);
+      put(o.a, o.b, head, top - head, "wall");
       continue;
     }
     const head = o.kind === "lift" ? dims.elevatorHeight : o.kind === "door" ? o.head ?? dims.doorHeight : dims.doorHeight;

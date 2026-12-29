@@ -1865,9 +1865,14 @@ export const CONFIG = {
       closeSubdivisions: 4, midSubdivisions: 3, farSubdivisions: 2, midTrunkSides: 5, farTrunkSides: 3,
     },
     leaves: { perNear: 8, len: 0.14, roll: 1.4, squash: 0.4 }, // fallback leaf cards
-    // Buildings whose walls no tree crown may poke into (src/props/treeWalls.ts): gap m left clear, and a tree that would need to
-    // shrink below minScale of its size is left out.
-    crownKeepOut: { ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4 },
+    // The tree build fits all crowns to the campus walls. For the two medical buildings
+    // below also keep the original footprint, canopies and sails clear.
+    crownKeepOut: {
+      ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4,
+      // Only try a wider search where no smaller tree fits near the original planting.
+      replantMax: 48, replantStep: 0.75,
+      moveCost: 0.09, // fraction of tree size worth keeping for each metre moved
+    },
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Modeled windows (src/world/windowModels.ts). The glass, frame, panes, blinds and night light of every window are painted once into an
   // atlas: one row per glazing, one column per room light and shade position. Out distances are meters from the wall face (or from the front of an oriel).
@@ -4195,6 +4200,7 @@ export const CONFIG = {
     // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
     // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
     sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
+    signs: { minSheet: 1024, plaqueWidth: 128, plaqueHeight: 48, boardWidth: 512, boardHeight: 144 },
     glazedPanelWidth: 0.9, casing: 0.09, doubleDoor: 1.55, handle: 1, transom: 0.72,
     balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
