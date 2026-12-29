@@ -17,10 +17,56 @@ Buildings, scored as one:
 |---|---|---|---|---|---|
 | First | 2026-12-29 | 23:10 to 23:12 UTC batch | 60.5 | 80 | Not passed, 19.5 short |
 | Second | 2026-12-29 | 23:33 to 23:35 UTC batch, after the ranked fixes | 78.7 | 80 | Not passed, 1.3 short |
+| Third | 2026-12-29 | 23:47 to 23:49 UTC batch, after four more fixes | 82.7 | 80 | Passed, by 2.7 |
 
 Scored from scratch each time with the same strictness. The bar of 80 was set for this round. The rubric file says 90.
 
-## Second look (current)
+## Third look (current)
+
+This total is the recorded score. It passes the bar of 80 set for this round, and not the rubric's 90.
+
+| Item | Points | First | Second | Third | Verdict and note |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17 | 17 | CLOSE. The townhouses' alley face is flat where the plan has stepped bays, and the outer white corners are square. |
+| Heights within 10 percent | 15 | 13 | 14 | 14 | CLOSE. Townhouses sit a little low toward the back. |
+| Roof shapes and colors | 10 | 4.5 | 8 | 8.5 | CLOSE. Flats roof is now gray, a touch bluer than the photos. Townhouse roof units are single small cubes, not clusters. |
+| Facade | 15 | 10 | 11.5 | 12 | CLOSE. Flats walls are whiter and the raised doors read. White corner bays still read light gray with less glazing, court walls are nearly blank. |
+| Site parts | 25 | 7.5 | 17.2 | 19.2 | CLOSE. See below. |
+| Colors and materials | 10 | 5.5 | 7.5 | 8 | CLOSE. Brick is browner than the photos' red, white walls still dull in shade. |
+| No visible defects | 5 | 3.5 | 3.5 | 4 | CLOSE. Ragged shadow edges on the flats' pale roof strips, thin chimney posts at G7 and Gordon, and the new evergreen canopies cut slightly into the Gordon roof. No floating parts or wrong text seen. |
+| **Total** | **100** | **60.5** | **78.7** | **82.7** | Passed. |
+
+Denominator is 100. Nothing was excluded.
+
+Site parts, 2.5 each:
+
+| # | Part | First | Second | Third | Note |
+|---|---|---|---|---|---|
+| 1 | Townhouse front patios with low brick walls | 2.0 | 2.0 | 2.0 | Present. |
+| 2 | Hedges in front of the patios | 0 | 2.0 | 2.0 | Present. |
+| 3 | Townhouse entry steps | 0 | 0.4 | 2.0 | Steps now show and rise to raised doors. |
+| 4 | Street sidewalk and verge | 2.2 | 2.2 | 2.2 | Present. |
+| 5 | Trees north of the townhouses, house front hedges | 0 | 1.7 | 2.1 | Trees are much larger, still rounder than the evergreens. |
+| 6 | House front porches, walks and lawns | 1.5 | 1.6 | 1.6 | Present. |
+| 7 | Gordon back yard | 0 | 1.8 | 1.8 | No round feature. |
+| 8 | Flats raised court | 0 | 1.9 | 1.9 | Present. |
+| 9 | Flats alley entry projection | 1.8 | 1.8 | 1.8 | Present. |
+| 10 | Alley parking stalls and curved retaining wall | 0 | 1.8 | 1.8 | The wall is a very thin low line. |
+
+## Still open
+
+None of these is needed to reach 80. Positions are plan.png u and w in meters.
+
+1. Townhouses' alley face (about w 686): stepped bays at u 293.5 to 296, 283.5 to 287.5, 277.5 to 281.5 and 271.5 to 274, and cut white corners at (w 698, u 295) and (w 698, u 252). About +1.5.
+2. Flats court walls (w 671 to 683.5, u 266 to 281): windows and walkways. About +0.8.
+3. Brick a little redder and lighter (both townhouse rows, w 686 to 699, u 251 to 296). About +0.5.
+4. Evergreens at w 688 to 698, u 296 to 298: move or narrow them so they clear the Gordon roof. About +0.3.
+5. Curved retaining wall 1.2 m tall from (w 660, u 257) to (w 655.5, u 271). About +0.4.
+6. Shorten the G7 and Gordon chimney posts and clean the flats' roof edges. About +0.7.
+
+Seen in passing, outside this group and not scored: thin pale ridge lines cross the CHORD Real Estate roof (way/573984091).
+
+## Second look (2026-12-29, kept as an earlier record)
 
 | Item | Points | First | Second | Verdict and note |
 |---|---|---|---|---|
@@ -49,19 +95,6 @@ Site parts, 2.5 each:
 | 8 | Flats raised court | 0 | 1.9 | Paved and raised, with planters. |
 | 9 | Flats alley entry projection | 1.8 | 1.8 | Present. |
 | 10 | Alley parking stalls and curved retaining wall | 0 | 1.8 | Stalls show. The wall is a very thin low line. |
-
-## Fixes to pass with a margin
-
-Positions are plan.png u and w in meters. Points are estimates.
-
-1. Entry steps (w 699 to 701): at door slots u 256.5, 264, 277.5, 284.5 and 291.5 and at both row ends, 4 to 5 concrete steps 1.2 m wide that show above grade, rising from 0 to about 0.8 m up to a raised door sill. In `townhouses()` they now start at y -0.7 with height 0.72 or less. About +1.9.
-2. Flats roof (w 663 to 684, u 254 to 293, eave 18.6, ridge 20.4): change the tan brown to a taupe gray, near #857f78. About +0.9.
-3. Flats walls (way/818000396 and 818000395) and the townhouses' white corner bays (w 697 to 699, u 251 to 254 and 293 to 296): brighter white. About +0.8.
-4. Evergreens at w 688 to 698, u 296 to 298: 7 to 9 m tall and about 3 m across. About +0.5.
-
-Together about +4.1, to about 82.8.
-
-Further, not needed: stepped bays on the townhouses' alley face (about w 686, u 293.5 to 296, 283.5 to 287.5, 277.5 to 281.5, 271.5 to 274) and cut white corners at (w 698, u 295) and (w 698, u 252), about +1.5. Windows and walkways on the flats' court walls (w 671 to 683.5, u 266 to 281), about +0.8. Retaining wall 1.2 m tall from (w 660, u 257) to (w 655.5, u 271), about +0.4.
 
 ## First look (2026-12-29, kept as the earlier record)
 
