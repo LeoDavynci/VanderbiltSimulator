@@ -2,7 +2,16 @@
 
 Independent check, 2026-12-29. Rubric-only score. This round's bar is 80 (set by the request). The rubric file itself says 90.
 
-**Total: 62.1 of 100. Not passed, 17.9 short of 80.** Denominator 100, nothing excluded, so reference coverage is 100 percent of points.
+**Total: 73.4 of 100 (second look). Not passed, 6.6 short of 80.** Denominator 100, nothing excluded, so reference coverage is 100 percent of points.
+
+## Score history
+
+| Look | Renders | Total | Bar | Result |
+|---|---|---|---|---|
+| First | 22:56 to 22:58 UTC | 62.1 | 80 | Not passed, 17.9 short |
+| Second | 23:32 to 23:34 UTC, after the seven ranked fixes | 73.4 | 80 | Not passed, 6.6 short |
+
+Both scored from scratch with the same strictness.
 
 Buildings, scored as one. Positions below are plan.png u and w in meters.
 
@@ -12,7 +21,48 @@ Buildings, scored as one. Positions below are plan.png u and w in meters.
 - The Wax Pot Studio (way/573984100), u 767 to 784, w 170 to 187.
 - Virginia's Market (way/573984102), u 770 to 791, w 157 to 178.
 
-## Scores
+## Second look (current)
+
+| Item | Points | First | Second | Verdict and note |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17.5 | CLOSE. Red Door now has its north gable, south wedge and deck. Its middle still reads as a patchwork of flat squares. |
+| Heights within 10 percent | 15 | 10.5 | 13.5 | CLOSE. 803 and Red Door now reach the scan. Virginia's may sit up to about 0.7 m high once its raised floor is counted. |
+| Roof shapes and colors | 10 | 5.5 | 7 | CLOSE. Slate roofs are neutral gray and CHORD is brown with a small dormer. Hip lines do not read, Red Door has pale flat squares among its pitches, and Virginia's cat face is scattered outlines. |
+| Facade | 15 | 8.5 | 9.5 | CLOSE. 803 has tall dark framed windows, but the old small ones remain between them: four per floor where the photos show two. Red Door's tall pale patio wall is still absent. Wax Pot has no visible green sign and the same regular grid. |
+| Site parts | 25 | 12.1 | 16.4 | CLOSE. See below. |
+| Colors and materials | 10 | 6 | 7 | CLOSE. Roofs are much better. All asphalt is still far darker than the photos. |
+| No visible defects | 5 | 3 | 2.5 | CLOSE. New: the planter strip lies diagonally across parked cars, and the gravel slab swallows part of a green car. 803 has doubled window sets. The corner squares, brown bar overshoot and yellow blocks are gone. |
+| **Total** | **100** | **62.1** | **73.4** | Bar 80. |
+
+Site parts, 2.5 each:
+
+| # | Part | First | Second | Note |
+|---|---|---|---|---|
+| 1 | Parking lot between CHORD and 803 | 1.7 | 1.5 | Planter strip added in the wrong place, from about (u 735, w 203) to (u 754, w 214), across the stalls. |
+| 2 | Cleared gravel lot | 1.5 | 1.9 | Full size, with a low wall. Overlaps a parked car. |
+| 3 | Billboard | 1.0 | 2.1 | Now near (u 768, w 159), two boards in a V on one post. |
+| 4 | Division side apron and parking | 2.0 | 1.8 | Car half under the gravel at about (u 755, w 160). |
+| 5 | 803 front | 0.7 | 1.3 | Pad and small steps. Rails barely read, no cars on the pad. |
+| 6 | Wax Pot bed and rear stair | 1.4 | 1.7 | Green planting and tan stair. |
+| 7 | Red Door deck, stair, patio wall | 0.3 | 1.3 | Deck and rail present, patio wall not. |
+| 8 | CHORD walk, patio, bed | 0.8 | 1.5 | Paved patio and walk, no real bed. |
+| 9 | Sidewalk, alley, poles | 2.2 | 2.2 | Present. |
+| 10 | Trees and planting | 0.5 | 1.1 | Small round trees at CHORD. None of the large crowns, none in front of Wax Pot or 803. |
+
+## Shortest fixes to 80 with a margin (about 82)
+
+Fixes 1 to 6 sum to 9.0.
+
+1. **Planter strip (+1.7).** Run it along the lot's 18th Avenue edge, from (u 764, w 202) to (u 750, w 217), with no car under it. This corrects the first look, which gave this strip as "u 735 to 755, w 205 to 215", a wrong line. Also move or remove the green car at (u 755, w 160), or clip the gravel so it does not cover it.
+2. **Red Door (+2.5).** Tall pale boarded wall, about 3 m, along the open patio at the south point and Division side, about u 701 to 712, w 154 to 157. Replace the pale flat squares in the middle of the roof with one dark patio floor or close them under the pyramid. Keep the sign visible.
+3. **803 (+1.9).** Remove the two small inner windows on each floor. Make the front stair and white rails large enough to read between (u 773, w 186) and (u 765, w 194). Two parked cars on the pad. Replace the striped awning blob with a plain small canopy.
+4. **Roof hip lines (+1.0).** Pale ridge and hip strips on CHORD, 803, Wax Pot and Red Door's pyramid.
+5. **Asphalt (+1.0).** Medium light gray on the lots and aprons, u 720 to 800.
+6. **Trees (+0.9).** Spreading crowns 8 to 10 m tall at u 726 to 733, w 203 to 212 and u 736 to 744, w 214 to 221, and two on the 18th Avenue curb in front of 803 and Wax Pot (positions to confirm against ge-se).
+
+Spare, if any fix lands short: a readable 6 m cat face on Virginia's roof near (u 780, w 166) (+0.8), and a green sign over the Wax Pot door with one wide ground floor window (+0.8).
+
+## First look (2026-12-29, kept as the earlier record)
 
 | Item | Points | Score | Verdict and note |
 |---|---|---|---|
@@ -40,7 +90,7 @@ Site parts, 2.5 each:
 | 9 | Sidewalk, alley, utility poles | 2.2 | Present. |
 | 10 | Trees and planting on the lots | 0.5 | About three small trees where the photos show large ones. |
 
-## Ranked fixes, to reach about 83
+### First look: ranked fixes
 
 Estimates sum to 23.6, which would give about 85 if every one lands in full. Expect about 83.
 
@@ -56,9 +106,9 @@ Estimates sum to 23.6, which would give about 85 if every one lands in full. Exp
 
 - ge-u0, ge-nw and ge-w0 show little of the row: a tower, the hotel or the deck hides it.
 - Trees hide the CHORD front and much of the 803 and Wax Pot ground floors in ge-se, ge-w1 and ge-sw, so those details are the least certain.
-- The ge-u1 render does not line up with its photo vertically (the row sits about 200 pixels higher in a 900 pixel frame), so sizes from that pair were not used.
+- The ge-u1 render does not line up with its photo vertically, in both looks (the row sits about 200 pixels higher in a 900 pixel frame), so sizes from that pair were not used.
 - Signs and plate text are too small in these views to check for wrong lettering.
 - Would unblock: street photos of the five fronts from 18th Avenue and Division Street, and of the Red Door patio side.
 - Playability (entrances, walking routes) and frame rate were not checked.
 
-This score is rubric-only. No code was edited and no renders, tests or builds were run.
+These scores are rubric-only. No code was edited and no renders, tests or builds were run.
