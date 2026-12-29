@@ -1,69 +1,58 @@
 # Centennial Sportsplex tennis halls (sportsplex-tennis) fit report
 
-`way/347331064` (big hall, w -481 to -441, u -592 to -515) and `way/347331063` (south hall, w -458 to -418, u -510 to -483), scored as one with their site. Independent check, 2026-12-26. **First look.** Rubric-only score.
+`way/347331064` (big hall, w -481 to -441, u -592 to -515) and `way/347331063` (south hall, w -458 to -418, u -510 to -483), scored as one with their site. Independent check. Rubric-only score.
+
+## Score history
+
+| Look | Date | Total | Result |
+|---|---|---|---|
+| First | 2026-12-26 | 55 | Not passed (bar 90) |
+| Second | 2026-12-29 | 86.5 | Passes this round's bar of 80, set by the request. Below the rubric file's usual 90. |
 
 ## Parts seen in the references
 
-Facade zones (the hidden east face of the big hall is left out):
+Facade zones (3 points each):
 
 1. South hall west gable (w -418): two window bands, white trim, entry canopy.
 2. South hall south side (u -483): exterior steel stair, window strips following it, framed bays.
-3. South hall east gable (w -458): one long high ribbon window.
+3. South hall east gable (w -458): one long high ribbon window with white trim.
 4. Big hall west side (w -441): plain pale blue ribbed siding, tan band under the eave, no window row.
 5. Big hall gable ends (u -592 and u -515): plain ribbed siding with downpipes.
 
-Site parts (25 points split evenly over nine):
+Site parts (25 points split evenly over nine): west and north court pads, south courts beyond the stadium, stadium court surface, stadium stands, fences and nets, court light masts, walks, planting, south hall surroundings.
 
-1. Four fenced court pads west and north of the big hall.
-2. South courts beyond the stadium (tennis and pickleball).
-3. Stadium court surface with four pickleball courts.
-4. Stadium stands.
-5. Court fences with windscreens, and nets.
-6. Court light masts.
-7. Walks.
-8. Hedge, columnar evergreens, shrub beds.
-9. South hall surroundings: exterior stair, fenced yard, AC units, entry canopy, small benches.
+## Second look (2026-12-29)
 
-## Scores
+Scored again from scratch on the new renders.
 
-| Item | Points | Score | Note |
-|---|---|---|---|
-| Plan and silhouette from above | 20 | 17 | CLOSE. Both hall footprints, the gap between them, the court pads and the ring of stands are in the right places. Stands leave grass gaps where the photo has them tight to the court. South hall stair is missing from the outline. |
-| Heights within 10 percent | 15 | 6 | OFF. Model: big hall eave 6.3, ridge 9.6; south hall eave 7.4, ridge 10.1. Scan: about 7.2 and 11.4; 8.6 and 12.1. All four are 11 to 18 percent low. Stands are about 2 to 3 m where the photos suggest about 4.5 m. |
-| Roof shapes and colors | 10 | 8.5 | CLOSE. Both gables, ridge directions and the white are right. The model adds about seven dark roof vents that the aerial does not show. |
-| Facade | 15 | 6 | OFF. South hall west gable 2.4 of 3 (good). South side 0.3 (blank wall). East gable 0.5 (blank wall). Big hall west side 0.8 (12 small windows and a door that the photos do not show, no tan band). Gable ends 2.0 (siding reads, large lettering not seen in any reference). |
-| Site parts | 25 | 8.5 | OFF. Of 2.8 each: west and north pads 2.1, south courts 2.0, stadium surface 0.4, stands 1.1, fences and nets 0, light masts 0.3, walks 2.3, planting 0, south hall surroundings 0.4 (canopy only). |
-| Colors and materials | 10 | 4.5 | OFF. Sunlit hall wall is #63828c against #9ec4d0 in the photo, shaded sides go very dark slate. Stadium court is dark green with a dark blue court instead of light blue. Stands are dark grey instead of pale aluminum. Court surrounds are darker green than the photo. South pickleball courts are bright blue instead of grey green. Roof white and tennis court blue are good. |
-| No visible defects | 5 | 4.5 | CLOSE. No floating or clipping of any weight seen. The stands read as solid dark slabs standing in grass. |
-| **Total** | **100** | **55** | Pass bar 90. Not passed. |
+| Item | Points | First | Second | Note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18 | CLOSE. Halls, pads, stadium, stair and fenced yard are in place. Small grass strips remain between the stadium surface and its stands. |
+| Heights within 10 percent | 15 | 6 | 15 | MATCH. Eaves and ridges follow the scan (7.2 and 11.4, 8.6 and 12.1). Stands about 4.4 m, which is an estimate from the oblique pairs. |
+| Roof shapes and colors | 10 | 8.5 | 9.5 | CLOSE. Both gables and the white match, the extra vents are gone. |
+| Facade | 15 | 6 | 12 | CLOSE. West gable 2.5, south side 2.0 (the slanted strips beside the stair are three small level windows), east gable 2.3 (ribbon reads as five dark panes without its white frame), big hall west side 2.7, gable ends 2.5. |
+| Site parts | 25 | 8.5 | 20.5 | CLOSE. Of 2.8 each: west and north pads 2.7, south courts 2.5, stadium surface 2.6, stands 1.9, fences and nets 2.2, light masts 2.5, walks 2.4, planting 1.4, south hall surroundings 2.4. |
+| Colors and materials | 10 | 4.5 | 8 | CLOSE. Wall (#91b5bb against #9cc2ce), roofs, stadium blue and stands match. Windscreens are near black olive, court surrounds are a bit dark, south pickleball courts are still bright blue. |
+| No visible defects | 5 | 4.5 | 3.5 | CLOSE, worse. The evergreens are flat topped dark drums that read as storage tanks, above all the cluster south of the stadium. The stands read as loose planks on stilts, and their thin slats break into speckle at a distance. |
+| **Total** | **100** | **55** | **86.5** | Judged points 100 of 100. |
 
-## Ranked fixes
+## Still open
 
-Heights are above each building's base. Points are estimates.
+None of these is needed for this round's bar. Numbers 1 to 5 would clear 90 with a small margin.
 
-1. **Raise both halls** (+8). Big hall eave 6.3 to 7.2 m, ridge 9.6 to 11.4 m (ridge line w -461). South hall eave 7.4 to 8.6 m, ridge 10.1 to 12.1 m (ridge line u -495.5). Move window bands, trim and lettering with them.
-2. **South hall south side and yard** (+4). On u -483: a steel stair with two or three flights rising from the west end (about w -420 to -430) to about 4.5 m, slanted window strips beside it, two framed window bays further east (w -445 to -455, sills about 2 and 5 m). A dark fence about 2 m tall round the yard, w -437 to -423, u -470 to -482, zigzag outline as in `plan.png`, with bare mulch ground.
-3. **Stadium court** (+4). Light blue surface (about #5fa3cf) over w -506 to -462.5, u -502.5 to -477, in place of the green pad and single tennis court. Four pickleball courts, 13.4 m along w by 6.1 m along u, dark blue grey ends with a light middle, centered at (w -495.5, u -483.5), (w -473.5, u -483.5), (w -495.5, u -496), (w -473.5, u -496), each with a net across it. One divider fence along u at w -484.
-4. **Fences and nets** (+2.8). Chain link fence 3 m tall with a dark windscreen round the lower part, on the edge of every court pad. Nets 1 m tall on every court.
-5. **Stands** (+2.5). Back rows 4.5 m high, pale aluminum (about #c2c4c4), open steel posts and cross bracing underneath instead of solid blocks. Long stand u -477 to -470, w -503 to -465. Two blocks u -509.5 to -502.5, w -502 to -485 and w -483 to -466. Two end sections w -514 to -506.5, u -489 to -473 and u -505 to -490. No grass strip between stands and court.
-6. **Court light masts** (+2.5). Slim grey poles about 10 m with a white head. From `plan.png`: u -469.5 at w -512, -492, -470, -447; u -509 at w -508, -492, -479; u -512 and u -552 at w -429, -417, -405; u -593 at w -471, -458, -445, -429, -416, -405.
-7. **Wall color and siding** (+2.5). Both halls pale sky blue, about #9ec4d0 sunlit, with the shaded sides a mid blue rather than near black slate.
-8. **Planting** (+2.5). Columnar evergreens about 6 m tall and 3 m wide at w -439.5, u -524, -531, -542, -571. Dense evergreen row 5 m tall, w -462 to -455, u -483 to -470. Clipped shrubs 1 m tall and mulch beds at w -416 to -408, near u -484 and u -493.
-9. **Big hall west side** (+2). Remove the 12 small windows (w -441), keep a door only if a photo shows one. Add a tan band (#c9c4be) about 0.9 m tall right under the eave.
-10. **South hall east gable** (+2). One dark ribbon window on w -458, about u -504 to -487, 1 m tall, center about 6 m.
-
-Smaller:
-
-11. AC units and equipment (+1): three units on pads at w -483, u -539, -547, -569; a row of units at w -456 to -444, u -482; a small bleacher at about w -450, u -468.
-12. Court colors (+1): surrounds to a lighter green (about #6f9a7c), the south pickleball courts to grey green with darker courts.
-13. Roof vents and lettering (+1): remove the dark vents. Remove "INDOOR TENNIS" and check "TENNIS CENTER" unless a street photo shows them.
+1. **Evergreens** (w -462 to -455, u -483 to -470, and w -439.5 at u -524, -531, -542, -571, plus the shrubs at w -416 to -408). Flat topped cylinders. Make them tapered cones or stacked rounded crowns that narrow to a point, and a little lighter. Open. (+2.5)
+2. **Stands** (around w -514 to -462, u -510 to -470). Thin planks on bare posts. Add cross bracing and a solid back or side panel under each, thicker seat rows, and close the grass strip to the blue surface. Open. (+1.5)
+3. **Fence windscreens** (every pad, and the divider at w -484). Near black olive. Use a lighter blue grey green (about #4f6f66), and make the stadium divider a low net about 1 m. Open. (+1)
+4. **South side of the south hall** (u -483, w -418 to -435). Slant two window strips along the stair in place of the three small level windows. Open. (+0.5)
+5. **East gable ribbon** (w -458). Join the panes into one band with a white frame. Open. (+0.5)
+6. **South courts** (w -520 to -478, u -465 to -450). Grey green surface in place of bright blue, and a lighter green (about #6f9a7c) round all courts. Open. (+1)
 
 ## Could not judge and limits
 
-- The big hall east face (w -481) is mostly behind trees in every reference that faces it, so it has no facade share. The 100 point denominator is kept.
-- Ground floor of the south hall north side, facing the gap between the halls, is not visible. The white structures in that gap are too soft in the scan to judge.
-- `heights.png` covers only a diagonal strip of each hall. It is enough for eaves and ridges. It shows nothing of the stands, so their height is an estimate from the oblique pairs.
-- Lettering and small fixtures cannot be read at this resolution. Would unblock: a street photo of the south hall entry, one of the stair on its south side, one of the big hall west side and north end from the walk, and one of the stands from outside.
-- Note for the builder: `shared/strips/twentyFifthNorth.ts` says the lidar grid stops south of the halls. `data/reference/sportsplex-tennis/heights.png` does have values for both.
+- The big hall east face (w -481) is mostly behind trees in every reference that faces it, so it is not one of the facade zones. Its ground units were judged from `plan.png`.
+- Ground floor of the south hall north side, facing the gap between the halls, is not visible.
+- `heights.png` covers only a diagonal strip of each hall and nothing of the stands.
+- Lettering cannot be read in any reference, including the "TENNIS CENTER" still on the south hall. A street photo of that entry would settle it, along with one of the stair, one of the big hall west side and one of the stands from outside.
+- Playability and laptop performance were not checked.
 
 No renders, tests or builds were run, and only this report was written.
