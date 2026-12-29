@@ -14,6 +14,7 @@ Buildings, scored as one. Positions are plan.png u and w in meters.
 | Look | Date | Total | Bar | Result |
 |---|---|---|---|---|
 | First | 2026-12-29 | 64.0 | 80 | Not passed, 16.0 short |
+| Second | 2026-12-29 | 78.5 | 80 | Not passed, 1.5 short |
 
 The bar for this round was set to 80 by the request. The rubric file itself says 90. The strictness of the scoring is the same either way.
 
@@ -29,7 +30,55 @@ Facade zones:
 7. 1907 front: upstairs porch with a dark roof, awning, patio with red umbrellas.
 8. 1907 side toward the car park: a row of narrow upper windows and a white sign panel near the front corner.
 
-## First look
+## Second look (current)
+
+Scored again from scratch with the same strictness, on renders made after the ranked fixes.
+
+| Item | Points | First | Second | Verdict and note on the second look |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 18 | CLOSE. Lean-to, 1907 annex, white rear block and Victorian gables are now there. The Victorian roof plan still reads as a plain square from above, without the projections of the aerial. |
+| Heights within 10 percent | 15 | 13 | 14 | CLOSE. Victorian eave is now 10.8 m and the peak 15.6 m. 1907's higher part is still about 7.6 against 8.2 to 8.3 m, and Heartbreaker's rear is still tall. |
+| Roof shapes and colors | 10 | 6 | 7.5 | CLOSE. Cross gables, a darker apartments roof, gray units and the lean-to roof. The turret cap is a flat drum where the photo has a faceted hip, and the gable roofs barely read. |
+| Facade | 15 | 7 | 10.5 | CLOSE. Fire stair side, white rear block, red gallery, 1907 side windows and sign panel are in. Heartbreaker's front keeps the flat gray shape beside its new window. 1907's other long side is a blank wall (photo evidence there is weak). |
+| Site parts | 25 | 12 | 17.5 | CLOSE. See the table below. |
+| Colors and materials | 10 | 6.5 | 7.5 | CLOSE. Brick and apartments roof are nearer. The new drive and lots are dark asphalt where the photos are pale concrete. |
+| No visible defects | 5 | 3.5 | 3.5 | CLOSE. Turret rings, green cubes and grass notch are gone. New: the car in the gap runs into the white rear block, and the new drive cuts the sidewalk and stops short of the curb. The gray shape on Heartbreaker's front remains. |
+| **Total** | **100** | **64.0** | **78.5** | Bar 80. Not passed. |
+
+Denominator is 100. Nothing was excluded.
+
+Site parts, 12 parts at 2.08 each:
+
+| # | Part | First | Second | Note |
+|---|---|---|---|---|
+| 1 | Side street sidewalk, grass and lawn by both apartments | 1.0 | 0.95 | The drive now breaks the sidewalk. |
+| 2 | Victorian Broadway forecourt | 0.6 | 0.6 | Unchanged. |
+| 3 | Drive between the apartments | 0 | 0.65 | Present, patchy dark asphalt, car clips. |
+| 4 | Victorian fire stair | 0 | 0.75 | Present, reads as flat black beams. |
+| 5 | Apartments Division end steps, walls, bins | 0.35 | 0.75 | Steps and low walls added, faint. |
+| 6 | Car park between 1907 and Heartbreaker's | 0.65 | 0.65 | Unchanged. |
+| 7 | 1907 front patio | 0.85 | 0.85 | Unchanged. |
+| 8 | 1907 rear yard | 0.35 | 0.4 | The annex fills the notch. Yard is still thin. |
+| 9 | Division Street sidewalk at the two bars | 1.0 | 1.0 | Present. |
+| 10 | Heartbreaker's front patio and cover | 0.7 | 0.7 | Unchanged. |
+| 11 | Heartbreaker's car park, u 628 to 640 | 0.2 | 0.5 | Stalls and cars, still a patch with grass round it. |
+| 12 | Heartbreaker's shed and bins | 0.1 | 0.6 | Both present. The shed stands beside the building, the aerial has it past the rear end. |
+
+Sum 8.4 of 12, or 17.5 of 25.
+
+## Still open
+
+The first four are enough to pass with a small margin: about +3.7, to about 82.
+
+1. Heartbreaker's front (w about 162 to 164, u 614 to 623): remove the flat gray shape (about 2.8 m wide, y 4.5 to 9) and frame the grid window as one black gabled bay, peak about 8.5 m. About +1.1.
+2. Heartbreaker's car park: one paved surface from the lean-to to u 640, w 160 to 195, with no grass between building and stalls, in a lighter gray. About +1.2.
+3. Drive between the apartments (w 117 to 122, u 555 to 570): one plain strip of pale concrete that reaches the curb, with the sidewalk carried across it. About +0.8.
+4. Gap car: white, long side along u, centered at w 117.5, u 564, clear of the white rear block that starts at w 120. About +0.6.
+5. Spare: raise 1907's higher roof section (u 585 to 596) to 8.2 m. About +0.5.
+6. Spare: pave the grass strips beside the two bars' car park (u 596 to 598 and u 612 to 614) and angle the stalls. About +0.5.
+7. Spare: move the shed past Heartbreaker's rear end, w 193 to 198, u 616 to 618. About +0.3. The first look gave w 187 to 192 for it, which was about 6 m off.
+
+## First look (kept as the earlier record)
 
 | Item | Points | Score | Verdict and note |
 |---|---|---|---|
@@ -62,22 +111,6 @@ Site parts, 12 parts at 2.08 each:
 | 12 | Heartbreaker's rear shed and bin area | 0.1 | Missing. |
 
 Sum 5.8 of 12, or 12.1 of 25, entered as 12.
-
-## Still open
-
-Ranked. Points are estimates. Items 1 to 7 together are about +20, to about 84.
-
-1. Heartbreaker's lean-to, u 623 to 628.5, w 165 to 180: add the white roofed volume, roof about 6.5 m (scan reads 5.4 to 8.7 at its inner edge), with a red framed ground gallery about 3.5 m high on the u 628.5 face in five bays of about 2.6 m, a black upper band with small windows, and red trim along the main u 623 wall behind it. About +4.9.
-2. Victorian roof and turret, u 556 to 571, w 97 to 116: eave down from 11.8 to about 10.8 m, four cross gables to about 14 m with paired windows in the gable walls, peak kept near 15.6 m. Make the corner turret an eight sided bay with a low hip cap and remove the protruding rings. About +3.5.
-3. Victorian face toward the apartments (w about 116, u 558 to 569): add a black zigzag fire stair about 1.5 m deep with landings at 4.4 and 8.3 m, and three floors of sash windows behind it. About +2.8.
-4. Colors: brick apartments roof to about #4a5058, brick on both buildings toward #9c4535, 1907 roof units gray instead of green. About +2.6.
-5. Heartbreaker's ground: asphalt with stalls and four cars over u 628 to 640, w 160 to 195, replacing the grass. White shed 5 by 3 m and 2.5 m high at w 187 to 192, u 616 to 619. Bin area at w 195 to 199, u 611 to 615. About +2.5.
-6. 1907 annex: fill w 181 to 189.5, u 584 to 596 with a 4.5 m flat roofed block carrying three or four gray units, replacing the grass square. About +2.0.
-7. Gap between the apartments, w 116 to 123, u 555 to 572: paved drive instead of grass, one white car at w 118, u 564, and two bins. About +1.8.
-8. Brick apartments rear block, w 120 to 125, u 563.5 to 569: white, 3 storeys, top about 11 m, with small windows. About +1.6.
-9. Brick apartments Division end (w 140 to 144, u 563 to 576): entry steps about 1 m high, low wall 0.9 m, bins. About +1.0.
-10. Heartbreaker's front (w 164, u 614 to 623): replace the gray shape with a gabled bay and a white framed grid window about 3 by 2.6 m at y 5. About +0.9.
-11. 1907 side toward the car park (u 596, w 166 to 181): eight narrow white framed windows at y 5 and a white sign panel 3 by 2.5 m near the Division corner. About +0.8.
 
 ## Coverage, could not judge and unusable angles
 
