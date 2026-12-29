@@ -79,9 +79,11 @@ Once a pass is caught or a handoff is made you control the ball carrier, and the
 
 ### Rules kept
 
-Downs and distance, the clock (stops on incompletions, out of bounds, scores and turnovers), 25 second play clock, touchdowns,
+Downs and distance, the clock (stops on incompletions, out of bounds, scores and turnovers, and on first downs in the last two minutes of a half, so all through
+the 2nd and 4th quarters), 25 second play clock, touchdowns,
 extra points, two point tries, field goals, safeties, interceptions, fumbles, punts, three timeouts a half, ends swapped each quarter, college overtime
-from the 25.
+from the 25 (two points are a must from the second one, and from the third on it is only tries for two). Where college and NFL rules differ, college wins: a missed
+field goal comes back to the line of scrimmage, and touchbacks to the 20.
 
 ### Left out on purpose
 
@@ -159,10 +161,11 @@ Measured from the current models: 741 triangles for a near person, 248 for a far
 | --- | --- |
 | 22 players, all at the near level | 16,000 |
 | Helmets, pads, numbers (target 250 each) | 6,000 |
-| Up to 4,000 fans as blobs of color, at most 15 each | 60,000 |
+| About 18,600 fans, painted on short flat strips | 6,500 |
 
-The user asked on 2026-12-29 for the fans to be plain blobs of color, which takes them from a third of the 2M limit to almost nothing. They scale with the
-graphics tier. The limit on draw calls stays under 500.
+The user asked on 2026-12-29 for plain blobs of color, then, as those looked too big, for smaller people on strips that share one texture. A modeled step is as
+deep as two or three real rows, so it holds that many strips. Each strip starts at a random fan of a random row of the texture, and half are mirrored. The whole
+crowd is one draw call and is the same on every graphics tier. The limit on draw calls stays under 500.
 
 ## 5. Steps
 

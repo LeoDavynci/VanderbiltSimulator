@@ -52,7 +52,7 @@ export interface GameState {
 export interface OvertimeState { readonly first: Side; readonly possession: 0 | 1 }
 /** How a play ended. on: where, in yards from the goal line of the offense that snapped it, below 0 and above 100 in the end zones. */
 export type PlayResult =
-  | { readonly kind: "down"; readonly on: number; readonly x: number; readonly sec: number; readonly ball: Side; readonly how: "tackle" | "out" | "score"; readonly play: "run" | "pass" | "sack" | "interception" | "fumble" } // ball: who had it at the whistle
+  | { readonly kind: "down"; readonly on: number; readonly x: number; readonly sec: number; readonly ball: Side; readonly how: "tackle" | "out" | "score"; readonly play: "run" | "pass" | "sack" | "interception" | "fumble" } // ball: who had it at the whistle; play "fumble": the other team got it at some point, one fallen on by its own team stays a run or pass
   | { readonly kind: "incomplete"; readonly sec: number }
   | { readonly kind: "fieldGoal"; readonly good: boolean; readonly sec: number } // also the one point try
   | { readonly kind: "punt"; readonly yards: number; readonly sec: number };

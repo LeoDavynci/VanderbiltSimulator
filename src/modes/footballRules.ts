@@ -29,15 +29,18 @@ const over = (s: GameState): GameState => ({ ...s, stage: "over", running: false
 const first = (s: GameState, offense: Side, on: number, hashX = 0): GameState =>
   ({ ...s, stage: "scrimmage", running: false, offense, on: onField(on), hashX, down: 1, toGo: tenth(Math.min(10, FIELD_YARDS - onField(on))) });
 
+/** A turn in overtime: a drive, or from the third one on a single try for two. */
+const turn = (s: GameState, side: Side): GameState => (s.quarter - 4 >= R.onlyTriesFrom ? { ...first(s, side, R.tryOn), stage: "try" } : first(s, side, R.overtimeOn));
 function overtime(s: GameState, starts: Side): GameState {
-  return { ...first(s, starts, R.overtimeOn), quarter: s.quarter + 1, clock: 0, overtime: { first: starts, possession: 0 } };
+  return { ...turn({ ...s, quarter: s.quarter + 1 }, starts), clock: 0, overtime: { first: starts, possession: 0 } };
 }
 /** The ball changes hands: a new drive there, or the next possession in overtime. */
 function handOver(s: GameState, to: Side, on: number, hashX = 0): GameState {
   const o = s.overtime;
   if (!o) return first(s, to, on, hashX);
-  if (o.possession === 0) return { ...first(s, other(o.first), R.overtimeOn), overtime: { ...o, possession: 1 } };
-  return tied(s) ? overtime(s, other(o.first)) : over(s);
+  const second = other(o.first);
+  if (o.possession === 0) return s.score[second] > s.score[o.first] ? over(s) : { ...turn(s, second), overtime: { ...o, possession: 1 } }; // ahead already, from a try run all the way back
+  return tied(s) ? overtime(s, second) : over(s);
 }
 
 /** Ends the quarter when its clock has run out, but never before a try. */
@@ -80,7 +83,7 @@ function afterPlay(s: GameState, r: PlayResult): Call {
   const us = s.offense, them = other(us);
   if (r.kind === "fieldGoal") {
     if (r.good) return { state: handOver(plus(s, us, 3), them, R.driveOn), points: { side: us, n: 3 }, call: "fieldGoal", gained: 0 };
-    return none(handOver(s, them, Math.max(R.touchbackOn, FIELD_YARDS - s.on + R.kickBack), 0 - s.hashX), "missed");
+    return none(handOver(s, them, Math.max(R.touchbackOn, FIELD_YARDS - s.on), 0 - s.hashX), "missed");
   }
   if (r.kind === "punt") {
     const to = s.on + r.yards;
@@ -100,7 +103,8 @@ function afterPlay(s: GameState, r: PlayResult): Call {
     return { state: t.overtime ? over(t) : first(t, them, R.driveOn), points: { side: them, n: 2 }, call: "safety", gained: tenth(-s.on) };
   }
   const on = onField(r.on), gained = tenth(on - s.on), left = tenth(s.toGo - gained), running = r.how === "tackle" && !s.overtime;
-  if (left <= 0) return none({ ...first(s, us, on, hashX), running }, "firstDown", gained);
+  const wonBack = r.play === "interception" || r.play === "fumble"; // lost and taken back on one play: a new set of downs
+  if (left <= 0 || wonBack) return none({ ...first(s, us, on, hashX), running: running && s.quarter % 2 === 1 }, "firstDown", gained); // stops in the last two minutes of a half, which is all of the 2nd and the 4th
   if (s.down === 4) return none(handOver(s, them, FIELD_YARDS - on, 0 - hashX), "downs", gained);
   return none({ ...s, running, on, hashX, down: (s.down + 1) as GameState["down"], toGo: left }, r.play === "sack" ? "sack" : gained < 0 ? "loss" : "gain", gained);
 }

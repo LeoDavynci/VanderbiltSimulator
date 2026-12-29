@@ -1,10 +1,10 @@
-import { Mesh, NullEngine, Scene } from "@babylonjs/core";
+import { Mesh, NullEngine, Scene, Texture } from "@babylonjs/core";
 import { expect, it } from "vitest";
 import { STADIUM_MASSING } from "../../shared/fitStadium";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
 import type { Uniform } from "../../src/sim/footballTypes";
-import { crowdReaction, FootballCrowd, footballSeats } from "../../src/systems/footballCrowd";
+import { crowdReaction, fanSheet, fanStrips, FootballCrowd } from "../../src/systems/footballCrowd";
 import { emptyMesh, type Pt } from "../../src/world/buildingGeometry";
 import { pointInRing } from "../../src/world/buildingParts";
 import { FootballSideline } from "../../src/world/footballSideline";
@@ -28,7 +28,7 @@ it("puts every pair of feet on a real seating stripe clear of stairs, portals an
     stripes.set(y, list);
   }
   const seats = stadiumSeats(), [cx, cz] = gridPoint(grid, (F.goalStart + F.goalEnd) / 2, (F.wEast + F.wWest) / 2);
-  expect(seats.length).toBeGreaterThan(C.count);
+  expect(seats.length).toBeGreaterThan(4000);
   expect(new Set(seats.map((s) => s.stand)).size).toBe(3);
   expect(seats.every(({ x, y, z }) => stripes.get(y)?.some((t) => pointInRing(x, z, t)))).toBe(true);
   expect(seats.every(({ x, z, yaw }) => Math.sin(yaw) * (cx - x) + Math.cos(yaw) * (cz - z) > 0)).toBe(true);
@@ -48,44 +48,59 @@ it("clears the press box and angled suites even at the back of the bowl", () => 
     bottom: base + (y0 ?? 0), top: base + eave,
     ring: outline ?? [[u[0], w[0]], [u[0], w[1]], [u[1], w[1]], [u[1], w[0]]] as Pt[],
   }));
-  expect(stadiumSeats().every(({ x, y, z }) => {
+  const tall = C.sheet.rowPx / C.sheet.px * C.person + C.slump + C.jump;
+  expect(Array.from(fanStrips()).flat().every(({ ends, y }) => ends.every(([x, z]) => {
     const [u, w] = toGrid(grid, x, z);
-    const top = y + (1 + C.size) * (C.height * (1 + C.slump) + C.jump);
-    return walls.every((wall) => wall.top < y || wall.bottom > top || !pointInRing(u, w, wall.ring));
-  })).toBe(true);
+    return walls.every((wall) => wall.top < y || wall.bottom > y + tall || !pointInRing(u, w, wall.ring));
+  }))).toBe(true);
 });
 
-it("favors low, central seats and keeps one visitors' corner as quality rises", () => {
-  const fill = footballSeats(1);
-  let next = fill.next();
-  while (!next.done) next = fill.next();
-  const seats = next.value, first = seats.slice(0, 500), last = seats.slice(-500);
-  expect(first.reduce((n, s) => n + s.tier, 0)).toBeLessThan(last.reduce((n, s) => n + s.tier, 0));
-  const spread = (list: typeof seats) => list.reduce((n, s) => n + Math.abs(s.along - 0.5), 0);
-  expect(spread(first)).toBeLessThan(spread(last));
-  expect(seats.filter((s) => s.visitor).length).toBeGreaterThan(100);
-  expect(seats.every((s) => !s.visitor || (s.stand === "east" && s.along < 0.16))).toBe(true);
+it("cuts every row into short strips that face the field and leave the aisles open", () => {
+  const strips = Array.from(fanStrips()).flat(), [cx, cz] = gridPoint(grid, (F.goalStart + F.goalEnd) / 2, (F.wEast + F.wWest) / 2);
+  for (const { a, ends: [p, q], back, people } of strips) {
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    expect(long).toBeLessThan((C.stripSeats + 1.5) * C.spacing);
+    expect(long / people).toBeGreaterThan(C.person * 0.8); expect(long / people).toBeLessThan(C.person * 1.25);
+    expect(back[0] * (cx - a.x) + back[1] * (cz - a.z)).toBeLessThan(0);
+    expect(Math.hypot((p[0] + q[0]) / 2 - a.x, (p[1] + q[1]) / 2 - a.z)).toBeLessThan(C.rowGap + C.stripSeats * C.spacing / 2);
+  }
+  expect(strips.reduce((n, s) => n + s.people, 0)).toBeGreaterThan(15000); // a full house
+  expect(strips.every(({ a }) => !a.visitor || (a.stand === "east" && a.along < 0.16))).toBe(true);
 });
 
-it.each(Object.entries(CONFIG.quality.tiers))("builds %s in batches within the whole-bowl budget and clears it on exit", (_, { crowdMul }) => {
+it("paints the visitors in their own colors and leaves the air over every head clear", () => {
+  const paint = fanSheet(team, visitor);
+  let next = paint.next();
+  while (!next.done) next = paint.next();
+  const { people, px, rowPx, clearPx, home } = C.sheet, line = people * px * 4;
+  let red = 0;
+  for (let i = 0; i < next.value.length; i += 4) {
+    const y = Math.floor(i / line), [r, g, b, a] = next.value.subarray(i, i + 4);
+    if (y % rowPx >= rowPx - clearPx) expect(a).toBe(0);
+    if (r! > 60 && !g && !b) { red++; if (y < home * rowPx) throw new Error("a visitor among the home fans"); }
+  }
+  expect(red).toBeGreaterThan(10000);
+});
+
+it("builds a full house bit by bit in one draw call and clears it on exit", () => {
   const engine = new NullEngine(), scene = new Scene(engine);
   try {
-    const crowd = new FootballCrowd(scene, crowdMul);
+    const crowd = new FootballCrowd(scene);
     crowd.update(1);
     expect(scene.meshes).toHaveLength(0);
-    expect(scene.materials).toHaveLength(0);
     crowd.show(team, visitor);
     crowd.update(1 / 60);
     expect(scene.meshes).toHaveLength(0);
     crowd.hide();
     crowd.show(team, visitor);
-    for (let i = 0; i < 60; i++) crowd.update(1 / 60);
-    expect(meshes(scene).map((m) => m.name).sort()).toEqual(["footballFans"]);
-    expect(meshes(scene).reduce((n, m) => n + m.thinInstanceCount, 0)).toBe(Math.round(C.count * crowdMul));
-    expect(triangles(scene)).toBeLessThan(60000 * crowdMul);
+    for (let i = 0; i < 80; i++) crowd.update(1 / 60);
+    expect(meshes(scene).map((m) => m.name)).toEqual(["footballFans"]);
+    expect(triangles(scene)).toBeLessThan(8000);
+    expect(scene.textures[0]!.wrapU).toBe(Texture.WRAP_ADDRESSMODE);
     crowd.dispose();
     expect(scene.meshes).toHaveLength(0);
     expect(scene.materials).toHaveLength(0);
+    expect(scene.textures).toHaveLength(0);
   } finally { engine.dispose(); }
 });
 

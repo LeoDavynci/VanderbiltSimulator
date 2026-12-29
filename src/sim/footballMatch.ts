@@ -100,7 +100,10 @@ export class FootballMatch implements MatchSim {
     if (this.phase === "call") this.call(pads);
     else if (this.phase === "play") this.run(dt, pads);
     else if (this.phase === "kick") this.kick(pads);
-    else if (this.t >= M.resultSec || (this.t >= M.resultMinSec && pads.some((p) => p?.action))) this.startCall();
+    else {
+      if (this.play && this.skip === null) { this.play.step(dt, NOBODY); this.events.push(...this.play.drain()); } // falls end, people get up and celebrate
+      if (this.t >= M.resultSec || (this.t >= M.resultMinSec && pads.some((p) => p?.action))) this.startCall();
+    }
   }
 
   private call(pads: Pads): void {
@@ -201,7 +204,7 @@ export class FootballMatch implements MatchSim {
     if (!fits(m, MATCH) || !fits(s, STATE) || !fits(st, STAT) || !(empty(r) || fits(r, RULING)) || !(empty(p) || fits(p, PLAY))) return;
     const phase = PHASES[m[0]!]!, stage = STAGES[s[12]!]!, ot = s[14]!;
     // What the phase needs has to be there, and nothing else.
-    if ((phase === "play") !== (!empty(p) && phase !== "result") || (phase === "result") !== !empty(r) || (s[0]! > 4) !== ot > 0 || (stage === "over" && phase !== "over" && phase !== "result") || (phase === "over" && stage !== "over")) return;
+    if ((phase === "play") !== (!empty(p) && phase !== "result") || (phase === "result") !== !empty(r) || (s[0]! > 4) !== ot > 0 || (stage === "over" && phase !== "over" && phase !== "result") || (phase === "over" && stage !== "over") || (phase === "play" && !empty(p) && p[3] !== s[3])) return;
     const picks = [decodeCard(m[6]!), decodeCard(m[7]!)] as [Card | null, Card | null];
     if (picks.some((c, side) => c && (phase !== "call" || (c.kind === "defense") !== (side !== s[3])))) return;
     const play = empty(p) ? null : this.restorePlay(p, body);
