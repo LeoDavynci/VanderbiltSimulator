@@ -6,10 +6,12 @@ import { CONFIG } from "../core/config";
 import { geoMesh, paint, personMaterial, type Avatar } from "../player/avatar";
 import { lodGeo, lodPieces, type Level } from "../player/bodyLod";
 import { SIDED, slotColor, type Bone } from "../player/bodyShapes";
-import type { Look } from "../player/character";
+import type { Look, RGB } from "../player/character";
 import { realPeople } from "../player/realBody";
 import { isHyper } from "../world/hyperMaterial";
 import { RealCrowd } from "./realCrowd";
+
+export type ClothingColors = Partial<Record<"top" | "bottom" | "shoe", RGB>>;
 
 interface Part { mesh: Mesh; buf: Float32Array; colors: Float32Array; count: number }
 /** One worn shape: its host, its size on the joint, and which joint it follows. */
@@ -32,13 +34,17 @@ export class PeopleRenderer {
   private real: RealCrowd | null;
 
   /** umbrella says who owns one; the others are built without. */
-  constructor(scene: Scene, looks: readonly Look[], umbrella: (i: number) => boolean) {
-    this.real = realPeople() && isHyper(scene) ? new RealCrowd(scene, looks) : null;
+  constructor(scene: Scene, looks: readonly Look[], umbrella: (i: number) => boolean, colors?: readonly ClothingColors[]) {
+    this.real = realPeople() && isHyper(scene) ? new RealCrowd(scene, looks, colors) : null;
     this.material = personMaterial(scene, "crowd");
     const byKey = new Map<string, Part>(), room = new Map<string, number>();
     const built = looks.map((look, i) => ([1, 2] as const).map((level) => lodPieces(look, level)
       .filter((p) => (p.slot !== "umbrella" || umbrella(i)) && (!this.real || p.slot === "phone" || p.slot === "umbrella"))
-      .flatMap((p) => (p.side !== undefined ? [p.side] : SIDED.has(p.bone) ? [0, 1] : [0]).map((side) => ({ p, side, color: slotColor(look, p.slot) })))));
+      .flatMap((p) => {
+        const override = p.slot === "top" || p.slot === "bottom" || p.slot === "shoe" ? colors?.[i]?.[p.slot] : undefined;
+        const color = override ?? slotColor(look, p.slot);
+        return (p.side !== undefined ? [p.side] : SIDED.has(p.bone) ? [0, 1] : [0]).map((side) => ({ p, side, color }));
+      })));
     for (const levels of built) { // the most of each shape one person can wear, at either level
       const most = new Map<string, number>();
       for (const list of levels) {

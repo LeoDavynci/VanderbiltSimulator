@@ -2855,8 +2855,49 @@ export const CONFIG = {
         goForTwo: [-10, -5, -2, 1, 5] as readonly number[], // points ahead after a late touchdown when two is worth trying
       },
     },
-    pose: {}, // src/player/footballPose.ts
-    gear: {}, // src/world/footballGear.ts
+    pose: {
+      releaseSec: 0.24, windSec: 0.125, followSec: 0.41, blendSec: 0.14, jointRate: 21, stepMps: 2, scrambleMps: 5.8,
+      // Set feet: hip drop, fore and aft stagger, leg splay. Arm angles in the torso frame.
+      receiver: { depth: 0.115, stagger: 0.245, wide: 0.08 },
+      linebacker: { depth: 0.15, stagger: 0.09, wide: 0.23 },
+      line: { depth: 0.285, stagger: 0.19, wide: 0.28 },
+      plant: { depth: 0.07, stagger: 0.205, wide: 0.11 },
+      start: { lean: 0.59, armL: -0.41, elbowL: 0.77, armR: 0.77, elbowR: 1.2, armOut: 0.2, nod: -0.18 },
+      read: { lean: 0.44, armL: 0.29, armR: 0.29, elbowL: 0.89, elbowR: 0.89, armOut: 0.34, nod: -0.17 },
+      threePoint: { lean: 1.4, armL: -0.28, elbowL: 1.5, armR: 1.52, elbowR: 0.14, armOut: 0.28, outR: -0.13, nod: -0.42 },
+      drive: { rate: 15, lift: 0.055, step: 0.095, lean: 0.62, punch: 0.25, arm: 1.49, elbow: 0.98, out: 0.36, turn: -0.19 },
+      tuck: { armR: -0.19, elbowR: 2.19, turnR: 0.03, out: 0.57 }, sprintLean: 0.13,
+      pocket: { lean: 0.1, twist: 0.38, armL: 0.51, armR: 0.51, elbowL: 1.97, elbowR: 1.97, armOut: 0.18, turnL: -0.43, turnR: -0.43 },
+      wind: { lean: -0.15, twist: 0.92, armL: 1.05, armR: 2.04, elbowL: 0.67, elbowR: 1.68, turnL: -0.67, turnR: -0.41, armOut: 0.2, outR: 0.96, look: -0.24 },
+      release: { lean: 0.22, twist: -0.43, armL: -0.45, armR: 2.48, elbowL: 1.5, elbowR: 0.17, armOut: 0.28, outR: 0.04, turnR: 0.12, roll: 0.16 },
+      follow: { lean: 0.49, twist: -0.68, armL: -0.66, armR: 1.39, elbowL: 1.21, elbowR: 0.55, armOut: 0.23, outR: -0.33, turnR: -0.52 },
+      give: { lean: 0.21, twist: 0.93, armL: 1.31, armR: 1.31, elbowL: 0.48, elbowR: 0.48, armOut: 0.09, turnL: -0.28, turnR: -0.28 },
+      giveSec: 0.19, pullSec: 0.43,
+      receive: { x: 0, y: 1.77, z: 0.44 }, tip: { x: 0.26, y: 2.06, z: 0.15 },
+      reach: { low: 0.66, high: 1.66, lean: 0.88, back: 0.08, yaw: 1.38, neck: 0.52, look: 0.59, aimMin: 0.09,
+        readySec: 0.12, secureSec: 0.36, spread: 0.85, swatSec: 0.34 },
+      juke: { sec: 0.42, bank: 0.37, opposite: 0.53, arm: 0.87 },
+      stiff: { armL: 1.94, elbowL: 0.1, turnL: 0.33, armOut: 0.17, twist: -0.31, roll: -0.14 },
+      wrap: { sec: 0.27, lean: 0.97, out: 0.84, turn: -1.06, elbow: 1.33, arm: 2.18 },
+      dive: { sec: 0.43, height: 0.21, lift: 0.18, armL: 2.92, armR: 3.01, armOut: 0.18, kneeL: 0.95, kneeR: 0.41, nod: -0.79 },
+      fall: { restSec: 0.71, lift: 0.24, rebound: 0.065, bounceSec: 0.17, tuck: 0.75, kick: 0.42, flail: 0.57 },
+      dance: { rate: 11, bounce: 0.075, arms: 2.87, pump: 0.54, sway: 0.36, out: 0.57 },
+      slump: { lean: 0.39, nod: 0.61, armL: 0.42, armR: 0.42, elbowL: 0.14, elbowR: 0.14 },
+    },
+    gear: {
+      lineKg: 119, longSleeve: 0.29, buzz: 0.71,
+      // Right half of the shell, from stripe to stripe around the ear. Coordinates relative to the head joint.
+      rim: [[0.019, 0.239, 0.163], [0.096, 0.234, 0.13], [0.13, 0.227, 0.068], [0.13, 0.227, -0.062], [0.083, 0.222, -0.117], [0.019, 0.222, -0.133]],
+      dome: [[0.019, 0.313, 0.121], [0.082, 0.303, 0.095], [0.13, 0.275, 0.068], [0.13, 0.275, -0.062], [0.079, 0.297, -0.091], [0.019, 0.304, -0.112]],
+      crown: [[0.019, 0.348, 0.049], [0.019, 0.349, -0.04]],
+      ridge: [[0.077, 0.331, 0.048], [0.077, 0.33, -0.04]],
+      cheek: [[0.112, 0.074, 0.084], [0.114, 0.084, -0.057], [0.079, 0.101, -0.104], [0.019, 0.11, -0.119]],
+      ear: { y: 0.126, z: 0.012, radius: 0.024, inset: 0.006 },
+      decal: { x: 0.132, y: 0.219, z: 0.003, half: 0.055 },
+      cage: { top: 0.144, bottom: 0.075, hook: 0.04, corner: 0.155, nose: 0.195, wide: 0.124, post: 0.064, bar: 0.013, color: [0.12, 0.135, 0.145] },
+      pads: { waist: 0.194, shoulder: 0.306, neck: 0.176, front: 0.167, back: 0.147, panel: 0.145, hem: 0.119, seam: 0.402, edge: 0.529, top: 0.596, band: 0.032 },
+      number: { y: 0.331, width: 0.107, height: 0.222, stroke: 0.031, gap: 0.023, lift: 0.003 },
+    },
     view: {}, // src/sim/footballView.ts
     game: {}, // src/systems/footballGame.ts
     // src/ui/footballHud.ts. Seconds left on the play clock when it turns red, how far in from each side the arrow to the ball stays (px, clear of the score bug and the hint),
