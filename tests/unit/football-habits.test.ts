@@ -19,9 +19,16 @@ function run(s: FootballSim): Partial<Pad> {
   for (const p of s.players.slice(11)) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < near && p.act !== "down" && p.z > me.z - 0.5) { near = d; dx = me.x - p.x; } }
   return { mx: Math.abs(me.x) > 21 ? -Math.sign(me.x) * 0.3 : near < 7 ? Math.sign(dx) * (near < 4 ? 1 : 0.6) : 0, mz: 1, sprint: true, action: near < 1.7 };
 }
+/** Never throws: flat out toward one side after so many seconds, then the way the AI carries it. */
+const sideways = (side: 1 | -1, late: number): Habit => ({ plays: ["verticals", "flood", "postCorner", "crossers"], qb: (s) => {
+  const t = s.t - late, pad: Pad = { ...IDLE_PAD };
+  if (t < 1.35) return t < 0 ? { mz: -0.3 } : { mx: side, mz: t < 0.55 ? -0.2 : 0.45, sprint: true };
+  runner(s, s.bodies[0]!, pad, 1 / 60, true); return { ...pad, throwTo: -1 };
+} });
 const HABITS: Record<string, Habit> = {
   "throws to the back": { plays: ["flood", "crossers", "curls", "slants"], qb: (s) => (s.t < (s.setup.offensePlay.id === "flood" ? 1.1 : 0.5) ? { mz: -0.6 } : { throwTo: 4, power: 0.6 }) },
   "rolls out and runs": { plays: ["verticals", "flood", "curls", "slants"], qb: (s) => (s.t < 1.5 ? { mx: 1, mz: -0.2, sprint: true } : run(s)) },
+  "sprints to the right at the snap": sideways(1, 0), "sprints to the left a moment later": sideways(-1, 0.3), // nobody kept the edge
   "runs up the middle": { plays: ["inside", "draw", "outside"], qb: () => ({}) },
 };
 

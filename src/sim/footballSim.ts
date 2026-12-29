@@ -2,7 +2,7 @@
 // where the ones without a person want to go comes from src/sim/footballAi.ts. A person, a friend and the AI all play through the same Pad, and nobody gets help in secret.
 import { CONFIG } from "../core/config";
 import { mulberry32 } from "../props/ambientMath";
-import { aimPass, catchStyle, clamp, covers, GOAL, HALF_W, heading, hypot, inPocket, lerp, markBlocks, offenseJob, quarterback, reactionOf, routeOf, runner, shedRate, tacklerMove, thinkDefense, thinkOffense, throwSkill, type BallMode, type Body, type Throw, type World } from "./footballAi";
+import { aimPass, catchStyle, clamp, covers, GOAL, HALF_W, headed, heading, hypot, inPocket, lerp, markBlocks, offenseJob, quarterback, reactionOf, routeOf, runner, shedRate, tacklerMove, thinkDefense, thinkOffense, throwSkill, type BallMode, type Body, type Throw, type World } from "./footballAi";
 import { IDLE_PAD, other, RECEIVERS, YARD, type Act, type FootballPlayer, type Pad, type PlayResult, type PlaySetup, type PlaySim, type PlaySnap, type SimBall, type SimEvent } from "./footballTypes";
 
 const S = CONFIG.football.sim, A = CONFIG.football.ai;
@@ -329,7 +329,7 @@ export class FootballSim implements PlaySim, World {
       const d = this.bodies[b.tie]!, dx = d.x - b.x, dz = d.z - b.z, dist = hypot(dx, dz) || 1, better = b.who.ratings.block + b.who.ratings.strength - d.who.ratings.rush - d.who.ratings.strength;
       if (dist > B.lose || d.wait <= 0) { this.untie(b); if (dist <= B.lose) b.wait = B.beatenSec; continue; }
       if (runs !== undefined && !team && this.burst && !pocket && this.ball.z < this.los) d.wait = Math.max(0, d.wait - DT * (B.rushed - 1)); // a runner in a hurry gives his blockers away
-      if (pocket && Math.abs(this.ball.x - this.spotX) > A.edge.box && (this.ball.x - d.x) * (d.x - b.x) > 0) d.wait = Math.max(0, d.wait - DT * B.outside); // the ball is outside them, and he is on that side
+      if (pocket && Math.abs(headed(this) - this.spotX) > A.edge.box && (headed(this) - d.x) * (d.x - b.x) > 0) d.wait = Math.max(0, d.wait - DT * B.outside); // the ball is outside them, and he is on that side
       let vx: number, vz: number;
       if (job === "passBlock" && runs === undefined && (pocket || pass)) { // the rusher works toward the quarterback, around the blocker
         const q = this.bodies[0]!, gx = q.x - d.x, gz = q.z - d.z, gd = hypot(gx, gz) || 1, v = Math.max(B.driftMin, B.passDrift - k(better, B.driftK));

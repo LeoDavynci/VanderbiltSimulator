@@ -316,6 +316,8 @@ export function thinkDefense(w: World, b: Body): void {
 }
 
 const spot = { x: 0, z: 0 };
+/** Where the quarterback is about to be, sideways, when he runs with it behind the line. */
+export const headed = (w: World): number => w.bodies[0]!.x + w.bodies[0]!.vx * A.edge.read;
 /** The one of these who is closest to a place, -1 for nobody. Whoever has a man of his own is the later choice. */
 function closest(w: World, x: number, z: number, ok: (d: Body, job: DefenseJob) => boolean): number {
   let best = -1, low = Infinity;
@@ -324,15 +326,17 @@ function closest(w: World, x: number, z: number, ok: (d: Body, job: DefenseJob) 
 }
 const short = (_: Body, job: DefenseJob): boolean => job.kind === "zone" && job.z < A.zone.deepYd;
 const inFront = (_: Body, job: DefenseJob): boolean => job.kind !== "zone" || job.z < A.zone.deepYd;
+const rushes = (job: DefenseJob): job is Extract<DefenseJob, { kind: "rush" | "contain" | "blitz" }> => job.kind === "rush" || job.kind === "contain" || job.kind === "blitz";
 
 function defend(w: World, b: Body): void {
   const job = defenseJob(w, b.i), qb = w.bodies[0]!, B = A.back;
-  // A quarterback on the move outside his blockers: the closest man who is not deep goes and gets him, and a second one as he nears the line.
-  if (w.ball.held === 0 && w.t > b.react && Math.abs(qb.x - w.spotX) > A.edge.box) {
-    const rushing = job.kind === "rush" || job.kind === "contain" || job.kind === "blitz", one = closest(w, qb.x + qb.vx * A.edge.lead, w.los, inFront);
-    if (rushing || b.i === one || (qb.z > w.los - A.edge.near && b.i === closest(w, qb.x + qb.vx * A.edge.lead, w.los, (d, j) => d.i !== one && inFront(d, j)))) { pursue(w, b); return; }
+  // A quarterback on the move outside his blockers: the rushers and the closest man who is not deep go and get him, before he is around the end. A second one
+  // leaves his cover only when he is about to cross the line, too late to throw over him.
+  if (w.ball.held === 0 && w.t > b.react && Math.abs(headed(w) - w.spotX) > A.edge.box) {
+    const x = qb.x + qb.vx * A.edge.lead, z = w.los - qb.z - qb.vz * A.edge.read, one = closest(w, x, w.los, inFront);
+    if (rushes(job) || b.i === one || (z < A.edge.near && b.i === closest(w, x, w.los, (d, j) => d.i !== one && !rushes(j) && inFront(d, j)))) { pursue(w, b); return; }
   }
-  if (job.kind === "rush" || job.kind === "contain" || job.kind === "blitz") { rush(w, b, job.kind); return; }
+  if (rushes(job)) { rush(w, b, job.kind); return; }
   // Linemen firing out means a run: the ones up front step toward the line before they see who has it, the outside ones nearly straight ahead.
   const deep = job.kind === "zone" && job.z >= A.zone.deepYd, F = A.flow;
   if (deep && b.i > 19 && offenseJob(w, 6).kind === "runBlock" && w.t > b.react + F.sec) { go(b, lerp(b.homeX, w.ball.x, F.deepLean), b.homeZ - F.fill, F.effort); face(b, w.ball.x, w.ball.z); return; } // a safety stops backing up
