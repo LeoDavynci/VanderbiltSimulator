@@ -2301,6 +2301,7 @@ export const CONFIG = {
   shadowFx: {
     recenterM: 10, lightStepDeg: 0.5, cacheSec: 5, settleSec: 0.75, minRefreshSec: 0.25, maxWidenM: 120,
     feet: { radius: 0.55, strength: 0.45, fadeHeight: 3 },
+    fewHalfExtent: 58, fewAheadM: 26, // during a football game, when only the stadium and the players cast: half the map, and how far ahead of the camera its middle is
   },
   crowd: {
     // Distance levels (player/bodyLod.ts): the nearer shapes up to near meters from the camera, band meters of slack either way.
@@ -2937,8 +2938,41 @@ export const CONFIG = {
       runner: { turns: [0, 0.3, -0.3, 0.65, -0.65, 1.05, -1.05, 1.5, -1.5], looks: [1.4, 3.2, 5.5], weights: [0.95, 0.6, 0.3], forward: 1.8, near: 1.2, held: 0.6, soft: 1.1, keep: 0.4, edge: 1.2, edgeCost: 1.6, mates: 0.35, jukeM: 2.1, jukeRate: 2.2, stiffM: 1.35, stiffRate: 2, diveM: 1.6 },
       tackler: { hitM: 1.6, hitRate: 3.5, diveM: 1.9, diveRate: 4 },
     },
-    view: {}, // src/sim/footballView.ts
-    game: {}, // src/systems/footballGame.ts
+    // src/sim/footballView.ts. Meters over the turf, radians, and rates per second.
+    view: {
+      fovDeg: 60, lookY: 1.1, // the camera looks this high over the turf
+      set: { margin: 2.2, behind: 8.5, ahead: 7, height: 5.4, follow: 0.45 }, // before the throw: room beside the widest men, behind the quarterback, and how much it moves sideways with him
+      chase: { behind: 8.8, ahead: 4.5, lead: 0.55, margin: 4, height: 4.6, heightMax: 9.5, rise: 0.11, pullMax: 11, farMax: 34 }, // lead: how far on from the one behind to the one in front it looks
+      rest: { center: 0.85, dist: 19, height: 7.6 },
+      kick: { back: 5.2, height: 1.55, ahead: 9, lookY: 2.5, lookMaxY: 8.5, rise: 0.75 },
+      rate: 4.2, turnRate: 2.4, zoomRate: 2.2, calmRate: 9, maxSpeed: 30,
+      look: { yaw: 0.45, pitch: 0.16, homeRate: 1.3, sensitivity: 0.0016 },
+      shake: { fade: 6, rate: 55, hit: 0.16 },
+      bounds: { side: 31, south: -14, north: 103, low: 1.1, high: 13, lift: 0.3, liftMax: 2.6 }, // on the apron between the stands. lift: higher by this much for each meter it is held off
+      nearM: 0.3,
+    },
+    // src/systems/footballGame.ts, footballPlayers.ts, footballField.ts and stadiumOnly.ts
+    game: {
+      ring: { color: [0.75, 1, 0.2], height: 1.1, radius: 3, farWidth: 0, sink: 0.2 }, // the lime ring at midfield
+      stepHz: 60, maxSteps: 8,
+      bulletSec: 0.5, lobSec: 0.12, // a throw key held this long is a full bullet, and let go before this a lob
+      snapWaitSec: 2.6, snapM: 0.8, // the snap waits at most this long until everyone is this near their place
+      moodSec: 1.5, scoreMoodSec: 2.9, // glad or sorry after the whistle before they head for the next line up
+      walk: { slow: 1.7, fast: 8.2, closeSec: 1.5, near: 0.25, accel: 9, turn: 9, apart: 0.75, farM: 42 }, // farM: further than this they are simply there
+      line: { offense: 0.9, defense: 1.2 }, bench: { side: 27.5, spread: 1.6, far: 14 }, // where they wait off the line for the call, and where men come on and go off
+      settle: { set: 1.1, setMax: 8.6, live: 10.5, run: 0.35 }, // catching up with the play: seconds to close the gap before the snap, and the most m/s before and after it
+      ballEase: 16, ballGlideM: 3, spiral: 22, // how fast the ball gets into new hands, and its turns in the air, rad/s
+      marks: { lift: 0.07, scrimmage: [0.16, 0.42, 1], first: [1, 0.86, 0.1], width: 0.24, alpha: 0.9 },
+      kick: { gap: 1.45, line: -0.7, rush: 0.9, holder: [-0.35, -0.55], runSec: 0.85 },
+      punt: { back: 9, flySec: 2.3, peak: 15 },
+      momentSec: 2.6, lineSec: 3.4, finalSec: 1.6, fadeMs: 220,
+      stadium: { chunk: [-5, -4] as const, around: 1 }, // the chunk it is in, and how many around it still show their ground and plain blocks
+      reachM: 3.2, // hands go to a loose ball or a pass this near
+      settleSec: 0.5, // drawn for this long even when a menu is up, so there is a picture behind it
+      bigHit: 0.85, bigGain: 15, // when the announcer mentions a tackle, and yards that get the stands up
+      waitBack: 9, waitWide: 15, // the view while a play is called: how deep your defender is taken to be, and how far to each side the men stand
+      buzzRate: 0.35, moodEase: 0.5, badgeY: 2.35, youY: 2.3,
+    },
     // src/systems/footballAudio.ts. Hz, seconds, and gains from 0 to 1.
     sound: {
       nearM: 25, // full volume this close to the camera, then half at twice as far

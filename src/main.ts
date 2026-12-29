@@ -14,7 +14,7 @@ import { CONFIG } from "./core/config";
 import type { WeatherKind } from "./world/weatherMath";
 import { nearPlane } from "./player/cameraRig";
 import { LOAD_TASKS, type LoadTaskId, type LoadTaskState } from "./core/loadTasks";
-import { Game } from "./core/game";
+import { Game, type System } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
@@ -46,6 +46,9 @@ import { FrisbeeCatch } from "./systems/frisbeeCatch";
 import { ringOf } from "./sim/frisbeeCatch";
 import { RemoteSports } from "./systems/remoteSports";
 import { FieldGoal } from "./systems/fieldGoal";
+import { FootballGame } from "./systems/footballGame";
+import { StadiumOnly } from "./systems/stadiumOnly";
+import { FOOTBALL_RING } from "./ui/sportMarks";
 import { SportAudio } from "./systems/sportAudio";
 import { ENDS, turfY } from "./modes/kick";
 import { SoloModes } from "./systems/soloModes";
@@ -276,7 +279,10 @@ const tours = game.add(new PartyTours(scene, walker, input, game.events, (x, z) 
   (id) => net.tourOccupied(id)));
 game.add(walker);
 walker.enabled = false;
-game.add(new DebugOverlay(game, input, {
+/** What goes on while a football game has the screen: the clock, the sky, the light, the room and the menus. Everything not in here rests. */
+const always = new Set<System>([walker]);
+const keep = <T extends System>(s: T): T => { always.add(s); return game.add(s); };
+keep(new DebugOverlay(game, input, {
   chunks: () => streamer?.loadedCount ?? 0,
   streaming: () => streamer,
   physics: () => ({ ms: walker.physicsMs, steps: walker.physicsSteps }),
@@ -302,7 +308,7 @@ void account.start(); // guests carry on; a saved session is restored in the bac
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
-const net = game.add(new Net(scene, walker, { url: netUrl, production, name: guestName, look: save.look, mobile }));
+const net = keep(new Net(scene, walker, { url: netUrl, production, name: guestName, look: save.look, mobile }));
 net.tourSeat = tours.seat;
 let snowballs: Snowballs | undefined;
 let basketball: Basketball | undefined;
@@ -423,6 +429,7 @@ if (import.meta.env.DEV) Object.assign(window, { clubShow });
 const shuttle = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true)); // before Rides, which reads E too
 const wagon = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true, WAGONS)); // Broadway to the demolition lot
 if (import.meta.env.DEV) Object.assign(window, { shuttle, wagon });
+let football: FootballGame | undefined;
 let unstick: Unstick | undefined; // needs the terrain and buildings
 let walkOnFoot: (() => void) | undefined; // out of any ride, drone or squirrel; set once the hotbar exists
 let spawnTargets: SpawnTargets | undefined; // set once the traffic and rides exist
@@ -451,7 +458,7 @@ const parkPlayer = (): void => { // behind the title menu the player stands stil
   walker.hideAvatar();
 };
 let played = false;
-const menus: Menus = game.add(new Menus(game.events, save, canvas, {
+const menus: Menus = keep(new Menus(game.events, save, canvas, {
   backdrop: (on) => {
     if (on) {
       if (played) void resume.flush();
@@ -531,6 +538,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   get teleport() {
     if (walker.onFootOnly) return undefined; // no jumping around mid tag
     return import.meta.env.DEV || account.admin ? (x: number, z: number) => {
+      football?.quit();
       buildingAccess?.leave();
       unstick?.land(x, z, walker.pose.yaw);
     } : undefined;
@@ -538,6 +546,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   get travel() {
     if (walker.onFootOnly || race.running || (helicopter?.seat ?? "none") !== "none" || !unstick) return undefined;
     return (to: { x: number; z: number; yaw: number }) => {
+      football?.quit();
       buildingAccess?.leave();
       walkOnFoot?.();
       unstick?.land(to.x, to.z, to.yaw);
@@ -586,7 +595,7 @@ const race: DailyRace = game.add(new DailyRace(game.events, input, {
   tagging: () => walker.onFootOnly || (!race.running && inGame()),
   talking: () => walker.talkingTo !== null,
   guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
-  warp: (to) => { buildingAccess?.leave(); unstick?.land(to.x, to.z, walker.pose.yaw); },
+  warp: (to) => { football?.quit(); buildingAccess?.leave(); unstick?.land(to.x, to.z, walker.pose.yaw); },
   ask: (route) => net.askRace(route),
   post: (route, sec) => { void account.token().then((token) => net.postRace(route, sec, token)); },
   record: (text) => chat?.system(text),
@@ -772,12 +781,12 @@ if(netUrl===CONFIG.net.url){
   game.events.on("landmarkFound",({id,name})=>tracker?.count("Discovery · "+(discovery.buildingName(id)??name)));
   game.events.on("meteorImpact",()=>tracker?.count("Ability · Meteor"));
 }
-const stats: StatsTracker = game.add(new StatsTracker(save, production ? account : null, () => writeSave(save), () => menus.playing, () => walker.body.position, () => ({
+const stats: StatsTracker = keep(new StatsTracker(save, production ? account : null, () => writeSave(save), () => menus.playing, () => walker.body.position, () => ({
   swinging: walker.funState === "swing", driving: walker.carState !== null, own: walker.enabled && !walker.flying && walker.heliYaw === null,
   speed: walker.motion.speed, height: walker.body.position.y - CONFIG.student.height / 2 - groundAt(walker.body.position.x, walker.body.position.z),
 }), (ids) => discovery.restore(ids), game.events));
 /** Where to start again: the account's saved spot, else this browser's. A car or helicopter becomes the ground below; indoors becomes the doorstep. */
-const resume = game.add(new ResumePoint(save, production ? account : null, () => writeSave(save), () => menus.playing, () => {
+const resume = keep(new ResumePoint(save, production ? account : null, () => writeSave(save), () => menus.playing, () => {
   if (walker.indoors) { const d = buildingAccess?.doorstep; return d ? { x: d.x, y: d.y, z: d.z } : null; }
   const p = walker.pose;
   return { x: p.x, y: p.y, z: p.z };
@@ -790,7 +799,7 @@ function resumeVisit(): void {
 }
 walker.onViewChange = (first) => { save.settings.firstPerson = first; writeSave(save); }; // the V key and the View setting are one choice
 account.beforeSignOut = () => Promise.all([stats.flush(), resume.flush()]).then(() => {});
-const wallet = game.add(new Wallet(game.events, save, () => menus.playing));
+const wallet = keep(new Wallet(game.events, save, () => menus.playing));
 /** Show the signed in player's NPC, in the look their character has now, while they have added it. */
 function syncNpc(): void {
   const n = account.npc;
@@ -801,24 +810,34 @@ game.events.on("accountChanged", () => { void account.loadNpc(); void account.lo
 document.addEventListener("visibilitychange", () => { if (document.hidden) void Promise.all([stats.flush(), resume.flush()]); });
 window.addEventListener("pagehide", () => { resume.note(); writeSave(save); });
 if (!mobile && CONFIG.features.soloModes) solo.modes = game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
-const time = game.add(new TimeOfDay(game.events));
-game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour, () => !downtown(walker.body.position.x), () => buildingAccess.broadwayBar, () => walker.body.position));
+const time = keep(new TimeOfDay(game.events));
+keep(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour, () => !downtown(walker.body.position.x), () => buildingAccess.broadwayBar, () => walker.body.position));
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
 const tierCfg = tierSettings(tier);
 const style = hyper ? "hyper" : graphicsStyle(tier, save.settings.style), realistic = style !== "storybook";
 scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, hyper, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, style)));
+const lighting = keep(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, style)));
 if (!mobile) game.add(new AuraFarm(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), walker, time, lighting.dome)); // the emote wheel is desktop only
-const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
-if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.skyHour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, snow: weather.groundSnowCover, night: nightAmount(skyState(time.skyHour).elevationDeg), indoors: walker.indoors, ground: groundAt })));
+const weather = keep(new Weather(scene, lighting, tierCfg.weatherMul));
+if (hyperState) keep(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.skyHour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, snow: weather.groundSnowCover, night: nightAmount(skyState(time.skyHour).elevationDeg), indoors: walker.indoors, ground: groundAt })));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
-game.add({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
+keep({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
+// Football against the SEC, on a laptop: the ring at midfield of the stadium.
+if (!mobile) {
+  football = keep(new FootballGame(scene, game.events, input, walker, new StadiumOnly(scene, game, lighting, () => always), sportAudio, save, {
+    allowed: () => freeToPlay() && !inGame(), talking: () => walker.talkingTo !== null, calm: () => walker.reduceMotion || stillPlease.matches,
+    floorAt: (x, z) => net.floorAt(x, z), capture: () => safeRequestPointerLock(canvas), crowdMul: tierCfg.crowdMul,
+  }));
+  sportRing({ ...FOOTBALL_RING, ring: CONFIG.football.game.ring }, () => football!.playing);
+  sportGames.push(() => football!.playing);
+  if (import.meta.env.DEV) Object.assign(window, { football });
+}
 game.events.on("indoorsChanged", ({ indoors, room }) => {
   lighting.setIndoors(indoors, kartHall());
   multiplayerRoom = room ?? CONFIG.net.lobby;
@@ -845,7 +864,7 @@ game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState, () => walker.kart !== null));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
-const governor = game.add(new QualityGovernorSystem(game, quality));
+const governor = keep(new QualityGovernorSystem(game, quality));
 let lastFrameKey = "";
 const applyFrame = (): void => {
   const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
@@ -1354,6 +1373,7 @@ async function prepareWorld(): Promise<void> {
   addRaceHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
+  if (floods) always.add(floods.system);
   for (const system of [lamps?.system, floods?.system, buildings?.visibility, buildings?.prefetch, props, siteProps, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 

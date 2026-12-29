@@ -1,9 +1,10 @@
 // The football of the field goal game: a stitched ball on a tee, its shadow on the turf and the streak it leaves in the air.
-import { Color3, Mesh, MeshBuilder, StandardMaterial, TrailMesh, TransformNode, Vector3, VertexBuffer, type AbstractMesh, type Scene } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, Quaternion, StandardMaterial, TrailMesh, TransformNode, Vector3, VertexBuffer, type AbstractMesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { Flight, Spot } from "../modes/kick";
 import { vertexColorMaterial } from "../player/avatar";
 
+type Point = { readonly x: number; readonly y: number; readonly z: number };
 const K = CONFIG.fieldGoal, B = K.ball;
 const LEATHER = [0.45, 0.21, 0.1], WHITE = [0.95, 0.93, 0.88], RUBBER = [0.95, 0.45, 0.08];
 
@@ -36,6 +37,8 @@ export class Football {
   private readonly tee: AbstractMesh;
   private readonly shadow: Mesh;
   private trail: TrailMesh | null = null;
+  private readonly along = new Vector3();
+  private readonly turn = new Quaternion();
 
   /** like: another one to draw this one with, in the same draw calls. It must outlive this one. */
   constructor(private readonly scene: Scene, private readonly like?: Football) {
@@ -74,6 +77,8 @@ export class Football {
   place(s: Spot): void {
     this.endTrail();
     this.root.setEnabled(true);
+    this.tee.setEnabled(true);
+    this.ball.rotationQuaternion = null;
     this.tee.position.set(s.x, (B.teeY - B.halfLength + 0.02) / 2, s.z);
     this.ball.rotation.set(B.lean, 0, 0);
     this.ball.position.set(s.x, B.teeY, s.z);
@@ -86,17 +91,32 @@ export class Football {
     this.ball.rotation.x = f.spin;
     if (f.v.x || f.v.z) this.ball.rotation.y = Math.atan2(f.v.x, Math.abs(f.v.z) || 1e-3); // tumbles along its way, without turning round when it bounces back
     this.shade(floor);
-    if (!this.trail && !f.result) { // once the call is made the streak may end, and must stay ended
-      this.ball.computeWorldMatrix(true);
-      this.trail = new TrailMesh("footballTrail", this.ball, this.scene, { diameter: K.trail.width, length: K.trail.length, sections: 5, doNotTaper: false });
-      const mat = new StandardMaterial("footballTrail", this.scene), [r, g, b] = K.trail.color;
-      mat.disableLighting = true;
-      mat.emissiveColor = new Color3(r, g, b);
-      mat.alpha = K.trail.alpha;
-      this.trail.material = mat;
-      this.trail.isPickable = false;
-    }
+    if (!f.result) this.streak(); // once the call is made the streak may end, and must stay ended
     if (f.result && f.p.y < floor + 2 * B.halfLength) this.endTrail(); // no streak along the ground
+  }
+
+  /** Anywhere, without a tee: lengthwise along a direction, turned about it by spin, with a streak behind it or not. floor: for the shadow. */
+  put(p: Point, along: Point, spin: number, floor: number, streak: boolean): void {
+    this.root.setEnabled(true);
+    this.tee.setEnabled(false);
+    this.ball.position.set(p.x, p.y, p.z);
+    const turn = (this.ball.rotationQuaternion ??= new Quaternion());
+    Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, this.along.set(along.x, along.y, along.z).normalize(), turn);
+    turn.multiplyInPlace(Quaternion.RotationAxisToRef(Vector3.UpReadOnly, spin, this.turn));
+    this.shade(floor);
+    if (streak) this.streak(); else this.endTrail();
+  }
+
+  private streak(): void {
+    if (this.trail) return;
+    this.ball.computeWorldMatrix(true);
+    this.trail = new TrailMesh("footballTrail", this.ball, this.scene, { diameter: K.trail.width, length: K.trail.length, sections: 5, doNotTaper: false });
+    const mat = new StandardMaterial("footballTrail", this.scene), [r, g, b] = K.trail.color;
+    mat.disableLighting = true;
+    mat.emissiveColor = new Color3(r, g, b);
+    mat.alpha = K.trail.alpha;
+    this.trail.material = mat;
+    this.trail.isPickable = false;
   }
 
   get position(): Vector3 { return this.ball.getAbsolutePosition(); }

@@ -1,0 +1,199 @@
+// Football against the SEC at FirstBank Stadium: the ring at midfield, the way into a game and every way out of it. The game itself is in footballPlay.ts.
+import type { AbstractMesh, Scene } from "@babylonjs/core";
+import { teamOf, SEC_TEAMS } from "../../shared/secTeams";
+import { CONFIG } from "../core/config";
+import type { EventBus } from "../core/events";
+import type { System } from "../core/game";
+import type { Input } from "../core/input";
+import { writeSave, type FootballRecords, type SaveData } from "../core/save";
+import type { Walker } from "../player/walker";
+import type { Difficulty, Side, TeamId } from "../sim/footballTypes";
+import { FIELD_YAW } from "../sim/footballView";
+import { FootballHud } from "../ui/footballHud";
+import { uiRoot } from "../ui/dom";
+import { FOOTBALL_RING } from "../ui/sportMarks";
+import { FootballSideline } from "../world/footballSideline";
+import { FootballAudio } from "./footballAudio";
+import { FootballCrowd } from "./footballCrowd";
+import { FootballPlay, type GameSetup } from "./footballPlay";
+import type { SportAudio } from "./sportAudio";
+import type { StadiumOnly } from "./stadiumOnly";
+
+const G = CONFIG.football.game;
+/** "Play a friend" waits for src/net/footballLink.ts to be hooked up. */
+const FRIENDS: boolean = false;
+/** On the body from the ring until the player is back beside it: the mouse is free, and its lock being let go does not open the settings. */
+const PLAYING = "is-football-game";
+
+export interface FootballHost {
+  allowed(): boolean; // on foot in the world, with no other game on
+  talking(): boolean; // a conversation has E
+  readonly calm: () => boolean; // "Reduce camera motion"
+  readonly floorAt: (x: number, z: number) => number;
+  readonly capture: () => void; // take the mouse again
+  readonly crowdMul: number;
+}
+
+/** One more finished game against a team. A game cannot end level. */
+export function recordGame(records: FootballRecords | undefined, them: TeamId, won: boolean): FootballRecords {
+  const r = records?.[them] ?? { wins: 0, losses: 0 };
+  return { ...records, [them]: won ? { ...r, wins: r.wins + 1 } : { ...r, losses: r.losses + 1 } };
+}
+
+// off: walking about. pick: choosing a team. in and out: the screen is dark. on: playing.
+type Phase = "off" | "pick" | "in" | "on" | "out";
+
+export class FootballGame implements System {
+  private phase: Phase = "off";
+  private t = 0; // seconds into the phase
+  private play: FootballPlay | null = null;
+  private next: GameSetup | null = null;
+  private hud: FootballHud | null = null;
+  private readonly crowd: FootballCrowd;
+  private readonly sideline: FootballSideline;
+  private readonly audio: FootballAudio;
+  private difficulty: Difficulty = "normal";
+  private leaving = false; // the question is up
+  private saved = false;
+  private prompted = false;
+  private dx = 0; private dy = 0;
+
+  constructor(private readonly scene: Scene, private readonly events: EventBus, private readonly input: Input, private readonly walker: Walker, private readonly stadium: StadiumOnly, sport: SportAudio, private readonly save: SaveData, private readonly host: FootballHost) {
+    this.crowd = new FootballCrowd(scene, host.crowdMul);
+    this.sideline = new FootballSideline(scene);
+    this.audio = new FootballAudio(sport);
+    events.on("modeStarted", ({ kind }) => { if (kind !== "football") this.quit(); });
+    events.on("screenChanged", ({ screen }) => { if (screen === "title") this.quit(false); });
+    window.addEventListener("mousemove", (e) => { if (this.phase === "on") { this.dx += e.movementX; this.dy += e.movementY; } }); // the mouse is free for the cards, so Input does not count it
+  }
+
+  get playing(): boolean { return this.phase !== "off"; }
+  /** The game on the field, for tests and screenshots. */
+  get current(): FootballPlay | null { return this.play; }
+
+  update(dt: number): void {
+    this.t += dt;
+    if (this.phase === "off") return this.ring();
+    if (this.phase === "in") { if (this.t * 1000 >= G.fadeMs) this.kickOff(); }
+    else if (this.phase === "out") { if (this.t * 1000 >= G.fadeMs) this.quit(); }
+    else if (this.phase === "on") this.stadium.make(() => this.run(dt));
+    this.input.clearTaps(); // whatever was pressed was for this game
+  }
+
+  private ring(): void {
+    const p = this.walker.pose, here = Math.hypot(p.x - FOOTBALL_RING.x, p.z - FOOTBALL_RING.z) <= G.ring.radius && this.host.allowed() && !this.host.talking() && this.walker.canSit;
+    this.prompt(here ? "Play football" : "");
+    if (!here || !this.input.pressed("KeyE")) return;
+    this.prompt("");
+    document.body.classList.add(PLAYING); // before the lock goes
+    this.events.emit("modeStarted", { kind: "football" }); // stops whatever else is on, and shows the guide the first time
+    this.walker.enabled = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.hud = new FootballHud(uiRoot(), {
+      opponent: (team, difficulty) => this.start(team, difficulty), friend: () => {}, back: () => this.quit(),
+      friendTeam: () => {}, friendReady: () => {}, friendBack: () => {},
+      card: (i) => { this.play?.keys.card(i); this.audio.tick(); letGo(); }, timeout: () => { this.play?.keys.timeout(); letGo(); }, skip: () => { this.play?.keys.skip(); letGo(); },
+      askLeave: () => this.ask(true), leave: () => this.leave(), stay: () => this.ask(false),
+      again: () => { if (this.next) this.start(this.next.teams[1].id, this.next.difficulty); }, done: () => this.leave(),
+    }, this.host.calm);
+    this.to("pick");
+    this.choose();
+  }
+
+  private choose(): void {
+    this.hud!.showOpponents({ teams: SEC_TEAMS.filter((t) => t.id !== "vanderbilt").map((t) => ({ ...t, record: this.save.football?.[t.id] ?? { wins: 0, losses: 0 } })), difficulty: this.difficulty, friend: FRIENDS });
+  }
+
+  private prompt(text: string): void {
+    if (!text && !this.prompted) return;
+    this.prompted = !!text;
+    this.events.emit("activityPrompt", { text });
+  }
+  private to(phase: Phase): void { this.phase = phase; this.t = 0; }
+
+  private start(them: TeamId, difficulty: Difficulty, you: Side = 0): void {
+    if (this.phase !== "pick" && this.phase !== "on") return;
+    this.difficulty = difficulty;
+    this.next = { teams: [teamOf("vanderbilt"), teamOf(them)], you, difficulty, seed: Math.floor(Math.random() * 2 ** 31) };
+    this.events.emit("fade", { on: true });
+    this.to("in");
+  }
+
+  /** In the dark: build the game, and leave the rest of the world alone. */
+  private kickOff(): void {
+    this.play?.dispose();
+    this.hud!.showOpponents(null); this.hud!.showFinal(null); this.ask(false);
+    this.saved = false;
+    this.walker.resetChaseView();
+    this.walker.hideAvatar();
+    this.stadium.tidy();
+    this.play = this.stadium.make(() => new FootballPlay({
+      scene: this.scene, events: this.events, camera: this.walker.camera, hud: this.hud!, crowd: this.crowd, sideline: this.sideline, audio: this.audio, floorAt: this.host.floorAt, calm: this.host.calm,
+    }, this.next!, this.walker.body as AbstractMesh));
+    this.stadium.start();
+    this.to("on");
+    this.dx = this.dy = 0;
+    this.stadium.make(() => this.run(1 / G.stepHz));
+    this.events.emit("fade", { on: false });
+  }
+
+  private run(dt: number): void {
+    const play = this.play!, ask = this.input.pressed("KeyL");
+    this.crowd.update(dt); this.sideline.update(dt);
+    if (this.hud!.blocking || !this.input.active) { // a question or a menu is up: the game waits
+      this.dx = this.dy = 0;
+      if (this.t > G.settleSec) { play.keys.clear(); return; }
+    } else if (ask) return this.ask(true);
+    if (this.dx || this.dy) play.look(this.dx, this.dy);
+    this.dx = this.dy = 0;
+    const cards = play.match.picked[play.setup.you];
+    play.update(dt, this.input);
+    if (!cards && play.match.phase === "call" && play.match.picked[play.setup.you]) this.audio.tick();
+    if (play.overFor > 0) this.over(play);
+  }
+
+  private over(play: FootballPlay): void {
+    const { state, stats, setup } = play.match, you = play.setup.you;
+    if (!this.saved) {
+      this.saved = true;
+      this.save.football = recordGame(this.save.football, setup.teams[you ? 0 : 1], state.score[you] > state.score[you ? 0 : 1]);
+      writeSave(this.save);
+    }
+    if (play.overFor > G.finalSec) this.hud!.showFinal({ teams: play.setup.teams, score: state.score, stats, friend: false });
+  }
+
+  private ask(open: boolean): void {
+    this.leaving = open && this.phase === "on" && !(this.play && this.play.overFor > 0);
+    this.hud?.showLeave(this.leaving);
+  }
+  private leave(): void {
+    if (this.phase !== "on") return;
+    this.ask(false);
+    this.events.emit("fade", { on: true });
+    this.to("out");
+  }
+
+  /** Puts everything back at once, however the game ends. back: on their feet beside the ring, and in control. Not when a menu or another place takes over. */
+  quit(back = true): void {
+    if (this.phase === "off") return;
+    const { phase } = this;
+    this.to("off");
+    this.stadium.stop();
+    this.play?.dispose();
+    this.hud?.dispose();
+    this.play = this.hud = this.next = null;
+    this.leaving = false;
+    document.body.classList.remove(PLAYING);
+    this.input.clearTaps();
+    const { x, z } = FOOTBALL_RING, away = G.ring.radius + 1.5, yaw = FIELD_YAW + Math.PI / 2; // to the west of it, looking at it
+    this.walker.placeAt(x - Math.sin(yaw) * away, CONFIG.fieldGoal.turfY + 0.05, z - Math.cos(yaw) * away, yaw);
+    if (back) this.walker.enabled = true;
+    if (phase === "in" || phase === "out") this.events.emit("fade", { on: false });
+    if (back && this.input.active) this.host.capture(); // with the map open the mouse stays free
+  }
+
+  dispose(): void { this.quit(); this.crowd.dispose(); this.sideline.dispose(); this.audio.dispose(); }
+}
+
+/** A button that was clicked keeps the keyboard, and the next Space would press it again. */
+function letGo(): void { (document.activeElement as HTMLElement | null)?.blur(); }
