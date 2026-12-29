@@ -118,6 +118,15 @@ describe("Lower Broadway on the map", () => {
     expect(lot.signs?.find(s => s.art === "nashvilleGiftsBlade")?.y).toBeGreaterThan(4);
     expect(lot.ops?.some(op => op.k === "tank")).toBe(false);
   });
+  it("places Music City Showcase at 323 with a recessed shop door and three upper sashes", () => {
+    const lot = LOTS.find(l => l.id === "way/464661801")!;
+    expect(lot.name).toBe("Music City Showcase");
+    expect(lot.doors).toHaveLength(1);
+    expect(lot.doors[0]?.back).toBe(lot.notch?.back);
+    expect(lot.doors[0]!.x).toBeLessThan(lot.blocks![0]!.x[0]);
+    expect(lot.windows.filter(w => w.y > 4)).toHaveLength(3);
+    expect(lot.signs.some(s => s.art === "musicCityShowcase")).toBe(true);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

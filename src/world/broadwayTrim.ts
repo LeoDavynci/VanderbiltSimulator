@@ -148,6 +148,9 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   parts.forEach((b, i) => {
     // Only dress the upper roof, never the gallery piers or the floor beneath it.
     if (lot.galleryFloor !== undefined && (i === 0 || b.top < lot.height)) return;
+    // A storefront display filling part of a recessed entry is under the upper floor.
+    const entry = lot.notch;
+    if (entry && b.top <= entry.h && b.back[1] <= entry.back && b.x[0] >= entry.x[0] && b.x[1] <= entry.x[1]) return;
     if (b.wall === "tower" || b.wall === "glass" || b.top > 60) return;
     const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), some = B.roofs[(lot.frame ? B.campusRoofs : B.roofs.map((_, q) => q))[Math.floor(rnd(i) * (lot.frame ? B.campusRoofs.length : B.roofs.length))]!]!, cover = B.roofs[lot.cover ?? -1] ?? some, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
     if (i === 0 && (lot.frontRightCut || lot.frontLeftRadius)) {

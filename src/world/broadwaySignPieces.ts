@@ -302,6 +302,46 @@ function nashvilleGiftsBlade(b: Brush): void {
   b.text("GIFTS", 0.5, 0.939, 0.088, 0.87, "slab", red, { glow });
 }
 
+/** Music City Showcase, 323 Broadway. Painted fascia under the gooseneck lamps. */
+function musicCityShowcase(b: Brush): void {
+  const { g, w, h } = b, gold = "#f2d28b", iron = "#39313b";
+  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#eee0ce", 0.25);
+  // Mirrored wrought iron curls and pointed collars flanking the address.
+  for (const side of [-1, 1]) {
+    const curl: P[] = [[0.24, 0.16], [0.246, 0.13], [0.26, 0.14], [0.257, 0.21], [0.21, 0.25],
+      [0.16, 0.21], [0.094, 0.08], [0.062, 0.13], [0.063, 0.23], [0.084, 0.276],
+      [0.108, 0.24], [0.107, 0.17], [0.087, 0.15], [0.077, 0.2], [0.09, 0.218], [0.09, 0.198]];
+    b.line(curl.map(([x, y]): P => [0.5 + side * x, y]), false, true);
+    g.strokeStyle = b.night ? "#100e10" : iron; g.lineWidth = h * 0.024; g.stroke();
+    for (const [x, y] of [[0.5 + side * 0.15, 0.19], [0.5 + side * 0.206, 0.235]] as const) {
+      b.line([[x, y - 0.044], [x + 0.012, y], [x, y + 0.044], [x - 0.012, y]], true); b.fill(iron, 0.92);
+    }
+  }
+  g.beginPath(); g.ellipse(w / 2, h * 0.18, w * 0.054, h * 0.094, 0, 0, Math.PI * 2); b.fill("#b56e4c", 0.56);
+  b.text("323", 0.5, 0.18, 0.125, 0.083, "slab", gold);
+
+  // Scalloped corners and copper mouldings.
+  b.line([[0.21, 0.345], [0.79, 0.345], [0.797, 0.412], [0.83, 0.41], [0.83, 0.705], [0.797, 0.7],
+    [0.79, 0.775], [0.21, 0.775], [0.203, 0.7], [0.17, 0.705], [0.17, 0.41], [0.203, 0.412]], true);
+  b.fill("#583844", 0.94);
+  for (const y of [0.32, 0.8]) {
+    for (const [dy, color] of [[0, "#9d5542"], [-0.018, "#dfa386"], [0.001, "#c38365"]] as const) {
+      g.fillStyle = b.night ? "#40251d" : color;
+      g.fillRect(0.168 * w, (y + dy) * h, 0.664 * w, 0.028 * h);
+    }
+  }
+  for (const x of [0.184, 0.816]) {
+    g.fillStyle = b.night ? "#734732" : "#dc9c75"; g.fillRect(x * w, 0.45 * h, 0.006 * w, 0.21 * h);
+  }
+  // The raised Roman capitals are finer than the slab lettering on the blade next door.
+  g.textAlign = "center"; g.textBaseline = "middle";
+  for (const [words, y, size, room] of [["MUSIC  CITY", 0.465, 0.245, 0.5], ["SHOWCASE", 0.662, 0.195, 0.37]] as const) {
+    g.font = `bold ${size * h}px Georgia, serif`;
+    g.fillStyle = "#291620"; g.fillText(words, w * 0.502, (y + 0.012) * h, room * w);
+    g.fillStyle = b.night ? "#ac834a" : gold; g.fillText(words, w / 2, y * h, room * w);
+  }
+}
+
 /** Boogie Bar: twin blue rails and a red marquee crossing the tall central panel. */
 // Fourth and Broadway. The lower plaque extends beyond both sides of the upright.
 function merchantsBlade(b: Brush): void {
@@ -1254,5 +1294,5 @@ function rivieraMural(b: Brush): void {
   }
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, nashvilleGiftsBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, nashvilleGiftsBlade, musicCityShowcase, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

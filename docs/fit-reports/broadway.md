@@ -796,3 +796,21 @@ Independent rubric-only result **68 to 94/100**.
 | Visible defects | 5 | 5 |
 
 The crown projects slightly, the lettering is simplified and the sash shading and glazing differ. Rear, rooftop equipment and night lighting are unverified.
+
+## Music City Showcase, 323 Broadway
+
+2026-12-29. Replaced the displaced Nashville Gifts sign using [Downtown Nashville](https://nashvilledowntown.com/go/music-city-showcase) and a [closer view](https://www.loc8nearme.com/tennessee/nashville/music-city-show-case/5069182/). The glass door and mail door flank the display below three sashes. The sign combines the turquoise surround and copper plaque trim from those views. Covered display blocks no longer spawn rooftop machinery.
+
+Independent rubric-only result **54 to 94/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 10 | 10 |
+| Facade | 1 | 13 |
+| Site | 0 | 23 |
+| Materials | 3 | 8 |
+| Visible defects | 5 | 5 |
+
+The apron blends into the sidewalk, the display lacks merchandise and the green trim is dark. Only the roof silhouette could be checked. Roof equipment, finish and rear remain unverified.

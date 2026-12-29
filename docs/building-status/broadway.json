@@ -556,14 +556,16 @@
       "done": true
     },
     {
-      "name": "Nashville Gifts",
+      "name": "Music City Showcase",
       "buildings": [
         "way/464661801"
       ],
-      "score": null,
+      "score": 94,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Restore Music City Showcase at 323 Broadway. Independent review 54 to 94."
+      ],
+      "done": true
     },
     {
       "name": "Betty Boots",

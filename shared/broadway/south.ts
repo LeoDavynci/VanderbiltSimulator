@@ -469,11 +469,40 @@ const centralAnnex: Lot = {
   ],
 };
 
-const ngDoors = [{ x: 2.85, w: 1.5, h: 2.4, name: "Nashville Gifts" }], ngWin = row(0.4, 5.3, 2, 5.6, 1.2, 1.6, { cols: 1, panes: "sash", frame: "iron" });
-const gifts: Lot = {
-  id: "way/464661801", name: "Nashville Gifts", side: "S", u: [33.8, 39.5], front: 15.7, depth: 35, height: 8.6, wall: "brown",
-  ...join(shopfront(5.7, 3.3, "ink", 3, ngDoors, { base: 0.45 }), { windows: ngWin, ops: [box(2.85, 3.3, 5.4, 1.2, 0.3, "trimCream"), cornice(8.0, "brown", 0.6, 0.26, 8), ...sills(ngWin, "tan"), plant(3, 8.3, 16)] }),
-  doors: ngDoors, signs: [{ x: 2.85, y: 3.42, w: 4.9, h: 0.95, lines: ["NASHVILLE GIFTS", "T-shirts, magnets, regret"], font: "script", bg: "#efe6cf", ink: "#7a1d1a", out: 0.34, neon: 0.5 }],
+// 323 Broadway. The display projects between the shop entrance and the
+// solid mail door. Only the glass door is a destination.
+const showcaseSashes = row(0.36, 5.34, 3, 4.57, 0.83, 2.14, { cols: 2, panes: "sash", frame: "iron", trim: 0.07 });
+const showcase: Lot = {
+  id: "way/464661801", name: "Music City Showcase", side: "S", u: [33.8, 39.5], front: 15.7, depth: 35, height: 8.6, wall: "red",
+  notch: { x: [0.19, 5.27], back: 0.78, h: 2.53 },
+  blocks: [{ x: [1.32, 4.03], back: [0, 0.78], top: 2.53, wall: "dark" }],
+  doors: [{ x: 0.75, back: 0.78, w: 0.9, h: 2.19, name: "Music City Showcase" }],
+  windows: [...showcaseSashes, { x: 2.67, y: 0.38, w: 2.46, h: 2.04, cols: 2, frame: "iron", panes: "pane", trim: 0.06 }],
+  ops: [
+    box(2.85, 8.48, 5.7, 0.13, 0.15, "dark"), ...sills(showcaseSashes, "dark"),
+    box(2.67, 0, 2.72, 0.31, 0.08, "stone"),
+    box(4.65, 0, 1.22, 2.47, -0.71, "ink", 0.78), box(4.65, 0.05, 1.01, 2.14, -0.66, "wood", 0.74),
+    box(4.26, 0.98, 0.065, 0.16, -0.61, "brass", 0.68),
+    ...Array.from({ length: 9 }, (_, i): Op => ({ k: "box", x: 0.17 + (i + 0.5) * 0.57, y: 0.01, w: 0.56, h: 0.05, out: 0.38, back: 0.78, tone: "stone" })),
+    box(2.85, 2.53, 5.64, 1.88, 0.17, "dark"), box(2.85, 2.65, 5.38, 1.62, 0.2, "trimCream"),
+    box(2.85, 2.5, 5.62, 0.17, 0.39, "dark", 0.77), box(2.85, 2.54, 5.54, 0.09, 0.41, "mint"),
+    ...[0.78, 2.65, 4.63].map(x => box(x, 2.46, 0.22, 0.04, 0.29, "trimCream")),
+    ...[0.12, 1.33, 4.02, 5.44].flatMap(x => [
+      box(x, 0, 0.13, 2.5, 0.16, "dark"),
+      ...Array.from({ length: 7 }, (_, i) => box(x, 0.12 + i * 0.34, 0.09, 0.26, 0.19, "mint")),
+    ]),
+    ...[0.15, 5.55].flatMap(x => [box(x, 2.55, 0.26, 1.85, 0.28, "dark"),
+      ...Array.from({ length: 4 }, (_, i) => box(x, 2.69 + i * 0.4, 0.18, 0.34, 0.31, "mint"))]),
+    ...[0.15, 1.94, 3.76, 5.55].flatMap(x => [
+      box(x, 4.29, 0.27, 0.43, 0.29, "dark"), box(x, 4.39, 0.17, 0.22, 0.31, "mint"), box(x, 4.45, 0.09, 0.11, 0.32, "gold"),
+    ]),
+    plant(3, 8.3, 16),
+  ],
+  signs: [
+    { x: 2.85, y: 2.72, w: 5, h: 1.48, lines: ["MUSIC CITY", "SHOWCASE"], art: "musicCityShowcase", px: 96, out: 0.23, bg: "#efddc8", ink: "#f1cd91", neon: 0.32 },
+    { x: 4.65, y: 1.23, w: 0.54, h: 0.12, lines: ["323 MAIL"], out: -0.64, bg: "#291c19", ink: "#fff9ec" },
+    { x: 2.02, y: 1.87, w: 0.76, h: 0.34, lines: ["OPEN"], shape: "oval", out: 0.08, bg: "#211a22", ink: "#ff6650", tube: "#fb3b36", neon: 1.2 },
+  ],
 };
 const scWin = row(0.6, 5.5, 2, 6.0, 1.2, 2.2, { cols: 1, panes: "sash", frame: "iron" }), scDoors = [{ x: 3.05, w: 1.5, h: 2.4, name: "Betty Boots" }];
 const bettyBoots: Lot = {
@@ -703,4 +732,4 @@ const acme: Lot = {
   },
 };
 
-export const SOUTH: readonly Lot[] = [rippys, rippysAnnex, mellow, ajs, boogie, adcocks, police, friends, nudies, jbjs, merchants, honkyTonkCentral, centralAnnex, gifts, bettyBoots, mojo, brewhouse, aldean, postys, lukes, kidRock, n219, goodnight, bootleggers, whiskeyRiver, underground, acme];
+export const SOUTH: readonly Lot[] = [rippys, rippysAnnex, mellow, ajs, boogie, adcocks, police, friends, nudies, jbjs, merchants, honkyTonkCentral, centralAnnex, showcase, bettyBoots, mojo, brewhouse, aldean, postys, lukes, kidRock, n219, goodnight, bootleggers, whiskeyRiver, underground, acme];
