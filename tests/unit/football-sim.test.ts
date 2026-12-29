@@ -260,7 +260,24 @@ describe("defense buttons", () => {
       const sim = new FootballSim(setup("curls", "goalLine", people)); pick(sim, who);
       for (let i = 0; i < 180; i++) sim.step(DT, [{ ...IDLE_PAD, mz: -1 }, null]);
       const z = sim.players[who]!.z - sim.los; expect(z).toBeGreaterThan(least); expect(z).toBeLessThan(least + 0.1);
+      expect(Math.abs(sim.bodies[who]!.vz)).toBeLessThan(0.1); // and he starts from there standing still
     }
+  });
+
+  it("gives a man sent out of coverage by hand no free way to the quarterback", () => {
+    const passes = OFFENSE_PLAYS.filter((p) => p.reads.length), n = 210;
+    const sacks = (call: string, who: number): number => {
+      let sum = 0;
+      for (let seed = 1; seed <= n; seed++) {
+        const sim = new FootballSim(setup(passes[seed % passes.length]!.id, call, { ...people, seed })); pick(sim, who); sim.step(DT, [null, SNAP]);
+        finish(sim, (s) => { const me = s.players[s.controlled[0]]!, q = s.players[Math.max(0, s.ball.held)]!, d = Math.hypot(q.x - me.x, q.z - me.z) || 1; return [{ ...IDLE_PAD, mx: (q.x - me.x) / d, mz: (q.z - me.z) / d, sprint: true }, null]; });
+        if (sim.result?.kind === "down" && sim.result.play === "sack") sum++;
+      }
+      return sum / n;
+    };
+    const lb = ["cover2", "cover3", "quarters", "man"].map((call) => sacks(call, 15)); // a linebacker from where he stands
+    for (const s of lb) expect(s, `${lb}`).toBeLessThan(0.1);
+    expect(sacks("cover3", 21)).toBeLessThan(0.14); // and the safety who comes around the outside
   });
 
   it("gets off a block sooner with good timing, and no sooner by mashing", () => {
