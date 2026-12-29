@@ -1,3 +1,4 @@
+import { silverEscape } from "./silverEscape";
 import { CASA_UMBRELLAS } from "../casaRosaPlan";
 import { TOOTSIES_SPLIT } from "../tootsiesPlan";
 import { DEPTH as LUCKY_DEPTH, SALOON_WIDTH } from "../luckyClubPlan";
@@ -1121,13 +1122,34 @@ const chiefs: Lot = {
 };
 
 
-const sdUp = [2.6, 6.6, 10.6].flatMap((x) => row(x - 0.95, x + 0.95, 2, 7.6, 0.7, 1.5, { cols: 1, panes: "sash", frame: "white" })), sdArch = row(0.7, 12.5, 3, 4.0, 1.9, 2.1, { arch: 0.95, round: true, cols: 2, panes: "grid", frame: "white" });
-const sdDoors = [{ x: 1.6, w: 1.4, h: 2.4, name: "Silver Dollar building" }];
+// Former Silver Dollar Saloon at Second. The long wall faces Broadway.
+const sdUp = [2.8, 6.6, 10.4].flatMap((x) => row(x - 1.26, x + 1.26, 2, 8.25, 0.96, 2.68, { panes: "sash", frame: "iron" }));
+const sdArch = row(1.4, 11.6, 3, 4.24, 2.54, 3.05, { arch: 1.27, round: true, cols: 2, panes: "sash", frame: "iron" });
+const sdSide = row(1.48, 5.68, 1, 4.24, 3, 3.05, { arch: 1.5, round: true, cols: 3, panes: "sash", frame: "iron" });
+function silverBands(end: number, arches: Win[]): Op[] {
+  const mid = (1.25 + end) / 2, span = end - 1.25;
+  return [
+    ...arches.flatMap((w) => [0.08, 0.27, 0.46].map((d): Op => ({
+      k: "arch", x: w.x, y: w.y + w.h - w.arch!, w: w.w + d, band: 0.078, out: 0.13, tone: "brown",
+    }))),
+    box(mid, 4.08, span, 0.15, 0.21, "brown"), cornice(7.99, "brown", 0.23, 0.22, Math.round(span * 5), 1.25, end),
+    box(mid, 10.96, span, 1.37, 0.1, "brown"), box(mid, 11.1, span, 0.06, 0.17, "steel"),
+    ...Array.from({ length: Math.floor(span / 0.38) }, (_, i) => box(1.47 + i * 0.38, 11.25, 0.18, 0.78, 0.15, "plum")),
+    cornice(12.2, "brown", 0.6, 0.38, Math.round(span * 4), 1.25, end),
+  ];
+}
 const silverDollar: Lot = {
-  id: "way/465276080", name: "Silver Dollar building", side: "N", u: [214.3, 227.5], front: -16, depth: 6, height: 12.8, wall: "orange",
-  windows: [...sdUp, ...sdArch], ops: [...hoods(sdArch, "trimCream", 0.24, 0.16), ...sills([...sdUp, ...sdArch], "trimCream"), box(6.6, 3.2, 13.2, 0.26, 0.2, "ink"), awning(6.2, 2.6, 6.4, "ink", 1.0, 0.6), box(0.4, 0, 0.8, 13.9, 0.24, "orange"), box(12.8, 0, 0.8, 13.5, 0.24, "orange"), cornice(11.6, "orange", 0.8, 0.36, 16), plant(8.5, 12.8, 2.6, 4, 1.4, 2.4)],
-  doors: sdDoors, signs: [{ x: 6.4, y: 0.9, w: 3.6, h: 1.5, lines: ["1893 SILVER DOLLAR", "exact change only"], font: "west", bg: "#7d3a26", ink: "#f3e2bd", out: 0.06, neon: 0 }],
-  flank: { at: "left", windows: [{ x: 3, y: 4.0, w: 1.7, h: 2.1, arch: 0.85, round: true, cols: 2, panes: "grid", frame: "white" }, { x: 3, y: 7.6, w: 1.5, h: 1.5, cols: 2, panes: "sash", frame: "white" }] },
+  id: "way/465276080", name: "Silver Dollar building", side: "N", u: [214.3, 227.5], front: -16, depth: 6, height: 12.8, wall: "red", brickFinish: "brick_rect",
+  windows: [...sdUp, ...sdArch, { x: 2.98, y: 0.42, w: 3.04, h: 2.25, panes: "pane", cols: 2, frame: "iron" },
+    ...[5.65, 9.02].map((x): Win => ({ x, y: 7.48, w: 0.43, h: 0.75, frame: "iron" }))],
+  ops: [...silverBands(12.08, sdArch), ...silverEscape, awning(3, 2.55, 3.44, "ink", 1.22, 1.02),
+    box(3, 0.31, 3.3, 0.13, 0.2, "steel"), { k: "arch", x: 8.36, y: 2.25, w: 1.64, band: 0.14, flat: 2.25, out: 0.12, tone: "brown" },
+    box(12.15, 2.48, 1.77, 0.17, 0.15, "brown"), plant(8.5, 12.8, 2.6, 4, 1.4, 2.4)],
+  doors: [{ x: 12.15, w: 1.42, h: 2.45, name: "Silver Dollar building" }],
+  signs: [{ x: 3.72, y: 3.44, blade: 1.27, w: 0.46, h: 3.62, lines: [..."HARDROCKCAFE"], font: "tall", bg: "#51354a", ink: "#fff4de", neon: 0.35 }],
+  flank: { at: "left", windows: [...sdSide, ...row(1.55, 5.6, 3, 8.25, 1, 2.68, { panes: "sash", frame: "iron" }),
+    { x: 3.52, y: 0.42, w: 3.52, h: 2.22, cols: 3, panes: "pane", frame: "iron" }],
+    ops: [...silverBands(6, sdSide), awning(3.52, 2.54, 3.92, "ink", 1.2, 1.02)] },
 };
 
 const hrArch = [...row(1.2, 12.4, 3, 0.9, 2.2, 2.6, { arch: 0.8, round: true, cols: 2, panes: "pane" }), ...row(22.6, 33.8, 3, 0.9, 2.2, 2.6, { arch: 0.8, round: true, cols: 2, panes: "pane" })];

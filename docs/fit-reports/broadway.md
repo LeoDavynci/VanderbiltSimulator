@@ -670,3 +670,21 @@ Independent rubric-only result **68 to 87/100**.
 | Visible defects | 5 | 3 |
 
 Possible alley window overlap at the mural. Simplified glass and brick, missing screens and games, and uncertain rear equipment layout.
+
+## Silver Dollar building, Second Avenue and Broadway
+
+2026-12-29. Used [Warren LeMay’s corner photograph](https://commons.wikimedia.org/wiki/File%3ASilver_Dollar_Saloon_Building_%28V._E._Schwab_Building%29%2C_2nd_Avenue_and_Broadway%2C_Nashville%2C_TN_%2854384659015%29.jpg) for the fire escape, turret, arched openings, displays and street furniture. Model 13.2 × 6 m versus OSM 13.26 × 5.91 m. Roof 12.8 m versus lidar 13 m.
+
+Independent rubric-only result **61 to 88/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 5 | 9 |
+| Facade | 6 | 13 |
+| Site | 5 | 19 |
+| Materials | 5 | 7 |
+| Visible defects | 5 | 5 |
+
+Twin lamp remains at opposite end, turret lacks masonry texture, glass is opaque. Rear wall and roof equipment unverified.

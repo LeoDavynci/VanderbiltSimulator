@@ -58,6 +58,13 @@ describe("Lower Broadway on the map", () => {
     expect(lot.flank?.at).toBe("right");
     expect(lot.flank?.signs?.[0]?.art).toBe("rivieraMural");
   });
+  it("keeps the Silver Dollar corner glazing, blade and both fire escape levels", () => {
+    const l = LOTS.find(l => l.id === "way/465276080")!;
+    expect(l.windows.filter(w => w.round)).toHaveLength(3);
+    expect(l.flank?.windows.filter(w => w.y === 8.25)).toHaveLength(3);
+    expect(l.signs[0]!.lines.join("")).toBe("HARDROCKCAFE");
+    for (const y of [4.05, 8.25]) expect(l.ops.some(o => o.k === "box" && o.y + o.h === y && o.out === 1.32)).toBe(true);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

@@ -906,6 +906,23 @@ function canesEscape(f: Sculpt): void {
 }
 
 // Local origin at the turf surface, with the alley to the right and the bar at the rear.
+function silverCorner(s: Sculpt, f: Sculpt): void {
+  const iron = toneOf("ink"), bronze = toneOf("brown"), brick = toneOf("red");
+  s.lathe(-0.53, -0.45, -0.53, [[0.85, 0], [0.85, 13.4], [0.9, 13.5], [0.9, 14.26], [0.99, 14.32], [0.99, 14.5], [0, 14.5]], 12, brick);
+  f.lathe(-0.53, 12.97, -0.53, [[0.92, 0], [0.92, 0.82], [1.03, 0.87], [1.03, 1.1], [0, 1.1]], 12, bronze);
+  for (let i = 0; i < 12; i++) {
+    const face = f.part([-0.53, 13.4, -0.53], i * Math.PI / 6);
+    face.ball(0, 0, 0.92, 0.18, 0.2, 0.05, iron);
+    for (const x of [-0.13, 0.13]) face.box(x, 0.38, 1, 0.08, 0.25, 0.08, iron);
+  }
+  for (const x of [-5.45, -6.72]) {
+    f.ball(x, 2.57, 0.02, 0.57, 0.57, 0.12, bronze, 16);
+    f.ball(x, 2.57, 0.1, 0.43, 0.43, 0.1, iron, 16);
+  }
+  for (const x of [-6.22, -6.9]) f.lathe(x, -0.23, 1.12, [[0.32, 0], [0.32, 1.17], [0.35, 1.2], [0.35, 1.26], [0, 1.26]], 10, iron);
+  for (const x of [-2, -4, -6, -8, -10]) f.lathe(x, -0.28, 2.38, [[0.083, 0], [0.083, 1.16], [0, 1.2]], 8, toneOf("steel"));
+}
+
 function rivieraPatio(lot: Lot, detail: Sculpt): void {
   const f = detail.part([0, lot.height + 0.12, 0], 0);
   const iron = toneOf("ink"), red = toneOf("awningRed"), wood = toneOf("plank"), brick = toneOf("brown");
@@ -1063,6 +1080,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (face === "front" && id === "way/465276089") bootBarnWestFront(lot, f);
     if (face === "front" && id === "way/464661778") bigTimeEntry(f);
     if (face === "front" && id === "way/464661765") jacksFront(s, f);
+    if (face === "front" && id === "way/465276080") silverCorner(s, f);
     if (face === "front" && id === "way/464661052") rivieraPatio(lot, f);
     if (face === "front" && id === "way/464661037") streetFlag(f.part([-7.22, 0.83, 0.2], 0, 0.55), 0);
     if (face === "left" && id === "way/464661046") canesEscape(f);
