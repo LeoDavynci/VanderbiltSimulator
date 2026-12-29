@@ -43,7 +43,7 @@ Defaults, unless the user says otherwise:
 | A team sport with AI | `src/sim/volleySim.ts`, `src/systems/lawnGames.ts` | The template: a pure sim, one system that draws it |
 | Many people cheaply | `src/systems/peopleRenderer.ts` | One set of 22, posed with one shared rig |
 | Hits and falls | `ragdollPose` (used by the walker when knocked down) | Tackles |
-| People in the stands | `src/systems/standCrowd.ts` (Memorial Gym) | A second one for the stadium. The bowl has no seat positions yet, so it must export them |
+| People in the stands | `src/props/instanceSet.ts` | Blobs of color as thin instances. The bowl has no seat positions yet, so it must export them |
 | Taking over the camera | `src/systems/helicopter.ts`: walker off, avatar hidden, own camera | Same pattern |
 | Bottom bar, how-to-play card, map dot | `src/ui/sportBar.ts`, `sportGuides.ts`, `howToPlayData.ts`, `sportMarks.ts` | Add one entry to each |
 | Only one game at a time | `modeStarted` event, `inGame`, `sportGames` in `src/main.ts` | Register, so rides, webs, tag and field goals switch off |
@@ -155,10 +155,10 @@ Measured from the current models: 741 triangles for a near person, 248 for a far
 | --- | --- |
 | 22 players, all at the near level | 16,000 |
 | Helmets, pads, numbers (target 250 each) | 6,000 |
-| 2,500 fans at the far level | 620,000 if all are in view |
+| Up to 4,000 fans as blobs of color, at most 15 each | 60,000 |
 
-The players are cheap. The fans are the whole cost, close to a third of the 2M limit, so they are a separate step, fill the lower rows first, and scale
-with the graphics tier. The limit on draw calls stays under 500.
+The user asked on 2026-12-29 for the fans to be plain blobs of color, which takes them from a third of the 2M limit to almost nothing. They scale with the
+graphics tier. The limit on draw calls stays under 500.
 
 ## 5. Steps
 
