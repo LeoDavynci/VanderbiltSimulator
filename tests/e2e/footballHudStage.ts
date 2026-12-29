@@ -28,7 +28,7 @@ const PLAYS: Card[] = [
   offense("around", "End Around", "Everyone goes one way. The receiver sneaks the other.", [QB, run(5), run(), run(-1), carry(8), run(1), ...five(run(1))]),
 ];
 const FRONT: At[] = [[-4.4, 0.9], [-1.2, 0.9], [1.6, 0.9], [5.4, 0.9]], RUSH: DefenseJob = { kind: "rush" }, BLITZ: DefenseJob = { kind: "blitz" }, WIDE: DefenseJob = { kind: "contain" }, man = (slot: number): DefenseJob => ({ kind: "man", slot }), zone = (x: number, z: number, r: number): DefenseJob => ({ kind: "zone", x, z, r });
-const defense = (id: string, name: string, blurb: string, line: At[], jobs: DefenseJob[]): Card => ({ kind: "defense", play: { id, name, blurb, line: [...FRONT, ...line], jobs } satisfies DefensePlay });
+const defense = (id: string, name: string, blurb: string, line: At[], jobs: DefenseJob[]): Card => ({ kind: "defense", play: { id, name, blurb, group: "zone", line: [...FRONT, ...line], jobs } satisfies DefensePlay });
 const CALLS: Card[] = [
   defense("cover2", "Cover 2", "Two deep, five short. Safe against almost anything.", [[-5, 4.5], [0, 4.8], [5, 4.5], [-16, 5], [16, 5], [-9, 13], [9, 13]], [RUSH, RUSH, RUSH, RUSH, zone(-8, 9, 6), zone(0, 11, 6), zone(8, 9, 6), zone(-19, 6, 7), zone(19, 6, 7), zone(-12, 19, 13), zone(12, 19, 13)]),
   defense("cover3", "Cover 3", "Three deep. Good against the long ball.", [[-5, 4.5], [0, 4.8], [5, 4.5], [-16, 7.5], [16, 7.5], [0, 14], [8, 8]], [WIDE, RUSH, RUSH, WIDE, zone(-14, 7, 7), zone(-4, 9, 6), zone(5, 9, 6), zone(-18, 18, 10), zone(18, 18, 10), zone(0, 20, 11), zone(15, 7, 7)]),
@@ -75,6 +75,7 @@ export const SCENES: Record<string, () => void> = {
   "call-waiting": () => { bug(TENN, { quarter: 6, overtime: { first: 0, possession: 0 } }); call(PLAYS, { waiting: true }); },
   snap: () => { bug(TENN); hud.showField(field({ stamina: null })); hud.showHint("set"); },
   throw: () => { bug(TENN, {}, null); hud.showField(field({ held: { key: 2, power: 0.65 } })); hud.showHint("quarterback"); },
+  catch: () => { bug(TENN, {}, null); hud.showField(field({ badges: [], stamina: 0.9 })); hud.showHint("catch"); },
   runner: () => { bug(TENN, { score: [35, 102] }, null); hud.showField(field({ badges: [], stamina: 0.18 })); hud.showHint("runner"); },
   defense: () => { bug(MIZ, { offense: 1 }, null); hud.showField(field({ badges: [], ball: { x: W() * 1.3, y: h() * 0.3, behind: false }, stamina: 0.7 })); hud.showHint("defense"); },
   gain: () => { bug(TENN); hud.showResult(resultView(ruling("gain", 6), TENN, 0, 0)); hud.showAnnouncer("gain"); },
