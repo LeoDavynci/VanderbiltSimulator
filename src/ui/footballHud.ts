@@ -1,6 +1,6 @@
 import "./football.css";
 import { CONFIG } from "../core/config";
-import { type Card, type DefensePlay, type Difficulty, type FootballTeam, type GameState, type OffensePlay, type Side, type TeamId, type TeamStats } from "../sim/footballTypes";
+import { type Card, type DefensePlay, type Difficulty, type FootballPlayer, type FootballTeam, type GameState, type OffensePlay, type Side, type TeamId, type TeamStats } from "../sim/footballTypes";
 import { el } from "./dom";
 import { ANNOUNCER, cardColors, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, passName, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
 import { splitKeys } from "./howToPlayData";
@@ -32,6 +32,7 @@ export interface FieldView {
   readonly you: ScreenPoint | null; // over the head of the player you control
   readonly ball: (ScreenPoint & { readonly behind: boolean }) | null; // the arrow shows by itself when this is off the screen. behind: the camera
   readonly stamina: number | null; // 0 to 1
+  readonly man: Pick<FootballPlayer, "name" | "number" | "pos"> & { readonly side: Side }; // the player you control
 }
 export interface FinalView { readonly teams: Teams; readonly score: readonly [number, number]; readonly stats: readonly [TeamStats, TeamStats]; readonly friend: boolean }
 /** What the screens ask for. Keys of the match itself (1 to 6, T, L) are read by the game system; these are the clicks, and the keys of the full screens. */
@@ -177,6 +178,7 @@ export class FootballHud {
   private readonly moment: HTMLElement; private readonly momentWords: [HTMLElement, HTMLElement];
   private readonly low: HTMLElement;
   private readonly hint: HTMLElement; private readonly hintWords: HTMLElement; private readonly hintSkip: HTMLElement;
+  private readonly man: HTMLElement; private readonly manWords: readonly [HTMLElement, HTMLElement, HTMLElement]; // number, name, position
   private readonly stamina: HTMLElement; private readonly staminaFill: HTMLElement;
   private readonly call: HTMLElement; private readonly callWords: HTMLElement; private readonly callClock: HTMLElement;
   private readonly timeout: HTMLButtonElement; private readonly timeoutLeft: HTMLElement; private readonly callSkip: HTMLElement; private readonly row: HTMLElement;
@@ -214,6 +216,8 @@ export class FootballHud {
     this.momentWords = [el("b", "", "", this.moment), el("span", "", "", this.moment)];
 
     this.low = el("div", "u-fb-low", "", root);
+    this.man = el("div", "u-panel u-fb-man", "", this.low);
+    this.manWords = [el("b", "", "", this.man), el("span", "", "", this.man), el("i", "", "", this.man)];
     this.stamina = el("div", "u-fb-stamina", "", this.low);
     this.stamina.setAttribute("aria-hidden", "true");
     this.staminaFill = el("i", "", "", this.stamina);
@@ -364,7 +368,7 @@ export class FootballHud {
   }
 
   showField(view: FieldView | null): void {
-    this.field.hidden = !view;
+    this.field.hidden = this.man.hidden = !view;
     const stamina = view?.stamina ?? null;
     this.stamina.hidden = stamina === null;
     if (stamina !== null && this.changed("stamina", stamina.toFixed(2))) {
@@ -372,6 +376,11 @@ export class FootballHud {
       this.stamina.classList.toggle("low", stamina < 0.25);
     }
     if (!view) return;
+    const { number, name, pos, side } = view.man;
+    if (this.changed("man", `${side} ${number} ${name} ${pos}`)) {
+      this.man.dataset.side = String(side);
+      [String(number), name, pos].forEach((text, i) => { this.manWords[i]!.textContent = text; this.manWords[i]!.hidden = !text; });
+    }
     this.badges.forEach((b, i) => {
       const raw = view.badges[i] ?? null, pad = H.badgePad;
       const clamped = raw ? { x: Math.min(this.w - pad, Math.max(pad, raw.x)), y: Math.min(this.h - pad, Math.max(pad, raw.y)) } : null;

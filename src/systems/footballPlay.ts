@@ -8,7 +8,7 @@ import { kickDistance, needleAt, sweepRate, zoneHalf } from "../modes/kick";
 import { FixedStep } from "../player/fixedStep";
 import { FootballBodies, bodyOf, waiting } from "../sim/footballBodies";
 import { FootballMatch } from "../sim/footballMatch";
-import { IDLE_PAD, other, RECEIVERS, YARD, type Difficulty, type GameState, type MatchEvent, type Pad, type PlaySim, type Ruling, type Side } from "../sim/footballTypes";
+import { IDLE_PAD, other, RECEIVERS, YARD, type Difficulty, type FootballPlayer, type GameState, type MatchEvent, type Pad, type PlaySim, type Ruling, type Side } from "../sim/footballTypes";
 import { eyeOf, FIELD_M, FIELD_YAW, groundWorld, lookRig, moveRig, newRig, onScreen, POSTS_M, shotOf, steer, toGround, toPlay, turned, type Eye, type Flat, type Ground, type Heading, type Point, type ViewNow } from "../sim/footballView";
 import type { FootballHud, Teams } from "../ui/footballHud";
 import { ANNOUNCER, overtimeLine, quarterText, resultLine, resultView, scoreLine, TEXT, timeoutLine, type HintId, type ResultView } from "../ui/footballText";
@@ -178,7 +178,7 @@ export class FootballPlay {
   private steerAhead(pad: Pad, h: number, link: FootballLink): void {
     const p = this.match.play, L = this.bodies.lead;
     if (!p) { L.who = -1; return; }
-    const who = p.controlled[this.you], man = p.players[who]!, go = Math.hypot(pad.mx, pad.mz), squad = this.match.setup.rosters[this.you], { pos } = (who < 11 ? squad.offense[who] : squad.defense[who - 11])!;
+    const who = p.controlled[this.you], man = p.players[who]!, go = Math.hypot(pad.mx, pad.mz), { pos } = this.who(who);
     this.bodies.leadFor(p, who);
     this.moving = go > 0.1 ? this.moving + h : 0;
     const free = this.match.phase === "play" && p.phase === "live" && (man.act === "ready" || man.act === "run"), sec = Math.min(N.leadSec, (link.rtt ?? 0) / 1000 + N.easeSec), top = F.sim.top[pos] * (pad.sprint ? 1 : F.sim.cruise);
@@ -387,6 +387,7 @@ export class FootballPlay {
   }
   /** Whom the keys move, as an index into the players. While your own pass is in the air: whom it is for. */
   private mine(p: PlaySim): number { return p.setup.offense === this.you && p.ball.held < 0 && p.ball.target >= 0 ? p.ball.target : p.controlled[this.you]; }
+  private who(i: number): FootballPlayer { const squad = this.match.setup.rosters[this.you]; return (i < 11 ? squad.offense[i] : squad.defense[i - 11])!; }
 
   /** The two lines on the turf and the chain crew, from the call to the whistle. */
   private lines(s: GameState): void {
@@ -479,7 +480,7 @@ export class FootballPlay {
     return {
       badges: RECEIVERS.map((i) => (throwing ? over(i, G.badgeY) : null)), held: this.keys.held, you: (throwing && p.phase === "set") || mark.behind ? null : mark,
       ball: p.ball.held === mine || p.phase === "set" ? null : onScreen(this.eye, { x: g.e, y: this.ball.y - TURF, z: g.n }, this.w, this.h),
-      stamina: p.phase === "live" ? p.stamina[this.you] : null,
+      stamina: p.phase === "live" ? p.stamina[this.you] : null, man: { ...this.who(mine), side: this.you },
     };
   }
 

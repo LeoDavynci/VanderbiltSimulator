@@ -55,7 +55,7 @@ let guide: HTMLElement | null = null;
 const W = (): number => innerWidth, h = (): number => innerHeight;
 const field = (more: Partial<FieldView> = {}): FieldView => ({
   badges: ([[0.17, 0.4], [0.83, 0.38], [0.36, 0.42], [0.6, 0.45], [0.45, 0.58]] as const).map(([x, y]) => ({ x: x * W(), y: y * h() })),
-  held: null, you: { x: 0.5 * W(), y: 0.62 * h() }, ball: { x: 0.5 * W(), y: 0.6 * h(), behind: false }, stamina: 1, ...more,
+  held: null, you: { x: 0.5 * W(), y: 0.62 * h() }, ball: { x: 0.5 * W(), y: 0.6 * h(), behind: false }, stamina: 1, man: { name: "Marlon Longlastname III", number: 12, pos: "QB", side: 0 }, ...more,
 });
 const TENN = [VANDY, by("tennessee")] as const, MSST = [VANDY, by("mississippi-state")] as const, SC = [VANDY, by("south-carolina")] as const, MIZ = [VANDY, by("missouri")] as const;
 const NONE = { ...VANDY, logo: "" }, bug = (teams: readonly [FootballTeam, FootballTeam], more: Partial<GameState> = {}, playClock: number | null = 18): void => hud.showBug({ teams, state: state(more), playClock });
@@ -111,7 +111,7 @@ export function problems(): string[] {
     if (n.scrollHeight > n.clientHeight + 2 && n.clientHeight && getComputedStyle(n).overflowY !== "visible") out.push(`too tall: ${n.className || n.tagName} "${words}"`);
     if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`off screen: ${n.className || n.tagName} "${words}"`);
   }
-  const parts = seen.filter((n) => n.matches(".u-fb-bug, .u-fb-result, .u-fb-announcer, .u-fb-moment, .u-fb-hint, .u-fb-callhead, .u-fb-cards, .u-fb-stamina")), kick = [...document.querySelectorAll<HTMLElement>(".u-kick svg, .u-kick-bar")].filter((n) => n.checkVisibility());
+  const parts = seen.filter((n) => n.matches(".u-fb-bug, .u-fb-result, .u-fb-announcer, .u-fb-moment, .u-fb-hint, .u-fb-callhead, .u-fb-cards, .u-fb-man, .u-fb-stamina")), kick = [...document.querySelectorAll<HTMLElement>(".u-kick svg, .u-kick-bar")].filter((n) => n.checkVisibility());
   const all = [...parts, ...kick];
   all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
     if (kick.includes(a) && kick.includes(b)) return;

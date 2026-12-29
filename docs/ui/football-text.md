@@ -50,6 +50,10 @@ Shown in the bottom bar while playing.
 | Their pass in the air | `[Space] Go for the pick · [E] Knock it down · [Q] Switch` |
 | Kick | `[E] Stop the needle in the zone` |
 
+## Player you control
+
+A small tag above the sprint bar: `{number}` `{name}` `{position}`. Without a name it shows the number and the position.
+
 ## Result lines
 
 One line for every `call` value in `Ruling` (`src/sim/footballTypes.ts`). Slots: `{yards}`, `{down}`, `{toGo}`, `{team}`.

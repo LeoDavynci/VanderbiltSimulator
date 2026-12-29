@@ -44,6 +44,10 @@ body.is-football:has(.u-fb-call:not([hidden])) .u-chat:not(.open) { visibility: 
 /* Bottom: hint, stamina and play cards */
 .u-fb-low { position: absolute; left: calc(var(--u) * 14); right: calc(var(--u) * 14); bottom: 30px; display: grid; justify-items: center; gap: calc(var(--u) * 8); }
 .u-fb .u-fb-hint { display: flex; align-items: center; gap: calc(var(--u) * 14); min-height: calc(var(--u) * 46); padding-left: calc(var(--u) * 16); padding-right: calc(var(--u) * 16); font-size: calc(var(--u) * 14); } .u-fb-hint:has(.u-btn:not([hidden])) { padding-right: var(--gap); }
+/* The player you control: number, name and position */
+.u-fb .u-fb-man { --r-in: calc(var(--u) * 5); --gap: calc(var(--u) * 4); display: flex; align-items: center; gap: calc(var(--u) * 8); padding-right: calc(var(--u) * 12); font-size: calc(var(--u) * 14); line-height: 1; white-space: nowrap; }
+.u-fb-man b { min-width: calc(var(--u) * 28); padding: calc(var(--u) * 4); border-radius: var(--r-in); text-align: center; font-weight: 900; } .u-fb-man i { font-style: normal; font-size: calc(var(--u) * 12); font-weight: 700; color: var(--fg-2); }
+.u-fb-man[data-side="0"] b { background: var(--main0); color: var(--ink0); box-shadow: inset 0 calc(var(--u) * -2) var(--edge0); } .u-fb-man[data-side="1"] b { background: var(--main1); color: var(--ink1); box-shadow: inset 0 calc(var(--u) * -2) var(--edge1); }
 .u-fb-stamina { width: calc(var(--u) * 190); height: calc(var(--u) * 10); padding: calc(var(--u) * 2); border-radius: calc(var(--u) * 5); background: rgba(12, 10, 11, .7); } .u-fb-stamina i { display: block; height: 100%; border-radius: calc(var(--u) * 3); background: var(--sport-good); transform-origin: left; } .u-fb-stamina.low i { background: var(--sport-orange); }
 .u-fb-call { display: grid; justify-items: center; gap: calc(var(--u) * 8); width: 100%; }
 .u-fb .u-fb-callhead { display: flex; align-items: center; gap: calc(var(--u) * 8); } .u-fb-callhead .u-fb-play { align-self: stretch; } .u-fb :is(.u-fb-hint, .u-fb-callhead) > span kbd { margin: 0 calc(var(--u) * 2); } .u-fb-callhead > span { padding: 0 calc(var(--u) * 8); }

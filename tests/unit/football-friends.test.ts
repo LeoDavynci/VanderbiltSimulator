@@ -5,7 +5,7 @@ import { teamOf } from "../../shared/secTeams";
 import { EventBus } from "../../src/core/events";
 import { FootballLink } from "../../src/net/footballLink";
 import { MatchHub, type MatchHost, type MatchState } from "../../src/net/matches";
-import type { GameState } from "../../src/sim/footballTypes";
+import type { FootballPlayer, GameState, Side } from "../../src/sim/footballTypes";
 import { FootballPlay, type PlayWorld } from "../../src/systems/footballPlay";
 import type { HintId, ResultView } from "../../src/ui/footballText";
 
@@ -19,7 +19,7 @@ class Computer {
   play: FootballPlay | null = null;
   readonly link: FootballLink;
   readonly said = new Set<string>();
-  readonly screen = { result: null as ResultView | null, hint: null as HintId | null, moments: new Set<string>(), hints: new Set<string>(), friendly: true };
+  readonly screen = { result: null as ResultView | null, hint: null as HintId | null, moments: new Set<string>(), hints: new Set<string>(), men: new Set<string>(), friendly: true };
   readonly taps = new Set<string>(); readonly down = new Set<string>();
   readonly kicks: number[] = []; // when a ball was heard leaving the tee
   readonly camera: UniversalCamera;
@@ -47,6 +47,7 @@ class Computer {
         if (name === "showResult") { screen.result = v as ResultView | null; if (screen.result) this.said.add(screen.result.text); }
         if (name === "showHint") { screen.hint = v as HintId | null; if (v) screen.hints.add(String(v)); }
         if (name === "showMoment" && v) screen.moments.add((v as { title: string }).title);
+        if (name === "showField" && v) screen.men.add(((m) => `${m.side} ${m.number} ${m.name} ${m.pos}`)((v as import("../../src/ui/footballHud").FieldView).man));
         if (name === "friendly") screen.friendly = v as boolean;
       } });
       const audio = new Proxy({}, { get: (_t, name) => (e: { kind?: string }) => { if (name === "event" && e.kind === "kick") this.kicks.push(room.time); } });
@@ -107,6 +108,10 @@ it("gives each their own side of a play, with the keys of the friend and no jump
   expect(far).toBeLessThan(1.5);
   expect([...guest.screen.hints]).toEqual(expect.arrayContaining(["set", "quarterback", "catch"])); // their own pass
   expect(guest.screen.hints.has("air")).toBe(false);
+  const tag = (p: FootballPlayer, side: Side): string => `${side} ${p.number} ${p.name} ${p.pos}`, [ours, theirs] = host.play!.match.setup.rosters;
+  expect([...guest.screen.men].slice(0, 2)).toEqual([tag(theirs.offense[0]!, 1), tag(theirs.offense[3]!, 1)]); // the quarterback, then whom he threw to
+  for (const m of host.screen.men) expect(ours.defense.map((p) => tag(p, 0))).toContain(m);
+  expect(host.screen.men.size).toBeGreaterThan(0);
   expect(host.screen.hints.has("defense")).toBe(true); expect(host.screen.hints.has("catch")).toBe(false);
   room.run(0.4);
   expect(guest.screen.result?.text).toBe(host.screen.result?.text);
