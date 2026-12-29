@@ -12,11 +12,11 @@ const H = CONFIG.football.hud, NS = "http://www.w3.org/2000/svg";
 
 export interface Opponent extends FootballTeam { readonly record: { readonly wins: number; readonly losses: number } }
 export interface OpponentsView { readonly teams: readonly Opponent[]; readonly difficulty: Difficulty; readonly friend: boolean } // friend: show "Play a friend"
-/** Playing a friend. The host is Vanderbilt (side 0) and waits, the friend (side 1) picks a team, then both say they are ready. */
+/** Playing a friend. The host is Vanderbilt (side 0) and waits, the friend (side 1) picks a team, and the match starts right away. */
 export interface FriendView {
-  readonly phase: "waiting" | "picking" | "ready"; readonly you: Side;
+  readonly phase: "waiting" | "picking"; readonly you: Side;
   readonly teams: readonly [FootballTeam, FootballTeam | null]; readonly choices: readonly Opponent[]; // choices: for the friend, who picks
-  readonly ready: readonly [boolean, boolean]; readonly note: string;
+  readonly note: string;
 }
 export type Teams = readonly [FootballTeam, FootballTeam];
 export interface BugView { readonly teams: Teams; readonly state: GameState; readonly playClock: number | null } // null: not running
@@ -37,7 +37,7 @@ export interface FinalView { readonly teams: Teams; readonly score: readonly [nu
 /** What the screens ask for. Keys of the match itself (1 to 6, T, L) are read by the game system; these are the clicks, and the keys of the full screens. */
 export interface FootballHudCallbacks {
   opponent(team: TeamId, difficulty: Difficulty): void; friend(): void; back(): void;
-  friendTeam(team: TeamId): void; friendReady(): void; friendBack(): void;
+  friendTeam(team: TeamId): void; friendBack(): void;
   card(index: number): void; timeout(): void; skip(): void; askLeave(): void;
   leave(): void; stay(): void; again(): void; done(): void;
 }
@@ -265,28 +265,23 @@ export class FootballHud {
   }
 
   showFriend(view: FriendView | null): void {
-    this.open(this.screens.friend, view && [view.phase, view.you, view.teams[0].id, view.teams[1]?.id ?? "", view.ready, view.note, view.choices.length], (s) => {
-      const { phase, you, teams, ready, note, choices } = view!, picking = phase === "picking" && you === 1;
+    this.open(this.screens.friend, view && [view.phase, view.you, view.teams[0].id, view.teams[1]?.id ?? "", view.note, view.choices.length], (s) => {
+      const { phase, you, teams, note, choices } = view!, picking = phase === "picking" && you === 1;
       const panel = el("div", picking ? "u-panel u-fb-pick" : "u-panel u-fb-card", "", s.root);
-      heading(panel, picking ? TEXT.friendPick : TEXT.friendTitle, picking ? TEXT.friendPickSub : note || (phase === "waiting" ? TEXT.waiting : phase === "picking" ? TEXT.friendPicking : TEXT.joined)).setAttribute("role", "status");
+      heading(panel, picking ? TEXT.friendPick : TEXT.friendTitle, picking ? TEXT.friendPickSub : note || (phase === "waiting" ? TEXT.waiting : TEXT.friendPicking)).setAttribute("role", "status");
       const chosen = picking ? this.teamGrid(panel, choices, s) : null;
       if (!picking) {
         const row = el("div", "u-fb-match", "", panel);
-        teams.forEach((team, i) => {
+        teams.forEach((team) => {
           const box = el("div", team ? "u-fb-seat" : "u-fb-seat empty", "", row);
           if (team) { paintOn(box, teamPaint(team)); crest(box, team); } else el("span", "u-fb-crest", "", box).append(el("b", "", "?"));
           el("b", "u-fb-name", team?.name ?? "Your friend", box);
-          if (phase === "ready") el("span", ready[i] ? "u-fb-ready on" : "u-fb-ready", ready[i] ? TEXT.ready : TEXT.notReady, box);
         });
       }
       const foot = el("div", "u-fb-foot", "", panel);
       const back = button(foot, "u-btn", TEXT.back, () => this.on.friendBack());
       if (chosen) { s.start = () => this.on.friendTeam(chosen()); button(foot, "u-btn primary", TEXT.pickTeam, s.start); return; }
       s.first = () => back;
-      if (phase !== "ready") return;
-      const go = button(foot, "u-btn primary", TEXT.ready, () => this.on.friendReady(), "Enter");
-      go.disabled = ready[you];
-      if (!go.disabled) s.first = () => go;
     });
   }
 

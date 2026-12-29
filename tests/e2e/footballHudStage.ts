@@ -44,7 +44,7 @@ const ruling = (call: Ruling["call"], gained: number, more: Partial<Ruling> = {}
 
 const log: string[] = [];
 const heard = (name: string) => (...args: unknown[]): void => { log.push([name, ...args].join(" ")); };
-const on: FootballHudCallbacks = { opponent: heard("opponent"), friend: heard("friend"), back: heard("back"), friendTeam: heard("friendTeam"), friendReady: heard("friendReady"), friendBack: heard("friendBack"), card: heard("card"), timeout: heard("timeout"), skip: heard("skip"), askLeave: heard("askLeave"), leave: heard("leave"), stay: heard("stay"), again: heard("again"), done: heard("done") };
+const on: FootballHudCallbacks = { opponent: heard("opponent"), friend: heard("friend"), back: heard("back"), friendTeam: heard("friendTeam"), friendBack: heard("friendBack"), card: heard("card"), timeout: heard("timeout"), skip: heard("skip"), askLeave: heard("askLeave"), leave: heard("leave"), stay: heard("stay"), again: heard("again"), done: heard("done") };
 const events = new EventBus();
 const dock = el("div", "u-hotbar", "", el("div", "u-hud u-hotbar-root", "", uiRoot()));
 el("div", "u-hotbar-bar", "", dock).style.cssText = "width:560px;height:52px"; // the bar itself is not drawn here, only its size
@@ -65,9 +65,8 @@ const call = (cards: readonly Card[], more: Partial<Parameters<FootballHud["show
 export const SCENES: Record<string, () => void> = {
   opponents: () => hud.showOpponents({ teams: list(true), difficulty: "normal", friend: true }),
   "opponents-no-logos": () => hud.showOpponents({ teams: list(false), difficulty: "hard", friend: false }),
-  "friend-waiting": () => hud.showFriend({ phase: "waiting", you: 0, teams: [VANDY, null], choices: [], ready: [false, false], note: "" }),
-  "friend-picking": () => hud.showFriend({ phase: "picking", you: 1, teams: [VANDY, null], choices: list(true), ready: [false, false], note: "" }),
-  "friend-ready": () => hud.showFriend({ phase: "ready", you: 0, teams: MSST, choices: [], ready: [false, true], note: "" }),
+  "friend-waiting": () => hud.showFriend({ phase: "waiting", you: 0, teams: [VANDY, null], choices: [], note: "" }),
+  "friend-picking": () => hud.showFriend({ phase: "picking", you: 1, teams: [VANDY, null], choices: list(true), note: "" }),
   "call-offense": () => { bug(TENN); call(PLAYS); },
   "call-fourth": () => { bug(MSST, { down: 4, toGo: 2, score: [102, 98], quarter: 4, clock: 9 }, 4); call([...PLAYS.slice(0, 4), { kind: "punt" }, { kind: "fieldGoal" }], { seconds: 4, timeouts: 0 }); },
   "call-defense": () => { bug(SC, { offense: 1, down: 1, toGo: 6, on: 94 }); call(CALLS, { defense: true }); },

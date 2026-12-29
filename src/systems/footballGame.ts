@@ -104,7 +104,7 @@ export class FootballGame implements System {
     if (document.pointerLockElement) document.exitPointerLock();
     this.hud = new FootballHud(uiRoot(), {
       opponent: (team, difficulty) => this.start(team, difficulty), friend: () => this.findFriend(), back: () => this.quit(),
-      friendTeam: (team) => this.link.choose(team, true), friendReady: () => {}, friendBack: () => { this.lobby = false; this.link.leave(); this.hud!.showFriend(null); },
+      friendTeam: (team) => this.link.choose(team, true), friendBack: () => { this.lobby = false; this.link.leave(); this.hud!.showFriend(null); },
       card: (i) => { this.play?.keys.card(i); this.audio.tick(); letGo(); }, timeout: () => { this.play?.keys.timeout(); letGo(); }, skip: () => { this.play?.keys.skip(); letGo(); },
       askLeave: () => this.ask(true), leave: () => this.leave(), stay: () => this.ask(false),
       again: () => { if (this.next?.link) { this.backToLobby(); this.findFriend(); } else if (this.next) this.start(this.next.teams[1].id, this.next.difficulty); }, done: () => this.leave(),
@@ -133,7 +133,7 @@ export class FootballGame implements System {
   private meet(): void {
     const { state, side, team, setup } = this.link, there = team ? teamOf(team) : null;
     const note = state === "offline" ? TEXT.offline : state === "full" ? TEXT.full : "";
-    this.hud!.showFriend({ phase: setup ? "ready" : state === "choosing" ? "picking" : "waiting", you: side, teams: [VANDERBILT, there], choices: side ? this.opponents : [], ready: [!!setup, !!setup], note });
+    this.hud!.showFriend({ phase: state === "choosing" ? "picking" : "waiting", you: side, teams: [VANDERBILT, there], choices: side ? this.opponents : [], note });
     if (!setup) return;
     this.lobby = false;
     this.begin({ teams: [VANDERBILT, teamOf(setup.team)], you: side, difficulty: "normal", seed: setup.seed, link: this.link });
