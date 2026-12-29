@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { STADIUM_MASSING } from "../../shared/fitStadium";
-import { teamOf } from "../../shared/secTeams";
+import { gameRoster, teamOf } from "../../shared/secTeams";
 import { CONFIG } from "../../src/core/config";
 import { applyResult, kickoff } from "../../src/modes/footballRules";
-import type { GameState, PlayResult, Side } from "../../src/sim/footballTypes";
+import { FootballMatch } from "../../src/sim/footballMatch";
+import type { GameState, MatchSnap, PlayResult, Side } from "../../src/sim/footballTypes";
 import { BOARD_ART, BOARD_HEIGHT, BoardShow, cardOf, scoreOf, type BoardMatch } from "../../src/systems/footballBoard";
 
 const B = CONFIG.football.board, R = CONFIG.football.rules, TEAMS = [teamOf("vanderbilt"), teamOf("georgia")] as const;
@@ -54,6 +55,28 @@ describe("what the video boards say", () => {
     expect(show.next(third, 0.1).kind).toBe("card"); // the next third down
     expect(show.next({ ...third, skipping: true }, B.cardSec).kind).toBe("score");
     for (let i = 0; i < 3; i++) expect(show.next(over, B.cardSec)).toMatchObject({ kind: "card", lines: ["FINAL", expect.any(String)] });
+  });
+  it("says the same on the friend's computer, from ten snapshots a second of which some are lost", () => {
+    const setup = { teams: ["vanderbilt", "georgia"], rosters: [gameRoster("vanderbilt"), gameRoster("georgia")], difficulty: "normal", human: [false, false], seed: 11 } as const;
+    const host = new FootballMatch(setup), guest = new FootballMatch({ ...setup, human: [true, true] }), here = new BoardShow(TEAMS), there = new BoardShow(TEAMS), seen = new Set<string>();
+    expect(there.next(guest, 0).kind).toBe("score"); // nothing from the host yet
+    for (let i = 0; host.phase !== "over"; i++) {
+      host.step(1 / 60, [null, null]);
+      if (i % 6 || i % 30 === 0) continue;
+      guest.applySnapshot(JSON.parse(JSON.stringify(host.snapshot())) as MatchSnap);
+      const a = here.next(host, 0.1), b = there.next(guest, 0.1);
+      if (a.kind === "card") { expect(b).toEqual(a); seen.add(a.lines[0]); }
+      else expect(b).toEqual({ ...a, clock: expect.any(String) }); // sent in hundredths, so it may turn a second a moment earlier
+    }
+    guest.applySnapshot(host.snapshot());
+    expect(there.next(guest, 0.1)).toEqual(cardOf(host, TEAMS));
+    expect(seen).toContain("HALFTIME"); expect(seen.size).toBeGreaterThan(3);
+  });
+  it("still names the right side when the play itself has not arrived", () => {
+    for (const us of [0, 1] as Side[]) for (const r of [down({ ball: us, play: "sack", on: 33 }), down({ ball: us ? 0 : 1, play: "interception", on: 60 })]) {
+      const m = after(state({ offense: us }), r);
+      expect(cardOf({ ...m, play: null }, TEAMS)).toEqual(cardOf(m, TEAMS));
+    }
   });
 });
 

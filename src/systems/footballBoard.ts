@@ -29,7 +29,7 @@ export function cardOf(m: BoardMatch, teams: Teams): BoardCard | null {
   const s = m.state, r = m.ruling, big = r && BIG[r.call];
   const card = (a: string, b: string, side: Side | null): BoardCard => ({ kind: "card", lines: [a, b], side });
   if (big) { // the state is already the next play's, so who took the ball comes from the play
-    const side = r.points?.side ?? other(m.play?.setup.offense ?? other(s.offense));
+    const side = r.points?.side ?? (m.play ? other(m.play.setup.offense) : r.call === "sack" ? other(s.offense) : s.offense); // a guest may have the ruling without the play
     return card(big, teams[side].name.toUpperCase(), side);
   }
   const score = `${teams[0].short} ${s.score[0]}  ${teams[1].short} ${s.score[1]}`;
