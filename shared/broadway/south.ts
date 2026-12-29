@@ -148,13 +148,41 @@ const ajs: Lot = {
   ],
 };
 
-const xrWin = [4.9, 8.4].flatMap((y) => row(0.6, 6.7, 3, y, 1.45, 2.3, { cols: 1, panes: "sash", frame: "iron", trim: 0.1 }));
-const xrDoors = [{ x: 3.65, w: 1.7, h: 2.6, name: "Nashville Crossroads" }];
-const crossroads: Lot = {
-  id: "way/464661827", name: "Nashville Crossroads", side: "S", u: [-77.5, -70.2], front: 15.6, depth: 27, height: 12.7, wall: "gray",
-  windows: [...xrWin, { x: 1.35, y: 0.5, w: 1.3, h: 2.5, cols: 1, panes: "pane" }, { x: 5.95, y: 0.5, w: 1.3, h: 2.5, cols: 1, panes: "pane" }],
-  ops: [...[4.9, 8.4].flatMap((y): Op[] => [box(3.65, y - 0.24, 6.6, 0.24, 0.3, "trimWhite"), box(3.65, y + 2.3, 6.6, 0.26, 0.34, "trimWhite")]), ...[0.45, 2.45, 4.85, 6.85].flatMap((x) => [box(x, 0, 0.36, 3.3, 0.26, "trimWhite"), box(x, 0, 0.5, 0.35, 0.34, "trimWhite")]), box(3.65, 3.3, 7.3, 0.9, 0.36, "trimWhite"), cornice(11.6, "trimWhite", 1.1, 0.7, 7), plant(3, 12.4, 14)],
-  doors: xrDoors, signs: [{ x: 3.65, y: 3.4, w: 5.8, h: 0.7, lines: ["NASHVILLE CROSSROADS"], font: "slab", bg: "#2a2f38", ink: "#ffffff", tube: "#4aa3ff", out: 0.4, neon: 1 }, { x: 5.6, y: 4.4, w: 1.5, h: 3.4, lines: ["(another guitar, also turning)"], art: "redGuitar", blade: 0.7, spin: 11, body: [0.32, 0.68, 0.04, 0.4], bg: "#c8201c", ink: "#fff3d2", tube: "#ff5548", neon: 1.3 }],
+// 419 Broadway. The 2023 renovation kept three historic street levels
+// and added a rooftop bar, rear stair and 20 ft masonry extension.
+const boogieName = "Hank Williams Jr.’s Boogie Bar";
+const boogieWin = [4.94, 8.89].flatMap(y => row(0.36, 6.94, 3, y, 1.51, 2.76,
+  { cols: 2, panes: "sash", frame: "iron", trim: 0.08 }));
+const boogie: Lot = {
+  id: "way/464661827", name: boogieName, side: "S", u: [-77.5, -70.2], front: 15.6, depth: 33.3, frontDepth: 27.2,
+  height: 14.1, wall: "red", brickFinish: "brick_rect",
+  blocks: [
+    { x: [0, 7.3], back: [27.2, 33.3], top: 14.1, wall: "concrete" },
+    { x: [0, 7.3], back: [10.8, 27.2], y0: 14.1, top: 17.2, wall: "slate" },
+    { x: [4.1, 7.3], back: [27.2, 32.9], y0: 14.1, top: 17.2, wall: "concrete" },
+  ],
+  windows: [...boogieWin, ...[1.34, 5.96].map((x): Win => ({ x, y: 0.63, w: 1.82, h: 2.88, cols: 1, panes: "pane", frame: "iron" }))],
+  doors: [{ x: 3.65, w: 1.78, h: 2.86, name: boogieName }],
+  ops: [
+    ...[1.34, 5.96].flatMap(x => [box(x, 0, 1.97, 0.62, 0.17, "ink"), ...[-0.62, 0, 0.62].map(dx => box(x + dx, 0.07, 0.56, 0.47, 0.19, "navy"))]),
+    ...[0.21, 2.49, 4.81, 7.09].flatMap(x => [
+      box(x, 0, 0.39, 3.69, 0.27, "trimWhite"), box(x, 0, 0.43, 0.38, 0.31, "navy"),
+      box(x, 3.17, 0.41, 0.53, 0.32, "navy"), box(x, 3.64, 0.54, 0.31, 0.43, "trimCream"),
+    ]),
+    cornice(3.88, "trimWhite", 0.66, 0.46, 28),
+    ...sills(boogieWin, "trimWhite", 0.17, 0.24),
+    ...boogieWin.flatMap(w => [box(w.x, w.y + w.h, 2.02, 0.21, 0.28, "trimCream"),
+      box(w.x, w.y + w.h + 0.21, 2.13, 0.1, 0.36, "trimWhite"),
+      ...[-0.85, 0.85].map(dx => box(w.x + dx, w.y + w.h - 0.29, 0.16, 0.3, 0.22, "trimWhite"))]),
+    cornice(13.16, "trimWhite", 0.94, 0.53, 19),
+    { k: "deck", x0: 0.24, x1: 7.06, from: 0.65, to: 10.8, y: 14.1, tone: "deckWood", rail: "ink", tables: 4 },
+    ...row(0.38, 6.92, 4, 14.26, 1.56, 2.39).map(w => box(w.x, w.y, w.w, w.h, -10.73, "glass", 10.81)),
+  ],
+  signs: [
+    { x: 4.81, y: 4.54, w: 1.7, h: 3.7, px: 56, lines: ["HANK", "WILLIAMS", "JR", "BOOGIE BAR"], art: "boogieBlade", blade: 0.38,
+      body: [0.12, 0.88, 0.035, 0.83], bg: "#121a3a", ink: "#fff3d9", neon: 1.2 },
+    { x: 4.81, y: 8.18, w: 1.32, h: 1.32, px: 48, lines: ["★"], blade: 0.57, shape: "oval", bg: "#211e23", ink: "#fff4de", tube: "#ff3928", neon: 1.1 },
+  ],
 };
 
 const adWin = [4.9, 8.5].flatMap((y): Win[] => row(0.7, 5.7, 2, y, 1.6, 2.5, { arch: 0.5, round: true, cols: 2, panes: "sash", frame: "iron" }));
@@ -577,4 +605,4 @@ const acme: Lot = {
   },
 };
 
-export const SOUTH: readonly Lot[] = [rippys, rippysAnnex, mellow, ajs, crossroads, adcocks, police, friends, nudies, jbjs, merchants, honkyTonkCentral, centralAnnex, gifts, bettyBoots, mojo, brewhouse, aldean, postys, lukes, kidRock, n219, goodnight, bootleggers, whiskeyRiver, underground, acme];
+export const SOUTH: readonly Lot[] = [rippys, rippysAnnex, mellow, ajs, boogie, adcocks, police, friends, nudies, jbjs, merchants, honkyTonkCentral, centralAnnex, gifts, bettyBoots, mojo, brewhouse, aldean, postys, lukes, kidRock, n219, goodnight, bootleggers, whiskeyRiver, underground, acme];

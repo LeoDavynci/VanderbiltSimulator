@@ -724,3 +724,21 @@ Independent rubric-only result **60 to 90/100**.
 | Visible defects | 5 | 5 |
 
 Blue trim appears gold, glass is opaque and bricks look large. The lounge furniture is simplified. Deck depth, equipment and rear finishes are approximate.
+
+## Hank Williams Jr.’s Boogie Bar, 419 Broadway
+
+2026-12-29. Replaced the closed Crossroads frontage using [WSMV](https://www.wsmv.com/2023/10/20/hank-williams-jr-opens-bar-downtown-nashville-named-after-popular-song/) and [Tasting Table](https://www.tastingtable.com/1584939/must-visit-celebrity-bars-nashville/). [RNGD](https://stage.rngd.com/projects/hank-williams-jr-boogie-bar/) confirms the fourth floor, rooftop and 20 ft rear addition after the lidar survey. Retained OSM ID and used 14.1 m as the front height.
+
+Independent rubric-only result **52 to 88/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 16 | 20 |
+| Height | 9 | 14 |
+| Roof | 4 | 9 |
+| Facade | 6 | 12 |
+| Site | 8 | 21 |
+| Materials | 4 | 7 |
+| Visible defects | 5 | 5 |
+
+The crown uses a star. Brick reads large and glazing opaque. Fourth-floor height, entrance position, deck and stair layout and rear finishes remain estimates.

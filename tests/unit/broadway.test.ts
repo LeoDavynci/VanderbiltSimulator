@@ -84,6 +84,16 @@ describe("Lower Broadway on the map", () => {
     expect(pointInPolygon(...lotAt(lot, 2, 34), footprint)).toBe(true);
     expect(pointInPolygon(...lotAt(lot, 8, 34), footprint)).toBe(false);
   });
+  it("uses the renovated Boogie Bar at 419 Broadway with a rooftop and rear addition", () => {
+    const lot = LOTS.find(l => l.id === "way/464661827")!;
+    expect(lot.name).toContain("Boogie Bar");
+    expect(lot.doors[0]?.name).toBe(lot.name);
+    expect(lot.signs.some(s => s.art === "boogieBlade")).toBe(true);
+    expect(lot.ops.some(o => o.k === "deck" && o.y === lot.height)).toBe(true);
+    const { footprint, name } = buildings.find(b => b.id === lot.id)!;
+    expect(name).toBe(lot.name);
+    expect(pointInPolygon(...lotAt(lot, 3, 32), footprint)).toBe(true);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

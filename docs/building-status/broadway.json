@@ -470,14 +470,16 @@
       "done": true
     },
     {
-      "name": "Nashville Crossroads",
+      "name": "Hank Williams Jr.’s Boogie Bar",
       "buildings": [
         "way/464661827"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Update 419 Broadway to Boogie Bar with rooftop and rear extension. Independent review 52 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Adcock's Honky Tonk",

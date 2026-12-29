@@ -101,7 +101,7 @@ Code: `shared/broadway/fifthBack.ts` (layout, shops, signs) and `src/world/fifth
 | South | Rippy's Smokin' Bar | Bar and live music | 6 m wide, 9.6 m high | 427 Broadway, used with Rippy's |
 | South | Mellow Mushroom | Food and drink | 9 m wide, 9.5 m high | open |
 | South | AJ's Good Time Bar | Bar and live music | 14 m wide, 13.3 m high | open |
-| South | Nashville Crossroads | Bar and live music | 7 m wide, 12.7 m high | still listed, could not be confirmed for December 2026 |
+| South | Hank Williams Jr.’s Boogie Bar | Bar and live music | 7 m wide, 14.1 m parapet | [419 Broadway](https://www.hanksnash.com/about), rooftop and rear extension |
 | South | Adcock's Honky Tonk | Bar and live music | 6 m wide, 12.8 m high | 417 Broadway, the old record shop; opens 30 December 2026 |
 | South | Broadway police post | Landmark | 3 m wide, 10.2 m high | open |
 | South | Friends in Low Places | Bar and live music | 19 m wide, 11.8 m high | open |
