@@ -3010,10 +3010,16 @@ export const CONFIG = {
     // and how long a screen ignores Enter and Space after it opens, so a juke mashed at the whistle does not press Play Again.
     hud: { lateSec: 5, arrowInset: { left: 40, top: 110, right: 40, bottom: 120 }, guardMs: 500 },
     crowd: {
-      seed: 187083441, count: 3900, batch: 350, spacing: 0.73, aisleClear: 0.43, rowInset: 0.46,
+      seed: 187083441, spacing: 0.73, aisleClear: 0.43, rowInset: 0.46,
       // Limits in the stadium grid, inside the press box, south suites and angled video board.
       limits: { westW: -535, southU: -625, westU: -594, eastU: -599, southW: [-492, -439] },
-      middleBias: 0.27, scatter: 0.56, height: 1.37, radius: 0.345, size: 0.19, shade: 0.18,
+      // A strip of fans is stripSeats seats long at most and leans back by lean. rows: how many stand on one modeled step, rowGap apart and rowRise up. person: the width of one.
+      stripSeats: 4, lean: 0.12, rows: { east: 3, west: 3, south: 2 }, rowGap: 1, rowRise: 0.45, person: 0.5, size: 0.08, shade: 0.18,
+      // The painted sheet: people in a row, pixels for each, rows of home fans and of visitors, and the clear pixels over each row. The rest in meters or as a chance.
+      sheet: {
+        people: 32, px: 32, rowPx: 96, clearPx: 10, home: 7, visitor: 3, empty: 0.05, armsUp: 0.12, hats: 0.3, sway: 0.08, shoulder: 0.88, width: 0.43, head: 0.12, foot: 0.4,
+        skin: [[0.94, 0.77, 0.64], [0.86, 0.66, 0.5], [0.66, 0.46, 0.33], [0.42, 0.28, 0.2]] as const, hair: [[0.12, 0.09, 0.07], [0.26, 0.16, 0.1], [0.5, 0.35, 0.18], [0.62, 0.6, 0.58]] as const,
+      },
       primary: 0.48, secondary: 0.32, neutral: [[0.96, 0.95, 0.91], [0.92, 0.91, 0.85], [0.77, 0.53, 0.38], [0.54, 0.34, 0.21], [0.32, 0.36, 0.44]],
       cheerSec: 3.6, thirdSec: 2.5, fadeSec: 0.38, jump: 0.23, jumpHz: 1.85, slump: 0.23,
       waveEvery: 48, waveSec: 7, waveWidth: 0.09, stir: 0.46, phase: [6.3, 9.7],
