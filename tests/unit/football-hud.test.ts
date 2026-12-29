@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DefensePlay, FootballTeam, GameState, OffensePlay, RGB, Ruling, Uniform } from "../../src/sim/footballTypes";
 import { arrowTarget, defenseArt, offenseArt, type Mark } from "../../src/ui/footballHud";
-import { ANNOUNCER, clockText, contrast, downLine, downShort, finalLine, gamePaints, HINTS, inkOn, quarterShort, quarterText, resultLine, resultView, spotText, statRows, teamPaint, TEXT } from "../../src/ui/footballText";
+import { ANNOUNCER, clockText, contrast, downLine, downShort, finalLine, gamePaints, HINTS, inkOn, quarterShort, quarterText, passName, resultLine, resultView, spotText, statRows, teamPaint, TEXT } from "../../src/ui/footballText";
 
 const VANDY = { name: "Vanderbilt" }, TENN = { name: "Tennessee" }, TEAMS = [VANDY, TENN] as const;
 const state = (more: Partial<GameState> = {}): GameState => ({ quarter: 1, clock: 90, running: true, offense: 0, on: 40, hashX: 0, down: 2, toGo: 4, score: [0, 0], timeouts: [3, 3], stage: "scrimmage", opening: 0, overtime: null, ...more });
@@ -16,6 +16,7 @@ describe("downs, clock and quarters", () => {
     expect(downShort(state({ on: 94, toGo: 6, down: 1 }))).toBe("1st & Goal");
     expect(downShort(state({ stage: "try" }))).toBe("Try");
     expect(downShort(state({ stage: "over" }))).toBe("Final");
+    expect([0, 0.5, 1].map(passName)).toEqual(["Lob", "Touch", "Bullet"]);
     const teams = [{ short: "VAN" }, { short: "UGA" }];
     expect([25, 50, 64.6, 99.8].map((on) => spotText(state({ on, offense: 0 }), teams))).toEqual(["VAN 25", "50", "UGA 35", "UGA 1"]);
     expect(spotText(state({ on: 25, offense: 1 }), teams)).toBe("UGA 25");
