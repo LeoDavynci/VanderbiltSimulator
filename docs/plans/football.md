@@ -144,6 +144,8 @@ Not built now: the invite and join screens, the relay's new game type and its de
   included. The parked player is what friends online see.
 - Team colors: `PeopleRenderer` and `RealCrowd` take shirt colors from the Look palette today. Both get one optional color override, so
   uniforms work in the normal and Hyper styles without touching saved looks.
+- The real 3D stadium, always seen from a low camera behind the players. While a game is on only the stadium, its field and lights, the sky and the game itself are drawn and
+  updated. The rest of campus is off, at most plain blocks where a gap would show (asked for by the user on 2026-12-29, to give the game the computer's power).
 - Camera: behind and above the offense, pulling back on deep passes. On defense it stays behind your defender. Reduce camera motion turns off the glide and shake.
 - A blue line of scrimmage and a yellow first down line on the turf.
 
