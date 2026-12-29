@@ -302,16 +302,74 @@ const jbjs: Lot = {
   signs: [{ x: 5.1, y: 3.98, w: 5.8, h: 0.46, lines: ["JBJ'S NASHVILLE"], bg: "#121212", ink: "#ffffff", tube: "#ff3030", out: 0.34, neon: 1.1 }, { x: 9.5, y: 5.2, w: 1.5, h: 5.6, lines: ["JBJ'S BAR"], blade: 0.4, stacked: true, bg: "#161616", ink: "#ff4a42", tube: "#ff4a42", neon: 1.3 }],
 };
 
-const meRow = (y: number): Win[] => [1.2, 3.1, 5.0].concat([10.2, 12.1, 14.0]).map((x): Win => ({ x, y, w: 1.05, h: 2.5, arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" }));
-const meWin = [...meRow(5.0), ...meRow(8.9)], meMid = [5.0, 8.9].map((y): Win => ({ x: 7.6, y, w: 1.3, h: 2.5, cols: 1, panes: "sash", frame: "iron" }));
-const meDoors = [{ x: 7.6, w: 1.9, h: 2.6, name: "Merchants (closed for now)" }];
+// Merchants, 401 Broadway. The central tower splits the two groups of three.
+// The painted wall advertisements face Fourth Avenue, below the sash windows.
+const meWin = [4.96, 9.08].flatMap(y => [1.19, 3.28, 5.35, 9.85, 11.92, 14.01].map((x): Win =>
+  ({ x, y, w: 1.13, h: 3.03, arch: 0.565, round: true, cols: 1, panes: "sash", frame: "iron" })));
+const meMid = [4.96, 9.08].map((y): Win => ({ x: 7.6, y, w: 1.36, h: 3.03, arch: 0.16, cols: 1, panes: "sash", frame: "iron" }));
+const meDoors = [{ x: 12.02, w: 1.72, h: 2.74, name: "Merchants (closed for now)" }];
+const meSide = [4.96, 9.08].flatMap(y => [8.25, 11.4, 13.65, 16.3, 18.56, 21.62, 24.64, 27.02].map((x): Win =>
+  ({ x, y, w: 1.03, h: 2.84, arch: 0.515, round: true, cols: 1, panes: "sash", frame: "iron" })));
+const meShop = join(
+  shopfront(15.2, 4.1, "ink", 3, [], { x1: 9.12, base: 0.54, transom: 0.74 }),
+  shopfront(15.2, 4.1, "ink", 1, meDoors, { x0: 9.12, base: 0.54, transom: 0.74 }),
+);
+const mePier = (x: number): Op[] => [
+  box(x, 0, 0.37, 3.88, 0.24, "trimCream"), box(x, 0, 0.56, 0.54, 0.32, "steel"),
+  box(x, 0.54, 0.48, 0.16, 0.31, "trimWhite"), box(x, 3.27, 0.49, 0.3, 0.29, "trimWhite"),
+  box(x, 3.57, 0.68, 0.24, 0.36, "trimCream"), box(x, 3.81, 0.79, 0.12, 0.41, "trimWhite"),
+];
 const merchants: Lot = {
-  closed: true, id: "way/289308914", name: "Merchants", side: "S", u: [-24, -8.8], front: 15.1, depth: 30, height: 13.4, wall: "brown",
-  ...join(shopfront(15.2, 3.8, "ink", 5, meDoors, { base: 0.6, transom: 0.74 }), { windows: [...meWin, ...meMid], ops: [...hoods(meWin, "trimWhite", 0.3, 0.2), ...sills([...meWin, ...meMid], "trimCream"), box(7.6, 3.8, 15.2, 0.7, 0.26, "ink"), box(7.6, 8.3, 15.2, 0.2, 0.16, "brown"), box(7.6, 4.5, 2.5, 9.6, 0.3, "brown"), cornice(12.5, "ink", 0.9, 0.5, 18), { k: "gable", x: 7.6, y: 14.1, w: 2.7, h: 3.0, depth: 2.7, tone: "slate" },
-    { k: "poly", pts: [[0, 13.4], [6.2, 13.4], [6.2, 13.7], [3.1, 14.5], [0, 13.7]], out: 0.2, thick: 0.4, tone: "brown" }, { k: "poly", pts: [[9, 13.4], [15.2, 13.4], [15.2, 13.7], [12.1, 14.5], [9, 13.7]], out: 0.2, thick: 0.4, tone: "brown" }, plant(4, 13.2, 12, 2.4, 1.4, 2), plant(11, 13, 16, 2.4, 1.4, 2)] }),
-  doors: meDoors,
-  signs: [{ x: 7.6, y: 3.86, w: 6.6, h: 0.58, lines: ["MERCHANTS"], font: "slab", bg: "#1a1712", ink: "#e9cf8c", tube: "#ffcf6a", out: 0.3, neon: 0.3 }, { x: 14.6, y: 4.6, w: 1.4, h: 6.4, lines: ["MERCHANTS"], font: "slab", blade: 0.35, stacked: true, bg: "#5c1b18", ink: "#ffe9bd", tube: "#ff5a3c", neon: 0.35 }, { x: 5.6, y: 1.5, w: 0.9, h: 0.55, lines: ["CLOSED", "FOR NOW"], bg: "#f4eedd", ink: "#5c1b18", out: 0.24, neon: 0 }],
-  flank: { at: "left", windows: [5.0, 8.9].flatMap((y) => row(0.8, 29.2, 9, y, 1.05, 2.5, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" })), ops: [box(15, 3.8, 30, 0.7, 0.2, "ink"), box(15, 12.6, 30, 0.8, 0.36, "ink"), ...row(1, 29, 6, 0, 1, 1).map((w) => box(w.x, 0.6, 3.2, 3.0, 0.08, "ink"))] },
+  closed: true, id: "way/289308914", name: "Merchants", side: "S", u: [-24, -8.8], front: 15.1, depth: 31.6, frontDepth: 28.3,
+  height: 14.3, wall: "brown", brickFinish: "brick_rect",
+  blocks: [{ x: [8.25, 15.2], back: [28.3, 31.6], top: 14.3, wall: "brown" }],
+  outline: [[-8.8, 15.1], [-24, 15.1], [-24, 46.7], [-17.05, 46.7], [-17.05, 43.4], [-8.8, 43.4]],
+  windows: [...meShop.windows, ...meWin, ...meMid], doors: meDoors,
+  ops: [
+    ...meShop.ops, ...[0.26, 6.08, 9.12, 14.94].flatMap(mePier),
+    cornice(4.04, "ink", 0.56, 0.43, 36), awning(12.02, 2.83, 2.06, "trimCream", 1.3, 0.74),
+    ...hoods(meWin, "trimCream", 0.21, 0.15), ...sills([...meWin, ...meMid], "trimCream"),
+    ...meWin.flatMap(w => [
+      box(w.x, w.y + w.h + 0.03, 0.22, 0.29, 0.22, "trimWhite"),
+      ...[-0.68, 0.68].map(dx => box(w.x + dx, w.y + 2.35, 0.3, 0.14, 0.23, "trimWhite")),
+    ]),
+    ...[6.28, 8.92].map(x => box(x, 4.6, 0.28, 9.8, 0.2, "brown")),
+    box(7.6, 8.56, 15.2, 0.075, 0.14, "trimCream"),
+    ...[3.14, 12.06].flatMap((x): Op[] => [
+      cornice(13.25, "ink", 1.05, 0.48, 12, x - 3.14, x + 3.14),
+      { k: "poly", pts: [[x - 2.1, 14.3], [x + 2.1, 14.3], [x, 15.07]], out: 0.39, thick: 0.72, tone: "ink" },
+      { k: "poly", pts: [[x - 1.55, 14.34], [x + 1.55, 14.34], [x, 14.9]], out: 0.41, thick: 0.05, tone: "slate" },
+    ]),
+    box(7.6, 14.28, 3, 0.93, 0.24, "brown", 2.85), cornice(15.08, "ink", 0.34, 0.4, 10, 6, 9.2),
+    { k: "gable", x: 7.6, y: 15.42, w: 3.41, h: 2.23, depth: 3.45, tone: "slate" },
+    box(7.6, 17.59, 0.045, 0.93, -1.49, "ink", 1.52),
+    ...[0.24, 6.04, 9.16, 14.96].map(x => box(x, 12.69, 0.47, 1.51, 0.49, "ink")),
+    // A slatted bench and bin beside the storefront, off the door approach.
+    ...[2.2, 3.89].map(x => box(x, 0, 0.09, 0.54, 1.05, "ink", -0.59)),
+    ...[0.51, 0.68, 0.85, 1.02].map(z => box(3.04, 0.54, 2.04, 0.07, z, "plank", -z + 0.09)),
+    ...[0.76, 0.95].map(y => box(3.04, y, 2.04, 0.14, 0.51, "plank", -0.48)),
+    ...[2.2, 3.89].map(x => box(x, 0.45, 0.07, 0.64, 0.48, "ink", -0.45)),
+    box(1.18, 0, 0.6, 0.94, 1.33, "ink", -0.79), box(1.18, 0.94, 0.67, 0.12, 1.36, "steel", -0.76),
+    plant(4, 14.3, 12, 2.4, 1.4, 2), plant(11, 14.3, 16, 2.4, 1.4, 2),
+  ],
+  signs: [
+    { x: 0.36, y: 4.72, w: 2.35, h: 6.6, px: 58, lines: ["MERCHANTS", "RESTAURANT & GRILL"], art: "merchantsBlade", blade: 0.44,
+      body: [0.25, 0.75, 0.008, 0.81], bg: "#267c74", ink: "#fff1cf", neon: 0.25 },
+    { x: 7.6, y: 8.38, w: 1.5, h: 0.45, lines: ["1892"], font: "slab", bg: "#caad76", ink: "#43321f", out: 0.2, neon: 0 },
+    { x: 3.14, y: 13.38, w: 3.1, h: 0.64, lines: ["DRUGS"], font: "slab", bg: "#201e19", ink: "#b6aa8c", out: 0.52, neon: 0 },
+  ],
+  flank: { at: "left", windows: [
+    ...meSide, ...row(0.35, 7.25, 5, 0.37, 1.2, 3.22, { frame: "iron", panes: "pane", bar: 0.72 }),
+    ...row(10.6, 18.6, 3, 1.22, 1.24, 1.43, { frame: "iron", panes: "sash" }),
+    ...row(19.36, 27.95, 3, 0.12, 1.1, 2.62, { frame: "iron", arch: 0.55, round: true, panes: "sash" }),
+  ], ops: [
+    ...sills(meSide, "brown"), ...hoods(meSide, "brown", 0.14, 0.11),
+    box(3.8, 0, 7.6, 0.34, 0.13, "ink"), ...[0.26, 7.4].flatMap(mePier),
+    cornice(4.04, "ink", 0.56, 0.43, 18, 0, 7.6), cornice(13.65, "ink", 0.65, 0.37, 39),
+  ], signs: [
+    { x: 12.8, y: 3.05, w: 10.1, h: 1.33, lines: ["M E R C H A N T S"], font: "slab", bg: "#224d45", ink: "#d8ca9f", out: 0.05, neon: 0 },
+    { x: 9.12, y: 0.18, w: 2.63, h: 2.58, lines: ["RESTAURANT", "& BAR"], font: "slab", bg: "#33574b", ink: "#dbcd9d", out: 0.055, neon: 0 },
+  ] },
 };
 
 // 329 Broadway. The corner cuts back to Fourth Avenue between the two projecting signs.

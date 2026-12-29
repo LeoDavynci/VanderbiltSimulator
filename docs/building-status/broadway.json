@@ -522,10 +522,12 @@
       "buildings": [
         "way/289308914"
       ],
-      "score": null,
+      "score": 85,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Restore Merchants corner sign, historic frontage and Fourth Avenue wall. Independent review 63 to 85."
+      ],
+      "done": true
     },
     {
       "name": "Honky Tonk Central",

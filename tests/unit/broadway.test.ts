@@ -102,6 +102,15 @@ describe("Lower Broadway on the map", () => {
     expect(lot.blocks?.[0]?.top).toBe(15.5);
     expect(lot.ops.some(o => o.k === "deck" && o.y === lot.height)).toBe(true);
   });
+  it("keeps Merchants’ Fourth Avenue blade, side windows and rear step", () => {
+    const lot = LOTS.find(l => l.id === "way/289308914")!;
+    expect(lot.signs.find(s => s.art === "merchantsBlade")?.x).toBeLessThan(1);
+    expect(lot.flank?.windows.filter(w => w.y > 4)).toHaveLength(16);
+    expect(lot.windows.filter(w => w.round)).toHaveLength(12);
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 11, 30), footprint)).toBe(true);
+    expect(pointInPolygon(...lotAt(lot, 3, 30), footprint)).toBe(false);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

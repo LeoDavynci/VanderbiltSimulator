@@ -760,3 +760,21 @@ Independent rubric-only result **63 to 90/100**.
 | Visible defects | 5 | 5 |
 
 The exact entrance, terrace depth and furniture arrangement are estimated. Simplified drum panel and bright uniform night glass. Rear finishes unverified.
+
+## Merchants, 401 Broadway
+
+2026-12-29. Compared [the Broadway elevation](https://commons.wikimedia.org/wiki/File%3ABroadway_and_4th_Avenue%2C_Nashville%2C_TN_%2854384489114%29.jpg), [projecting sign](https://commons.wikimedia.org/wiki/File%3AMerchants_Restaurant_and_Grill_Sign%2C_Broadway%2C_Nashville%2C_TN_%2854384282171%29.jpg) and [Fourth Avenue wall](https://commons.wikimedia.org/wiki/File%3AMerchants_Restaurant%2C_Nashville_%28Northeast_corner%29.JPG). Matched the 14.3 m lidar roof and mapped 3.3 m rear step. Corrected the tower, storefront, entrance canopy and side windows. Camera framing varies.
+
+Independent rubric-only result **63 to 85/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 17 | 17 |
+| Height | 15 | 15 |
+| Roof | 7 | 8 |
+| Facade | 7 | 12 |
+| Site | 7 | 21 |
+| Materials | 5 | 7 |
+| Visible defects | 5 | 5 |
+
+Replacement reviewer after image transfer failed. No matched aerial, rear or night views. Missing small tower pediment and side parapet step. Brick reads large and uniform, bench sits close to dispensers. Entrance position estimated.
