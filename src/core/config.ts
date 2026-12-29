@@ -2860,6 +2860,13 @@ export const CONFIG = {
     view: {}, // src/sim/footballView.ts
     game: {}, // src/systems/footballGame.ts
     crowd: {}, // the stands
+    // src/net/footballLink.ts, playing a friend. joinSec: a relay that has not answered by then does not know football. The relay closes a connection over 60 messages a second, poses included.
+    net: {
+      snapHz: 10, padHz: 15, idleHz: 4, maxHz: 30, // snapshots, a pad that changed, one that did not, and the most however fast the keys go down
+      joinSec: 4, quietSec: 2, handSec: 20, // no answer, "waiting for them", and the AI takes over
+      staleSec: 1, frameSec: 0.25, // a press or a sound that waited this long is dropped, and the most one frame may count toward the times above
+      queue: 64, rttBlend: 0.2, // most of anything kept waiting, and the share of a new round trip time in the shown one
+    },
   },
   // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
   fieldGoal: {

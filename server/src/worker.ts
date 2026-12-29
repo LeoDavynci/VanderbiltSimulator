@@ -16,7 +16,7 @@ import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_S
 import buildings from "../../public/world/buildings.json";
 import { ROOMS } from "../../src/net/lobby";
 import { KartSession } from "../../src/net/kartSession";
-import { MatchHub, parseMatchOut, type MatchMsg, type MatchOut } from "../../src/net/matches";
+import { MATCH_SPECS, MatchHub, parseMatchOut, type MatchMsg, type MatchOut } from "../../src/net/matches";
 import { KART_TOP_SIZE, type KartMsg, type KartOut, type KartState, type KartTopMsg } from "../../src/net/kart";
 import { accountOf, isAdmin, logChat, logRace, logScore } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SPORT_BURST, SPORT_RATE, SWEEP_MS, type Budget } from "./limits";
@@ -390,7 +390,9 @@ export class Room implements DurableObject {
       return;
     }
     if (!this.matches.has(me.id, m.game, m.spot)) return;
-    this.broadcast(JSON.stringify({ t: "mevt", game: m.game, spot: m.spot, id: me.id, ev: m.ev } satisfies MatchMsg), from);
+    const text = JSON.stringify({ t: "mevt", game: m.game, spot: m.spot, id: me.id, ev: m.ev } satisfies MatchMsg);
+    if (!MATCH_SPECS[m.game].seatedOnly) { this.broadcast(text, from); return; }
+    for (const [s, p] of this.players) if (s !== from && this.matches.has(p.id, m.game, m.spot)) { try { s.send(text); } catch { /* closing */ } }
   }
 
   private onTag(from: WebSocket, me: Player, m: TagOut): void {
