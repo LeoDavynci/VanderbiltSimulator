@@ -2825,6 +2825,18 @@ export const CONFIG = {
     countSec: 3, backM: 0.3, stepSpeed: 6, steerRate: 6, gazeRate: 5, // the walk to the line during the count
     maxAvgMps: 13, slackSec: 3, relayReachM: 30, // what the relay counts: fastest average, clock difference, and how near the line the runner must be
   },
+  // Football against the SEC at FirstBank Stadium (docs/plans/football.md). One block for each file, each with one owner.
+  football: {
+    rules: {}, // src/modes/footballRules.ts
+    sim: {}, // src/sim/footballSim.ts
+    ai: {}, // src/sim/footballAi.ts
+    match: {}, // src/sim/footballMatch.ts
+    pose: {}, // src/player/footballPose.ts
+    gear: {}, // src/world/footballGear.ts
+    view: {}, // src/sim/footballView.ts
+    game: {}, // src/systems/footballGame.ts
+    crowd: {}, // the stands
+  },
   // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
   fieldGoal: {
     grid: 9.2, // bearing of the field, the same as STADIUM_MASSING.grid
