@@ -32,6 +32,7 @@ export class FootballMatch implements MatchSim {
   private draws = 0; // how far along the match's generator is
   private snaps = 0; // calls made so far, for the seed of the cards
   private seen: [number[], number[]] = [[], []]; // the last plays each side ran on offense, as places in OFFENSE_PLAYS, for the coach across the field
+  private met: [number[], number[]] = [[], []]; // and the last defenses each side called, as places in DEFENSE_PLAYS
   private skip: Side | null = null; // whose drive is being played out at once
   private events: MatchEvent[] = [];
 
@@ -112,7 +113,7 @@ export class FootballMatch implements MatchSim {
       if (this.picks[side]) continue;
       const hand = this.hand(side), pad = pads[side], called = !!this.picks[us];
       const now = pad ? this.playClock <= 0 || (called && side !== us && this.t >= M.defenseSec) : called || this.t >= M.callSec;
-      this.picks[side] = (pad && hand[pad.call]) ?? (now ? hand[choose(this.state, hand, this.level(side), this.rnd, this.seen[us])] : null) ?? null;
+      this.picks[side] = (pad && hand[pad.call]) ?? (now ? hand[choose(this.state, hand, this.level(side), this.rnd, side === us ? this.met[other(us)] : this.seen[us])] : null) ?? null;
       if (side === us && this.picks[side]) this.t = 0; // the defense's time to answer starts here
     }
     const mine = this.picks[us], theirs = this.picks[other(us)];
@@ -124,8 +125,10 @@ export class FootballMatch implements MatchSim {
     if (mine?.kind !== "offense" || theirs?.kind !== "defense") return;
     const which = OFFENSE_PLAYS.indexOf(mine.play), seen = this.seen[us].filter((i) => i === which).length;
     this.seen[us] = [...this.seen[us], which].slice(-SEEN);
+    const front = DEFENSE_PLAYS.indexOf(theirs.play), met = this.met[other(us)].filter((i) => i === front).length;
+    this.met[other(us)] = [...this.met[other(us)], front].slice(-SEEN);
     const { offense, on, hashX } = this.state, { rosters, difficulty } = this.setup;
-    this.play = this.makePlay({ offense, on, hashX, rosters, offensePlay: mine.play, defensePlay: theirs.play, difficulty, human: [...this.human], seed: Math.floor(this.rnd() * 2 ** 32), seen, last: this.state.down === 4 || this.state.stage === "try" });
+    this.play = this.makePlay({ offense, on, hashX, rosters, offensePlay: mine.play, defensePlay: theirs.play, difficulty, human: [...this.human], seed: Math.floor(this.rnd() * 2 ** 32), seen, met, last: this.state.down === 4 || this.state.stage === "try" });
     this.playClock = Math.max(this.playClock, M.setSec); this.heading = attacks(this.state);
     this.enter("play");
   }
@@ -187,12 +190,12 @@ export class FootballMatch implements MatchSim {
   snapshot(): MatchSnap {
     const s = this.state, r = this.ruling, p = this.play, k = Math.round;
     return [
-      [PHASES.indexOf(this.phase), k(this.t * 100), k(this.playClock * 100), this.draws, this.snaps, this.heading, encodeCard(this.picks[0]), encodeCard(this.picks[1]), this.needle === null ? NO_NEEDLE : k(this.needle * 10000), ...this.seen.map(packSeen)],
+      [PHASES.indexOf(this.phase), k(this.t * 100), k(this.playClock * 100), this.draws, this.snaps, this.heading, encodeCard(this.picks[0]), encodeCard(this.picks[1]), this.needle === null ? NO_NEEDLE : k(this.needle * 10000), ...[...this.seen, ...this.met].map(packSeen)],
       // The clock is rounded up: at 0 the quarter would be over.
       [s.quarter, Math.ceil(s.clock * 100 - 1e-6), +s.running, s.offense, k(s.on * 10), k(s.hashX * 10), s.down, k(s.toGo * 10), ...s.score, ...s.timeouts, STAGES.indexOf(s.stage), s.opening, s.overtime ? 1 + s.overtime.first : 0, s.overtime?.possession ?? 0],
       this.stats.flatMap((x) => STATS.map((f) => k(x[f] * (f.endsWith("Yards") ? 10 : 1)))),
       r ? [CALLS.indexOf(r.call), k(r.gained * 10), +r.quarterEnded, r.points?.side ?? 0, r.points?.n ?? 0] : [],
-      p ? [OFFENSE_PLAYS.indexOf(p.setup.offensePlay), DEFENSE_PLAYS.indexOf(p.setup.defensePlay), p.setup.seed, p.setup.offense, k(p.setup.on * 10), k(p.setup.hashX * 10), +p.setup.human[0], +p.setup.human[1], p.setup.seen ?? 0] : [],
+      p ? [OFFENSE_PLAYS.indexOf(p.setup.offensePlay), DEFENSE_PLAYS.indexOf(p.setup.defensePlay), p.setup.seed, p.setup.offense, k(p.setup.on * 10), k(p.setup.hashX * 10), +p.setup.human[0], +p.setup.human[1], p.setup.seen ?? 0, p.setup.met ?? 0] : [],
       p ? p.snapshot() : [],
     ];
   }
@@ -218,7 +221,7 @@ export class FootballMatch implements MatchSim {
       score: [s[8]!, s[9]!], timeouts: [s[10]!, s[11]!], stage, opening: s[13] as Side, overtime: ot ? { first: (ot - 1) as Side, possession: s[15] as 0 | 1 } : null,
     };
     this.phase = phase; this.t = m[1]! / 100; this.playClock = m[2]! / 100; this.draws = m[3]!; this.snaps = m[4]!; this.heading = m[5]! < 0 ? -1 : 1;
-    this.picks = picks; this.needle = phase !== "kick" || m[8] === NO_NEEDLE ? null : m[8]! / 10000; this.skip = null; this.seen = [unpackSeen(m[9]!), unpackSeen(m[10]!)];
+    this.picks = picks; this.needle = phase !== "kick" || m[8] === NO_NEEDLE ? null : m[8]! / 10000; this.skip = null; this.seen = [unpackSeen(m[9]!), unpackSeen(m[10]!)]; this.met = [unpackSeen(m[11]!), unpackSeen(m[12]!)];
     this.stats = [0, 1].map((side) => Object.fromEntries(STATS.map((f, i) => [f, st[side * STATS.length + i]! / (f.endsWith("Yards") ? 10 : 1)])) as unknown as TeamStats) as [TeamStats, TeamStats];
     this.ruling = empty(r) ? null : { state: this.state, call: CALLS[r[0]!]!, gained: r[1]! / 10, quarterEnded: !!r[2], points: r[4] ? { side: r[3] as Side, n: r[4] as 1 | 2 | 3 | 6 } : null };
   }
@@ -229,7 +232,7 @@ export class FootballMatch implements MatchSim {
     if (!offensePlay || !defensePlay || !Array.isArray(body) || body.length > MAX_BODY || !body.every((x) => Number.isFinite(x))) return undefined;
     const { rosters, difficulty } = this.setup, numbers = body as number[], old = this.play;
     try {
-      const spare = this.makePlay({ offense: p[3] as Side, on: p[4]! / 10, hashX: p[5]! / 10, rosters, offensePlay, defensePlay, difficulty, human: [!!p[6], !!p[7]], seed: p[2]!, seen: p[8]!, last });
+      const spare = this.makePlay({ offense: p[3] as Side, on: p[4]! / 10, hashX: p[5]! / 10, rosters, offensePlay, defensePlay, difficulty, human: [!!p[6], !!p[7]], seed: p[2]!, seen: p[8]!, met: p[9]!, last });
       spare.applySnapshot(numbers);
       if (!spare.players.every((q) => Number.isFinite(q.x + q.z + q.h + q.yaw)) || !Number.isFinite(spare.ball.x + spare.ball.y + spare.ball.z)) return undefined;
       if (!old || old.setup.seed !== p[2] || old.setup.offensePlay !== offensePlay || old.setup.defensePlay !== defensePlay) return spare;
@@ -247,12 +250,12 @@ const STATS = ["plays", "runYards", "passYards", "completions", "attempts", "sac
 const NO_NEEDLE = 10001, MAX_BODY = 400, MANY = 1e6, HASH = Math.round(CONFIG.stadium.field.hashOffset * 10);
 type Range = readonly [number, number];
 const BIT: Range = [0, 1], COUNT: Range = [0, MANY], CARD: Range = [0, OFFENSE_PLAYS.length + DEFENSE_PLAYS.length + 2];
-const SEEN = M.calls.memory, BASE = OFFENSE_PLAYS.length + 1; // one number for the remembered plays of a side, 0 where there is none
-const MATCH: readonly Range[] = [[0, 4], COUNT, [0, M.playClock * 100], COUNT, COUNT, [-1, 1], CARD, CARD, [-10000, NO_NEEDLE], [0, BASE ** SEEN - 1], [0, BASE ** SEEN - 1]];
+const SEEN = M.calls.memory, BASE = Math.max(OFFENSE_PLAYS.length, DEFENSE_PLAYS.length) + 1, CALLED: Range = [0, BASE ** SEEN - 1]; // one number for the remembered calls of a side, 0 where there is none
+const MATCH: readonly Range[] = [[0, 4], COUNT, [0, M.playClock * 100], COUNT, COUNT, [-1, 1], CARD, CARD, [-10000, NO_NEEDLE], CALLED, CALLED, CALLED, CALLED];
 const STATE: readonly Range[] = [[1, 1000], [0, R.quarterSec * 100], BIT, BIT, [1, 999], [-HASH, HASH], [1, 4], [1, 999], COUNT, COUNT, [0, R.timeouts], [0, R.timeouts], [0, 2], BIT, [0, 2], BIT];
 const STAT: readonly Range[] = Array.from({ length: 2 * STATS.length }, () => [-MANY, MANY] as const);
 const RULING: readonly Range[] = [[0, CALLS.length - 1], [-1000, 1000], BIT, BIT, [0, 6]];
-const PLAY: readonly Range[] = [[0, OFFENSE_PLAYS.length - 1], [0, DEFENSE_PLAYS.length - 1], [0, 2 ** 32 - 1], BIT, [1, 999], [-HASH, HASH], BIT, BIT, [0, SEEN]];
+const PLAY: readonly Range[] = [[0, OFFENSE_PLAYS.length - 1], [0, DEFENSE_PLAYS.length - 1], [0, 2 ** 32 - 1], BIT, [1, 999], [-HASH, HASH], BIT, BIT, [0, SEEN], [0, SEEN]];
 const empty = (a: unknown): a is readonly [] => Array.isArray(a) && a.length === 0;
 const fits = (a: unknown, ranges: readonly Range[]): a is readonly number[] =>
   Array.isArray(a) && a.length === ranges.length && ranges.every(([lo, hi], i) => Number.isInteger(a[i]) && (a[i] as number) >= lo && (a[i] as number) <= hi);

@@ -59,17 +59,16 @@ function wantsKick(s: GameState, cards: readonly Card[], difficulty: Difficulty,
 }
 
 const GIVES: Readonly<Record<string, Readonly<Record<string, number>>>> = C.gives, KNOWN = Object.values(GIVES);
-/** Yards a defense may expect to give up to the offense's last calls, over what it gives up to all plays alike: a team that mixes its plays gives nothing away. */
-function expected(defense: string, seen: readonly number[]): number {
-  let sum = 0;
-  for (const i of seen) {
-    const yards = GIVES[OFFENSE_PLAYS[i]?.id ?? ""]?.[defense];
-    if (yards !== undefined) sum += yards - KNOWN.reduce((a, g) => a + g[defense]!, 0) / KNOWN.length;
-  }
-  return sum / (seen.length || 1);
-}
+const mean = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0) / (v.length || 1);
+/** Yards a call may expect to gain, or give up, against the other side's last calls, over what that defense gives up to all plays alike: a team that mixes its calls gives nothing away. */
+const expected = (card: Extract<Card, { play: unknown }>, seen: readonly number[]): number => mean(seen.map((i, n) => {
+  const attack = card.kind === "offense";
+  if (attack && seen.slice(0, n).filter((j) => j === i).length < C.chance) return 0; // twice may be chance, only a defense that keeps coming tells it something
+  const defense = (attack ? DEFENSE_PLAYS[i]?.id : card.play.id) ?? "", yards = GIVES[(attack ? card.play.id : OFFENSE_PLAYS[i]?.id) ?? ""]?.[defense];
+  return yards === undefined ? 0 : yards - mean(KNOWN.map((g) => g[defense]!));
+}));
 
-/** The AI's pick: an index into cards, -1 when there are none. seen: the plays the offense ran last, as places in OFFENSE_PLAYS. */
+/** The AI's pick: an index into cards, -1 when there are none. seen: what the other side called last, as places in OFFENSE_PLAYS or DEFENSE_PLAYS. */
 export function choose(s: GameState, cards: readonly Card[], difficulty: Difficulty, rnd: Rnd, seen: readonly number[] = []): number {
   const kick = cards[0]?.kind === "defense" ? null : wantsKick(s, cards, difficulty, rnd);
   if (kick) return cards.findIndex((c) => c.kind === kick);
@@ -77,8 +76,8 @@ export function choose(s: GameState, cards: readonly Card[], difficulty: Difficu
   const weights = cards.map((c) => {
     if (c.kind === "punt" || c.kind === "fieldGoal") return 0;
     if (anything) return 1;
-    if (c.kind === "offense") return C.mix[now][c.play.group];
-    return Math.exp(C.rushers[now] * (c.play.jobs.filter((j) => j.kind === "rush" || j.kind === "blitz" || j.kind === "contain").length - 4) - C.adapt[difficulty] * expected(c.play.id, seen));
+    if (c.kind === "offense") return C.mix[now][c.play.group] * Math.exp(C.answer[difficulty] * expected(c, seen));
+    return Math.exp(C.rushers[now] * (c.play.jobs.filter((j) => j.kind === "rush" || j.kind === "blitz" || j.kind === "contain").length - 4) - C.adapt[difficulty] * expected(c, seen));
   });
   let left = rnd() * weights.reduce((a, b) => a + b, 0);
   const i = weights.findIndex((w) => w > 0 && (left -= w) <= 0);

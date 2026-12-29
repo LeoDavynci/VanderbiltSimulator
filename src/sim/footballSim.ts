@@ -140,7 +140,7 @@ export class FootballSim implements PlaySim, World {
       if (theirs.swap) this.swap(1, theirs.mx, theirs.mz);
       b.wx = theirs.mx * b.top * 0.5; b.wz = theirs.mz * b.top * 0.5;
       this.accelerate(b);
-      b.x = clamp(b.x + b.vx * DT, -HALF_W, HALF_W); b.z = clamp(b.z + b.vz * DT, this.los + 0.8, GOAL + S.back);
+      b.x = clamp(b.x + b.vx * DT, -HALF_W, HALF_W); b.z = clamp(b.z + b.vz * DT, this.los + (b.i < 15 ? S.lineUp.front : S.lineUp.back), GOAL + S.back);
       b.homeX = b.x; b.homeZ = b.z;
     }
     for (const b of this.bodies) this.pose(b);
@@ -160,9 +160,10 @@ export class FootballSim implements PlaySim, World {
     if (next !== this.hands[team]) this.take(team, next);
     if (human?.swap && !attack) this.swap(team, human.mx, human.mz);
     const b = this.bodies[this.hands[team]]!;
-    if (this.mode === "pass" && attack && b.i === q.target && this.plan === 0 && b.act !== "down") { // the ball is about to reach him
-      this.plan = human ? (human.action ? 1 : human.hit ? 2 : 0) : q.land!.t < A.hands.sec ? catchStyle(this, b) : 0;
-      if (this.plan === 1) { b.air = DT; this.act(b, "catch"); }
+    if (this.mode === "pass" && attack && q.target >= 0) {
+      const r = this.bodies[q.target]!, near = q.land!.t < A.hands.sec;
+      if (this.plan === 0) this.plan = human ? (human.action ? 1 : human.hit ? 2 : 0) : near ? catchStyle(this, r) : 0; // a key pressed any time in the flight counts
+      if (this.plan === 1 && near && r.air <= 0 && r.act !== "down") { r.air = DT; this.act(r, "catch"); } // but he only leaves the ground to be at his height when it comes
     }
     if (!human) {
       if (this.mode !== "held" || q.held !== b.i) { for (const o of this.bodies) if (o.team === team) this.defenderMove(o); return; }
