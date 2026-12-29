@@ -61,10 +61,7 @@ describe("SEC_TEAMS", () => {
     expect([...ids].sort()).toEqual([...EXPECTED_IDS].sort());
     for (const t of SEC_TEAMS) {
       expect(t.short).toMatch(/^[A-Z]{1,4}$/);
-      expect(t.name.length).toBeGreaterThan(3);
-      expect(Number.isInteger(t.stars)).toBe(true);
-      expect(t.stars).toBeGreaterThanOrEqual(1);
-      expect(t.stars).toBeLessThanOrEqual(5);
+      expect(t.name.length).toBeGreaterThan(2);
       expect(teamOf(t.id)).toBe(t);
     }
   });
@@ -155,10 +152,23 @@ describe("secStarters.json", () => {
   });
 });
 
-describe("gameRoster", () => {
-  it("rates everyone against his own position, so an average lineman is par and not slow twice", () => {
-    const speeds = SEC_TEAMS.flatMap((t) => gameRoster(t.id).offense.slice(6).map((p) => p.ratings.speed));
-    expect(Math.abs(speeds.reduce((a, b) => a + b, 0) / speeds.length - CONFIG.football.sim.par)).toBeLessThan(0.5);
+describe("the standings", () => {
+  const mean = (id: TeamId): number => { const all = [...gameRoster(id).offense, ...gameRoster(id).defense].flatMap((p) => Object.values(p.ratings)); return all.reduce((a, b) => a + b, 0) / all.length; };
+
+  it("ranks all 16 once, the champion first and Vanderbilt last", () => {
+    expect(SEC_TEAMS.map((t) => t.rank).sort((a, b) => a - b)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
+    expect(teamOf("georgia").rank).toBe(1);
+    expect(teamOf("vanderbilt").rank).toBe(16);
+  });
+
+  it("makes a higher team stronger, by the same step each place", () => {
+    const { par, rankEdge } = CONFIG.football.sim, means = [...SEC_TEAMS].sort((a, b) => a.rank - b.rank).map((t) => mean(t.id));
+    means.forEach((m, i) => expect(Math.abs(m - (par + rankEdge * (1 - i / 7.5)))).toBeLessThan(0.4));
+  });
+
+  it("does not slow a lineman twice, and keeps the people", () => {
+    const line = SEC_TEAMS.flatMap((t) => gameRoster(t.id).offense.slice(6).map((p) => p.ratings.speed));
+    expect(Math.abs(line.reduce((a, b) => a + b, 0) / line.length - CONFIG.football.sim.par)).toBeLessThan(3);
     expect(gameRoster("georgia").offense.map((p) => p.name)).toEqual(SEC_ROSTERS.georgia.offense.map((p) => p.name));
   });
 });

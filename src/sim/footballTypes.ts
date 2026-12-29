@@ -27,7 +27,7 @@ export interface FootballTeam {
   readonly id: TeamId; readonly name: string; readonly short: string; // short: up to 4 letters for the score bug
   readonly home: Uniform; readonly away: Uniform;
   readonly logo: string; // served path, "" when there is none: everything must still work without it
-  readonly stars: number; // 1 to 5, shown on the opponent card
+  readonly rank: number; // 1 to 16 in the final 2026 SEC standings: how strong it plays, shown on the opponent card
 }
 export interface Uniform { readonly helmet: RGB; readonly jersey: RGB; readonly pants: RGB; readonly trim: RGB; readonly digits: RGB }
 
