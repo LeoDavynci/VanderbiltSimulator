@@ -28,6 +28,7 @@ const PLAYING = "is-football-game";
 export interface FootballHost {
   allowed(): boolean; // on foot in the world, with no other game on
   talking(): boolean; // a conversation has E
+  readonly night: () => number; // how dark it is, 0 to 1
   readonly calm: () => boolean; // "Reduce camera motion"
   readonly floorAt: (x: number, z: number) => number;
   readonly capture: () => void; // take the mouse again
@@ -55,6 +56,7 @@ export class FootballGame implements System {
   private difficulty: Difficulty = "normal";
   private leaving = false; // the question is up
   private saved = false;
+  private dark = false; // still building behind the fade
   private prompted = false;
   private dx = 0; private dy = 0;
 
@@ -128,18 +130,22 @@ export class FootballGame implements System {
     this.walker.hideAvatar();
     this.stadium.tidy();
     this.play = this.stadium.make(() => new FootballPlay({
-      scene: this.scene, events: this.events, camera: this.walker.camera, hud: this.hud!, crowd: this.crowd, sideline: this.sideline, audio: this.audio, floorAt: this.host.floorAt, calm: this.host.calm,
+      scene: this.scene, events: this.events, camera: this.walker.camera, hud: this.hud!, crowd: this.crowd, sideline: this.sideline, audio: this.audio, floorAt: this.host.floorAt, calm: this.host.calm, night: this.host.night,
     }, this.next!, this.walker.body as AbstractMesh));
     this.stadium.start();
     this.to("on");
     this.dx = this.dy = 0;
+    this.dark = true;
     this.stadium.make(() => this.run(1 / G.stepHz));
-    this.events.emit("fade", { on: false });
   }
 
   private run(dt: number): void {
     const play = this.play!, ask = this.input.pressed("KeyL");
     this.crowd.update(dt); this.sideline.update(dt);
+    if (this.dark) { // they are built a little in each update: more of them now, and nobody sees them fill up
+      for (const end = performance.now() + G.buildMs; performance.now() < end;) { this.crowd.update(0); this.sideline.update(0); }
+      if (this.t > G.darkSec) { this.dark = false; this.events.emit("fade", { on: false }); }
+    }
     if (this.hud!.blocking || !this.input.active) { // a question or a menu is up: the game waits
       this.dx = this.dy = 0;
       if (this.t > G.settleSec) { play.keys.clear(); return; }
@@ -188,7 +194,8 @@ export class FootballGame implements System {
     const { x, z } = FOOTBALL_RING, away = G.ring.radius + 1.5, yaw = FIELD_YAW + Math.PI / 2; // to the west of it, looking at it
     this.walker.placeAt(x - Math.sin(yaw) * away, CONFIG.fieldGoal.turfY + 0.05, z - Math.cos(yaw) * away, yaw);
     if (back) this.walker.enabled = true;
-    if (phase === "in" || phase === "out") this.events.emit("fade", { on: false });
+    if (phase === "in" || phase === "out" || this.dark) this.events.emit("fade", { on: false });
+    this.dark = false;
     if (back && this.input.active) this.host.capture(); // with the map open the mouse stays free
   }
 

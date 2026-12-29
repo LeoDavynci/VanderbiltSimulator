@@ -50,17 +50,17 @@ export const fitDistance = (half: number, aspect: number): number => half / (Mat
 export function shotOf(v: ViewNow, aspect: number): Shot {
   const s = v.attack ? 1 : -1, yaw = v.attack ? 0 : Math.PI; // the same way through the whole play, so W always means the same
   if (v.scene === "kick") {
-    const K = V.kick, dz = FIELD_M + POSTS_M - v.spot.z, look = Math.atan2(-v.spot.x, dz);
+    const K = V.kick, dz = FIELD_M + POSTS_M - v.spot.z, look = Math.atan2(-v.spot.x, dz) - K.aside; // from a step to the right, since he runs up on the left
     return { x: v.spot.x + Math.sin(look) * K.ahead, z: v.spot.z + Math.cos(look) * K.ahead, y: clamp(v.ball.y * K.rise, K.lookY, K.lookMaxY), yaw: look, dist: K.back + K.ahead, height: K.height };
   }
-  if (v.scene === "rest") return { x: v.ball.x * V.rest.center, z: v.ball.z, y: V.lookY, yaw, dist: V.rest.dist, height: V.rest.height };
+  if (v.scene === "rest") return { x: v.ball.x * V.rest.center, z: v.ball.z, y: V.lookY + Math.min(V.rest.lookMaxY, v.ball.y * V.rest.rise), yaw, dist: V.rest.dist, height: V.rest.height };
   if (v.scene === "set" && v.attack) { // everyone who can catch it is in the picture
     const S = V.set, [lo, hi] = v.wide, mid = (lo + hi) / 2, back = Math.max(fitDistance((hi - lo) / 2 + S.margin, aspect), v.spot.z - v.me.z + S.behind);
     return { x: lerp(mid, v.me.x, S.follow), z: v.spot.z + S.ahead, y: V.lookY, yaw, dist: back + S.ahead, height: S.height };
   }
   // Behind whoever is further back, you or the ball, with both in view.
   const C = V.chase, to = v.land && s * v.land.z < s * v.me.z ? v.land : v.ball, far = v.land ?? v.ball;
-  const a = s * v.me.z, b = s * to.z, c = s * far.z, back = Math.min(a, b) - C.behind, front = Math.max(a, b, Math.min(c, a + C.farMax)), focus = lerp(Math.min(a, b), front, C.lead) + C.ahead;
+  const a = s * v.me.z, b = s * to.z, c = s * far.z, front = Math.max(a, b, Math.min(c, a + C.farMax)), back = Math.min(a, b) - C.behind - C.back * (front - Math.min(a, b)), focus = lerp(Math.min(a, b), front, C.lead) + C.ahead;
   const spread = Math.abs(v.me.x - to.x), need = fitDistance(spread / 2 + C.margin, aspect) - (Math.min(a, b) - back), pull = clamp(need, 0, C.pullMax), deep = front - Math.min(a, b);
   return { x: lerp(v.me.x, to.x, 0.5), z: s * focus, y: V.lookY, yaw, dist: focus - back + pull, height: Math.min(C.heightMax, C.height + C.rise * (deep + pull)) };
 }
@@ -93,22 +93,24 @@ export function lookRig(r: Rig, yaw: number, pitch: number): void {
   r.lookYaw = clamp(r.lookYaw + yaw, -L.yaw, L.yaw); r.lookPitch = clamp(r.lookPitch + pitch, -L.pitch, L.pitch);
 }
 
-export interface Eye { readonly pos: Point; readonly at: Point } // x is e, z is n, y over the turf
-/** Where the camera is and what it looks at, kept out of the stands, the posts' patio and the turf. */
+export interface Eye { readonly pos: Point; readonly at: Point; readonly fov: number } // x is e, z is n, y over the turf. fov: degrees
+/** Where the camera is and what it looks at, kept out of the stands, the posts' patio and the turf. Where there is no room to stand back it opens up instead, so as much is in the picture. */
 export function eyeOf(r: Rig): Eye {
   const B = V.bounds, yaw = r.yaw + r.lookYaw, up = r.height + r.dist * Math.tan(-r.lookPitch);
   const e = r.e - Math.sin(yaw) * r.dist, n = r.n - Math.cos(yaw) * r.dist, ce = clamp(e, -B.side, B.side), cn = clamp(n, B.south, B.north);
   const lost = Math.hypot(e - ce, n - cn), S = V.shake; // pushed in: a little higher, to see the same over the men in front
   const jolt = r.shake * Math.sin(r.t * S.rate), jog = r.shake * Math.cos(r.t * S.rate * 1.3) * 0.6;
-  return { pos: { x: ce + jog, y: Math.max(B.low, Math.min(B.high, up + Math.min(B.liftMax, lost * B.lift)) + jolt), z: cn }, at: { x: r.e, y: r.y, z: r.n } };
+  const flat = Math.hypot(r.e - ce, r.n - cn), wide = lost > 0 ? Math.max(1, r.dist / Math.max(1, flat)) : 1;
+  const fov = Math.min(V.fovMax, 2 * Math.atan(Math.tan(V.fovDeg * Math.PI / 360) * wide) * 180 / Math.PI);
+  return { fov, pos: { x: ce + jog, y: Math.max(B.low, Math.min(B.high, up + Math.min(B.liftMax, lost * B.lift)) + jolt), z: cn }, at: { x: r.e, y: r.y, z: r.n } };
 }
 
 /** Where a point shows in a window of w by h pixels. behind: it is behind the camera, and x and y point away from it. */
-export function onScreen(eye: Eye, p: Point, w: number, h: number, fovDeg: number = V.fovDeg): { x: number; y: number; behind: boolean } {
+export function onScreen(eye: Eye, p: Point, w: number, h: number): { x: number; y: number; behind: boolean } {
   const fx = eye.at.x - eye.pos.x, fy = eye.at.y - eye.pos.y, fz = eye.at.z - eye.pos.z, flat = Math.hypot(fx, fz) || 1e-6, len = Math.hypot(flat, fy);
   const dx = p.x - eye.pos.x, dy = p.y - eye.pos.y, dz = p.z - eye.pos.z;
   const depth = (dx * fx + dy * fy + dz * fz) / len, right = (dx * fz - dz * fx) / flat, up = (dy * flat - (dx * fx + dz * fz) * fy / flat) / len;
-  const d = Math.max(0.05, Math.abs(depth)), k = h / 2 / Math.tan(fovDeg * Math.PI / 360) / d;
+  const d = Math.max(0.05, Math.abs(depth)), k = h / 2 / Math.tan(eye.fov * Math.PI / 360) / d;
   return { x: w / 2 + right * k, y: h / 2 - up * k, behind: depth <= 0.05 };
 }
 

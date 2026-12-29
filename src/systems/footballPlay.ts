@@ -30,6 +30,7 @@ export interface PlayWorld {
   readonly scene: Scene; readonly events: EventBus; readonly camera: UniversalCamera; readonly hud: FootballHud;
   readonly crowd: FootballCrowd; readonly sideline: FootballSideline; readonly audio: FootballAudio;
   readonly floorAt: (x: number, z: number) => number;
+  readonly night: () => number; // how dark it is, 0 to 1
   readonly calm: () => boolean; // "Reduce camera motion"
 }
 export interface GameSetup { readonly teams: Teams; readonly you: Side; readonly difficulty: Difficulty; readonly seed: number }
@@ -82,7 +83,8 @@ export class FootballPlay {
   /** Seconds the final score has been up for, 0 while the game is on. */
   get overFor(): number { return this.overT; }
 
-  look(dx: number, dy: number): void { lookRig(this.rig, dx * V.look.sensitivity, dy * V.look.sensitivity); }
+  /** The mouse looks around a little, except while it is on its way to a card. */
+  look(dx: number, dy: number): void { if (this.match.phase === "play") lookRig(this.rig, dx * V.look.sensitivity, dy * V.look.sensitivity); }
 
   /** One frame. */
   update(dt: number, keys: KeySource): void {
@@ -93,7 +95,8 @@ export class FootballPlay {
     this.show(dt);
   }
 
-  private get heading(): Heading { return this.match.phase === "call" || this.match.phase === "over" ? attacks(this.match.state) : this.match.heading; }
+  /** Which way the play goes: the one that just ended until they head for the next, then that one. */
+  private get heading(): Heading { const m = this.match; return m.phase === "call" || (m.phase === "result" && this.free) ? attacks(m.state) : m.heading; }
   private get attack(): boolean { return this.match.state.offense === this.you; }
 
   // Keys and steps
@@ -119,8 +122,8 @@ export class FootballPlay {
     this.bodies.remember(play);
     if (play) Object.assign(this.ballWas, { x: play.ball.x, y: play.ball.y, z: play.ball.z });
     if (pad && this.kick && offense === this.you && m.phase === "kick" && this.kick.t !== null) pad = { ...pad, needle: this.kick.t >= 0 || late ? this.kick.needle : null };
+    if (pad?.skip && offense !== this.you && m.phase !== "over") this.skipped = []; // it may all be done within this one step
     m.step(h, this.you ? [null, pad] : [pad, null]);
-    if (m.phase === "result" && play && m.play === play) play.step(h, [null, null]); // the match is done with it, but they still get up, cheer and sulk
     for (const e of m.drain()) this.hear(e, offense, late);
     m.state.timeouts.forEach((left, side) => { if (left < timeouts[side]! && m.state.quarter < 5) { this.tell({ text: timeoutLine(this.setup.teams[side as Side]), size: "small", side: null, cheer: false }); this.announce("timeout"); } });
     if (this.skipped && !m.skipping) this.endSkip();
@@ -142,8 +145,7 @@ export class FootballPlay {
 
   private hear(e: MatchEvent, offense: Side, late: boolean): void {
     const m = this.match, { audio, sideline, crowd } = this.world, cam = this.world.camera.position;
-    if (m.skipping || this.skipped) {
-      this.skipped ??= [];
+    if (this.skipped) {
       if (e.kind === "ruling") this.skipped.push(e.ruling);
       if (e.kind === "swapSides") this.fresh = true;
       return;
@@ -192,6 +194,7 @@ export class FootballPlay {
       this.free = false; this.punt = null; this.happy = null;
       this.kick = { state: s, heading: m.heading, spot, tee, look: Math.atan2(-spot.x, -spot.z), sweeps: 0, needle: -1, t: null, y: 0, good: null };
       this.field.endKick();
+      if (s.offense !== this.you) this.cut = true; // their kick is seen from behind their kicker, the other way round
     }
     if (m.phase === "result") {
       this.free = false;
@@ -240,10 +243,11 @@ export class FootballPlay {
     else if (m.phase === "result" && !m.skipping) {
       if (this.free || (this.fresh && this.phaseT > moodSec)) { if (!this.fresh) b.lineUp(s, dt); if (this.punt) b.punter(this.punt.side, this.punt.t); }
       else if (play) { b.follow(play, h, this.clock.alpha, dt); this.free = !this.fresh && b.release(play, this.phaseT > moodSec); }
-      else if (k) { b.mood(k.state.offense, !!k.good, dt); b.mood(other(k.state.offense), !k.good, dt); this.free = this.phaseT > moodSec; if (this.free) this.field.endKick(); }
+      else if (k) { b.mood(k.state.offense, !!k.good, dt); b.mood(other(k.state.offense), !k.good, dt); this.free = this.phaseT > moodSec; if (this.free) { this.field.endKick(); if (k.state.offense !== this.you) this.cut = true; } }
       else this.free = true;
     }
     const along: Point = { x: Math.sin(FIELD_YAW), y: 0, z: Math.cos(FIELD_YAW) }, eye = this.world.camera.position;
+    this.players.light(this.world.night());
     let holder = -1;
     if (m.phase === "play" || (m.phase === "result" && play && !this.free)) {
       const q = play!.ball, snapping = play!.phase === "live" && play!.t < F.sim.snapSec;
@@ -290,7 +294,7 @@ export class FootballPlay {
   // The camera
 
   private viewNow(): ViewNow {
-    const m = this.match, s = m.state, h = this.heading, play = m.play, k = this.kick, inPlay = m.phase === "play" && play, side = inPlay ? play.setup.offense : s.offense;
+    const m = this.match, s = m.state, h = this.heading, play = m.play, k = this.kick, inPlay = m.phase === "play" && play, side = this.free || m.phase === "call" ? s.offense : play?.setup.offense ?? k?.state.offense ?? s.offense; // a result's state is already the next one
     const world = this.ballGround(), ball: Point = { ...toPlay(h, world), y: this.ball.y - TURF }, attack = side === this.you, spot = { x: s.hashX, z: s.on * YARD };
     const none = { attack, land: null, wide: [spot.x, spot.x] as const };
     if (k && !this.free) return { ...none, scene: "kick", spot: k.tee, me: k.tee, ball: { ...k.tee, y: k.y } };
@@ -300,31 +304,27 @@ export class FootballPlay {
       const xs = RECEIVERS.map((i) => play.players[i]!.x);
       return { scene: back ? "set" : "play", attack, spot, me: mine ? ball : at(play.controlled[this.you]), ball, land, wide: [Math.min(...xs), Math.max(...xs)] };
     }
-    if (m.phase === "over" || (m.phase === "result" && !this.free) || (this.punt && this.punt.t < G.punt.flySec)) return { ...none, attack: m.phase === "over" ? true : this.wasAttack(), scene: "rest", spot, me: ball, ball };
+    if (m.phase === "over" || (m.phase === "result" && !this.free) || (this.punt && this.punt.t < G.punt.flySec)) return { ...none, scene: "rest", spot, me: ball, ball };
     const me = { x: spot.x, z: spot.z + (attack ? -5 : G.waitBack) };
     return { ...none, scene: attack ? "set" : "play", spot, me, ball: { ...spot, y: 0 }, wide: [spot.x - G.waitWide, spot.x + G.waitWide] };
-  }
-  /** During a result the state is already the next one: which way you were looking comes from the play that ended. */
-  private wasAttack(): boolean {
-    const m = this.match, side = m.play?.setup.offense ?? this.punt?.side ?? m.state.offense;
-    return this.punt ? (attacks(m.state) === this.heading) === (m.state.offense === this.you) : side === this.you;
   }
   private ballGround(): Ground {
     const o = groundWorld({ e: 0, n: 0 }), dx = this.ball.x - o.x, dz = this.ball.z - o.z, s = Math.sin(FIELD_YAW), c = Math.cos(FIELD_YAW);
     return { e: dx * c - dz * s, n: dx * s + dz * c };
   }
 
-  private eye: Eye = { pos: { x: 0, y: 1, z: 0 }, at: { x: 0, y: 1, z: 1 } };
+  private eye: Eye = { pos: { x: 0, y: 1, z: 0 }, at: { x: 0, y: 1, z: 1 }, fov: V.fovDeg };
   private film(dt: number): void {
     const engine = this.world.scene.getEngine(), cam = this.world.camera;
     this.aspect = engine.getAspectRatio(cam);
     this.w = window.innerWidth; this.h = window.innerHeight;
-    moveRig(this.rig, shotOf(this.viewNow(), this.aspect), this.heading, dt, this.cut, this.world.calm());
+    const shot = shotOf(this.viewNow(), this.aspect), low = this.match.phase === "call" ? V.callDrop : 0; // the cards cover the lower half, so the men stand higher in the picture
+    moveRig(this.rig, { ...shot, y: shot.y - low }, this.heading, dt, this.cut, this.world.calm());
     this.cut = false;
     const { pos, at } = (this.eye = eyeOf(this.rig)), p = groundWorld({ e: pos.x, n: pos.z }), t = groundWorld({ e: at.x, n: at.z });
     cam.position.set(p.x, TURF + pos.y, p.z);
     cam.setTarget(this.at.set(t.x, TURF + at.y, t.z));
-    cam.fov = V.fovDeg * Math.PI / 180;
+    cam.fov = this.eye.fov * Math.PI / 180;
     cam.minZ = V.nearM;
   }
 
@@ -345,7 +345,7 @@ export class FootballPlay {
     hud.showResult(this.note?.view ?? null);
     hud.showAnnouncer(this.say?.line ?? null);
     hud.showMoment(this.moment);
-    const meter = m.phase === "kick" && k && this.attack;
+    const meter = m.phase === "kick" && k && this.attack && (k.t ?? -1) < 0.15; // gone with the ball
     if (meter) {
       const live = k.t === null;
       events.emit("kickView", { view: { needle: k.needle, zone: zoneHalf(kickDistance(k.spot)), meter: true, live, pick: false, title: `${Math.round(kickYards(k.state))} yards`, tone: "", hint: s.stage === "try" ? "For one point" : "For three points", score: 0, best: 0, text: "" } });
@@ -363,14 +363,14 @@ export class FootballPlay {
     const p = this.match.play!, attack = p.setup.offense === this.you;
     if (p.phase === "set") return attack ? "set" : "defense";
     const { held } = p.ball, mine = held >= 0 && (held < 11) === attack;
-    if (held < 0) return p.ball.land ? "air" : "defense";
+    if (held < 0) return p.ball.land ? "air" : attack ? null : "defense";
     return !mine ? "defense" : held === 0 && p.players[0]!.z <= p.setup.on * YARD ? "quarterback" : "runner";
   }
 
   private labels(): Parameters<FootballHud["showField"]>[0] {
     const p = this.match.play!, attack = p.setup.offense === this.you, throwing = attack && (p.phase === "set" || (p.ball.held === 0 && p.players[0]!.z <= p.setup.on * YARD));
     const over = (i: number, y: number): { x: number; y: number } | null => { const b = this.bodies.all[bodyOf(p.setup.offense, i)]!, q = onScreen(this.eye, { x: b.e, y: b.h + y, z: b.n }, this.w, this.h); return q.behind ? null : q; };
-    const g = this.ballGround(), mine = p.controlled[this.you];
+    const g = this.ballGround(), mine = attack && p.ball.held < 0 && p.ball.target >= 0 ? p.ball.target : p.controlled[this.you]; // your own pass: whom it is for
     return {
       badges: RECEIVERS.map((i) => (throwing ? over(i, G.badgeY) : null)), held: this.keys.held, you: throwing && p.phase === "set" ? null : over(mine, G.youY),
       ball: p.ball.held === mine || p.phase === "set" ? null : onScreen(this.eye, { x: g.e, y: this.ball.y - TURF, z: g.n }, this.w, this.h),

@@ -99,7 +99,7 @@ export class FootballBodies {
         if (!m.shown) this.enter(m, m === this.movers[bodyOf(0, i)] ? 0 : 1, at.n);
         m.follows = true; m.offE = m.e - at.e; m.offN = m.n - at.n; m.goal = null; m.leaves = false; m.kick = -1;
       }
-      const gap = Math.hypot(m.offE, m.offN), v = gap > W.farM ? Infinity : set ? clamp(gap / S.set, W.slow, S.setMax) : S.live, left = gap > 1e-3 ? Math.max(0, gap - v * dt) / gap : 0;
+      const gap = Math.hypot(m.offE, m.offN), v = gap > W.farM ? Infinity : set ? clamp(gap / S.set, S.setMin, Math.max(S.setMax, gap / S.set)) : S.live, left = gap > 1e-3 ? Math.max(0, gap - v * dt) / gap : 0;
       m.offE *= left; m.offN *= left;
       const e = at.e + m.offE, n = at.n + m.offN, de = e - m.e, dn = n - m.n, moved = Math.hypot(de, dn), far = gap * left > S.run;
       if (dt > 0) m.speed = Math.min(12, moved / dt);
@@ -127,9 +127,9 @@ export class FootballBodies {
   lineUp(s: GameState, dt: number): void { this.gather(s, attacks(s), waiting(s), dt); }
   /** The same for a kick: at contact (t 0) the line blocks and the others jump. */
   kick(s: GameState, h: Heading, spot: Flat, look: number, t: number | null, dt: number): void {
-    this.gather(s, h, kicking(s, spot), dt);
+    this.gather(s, h, kicking(s, spot), dt, W.hurrySec);
     const m = this.movers[kickerOf(s.offense)]!, { at, yaw } = kickerAt(spot, look, t ?? -Infinity), g = toGround(h, at);
-    if (!m.shown) this.enter(m, s.offense, g.n);
+    if (!m.shown) { this.enter(m, s.offense, g.n); m.e = g.e; m.n = g.n; m.yaw = turned(h, yaw); } // the ball is his at once, with the clock running
     m.leaves = false; m.goal = g; m.goalYaw = turned(h, yaw); m.ready = "ready";
     if (t !== null) {
       const moved = Math.hypot(g.e - m.e, g.n - m.n);
@@ -142,7 +142,7 @@ export class FootballBodies {
       const b = this.movers[bodyOf(s.offense, i)]!;
       if (i === 1 || !b.shown || b.speed > 0.5) continue;
       const rush = t !== null && t > -0.15 && t < G.kick.rush;
-      this.does(b, i === 0 ? "stance" : rush ? (i < 11 ? "block" : "swat") : "stance", dt);
+      this.does(b, rush && i > 0 ? (i < 11 ? "block" : "swat") : i > 0 && t !== null && t >= G.kick.rush ? "ready" : "stance", dt);
       b.h = rush && i > 10 ? 0.45 * Math.max(0, Math.sin(Math.PI * clamp(t / G.kick.rush, 0, 1))) : 0;
     }
   }
@@ -156,7 +156,7 @@ export class FootballBodies {
     for (let i = side * SQUAD; i < (side + 1) * SQUAD; i++) { const m = this.movers[i]!; if (m.shown && !m.leaves) { m.speed = 0; m.h = 0; m.kick = -1; this.does(m, happy ? "celebrate" : "slump", dt); } }
   }
 
-  private gather(s: GameState, h: Heading, spots: readonly ({ at: Flat; yaw: number } | null)[], dt: number): void {
+  private gather(s: GameState, h: Heading, spots: readonly ({ at: Flat; yaw: number } | null)[], dt: number, closeSec: number = W.closeSec): void {
     const on = new Set<Mover>();
     spots.forEach((spot, i) => {
       if (!spot) return;
@@ -165,7 +165,7 @@ export class FootballBodies {
       if (!m.shown) this.enter(m, i < 11 ? s.offense : other(s.offense), g.n);
       m.follows = false; m.leaves = false; m.goal = g; m.goalYaw = turned(h, spot.yaw); m.kick = -1; m.ready = "ready";
     });
-    for (const m of this.movers) { if (!on.has(m)) { m.follows = false; this.leave(m); } this.walk(m, dt); }
+    for (const m of this.movers) { if (!on.has(m)) { m.follows = false; this.leave(m); } this.walk(m, dt, closeSec); }
     this.apart(on);
   }
 
@@ -180,13 +180,13 @@ export class FootballBodies {
     m.goal = { e: (this.movers.indexOf(m) < SQUAD ? -1 : 1) * G.bench.side, n: clamp(m.n + (this.rnd() - 0.5) * G.bench.far, 4, FIELD_M - 4) };
   }
 
-  private walk(m: Mover, dt: number): void {
+  private walk(m: Mover, dt: number, closeSec: number = W.closeSec): void {
     if (!m.shown || !m.goal || dt <= 0) return;
     m.h = 0;
     const de = m.goal.e - m.e, dn = m.goal.n - m.n, d = Math.hypot(de, dn);
     if (m.leaves && d < 1) { m.shown = false; m.goal = null; return; }
     if (!m.leaves && d > W.farM * 1.6) { m.e = m.goal.e; m.n = m.goal.n; m.speed = 0; return; } // the other end of the field: nobody waits for that
-    const want = d < W.near ? 0 : clamp(d / W.closeSec, W.slow, W.fast);
+    const want = d < W.near ? 0 : clamp(d / closeSec, W.slow, Math.max(W.fast, d / W.wholeSec));
     m.speed += clamp(want - m.speed, -W.accel * 2 * dt, W.accel * dt);
     const step = Math.min(d, m.speed * dt);
     if (d > 1e-3) { m.e += de / d * step; m.n += dn / d * step; }
