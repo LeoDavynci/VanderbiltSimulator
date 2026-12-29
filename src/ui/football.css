@@ -3,14 +3,15 @@
 .u-fb { --u: clamp(.85px, min(.139vh, .0781vw), 2.2px); --turf: #1e3a24; position: absolute; inset: 0; z-index: 3; pointer-events: none; font-size: calc(var(--u) * 14); font-variant-numeric: tabular-nums; }
 body.is-title .u-fb { display: none; }
 #ui .u-fb :is(h2, p) { margin: 0; }
-.u-fb .u-panel { --r-in: calc(var(--u) * 8); --gap: calc(var(--u) * 8); padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); background: rgba(16, 14, 15, .82); }
+.u-fb .u-panel { --r-in: calc(var(--u) * 8); --gap: calc(var(--u) * 8); padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); }
 .u-fb .u-btn { pointer-events: auto; width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); padding: calc(var(--u) * 7) calc(var(--u) * 14); border-radius: var(--r-in); white-space: nowrap; }
-#ui .u-fb .u-btn { font-size: calc(var(--u) * 14) !important; } #ui .u-fb-foot .u-btn { font-size: calc(var(--u) * 15) !important; } /* ui.css fixes every button at 15px */
-.u-fb kbd { display: inline-grid; place-items: center; min-width: calc(var(--u) * 19); padding: calc(var(--u) * 1) calc(var(--u) * 5); border: 1px solid rgba(255, 255, 255, .4); border-radius: calc(var(--u) * 5); font: inherit; font-size: calc(var(--u) * 12); font-weight: 700; line-height: 1.35; color: #fff; }
-.u-fb .u-btn.primary kbd { color: #111; border-color: rgba(0, 0, 0, .45); }
+#ui .u-fb .u-btn { font-size: calc(var(--u) * 15) !important; } /* ui.css fixes every button at 15px */
+.u-fb kbd { display: inline-grid; place-items: center; min-width: calc(var(--u) * 20); padding: calc(var(--u) * 1) calc(var(--u) * 6); background: var(--surface); border: 1px solid var(--border); border-radius: calc(var(--u) * 6); corner-shape: squircle; font: inherit; font-size: calc(var(--u) * 12); font-weight: 600; line-height: 1.35; letter-spacing: normal; text-transform: none; color: var(--fg); }
+.u-fb .u-btn.primary kbd { color: #111; background: rgba(0, 0, 0, .08); border-color: rgba(0, 0, 0, .35); }
 /* The campus HUD is put away for the game. The hotbar keeps its place, since the kick bar sits on it. */
 body.is-football :is(.u-mini-box, .u-top, .u-br, .u-hotbar-cap, .u-hotbar-warn) { display: none; }
 body.is-football :is(.u-hotbar-bar, .u-kick-bar .u-disc-score) { visibility: hidden; } /* a field goal in a game has no kicking score */
+body.is-football:has(.u-fb-call:not([hidden])) .u-chat:not(.open) { visibility: hidden; } /* card 1 covers the chat box at 1920 x 1080 */
 
 .u-fb-crest { --d: calc(var(--u) * 30); position: relative; flex: none; display: grid; place-items: center; width: var(--d); height: var(--d); border-radius: 50%; background: var(--ink); color: var(--main); overflow: hidden; }
 .u-fb-crest b { font-size: calc(var(--d) * .32); font-weight: 900; line-height: 1; }
@@ -20,14 +21,14 @@ body.is-football :is(.u-hotbar-bar, .u-kick-bar .u-disc-score) { visibility: hid
 /* Score bug */
 .u-fb .u-fb-bug { --r-in: calc(var(--u) * 7); --gap: calc(var(--u) * 5); position: absolute; top: calc(var(--u) * 14); left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; gap: var(--gap); height: calc(var(--u) * 54); white-space: nowrap; }
 .u-fb-side { display: flex; align-items: center; gap: calc(var(--u) * 8); min-width: calc(var(--u) * 152); padding: 0 calc(var(--u) * 10); border-radius: var(--r-in); background: var(--main); color: var(--ink); box-shadow: inset 0 calc(var(--u) * -3) var(--edge), inset 0 0 0 1px rgba(255, 255, 255, .16); }
-.u-fb:has(.u-fb-pick, .u-fb-card.wide) .u-fb-bug { display: none; } /* under a tall screen */
+.u-fb:has(.u-fb-pick, .u-fb-card.wide) :is(.u-fb-bug, .u-fb-top) { display: none; } /* under a tall screen */
 .u-fb-bug .u-fb-crest:not(.has) { display: none; } /* the short name is right beside it */
 .u-fb-who { display: grid; gap: calc(var(--u) * 4); } .u-fb-who > div { display: flex; align-items: center; gap: calc(var(--u) * 6); } .u-fb-who b { font-size: calc(var(--u) * 17); font-weight: 900; line-height: 1; }
 .u-fb-has { width: calc(var(--u) * 18); height: calc(var(--u) * 14); margin-block: calc(var(--u) * -2); fill: currentColor; visibility: hidden; } .u-fb-has .lace { fill: none; stroke: var(--main); stroke-width: 1.5; } .u-fb-side.has .u-fb-has { visibility: visible; }
 .u-fb-marks { display: flex; gap: calc(var(--u) * 3); } .u-fb-marks i { width: calc(var(--u) * 12); height: calc(var(--u) * 4); border-radius: calc(var(--u) * 2); border: 1px solid currentColor; } .u-fb-marks i.on { background: currentColor; }
 .u-fb-score { margin-left: auto; padding-left: calc(var(--u) * 6); font-size: calc(var(--u) * 31); font-weight: 900; line-height: 1; }
 .u-fb-time { display: grid; align-content: center; justify-items: center; min-width: calc(var(--u) * 54); line-height: 1.1; } .u-fb-time span { font-size: calc(var(--u) * 12); font-weight: 700; color: var(--fg-2); } .u-fb-time b { font-size: calc(var(--u) * 19); font-weight: 900; } .u-fb-time :empty { display: none; } .u-fb-time span:has(+ b:empty) { font-size: calc(var(--u) * 19); font-weight: 900; color: #fff; }
-.u-fb-down { display: grid; place-content: center; justify-items: center; line-height: 1.1; min-width: calc(var(--u) * 92); padding: 0 calc(var(--u) * 10); border-radius: var(--r-in); background: #ffd23f; color: #111; font-size: calc(var(--u) * 17); font-weight: 900; } .u-fb-down b { font-weight: inherit; } .u-fb-down span { font-size: calc(var(--u) * 12); font-weight: 700; } .u-fb-down :empty { display: none; }
+.u-fb-down { display: grid; place-content: center; justify-items: center; line-height: 1.1; min-width: calc(var(--u) * 92); padding: 0 calc(var(--u) * 10); border-radius: var(--r-in); background: var(--sport-gold); color: #111; font-size: calc(var(--u) * 17); font-weight: 900; } .u-fb-down b { font-weight: inherit; } .u-fb-down span { font-size: calc(var(--u) * 12); font-weight: 700; } .u-fb-down :empty { display: none; }
 .u-fb-play { display: grid; place-items: center; min-width: calc(var(--u) * 34); border-radius: var(--r-in); background: rgba(255, 255, 255, .14); font-size: calc(var(--u) * 17); font-weight: 900; } .u-fb-play.late { background: #c81e2b; color: #fff; }
 
 /* Result, announcer and quarter cards */
@@ -49,40 +50,40 @@ body.is-football :is(.u-hotbar-bar, .u-kick-bar .u-disc-score) { visibility: hid
 .u-fb-count { min-width: calc(var(--u) * 18); border-radius: calc(var(--u) * 5); background: rgba(255, 255, 255, .18); font-weight: 700; }
 .u-fb-cards { display: flex; justify-content: center; gap: calc(var(--u) * 8); width: 100%; }
 .u-fb .u-fb-play-card { --gap: calc(var(--u) * 7); pointer-events: auto; flex: 0 1 calc(var(--u) * 202); min-width: 0; display: grid; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 5); font: inherit; color: var(--fg); text-align: left; cursor: pointer; transition: transform .12s, background .12s; }
-.u-fb-play-card:is(:hover, :focus-visible):not(:disabled) { transform: translateY(calc(var(--u) * -4)); background: rgba(52, 46, 46, .92); outline: 2px solid #fff; } .u-fb-cards.waiting { opacity: .45; }
+.u-fb-play-card:is(:hover, :focus-visible):not(:disabled) { transform: translateY(calc(var(--u) * -4)); background: color-mix(in oklab, var(--panel), white 14%); outline: calc(var(--u) * 2) solid #fff; } .u-fb-cards.waiting { opacity: .45; }
 .u-fb-play-name { display: flex; align-items: center; gap: calc(var(--u) * 7); min-width: 0; } .u-fb-play-name b { font-size: calc(var(--u) * 15); font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .u-fb-blurb { font-size: calc(var(--u) * 12); line-height: 1.3; color: var(--fg-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.6em; }
 
 .u-fb-art { display: block; width: 100%; aspect-ratio: 2; border-radius: var(--r-in); background: var(--turf); stroke-linecap: round; stroke-linejoin: round; }
 .u-fb-art :is(path, polyline) { fill: none; stroke-width: .55; } .u-fb-art .yard { stroke: rgba(255, 255, 255, .1); stroke-width: .25; } .u-fb-art .scrimmage { stroke: #6db3ff; stroke-width: .4; }
-.u-fb-art circle.us { fill: #fff; } .u-fb-art circle.ball { fill: #ffd23f; } .u-fb-art circle.them { fill: none; stroke: rgba(255, 255, 255, .6); stroke-width: .35; }
-.u-fb-art :is(.route, .rush) { stroke: #fff; } .u-fb-art .carry { stroke: #ffd23f; stroke-width: .8; } .u-fb-art .blitz { stroke: #ff7a5c; stroke-width: .8; } .u-fb-art .man { stroke: rgba(255, 255, 255, .7); stroke-width: .35; stroke-dasharray: .9 .9; } .u-fb-art .drop { stroke: #8fd0ff; stroke-width: .35; } .u-fb-art .bar { stroke: #fff; }
-.u-fb-art .tip { stroke: none; fill: #fff; } .u-fb-art .tip.carry { fill: #ffd23f; } .u-fb-art .tip.blitz { fill: #ff7a5c; }
-.u-fb-art .zone { fill: rgba(125, 200, 255, .24); } .u-fb-art .posts { stroke: #ffd23f; stroke-width: 1; } .u-fb-art .flight { stroke: #fff; stroke-dasharray: 1 1.2; } .u-fb-art .leather { fill: #b5713a; stroke: #fff; stroke-width: .3; }
+.u-fb-art circle.us { fill: #fff; } .u-fb-art circle.ball { fill: var(--sport-gold); } .u-fb-art circle.them { fill: none; stroke: rgba(255, 255, 255, .6); stroke-width: .35; }
+.u-fb-art :is(.route, .rush) { stroke: #fff; } .u-fb-art .carry { stroke: var(--sport-gold); stroke-width: .8; } .u-fb-art .blitz { stroke: var(--sport-red); stroke-width: .8; } .u-fb-art .man { stroke: rgba(255, 255, 255, .7); stroke-width: .35; stroke-dasharray: .9 .9; } .u-fb-art .drop { stroke: #8fd0ff; stroke-width: .35; } .u-fb-art .bar { stroke: #fff; }
+.u-fb-art .tip { stroke: none; fill: #fff; } .u-fb-art .tip.carry { fill: var(--sport-gold); } .u-fb-art .tip.blitz { fill: var(--sport-red); }
+.u-fb-art .zone { fill: rgba(125, 200, 255, .24); } .u-fb-art .posts { stroke: var(--sport-gold); stroke-width: 1; } .u-fb-art .flight { stroke: #fff; stroke-dasharray: 1 1.2; } .u-fb-art .leather { fill: #b5713a; stroke: #fff; stroke-width: .3; }
 
 /* Over the field */
 .u-fb-field > * { position: absolute; left: 0; top: 0; }
 .u-fb-badge { --p: 0; --pass: #8fd0ff; --d: calc(var(--u) * 26); width: 0; height: 0; } .u-fb-badge::before { content: ""; position: absolute; width: calc(var(--d) * 1.42); height: calc(var(--d) * 1.42); left: calc(var(--d) * -.71); top: calc(var(--d) * -.71); border-radius: 50%; background: conic-gradient(var(--pass) calc(var(--p) * 360deg), rgba(0, 0, 0, .55) 0); opacity: 0; } .u-fb-badge.held::before { opacity: 1; }
-.u-fb-badge b { position: absolute; width: var(--d); height: var(--d); left: calc(var(--d) / -2); top: calc(var(--d) / -2); display: grid; place-items: center; border-radius: 50%; background: #111; border: calc(var(--u) * 2) solid #fff; color: #fff; font-size: calc(var(--u) * 15); font-weight: 900; line-height: 1; } .u-fb-badge.held { z-index: 1; } .u-fb-badge[data-pass="Touch"] { --pass: #ffd23f; } .u-fb-badge[data-pass="Bullet"] { --pass: #ff7a5c; }
+.u-fb-badge b { position: absolute; width: var(--d); height: var(--d); left: calc(var(--d) / -2); top: calc(var(--d) / -2); display: grid; place-items: center; border-radius: 50%; background: #111; border: calc(var(--u) * 2) solid #fff; color: #fff; font-size: calc(var(--u) * 15); font-weight: 900; line-height: 1; } .u-fb-badge.held { z-index: 1; } .u-fb-badge[data-pass="Touch"] { --pass: var(--sport-gold); } .u-fb-badge[data-pass="Bullet"] { --pass: var(--sport-red); }
 .u-fb-badge.held::after { content: attr(data-pass); position: absolute; bottom: calc(var(--d) * .85); left: 0; transform: translateX(-50%); padding: calc(var(--u) * 2) calc(var(--u) * 7); border-radius: calc(var(--u) * 6); background: var(--pass); color: #111; font-size: calc(var(--u) * 13); font-weight: 900; }
  .u-fb-badge.held b { background: #fff; color: #111; }
-.u-fb-you { width: 0; height: 0; } .u-fb-you::before, .u-fb-you::after { content: ""; position: absolute; left: calc(var(--u) * -12); top: calc(var(--u) * -20); width: calc(var(--u) * 24); height: calc(var(--u) * 18); background: #111; clip-path: polygon(0 0, 100% 0, 50% 100%); } .u-fb-you::after { left: calc(var(--u) * -8); top: calc(var(--u) * -18); width: calc(var(--u) * 16); height: calc(var(--u) * 12); background: #ffd23f; }
-.u-fb-arrow { width: 0; height: 0; } .u-fb-arrow svg { position: absolute; width: calc(var(--u) * 34); height: calc(var(--u) * 34); left: calc(var(--u) * -17); top: calc(var(--u) * -17); fill: #ffd23f; stroke: #111; stroke-width: 1.8; stroke-linejoin: round; }
+.u-fb-you { width: 0; height: 0; } .u-fb-you::before, .u-fb-you::after { content: ""; position: absolute; left: calc(var(--u) * -12); top: calc(var(--u) * -20); width: calc(var(--u) * 24); height: calc(var(--u) * 18); background: #111; clip-path: polygon(0 0, 100% 0, 50% 100%); } .u-fb-you::after { left: calc(var(--u) * -8); top: calc(var(--u) * -18); width: calc(var(--u) * 16); height: calc(var(--u) * 12); background: var(--sport-gold); }
+.u-fb-arrow { width: 0; height: 0; } .u-fb-arrow svg { position: absolute; width: calc(var(--u) * 34); height: calc(var(--u) * 34); left: calc(var(--u) * -17); top: calc(var(--u) * -17); fill: var(--sport-gold); stroke: #111; stroke-width: 1.8; stroke-linejoin: round; }
 
 /* Full screens */
-.u-fb-screen { position: absolute; inset: 0; display: grid; place-items: center; padding: calc(var(--u) * 12); pointer-events: auto; background: rgba(8, 10, 14, .5); animation: u-fb-fade .2s ease both; }
-.u-fb-screen > .u-panel { --r-in: calc(var(--u) * 10); --gap: calc(var(--u) * 20); display: grid; gap: calc(var(--u) * 16); max-width: 100%; max-height: 100%; overflow-y: auto; }
+.u-fb-screen { position: absolute; inset: 0; display: grid; place-items: center; padding: calc(var(--u) * 12); pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 35%); animation: u-fb-fade .2s ease both; }
+.u-fb-screen > .u-panel { --r-in: calc(var(--u) * 20); --gap: calc(var(--u) * 20); display: grid; gap: calc(var(--u) * 16); max-width: 100%; max-height: 100%; overflow-y: auto; }
 .u-fb-pick { width: calc(var(--u) * 1100); } .u-fb-card { width: calc(var(--u) * 440); } .u-fb-card.wide { width: calc(var(--u) * 560); }
-.u-fb-head h2 { font-size: calc(var(--u) * 27); font-weight: 900; line-height: 1.1; } .u-fb-head p { padding-top: calc(var(--u) * 4); font-size: calc(var(--u) * 15); color: var(--fg-2); } .u-fb-card .u-fb-head { text-align: center; }
+.u-fb-head h2 { font-size: calc(var(--u) * 24); font-weight: 900; line-height: 1.1; letter-spacing: .06em; text-transform: uppercase; } .u-fb-head p { padding-top: calc(var(--u) * 4); font-size: calc(var(--u) * 15); color: var(--fg-2); } .u-fb-card .u-fb-head { text-align: center; }
 .u-fb-teams { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 10); }
 .u-fb-team { pointer-events: auto; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: calc(var(--u) * 6); min-width: 0; padding: calc(var(--u) * 12) calc(var(--u) * 10) calc(var(--u) * 11); border: 0; border-radius: var(--r-in); background: var(--main); color: var(--ink); font: inherit; cursor: pointer; box-shadow: inset 0 calc(var(--u) * -4) var(--edge), inset 0 0 0 1px rgba(255, 255, 255, .16); }
 .u-fb-team .u-fb-crest { --d: calc(var(--u) * 64); } .u-fb-team .u-fb-name { font-size: calc(var(--u) * 17); font-weight: 700; line-height: 1.15; text-align: center; }
 .u-fb-team-foot { display: flex; justify-content: space-between; width: 100%; font-size: calc(var(--u) * 14); font-weight: 600; }
 .u-fb-team:hover { outline: calc(var(--u) * 2) solid rgba(255, 255, 255, .6); outline-offset: calc(var(--u) * 2); } .u-fb-team[aria-pressed="true"] { outline: calc(var(--u) * 3) solid #fff; outline-offset: calc(var(--u) * 2); }
-.u-fb-foot { display: flex; align-items: center; justify-content: flex-end; gap: calc(var(--u) * 10); } .u-fb-foot > .u-btn { min-height: calc(var(--u) * 42); padding-inline: calc(var(--u) * 20); } .u-fb-pick .u-fb-foot > .u-btn:first-child { margin-right: auto; }
+.u-fb-foot { display: flex; align-items: center; justify-content: flex-end; gap: calc(var(--u) * 10); } .u-fb-foot > .u-btn { min-height: calc(var(--u) * 40); padding-inline: calc(var(--u) * 20); border-radius: 999px; } .u-fb-pick .u-fb-foot > .u-btn:first-child { margin-right: auto; }
 .u-fb-card .u-fb-foot > .u-btn { flex: 1; }
-.u-fb-levels { display: flex; gap: calc(var(--u) * 4); padding: calc(var(--u) * 4); border-radius: calc(var(--r-in) + var(--u) * 4); background: var(--surface); } .u-fb-levels .u-btn { min-height: calc(var(--u) * 34); border-color: transparent; } .u-fb-levels .u-btn[aria-pressed="true"] { background: #fff; color: #111; font-weight: 700; }
-.u-fb-screen .u-btn:focus-visible { outline: calc(var(--u) * 3) solid #ffd23f; outline-offset: calc(var(--u) * 2); }
+.u-fb-levels { display: flex; gap: calc(var(--u) * 4); padding: calc(var(--u) * 4); border-radius: 999px; background: var(--surface); } .u-fb-levels .u-btn { min-height: calc(var(--u) * 34); border-color: transparent; border-radius: 999px; } .u-fb-levels .u-btn[aria-pressed="true"] { background: rgba(255, 255, 255, .28); border-color: transparent; color: #fff; font-weight: 700; }
+.u-fb-screen .u-btn:focus-visible { outline: calc(var(--u) * 2) solid #fff; outline-offset: calc(var(--u) * 2); }
 .u-fb-match { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 10); }
 .u-fb-seat { display: grid; justify-items: center; align-content: start; gap: calc(var(--u) * 6); padding: calc(var(--u) * 14) calc(var(--u) * 10); border-radius: var(--r-in); background: var(--main); color: var(--ink); box-shadow: inset 0 calc(var(--u) * -4) var(--edge), inset 0 0 0 1px rgba(255, 255, 255, .16); } .u-fb-seat .u-fb-crest { --d: calc(var(--u) * 64); } .u-fb-seat .u-fb-name { font-size: calc(var(--u) * 17); font-weight: 700; } .u-fb-points { font-size: calc(var(--u) * 58); font-weight: 900; line-height: 1; }
 .u-fb-seat.empty { --main: rgba(255, 255, 255, .08); --ink: #fff; --edge: transparent; } .u-fb-seat.empty .u-fb-crest { background: rgba(255, 255, 255, .2); color: #fff; }
