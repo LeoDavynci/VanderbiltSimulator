@@ -2,7 +2,7 @@ import "./football.css";
 import { CONFIG } from "../core/config";
 import { type Card, type DefensePlay, type Difficulty, type FootballTeam, type GameState, type OffensePlay, type Side, type TeamId, type TeamStats } from "../sim/footballTypes";
 import { el } from "./dom";
-import { ANNOUNCER, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, quarterShort, type ResultView, statRows, teamPaint, TEXT } from "./footballText";
+import { ANNOUNCER, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
 import { splitKeys } from "./howToPlayData";
 import { celebrate } from "./kickHud";
 import { setSportText } from "./sportBar";
@@ -171,7 +171,7 @@ export class FootballHud {
   private readonly root: HTMLElement;
   private readonly bug: HTMLElement;
   private readonly sides: { box: HTMLElement; score: HTMLElement; marks: HTMLElement[] }[] = [];
-  private readonly bugWords: Record<"quarter" | "clock" | "down" | "play", HTMLElement>;
+  private readonly bugWords: Record<"quarter" | "clock" | "down" | "spot" | "play", HTMLElement>;
   private readonly result: HTMLElement; private readonly line: HTMLElement; private readonly announcer: HTMLElement;
   private readonly moment: HTMLElement; private readonly momentWords: [HTMLElement, HTMLElement];
   private readonly low: HTMLElement;
@@ -198,7 +198,8 @@ export class FootballHud {
     this.bug = el("div", "u-panel u-fb-bug", "", root);
     for (let i = 0; i < 2; i++) this.sides.push({ box: el("div", "u-fb-side", "", this.bug), score: el("b", "u-fb-score"), marks: [0, 1, 2].map(() => el("i")) });
     const time = el("div", "u-fb-time", "", this.bug);
-    this.bugWords = { quarter: el("span", "", "", time), clock: el("b", "", "", time), down: el("div", "u-fb-down", "", this.bug), play: el("div", "u-fb-play", "", this.bug) };
+    const down = el("div", "u-fb-down", "", this.bug);
+    this.bugWords = { quarter: el("span", "", "", time), clock: el("b", "", "", time), down: el("b", "", "", down), spot: el("span", "", "", down), play: el("div", "u-fb-play", "", this.bug) };
 
     const top = el("div", "u-fb-top", "", root);
     this.result = el("div", "u-panel u-fb-result", "", top);
@@ -318,7 +319,7 @@ export class FootballHud {
     const w = this.bugWords, over = s.stage === "over", late = playClock !== null && playClock <= H.lateSec;
     setSportText(w.quarter, over ? "" : quarterShort(s.quarter));
     setSportText(w.clock, over || s.quarter > 4 ? "" : clockText(s.clock)); // no clock in overtime
-    setSportText(w.down, downShort(s));
+    setSportText(w.down, downShort(s)); setSportText(w.spot, spotText(s, teams));
     w.play.hidden = playClock === null || over;
     setSportText(w.play, String(Math.max(0, Math.ceil(playClock ?? 0))));
     if (this.changed("late", String(late))) w.play.classList.toggle("late", late);
