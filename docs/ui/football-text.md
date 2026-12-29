@@ -70,7 +70,7 @@ One line for every `call` value in `Ruling` (`src/sim/footballTypes.ts`). Slots:
 | `fumble` | `Fumble! {team} ball.` |
 | `downs` | `Turnover on downs. {team} ball.` |
 | `punt` | `Punt of {yards} yards. {team} ball.` |
-| `touchback` | `Touchback. {team} ball on the 25.` |
+| `touchback` | `Touchback. {team} ball on the 20.` |
 
 ## Game flow texts
 
@@ -131,7 +131,7 @@ Short, dry and funny. Never mention a player's name, an injury, or insult a scho
 | 16 | `Fumble. Possession is now a suggestion.` |
 | 17 | `Turnover on downs. The sticks stayed put.` |
 | 18 | `Nice punt. Nobody had to run back for it, either.` |
-| 19 | `Touchback. Everyone starts at the 25, like a polite board game.` |
+| 19 | `Touchback. Take it to the 20, like a polite board game.` |
 | 20 | `Big hit on the turf. Everyone popped right back up, as promised.` |
 | 21 | `Timeout called. A good moment to check your posture.` |
 | 22 | `Play clock hit zero, so we snapped it anyway. No flags here.` |
