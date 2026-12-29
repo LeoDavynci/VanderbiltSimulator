@@ -6,8 +6,7 @@ import type { ArchHood, FeatureWindow, Massing, ParapetGable, RoofTone, Slab, Sl
 // corner, at the NE corner of the east wing); the ground rises about 2.5 m to the west and south.
 //
 // Zones and their wall kinds (estimates by eye unless noted):
-// - Main block, cross wings and end pavilions: brick_calhoun (tall grouped windows, buff trim) over the warm ashlar base. Six storey
-//   lines of 3.33 m from the base.
+// - Main block, cross wings and end pavilions: brick_calhoun_plain over ashlar, with separate fitted sashes on four storeys.
 // - Hidden window cells and the east wing brick: brick_calhoun_plain (same brick, no windows); wing windows are fitted sashes.
 // - East wing ground storey (basement and ground floor where the grade falls east): limestone_calhoun coursed ashlar, 8.5 m high,
 //   with the open stone portico at the SE corner. Three tall brick floors above it (round 2, see ROWS).
@@ -301,11 +300,11 @@ details.push(
   ...[-1, 1].map((s): Slab => ({ u: [ENTRY_U + s * 2.1 - 0.25, ENTRY_U + s * 2.1 + 0.25], w: [ENTRY_FACE - 0.25, W_WEST + 0.05], y0: 0, h: 19.6, tone: STONE })),
 );
 windows.push({ ...windowAt(WEST_BAY, ENTRY_U, 8.0, 2.7, 10.2, 0.16), profile: undefined, columns: 3, arch: 0.6 });
-// Basement windows along the west face, set just over the sloping grade (grade from the terrain: 2.5 m at the south end to 0.9 m at
-// the north end, above the base).
-const westGrade = (u: number) => 0.9 + (2.5 - 0.9) * (u - U_N) / (U_S - U_N);
-for (const u of [-111, -106, -101, -97, -88, -84, -79, -74.5]) {
-  details.push({ u: [u - 0.9, u + 0.9], w: [W_WEST - 0.17, W_WEST - 0.07], y0: westGrade(u) + 0.45, h: 1.05, tone: "glass" }); // proud of the ashlar
+// The terrace levels out at the entrance. Use the high end of each 1.8 m
+// opening from the terrain profile, relative to the low corner of the wing.
+for (const [u, grade] of [[-111, 2.44], [-106, 2.3], [-101, 2.15], [-97, 2.13],
+  [-88, 1.92], [-84, 1.57], [-79, 0.95], [-74.5, 0.82]] as const) {
+  windows.push(windowAt(WEST, u, grade + 0.38, 1.8, 1.3, 0.18));
 }
 
 // ---- South entrance under the south gable arch (ge-h0-t65): stone surround at grade and stone strips framing the window column.
@@ -319,6 +318,50 @@ details.push(
 );
 for (const y of [7.6, 10.9, 14.2]) windows.push(windowAt({ axis: "u", at: U_S - 0.12, flip: true }, (SP_W[1] + RECESS_E) / 2, y, 0.7, 1.3));
 
+// Carry the east gable's dressed sills around the main block. The plans show
+// triples under each gable and four more stacks between the west projections.
+// Keep the upper west arches and the tall entrance light clear of every stack.
+const mainSills = [5.15, ...ROWS];
+const stack = (face: Face, c: number, sills: number[], count = 1) => {
+  for (const y of sills) {
+    // The pane grid is textured. One backing and sill for each group keeps
+    // the mullioned windows cheap even across the long west elevation.
+    const width = SASH_W + (count - 1) * 1.06;
+    windows.push({ ...windowAt(face, c, y, width, SASH_H), columns: count });
+    details.push(onFace(face, [c - width / 2 - 0.06, c + width / 2 + 0.06], y - 0.3, 0.3, 0.22, "calhounSill"));
+  }
+};
+for (const c of [cwS, cwN]) {
+  for (const d of [-3.18, 3.18]) {
+    stack(EAST, c + d, mainSills);
+    stack(WEST, c + d, mainSills);
+  }
+  stack(EAST, c, mainSills.slice(0, -1), 3);
+  stack(WEST, c, mainSills.slice(0, 2), 3);
+}
+for (const c of [-102.4, -98.5, -86.4, -82.5]) stack(WEST, c, mainSills, 3);
+for (const c of [-95.55, -89.45]) stack(WEST, c, mainSills);
+for (const face of [SOUTH_END, NORTH_END]) {
+  const c = face === SOUTH_END ? SP_C : (NP_W[0] + NP_W[1]) / 2;
+  stack(face, c, face === SOUTH_END ? ROWS.slice(0, 2) : mainSills.slice(0, -1), 2);
+  for (const d of [-3.42, 3.42]) stack(face, c + d, mainSills);
+}
+// The end of the main range shows either side of each projecting pavilion.
+stack({ axis: "u", at: U_S, flip: true }, 119.4, mainSills);
+const northReturn: Face = { axis: "u", at: U_N, flip: false };
+for (const c of [119.4, 134.1]) stack(northReturn, c, mainSills);
+for (const [face, span] of [[WEST, [U_S, ENTRY_U - 2.35]], [WEST, [ENTRY_U + 2.35, U_N]], [EAST, CW_S], [EAST, CW_N],
+  [NORTH_END, NP_W], [SOUTH_END, [SP_W[0], SP_C - 1.6]], [SOUTH_END, [SP_C + 1.6, SP_W[1]]]] as [Face, [number, number]][]) {
+  details.push(onFace(face, span, 4.52, 0.16, 0.14, STONE));
+}
+
+// Set the north double doors on a stone surround proud of the ashlar courses.
+const northDoor = { centre: 125, projection: 0.2 };
+details.push(
+  onFace(NORTH_END, [northDoor.centre - 1.14, northDoor.centre + 1.14], 0, 3.25, northDoor.projection, STONE),
+  onFace(NORTH_END, [northDoor.centre - 1.24, northDoor.centre + 1.24], 3.25, 0.17, 0.32, "calhounSill"),
+);
+
 export const CALHOUN: Massing = {
   grid: 5.2,
   baseH: 4.6, // estimate: warm ashlar base, about the basement storey on the west (historic photo)
@@ -327,14 +370,14 @@ export const CALHOUN: Massing = {
   volumes: [
     // Main hipped range (lidar eave 20), with a flat-roofed strip along its east side (flat membrane roof between the hip and the
     // east wing in ge-portico-s-h350-t72 and ge-h0-t65).
-    { u: [U_S, U_N], w: [W_WEST, W_HIP], eave: EAVE, roof: "hip", roofColor: SLATE, ridge: 2.4, ridgeAlong: "u", floors: 6, bands: [], blankFacade: PLAIN },
-    { u: [CW_S[1], CW_N[0]], w: [W_HIP, W_EAST], eave: 19.6, roof: "flat", coping: true, roofColor: "membrane", floors: 6, bands: [], blankFacade: PLAIN },
+    { u: [U_S, U_N], w: [W_WEST, W_HIP], eave: EAVE, roof: "hip", roofColor: SLATE, ridge: 2.4, ridgeAlong: "u", floors: 6, facade: PLAIN, bands: [], blankFacade: PLAIN },
+    { u: [CW_S[1], CW_N[0]], w: [W_HIP, W_EAST], eave: 19.6, roof: "flat", coping: true, roofColor: "membrane", floors: 6, facade: PLAIN, bands: [], blankFacade: PLAIN },
     // Cross wings at both ends, ridge across the building, gables west and east.
-    { u: CW_S, w: [W_WEST, W_EAST], eave: EAVE, roof: "gable", roofColor: SLATE, ridge: CROSS_RISE, ridgeAlong: "w", floors: 6, bands: [], smoothRoof: true, blankFacade: PLAIN },
-    { u: CW_N, w: [W_WEST, W_EAST], eave: EAVE, roof: "gable", roofColor: SLATE, ridge: CROSS_RISE, ridgeAlong: "w", floors: 6, bands: [], smoothRoof: true, blankFacade: PLAIN },
+    { u: CW_S, w: [W_WEST, W_EAST], eave: EAVE, roof: "gable", roofColor: SLATE, ridge: CROSS_RISE, ridgeAlong: "w", floors: 6, facade: PLAIN, bands: [], smoothRoof: true, blankFacade: PLAIN },
+    { u: CW_N, w: [W_WEST, W_EAST], eave: EAVE, roof: "gable", roofColor: SLATE, ridge: CROSS_RISE, ridgeAlong: "w", floors: 6, facade: PLAIN, bands: [], smoothRoof: true, blankFacade: PLAIN },
     // End pavilions (OSM projections), ridge along the building, gables south and north.
-    { u: [SP_U, -110], w: SP_W, eave: EAVE, roof: "gable", roofColor: SLATE, ridge: SP_RISE, ridgeAlong: "u", floors: 6, bands: [], smoothRoof: true, blankFacade: PLAIN },
-    { u: [-76, NP_U], w: NP_W, eave: EAVE, roof: "gable", roofColor: SLATE, ridge: NP_RISE, ridgeAlong: "u", floors: 6, bands: [], smoothRoof: true, blankFacade: PLAIN },
+    { u: [SP_U, -110], w: SP_W, eave: EAVE, roof: "gable", roofColor: SLATE, ridge: SP_RISE, ridgeAlong: "u", floors: 6, facade: PLAIN, bands: [], smoothRoof: true, blankFacade: PLAIN },
+    { u: [-76, NP_U], w: NP_W, eave: EAVE, roof: "gable", roofColor: SLATE, ridge: NP_RISE, ridgeAlong: "u", floors: 6, facade: PLAIN, bands: [], smoothRoof: true, blankFacade: PLAIN },
     // East wing limestone storey either side of the passage (west part, north end west of the passage, east part from the porch
     // to the north face). Their inner faces are the passage side walls.
     { u: [WING_S, WING_NOTCH_U], w: [W_EAST, PASS_W[0]], y0: -0.5, eave: STONE_TOP, roof: "flat", facade: LIME, blankFacade: LIME, floors: 2, bands: [] },
@@ -360,7 +403,7 @@ export const CALHOUN: Massing = {
     { u: ENTRY_U, w: ENTRY_FACE, y: 2.8, width: 3.0, height: 4.4, axis: "w", flip: true, arch: 1.5, pointed: true },
     { u: SP_U - 0.25, w: SP_C, y: 2.65, width: 2.2, height: 3.3, flip: true, arch: 1.1 },
     // The basement corridor below suite 102 runs out at the north pavilion, where the grade drops away.
-    { u: NP_U, w: 125, y: 0.65, width: 1.86, height: 2.45 },
+    { u: NP_U + northDoor.projection, w: northDoor.centre, y: 0.65, width: 1.86, height: 2.45, paint: "black", glazed: true },
   ],
   slabs: details,
   pavements: [

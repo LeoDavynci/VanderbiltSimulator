@@ -118,8 +118,16 @@ I rechecked the revised classroom pairs and floor 2 and 3 cuts. The first four-r
 4. **Furniture, 1.45 points.** The teaching station in 104, 203, 204 and 320 is on the opposite side relative to the entrance. Face the board and put one lectern on the left in each. Restore at least one side board in each of 117 and 219.
 5. **Ceilings, 0.43 points.** Add the cross beam visible in 117. The plain ceiling in each of 215, 311 and 313 could use one distinct detail such as a tile grid or cove.
 
-## Playability
+## Playability before the access and glazing revision
 
 The visual reviewer assessed the empty renders. Separate automated checks on December 27 used the revised interior. The plan check reached all 151 marked destinations and matched 3 entrances to their exterior doors. The collision tests traversed all 8 modeled stair flights in both directions. The game test called the elevator, walked into the car, selected floor 3 from floor 1 and walked out at the destination. It covered A. Other elevator destinations and a continuous manual walkthrough remain unverified.
 
 The window alignment tool found no eligible pairs for the custom glazing. Its alignment with the exterior is unverified. Laptop frame rate remains unmeasured.
+
+## December 28, 2026 access and glazing revision
+
+Adjusted four door openings and separated the sash at the partitions by 005, 006C and 116B. The end windows now follow the upper rooms. Narrow sash take one pane and wider bays take multiple panes.
+
+All 155 doorways passed a walk through the static geometry in both directions. The plan check reached 151 destinations and matched three exits. No perpendicular wall cuts through the 266 glazed openings. The comparison covers 15 matched views. Interior geometry totals 253,564 triangles.
+
+The earlier visual score is historical. This revision was checked against prior game views and was not re-scored. The opening counts include interior glazing. Exact placement relative to real windows remains an estimate where reference views are missing.

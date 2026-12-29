@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "places": [
     {
       "name": "Calhoun Hall",
@@ -12,11 +12,12 @@
         "Dec 10: PR #59 calhoun",
         "Dec 12: PR #67",
         "Dec 26: Calhoun Hall basement and floors 1 to 4, including the 72-seat lecture hall, office suites and both staircases, not re-scored",
-        "Dec 27: Calhoun classroom seating, teaching consoles, oak paneling, printed artwork and lift lighting"
+        "Dec 27: Calhoun classroom seating, teaching consoles, oak paneling, printed artwork and lift lighting",
+        "Dec 28: Adjusted door widths and moved glazing clear of partitions and extended the dressed sills and grouped windows around all elevations, not re-scored"
       ],
       "interiorScore": 91,
-      "evidenceCoverage": "Five plans and classroom panoramas. Office and lobby furnishings are inferred.",
-      "playability": "Automated checks reached 151 marked locations. Keyboard rides from floor 1 to 3 passed for A."
+      "evidenceCoverage": "Five plans and classroom panoramas. Office furnishings, lobby furnishings and bays without clear views are inferred.",
+      "playability": "Automated checks reached 151 marked locations and matched three entrances. All 155 doorways passed static collision checks. Elevator A previously passed a keyboard ride from floor 1 to 3."
     }
   ]
 }

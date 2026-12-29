@@ -32,9 +32,16 @@ function perimeter(id: string): Pick<PlanFloor,"slabs" | "walls"> {
   if (upper) slabs.push([520, 1472, 163, 570], [787, 1206, 95, 163]);
   const gaps: OutlineGap[] = [];
   const windows = (dir: "x" | "y", at: number, ...centres: number[]) => {
-    for (const c of centres) gaps.push({ dir, at, a: c - 15, b: c + 15, kind: "window" });
+    for (const c of centres) gaps.push({ dir, at, a: c - 15, b: c + 15, kind: "window", head: lower ? 2.4 : 2.85 });
   };
-  for (const at of [743, 1456]) windows("x", at, 174, 267, 310, 353, 444, 1548, 1641, 1684, 1727, 1819);
+  // The basement divisions at 005 and 006C and the first-floor 116B
+  // partition land on the masonry between individual sash, not on the glass.
+  windows("x", 743, 174, lower ? 258 : 267, 310, 353, 444);
+  windows("x", 1456, 174, 267, lower ? 303 : 310, 353, 444);
+  if (!lower) {
+    windows("x", 743, 1548, 1641, 1684, 1727, 1819);
+    windows("x", 1456, 1548, 1641, 1684, id === "1" ? 1738 : 1727, 1819);
+  }
   windows("y", 0, 956, 1242);
   if (!lower) windows("y", 0, 1069, 1121);
   if (lower) {
@@ -42,10 +49,11 @@ function perimeter(id: string): Pick<PlanFloor,"slabs" | "walls"> {
     windows("x", 548, 905, 955, 1045, 1095, 1254, 1294);
   } else {
     windows("y", 2000, 956, 1242);
+    if (upper) windows("y", 2000, 1069, 1121);
     windows("x", 1403, 542, 586, 629, 706, 748, 793, 873, 1120, 1203, 1247, 1290, 1368, 1411, 1454);
   }
   if (upper) {
-    windows("x", 1403, 959, 1000, 1041);
+    windows("x", 1403, 954, 1000, 1041);
     windows("x", 95, 843, 945, 996, 1046, 1148);
     windows("x", 163, 565, 615, 692, 741, 1250, 1303, 1379, 1429);
     for (const at of [520, 1472]) windows("y", at, 215, 342, 392, 520);
@@ -197,7 +205,7 @@ function first(): PlanFloor {
   corridor(f,4.04);
   f.walls.push(
     x(1050,124,675,door(446,"103"),shut(527),shut(632)), x(1156,124,904,door(446,"104"),door(584,"106"),door(751,"108")),
-    y(124,903,1290,door(1075,"102B",46),door(1128,"102A",46)), x(1100,0,124), y(405,1050,1156,door(1101,"102")),
+    y(124,903,1290,door(1075,"102B",42),door(1128,"102A",46)), x(1100,0,124), y(405,1050,1156,door(1101,"102")),
     y(488,1156,1403),y(667,1156,1403),y(835,1156,1403),
     x(1010,566,675),y(675,1010,1050),
     x(827,675,820,door(738,"109 north")),x(827,1180,1324,door(1263,"109 south")),
@@ -261,7 +269,7 @@ function upper(n: 2 | 3 | 4): PlanFloor {
   }
   if (n === 2) {
     walls.push(
-      x(1050,133,488,door(444,"203")),x(1156,133,488,door(445,"204")),y(133,903,1290,door(1075,"201",46),door(1128,"202",46)),
+      x(1050,133,488,door(444,"203")),x(1156,133,488,door(445,"204")),y(133,903,1290,door(1075,"201",42),door(1128,"202",46)),
       x(1100,0,133),y(407,1050,1156,door(1100,"204A")),
       x(1050,1508,1860,door(1542,"219")),x(1156,1508,1860,door(1588,"218")),y(1674,1050,1156,door(1100,"220")),
       y(1860,903,1050),y(1860,1156,1290),
@@ -272,7 +280,7 @@ function upper(n: 2 | 3 | 4): PlanFloor {
       x(431,794,1229,door(956,"215F"),door(1008,"215E"),door(1146,"215D")),
       y(984,431,634),y(1120,431,565),x(565,984,1229),y(1229,431,744,glass(449,551),door(607,"215C"),door(714,"215B")),
       x(634,778,1229),y(778,634,907,door(755,"209")),y(1040,634,907),
-      x(744,1040,1229),y(1214,744,907,door(768,"215A")),x(790,1214,1324,door(1255,"215")),
+      x(744,1040,1229),y(1214,744,907,door(767,"215A",40)),x(790,1214,1324,door(1255,"215")),
     );
     room("201",[0,133,903,1100],"left");room("202",[0,133,1100,1290],"left");
     room("203",[133,488,743,1050],"bottom","classroom");room("204",[133,488,1156,1456],"left","classroom",undefined,{aisle:1.05});
@@ -365,7 +373,7 @@ function basement(): PlanFloor {
     x(1050,0,675,door(322,"007"),shut(530),shut(632)),x(1050,782,995,shut(962)),x(1156,0,488,door(252,"006")),
     x(928,0,488,door(253,"005"),door(332,"007A")),y(280,743,928),y(227,928,1050,door(959,"003")),y(360,928,1050,door(959,"007B")),
     y(227,1156,1298,door(1267,"006A")),x(1298,133,325,door(292,"006C")),x(1250,325,488),
-    y(325,1250,1456,door(1275,"006B")),y(488,1050,1156,door(1098,undefined,69)),y(488,1156,1380),
+    y(325,1250,1456,door(1274,"006B",40)),y(488,1050,1156,door(1098,undefined,69)),y(488,1156,1380),
     x(1156,488,756,door(576,"010")),y(613,1156,1380,door(1228,"010A")),
     x(1010,566,675),y(675,1010,1050),x(780,675,782),y(782,548,1050,shut(644,75),shut(743),shut(831,72),door(948),door(1002)),
     x(894,782,1324),x(976,782,865),y(865,894,1050),y(995,894,1156,shut(1098)),
@@ -395,6 +403,7 @@ function basement(): PlanFloor {
 
 export const CALHOUN_INTERIOR: InteriorPlan = {
   get backdrop() { return academicView(this); },
+  windowPanelsByWidth: true,
   slug: "calhoun-hall", buildingId: "way/261715433", landmark: "Calhoun Hall", grid: 5.2,
   frame: { px:[1000,1403], uw:[-92.5,117.6], pxPerM:SCALE, top:"+w" },
   elevation:2700, storey:3.6, floors:[basement(), first(), upper(2), upper(3), upper(4)],
