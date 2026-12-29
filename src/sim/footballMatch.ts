@@ -122,9 +122,10 @@ export class FootballMatch implements MatchSim {
       return this.enter("kick");
     }
     if (mine?.kind !== "offense" || theirs?.kind !== "defense") return;
-    this.seen[us] = [...this.seen[us], OFFENSE_PLAYS.indexOf(mine.play)].slice(-SEEN);
+    const which = OFFENSE_PLAYS.indexOf(mine.play), seen = this.seen[us].filter((i) => i === which).length;
+    this.seen[us] = [...this.seen[us], which].slice(-SEEN);
     const { offense, on, hashX } = this.state, { rosters, difficulty } = this.setup;
-    this.play = this.makePlay({ offense, on, hashX, rosters, offensePlay: mine.play, defensePlay: theirs.play, difficulty, human: [...this.human], seed: Math.floor(this.rnd() * 2 ** 32) });
+    this.play = this.makePlay({ offense, on, hashX, rosters, offensePlay: mine.play, defensePlay: theirs.play, difficulty, human: [...this.human], seed: Math.floor(this.rnd() * 2 ** 32), seen });
     this.playClock = Math.max(this.playClock, M.setSec); this.heading = attacks(this.state);
     this.enter("play");
   }
@@ -191,7 +192,7 @@ export class FootballMatch implements MatchSim {
       [s.quarter, Math.ceil(s.clock * 100 - 1e-6), +s.running, s.offense, k(s.on * 10), k(s.hashX * 10), s.down, k(s.toGo * 10), ...s.score, ...s.timeouts, STAGES.indexOf(s.stage), s.opening, s.overtime ? 1 + s.overtime.first : 0, s.overtime?.possession ?? 0],
       this.stats.flatMap((x) => STATS.map((f) => k(x[f] * (f.endsWith("Yards") ? 10 : 1)))),
       r ? [CALLS.indexOf(r.call), k(r.gained * 10), +r.quarterEnded, r.points?.side ?? 0, r.points?.n ?? 0] : [],
-      p ? [OFFENSE_PLAYS.indexOf(p.setup.offensePlay), DEFENSE_PLAYS.indexOf(p.setup.defensePlay), p.setup.seed, p.setup.offense, k(p.setup.on * 10), k(p.setup.hashX * 10), +p.setup.human[0], +p.setup.human[1]] : [],
+      p ? [OFFENSE_PLAYS.indexOf(p.setup.offensePlay), DEFENSE_PLAYS.indexOf(p.setup.defensePlay), p.setup.seed, p.setup.offense, k(p.setup.on * 10), k(p.setup.hashX * 10), +p.setup.human[0], +p.setup.human[1], p.setup.seen ?? 0] : [],
       p ? p.snapshot() : [],
     ];
   }
@@ -228,7 +229,7 @@ export class FootballMatch implements MatchSim {
     if (!offensePlay || !defensePlay || !Array.isArray(body) || body.length > MAX_BODY || !body.every((x) => Number.isFinite(x))) return undefined;
     const { rosters, difficulty } = this.setup, numbers = body as number[], old = this.play;
     try {
-      const spare = this.makePlay({ offense: p[3] as Side, on: p[4]! / 10, hashX: p[5]! / 10, rosters, offensePlay, defensePlay, difficulty, human: [!!p[6], !!p[7]], seed: p[2]! });
+      const spare = this.makePlay({ offense: p[3] as Side, on: p[4]! / 10, hashX: p[5]! / 10, rosters, offensePlay, defensePlay, difficulty, human: [!!p[6], !!p[7]], seed: p[2]!, seen: p[8]! });
       spare.applySnapshot(numbers);
       if (!spare.players.every((q) => Number.isFinite(q.x + q.z + q.h + q.yaw)) || !Number.isFinite(spare.ball.x + spare.ball.y + spare.ball.z)) return undefined;
       if (!old || old.setup.seed !== p[2] || old.setup.offensePlay !== offensePlay || old.setup.defensePlay !== defensePlay) return spare;
@@ -251,7 +252,7 @@ const MATCH: readonly Range[] = [[0, 4], COUNT, [0, M.playClock * 100], COUNT, C
 const STATE: readonly Range[] = [[1, 1000], [0, R.quarterSec * 100], BIT, BIT, [1, 999], [-HASH, HASH], [1, 4], [1, 999], COUNT, COUNT, [0, R.timeouts], [0, R.timeouts], [0, 2], BIT, [0, 2], BIT];
 const STAT: readonly Range[] = Array.from({ length: 2 * STATS.length }, () => [-MANY, MANY] as const);
 const RULING: readonly Range[] = [[0, CALLS.length - 1], [-1000, 1000], BIT, BIT, [0, 6]];
-const PLAY: readonly Range[] = [[0, OFFENSE_PLAYS.length - 1], [0, DEFENSE_PLAYS.length - 1], [0, 2 ** 32 - 1], BIT, [1, 999], [-HASH, HASH], BIT, BIT];
+const PLAY: readonly Range[] = [[0, OFFENSE_PLAYS.length - 1], [0, DEFENSE_PLAYS.length - 1], [0, 2 ** 32 - 1], BIT, [1, 999], [-HASH, HASH], BIT, BIT, [0, SEEN]];
 const empty = (a: unknown): a is readonly [] => Array.isArray(a) && a.length === 0;
 const fits = (a: unknown, ranges: readonly Range[]): a is readonly number[] =>
   Array.isArray(a) && a.length === ranges.length && ranges.every(([lo, hi], i) => Number.isInteger(a[i]) && (a[i] as number) >= lo && (a[i] as number) <= hi);

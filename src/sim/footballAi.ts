@@ -46,10 +46,12 @@ const skillOf = (w: World, team: 0 | 1): (typeof A.skill)["mates" | "easy" | "no
   return A.skill[w.setup.human[side] ? "mates" : w.setup.difficulty];
 };
 export const reactionOf = (setup: PlaySetup, team: 0 | 1, rating: number, luck: number): number => {
-  const side = team ? 1 - setup.offense : setup.offense;
-  return Math.max(0.05, (A.react - (rating - S.par) * A.reactPer + (luck - 0.5) * 2 * A.reactSpread) * A.skill[setup.human[side] ? "mates" : setup.difficulty].react);
+  const side = team ? 1 - setup.offense : setup.offense, skill = A.skill[setup.human[side] ? "mates" : setup.difficulty], known = team ? clamp(((setup.seen ?? 0) - A.learn.free) / A.learn.full, 0, 1) : 0;
+  return Math.max(0.05, (A.react - (rating - S.par) * A.reactPer + (luck - 0.5) * 2 * A.reactSpread) * skill.react * (1 - known * skill.learn));
 };
 export const throwSkill = (w: World): number => skillOf(w, 0).error;
+/** How often a second a blocked man tries something. */
+export const shedRate = (w: World, team: 0 | 1): number => skillOf(w, team).shed;
 const up = (b: Body): boolean => b.act !== "down" && b.act !== "dive";
 /** Free to go after somebody: on his feet and not blocked. */
 const free = (b: Body): boolean => b.tie < 0 && up(b);
@@ -419,14 +421,14 @@ function pursue(w: World, b: Body): void {
 // Buttons: the same ones a person has
 
 /** What a defender presses this step, one roll at most. */
-export function tacklerMove(w: World, b: Body, dt: number): "hit" | "dive" | "jump" | null {
+export function tacklerMove(w: World, b: Body, dt: number): "hit" | "dive" | "pick" | "knock" | null {
   if (b.wait > 0 || b.air > 0 || b.tie >= 0 || !up(b)) return null;
   const T = A.tackler, q = w.ball;
   if (w.mode === "pass") {
     if (w.since < b.react * 0.6) return null;
     const l = q.land!, hs = hypot(q.vx, q.vz) || 1, ux = q.vx / hs, uz = q.vz / hs, ax = b.x + b.vx * 0.1 - q.x, az = b.z + b.vz * 0.1 - q.z, along = ax * ux + az * uz, sec = along / hs;
-    if (l.t < A.air.jumpSec && hypot(l.x - b.x, l.z - b.z) < A.air.jumpM) return "jump";
-    if (sec > 0 && sec < A.air.laneSec && sec < l.t && Math.abs(ax * uz - az * ux) < S.lane.reach && q.y + q.vy * sec - 0.5 * S.pass.g * sec * sec < S.lane.high) return "jump";
+    if (l.t < A.air.jumpSec && hypot(l.x - b.x, l.z - b.z) < A.air.jumpM) { const m = w.bodies[q.target]; return m && hypot(l.x - b.x, l.z - b.z) > hypot(l.x - m.x, l.z - m.z) - A.air.pickM ? "knock" : "pick"; } // for the ball only when he is there first
+    if (sec > 0 && sec < A.air.laneSec && sec < l.t && Math.abs(ax * uz - az * ux) < S.lane.reach && q.y + q.vy * sec - 0.5 * S.pass.g * sec * sec < S.lane.high) return "knock";
     return null;
   }
   if (w.mode !== "held" || w.ballTeam === b.team) return null;

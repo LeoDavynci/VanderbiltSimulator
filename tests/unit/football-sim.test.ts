@@ -173,6 +173,78 @@ describe("pads", () => {
   });
 });
 
+describe("defense buttons", () => {
+  const people = { offense: 1, human: [true, false] } as const;
+  /** Moves the pad to a defender before the snap, by holding the way to him. */
+  const pick = (sim: FootballSim, who: number): void => { for (let i = 0; i < 12 && sim.controlled[0] !== who; i++) { const a = sim.players[sim.controlled[0]]!, b = sim.players[who]!, d = Math.hypot(b.x - a.x, b.z - a.z); sim.step(DT, [{ ...IDLE_PAD, swap: true, mx: (b.x - a.x) / d, mz: (b.z - a.z) / d }, null]); } expect(sim.controlled[0]).toBe(who); };
+
+  it("switches to the nearest man the held way, and to the one by the ball without one", () => {
+    const sim = new FootballSim(setup("curls", "cover2", people)), at = (): { x: number; z: number } => sim.players[sim.controlled[0]]!, from = at().x;
+    sim.step(DT, [{ ...IDLE_PAD, swap: true, mx: 1 }, null]); expect(at().x).toBeGreaterThan(from + 2);
+    sim.step(DT, [{ ...IDLE_PAD, swap: true, mz: 1 }, null]); expect(at().z).toBeGreaterThan(sim.los + 9);
+    sim.step(DT, [{ ...IDLE_PAD, swap: true }, null]); expect(at().z).toBeLessThan(sim.los + 2);
+  });
+
+  it("gets off a block sooner with good timing, and no sooner by mashing", () => {
+    const blocked = (press: (act: string, t: number, n: number) => boolean): number => {
+      let held = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        const sim = new FootballSim(setup("postCorner", "cover2", { ...people, seed })); pick(sim, 14); sim.step(DT, [null, SNAP]);
+        for (let n = 0; n < 240 && sim.phase === "live" && sim.ball.held === 0; n++) {
+          const me = sim.bodies[14]!, q = sim.players[0]!, d = Math.hypot(q.x - me.x, q.z - me.z); if (me.tie >= 0) held++;
+          sim.step(DT, [{ ...IDLE_PAD, mx: (q.x - me.x) / d, mz: (q.z - me.z) / d, sprint: true, hit: me.tie >= 0 && press(me.act, me.actT, n) }, null]);
+        }
+      }
+      return held;
+    };
+    const none = blocked(() => false), timed = blocked((act, t) => act === "block" && t > S.shed.soonSec + DT), mashed = blocked((_, _t, n) => n % 8 === 0);
+    expect(timed).toBeLessThan(none * 0.92); expect(mashed).toBeGreaterThan(none * 0.95);
+  });
+
+  /** Puts the man on the pad somewhere, free, coming at v m/s down the field. */
+  const place = (sim: FootballSim, x: number, z: number, v: number): void => { const b = sim.bodies[sim.controlled[0]]!; if (b.tie >= 0) sim.bodies[b.tie]!.tie = -1; Object.assign(b, { x, z, vx: 0, vz: -v, speed: v, tie: -1, wait: 0, act: "run", actT: 0 }); };
+
+  it("goes for the pick with Space, and only knocks it down with E", () => {
+    const count = (button: "action" | "hit" | null): { picks: number; catches: number; down: number } => {
+      const n = { picks: 0, catches: 0, down: 0 };
+      for (let seed = 1; seed <= 200; seed++) {
+        const sim = new FootballSim(setup("curls", "prevent", { ...people, seed })); sim.step(DT, [null, SNAP]);
+        let up = false;
+        for (const e of finish(sim, (s) => { // beside where it lands, just before it does
+          const l = s.ball.target >= 0 ? s.ball.land : null; if (!l || up || l.t > 0.2) return [IDLE_PAD, null];
+          up = true; place(sim, l.x, l.z + 0.7, 0); return [{ ...IDLE_PAD, ...(button ? { [button]: true } : {}) }, null];
+        }, () => { if (up && sim.phase === "live" && sim.players[sim.controlled[0]]!.act === "down") n.down++; })) { if (e.kind === "interception") n.picks++; if (e.kind === "catch") n.catches++; }
+      }
+      return n;
+    };
+    const pick = count("action"), knock = count("hit"), none = count(null), show = JSON.stringify({ pick, knock, none });
+    expect(pick.picks, show).toBeGreaterThan(none.picks * 1.5); expect(knock.picks, show).toBeLessThan(none.picks);
+    expect(knock.catches, show).toBeLessThan(none.catches * 0.85); expect(knock.catches, show).toBeLessThan(pick.catches);
+    expect(pick.down, show).toBeGreaterThan(knock.down); // he is on the ground after a miss
+  });
+
+  it("makes a big hit a gamble: more misses than running into him, and more fumbles", () => {
+    const tackle = (hit: boolean): { missed: number; fumbles: number; made: number } => {
+      const r = { missed: 0, fumbles: 0, made: 0 };
+      for (let seed = 1; seed <= 900; seed++) {
+        const sim = new FootballSim(setup("inside", "prevent", { ...people, seed })); sim.step(DT, [null, SNAP]);
+        let met = false, first = true;
+        for (const e of finish(sim, (s) => {
+          const b = s.players[1]!;
+          if (!met && s.ball.held === 1 && b.z > s.los) { met = true; place(sim, b.x, b.z + 1.8, 4); }
+          return [{ ...IDLE_PAD, mz: -1, hit: hit && met }, null];
+        })) {
+          if ((e.kind === "broken" || e.kind === "tackle") && met && first) { first = false; if (e.by !== sim.controlled[0]) break; if (e.kind === "broken") r.missed++; else r.made++; }
+          if (e.kind === "fumble" && !first) r.fumbles++;
+        }
+      }
+      return r;
+    };
+    const safe = tackle(false), big = tackle(true), show = JSON.stringify({ safe, big });
+    expect(big.missed / (big.missed + big.made), show).toBeGreaterThan(safe.missed / (safe.missed + safe.made) + 0.05); expect(big.fumbles / big.made, show).toBeGreaterThan(safe.fumbles / safe.made * 1.3);
+  });
+});
+
 describe("snapshots", () => {
   it("stay under 650 bytes and carry on to a whistle on a new sim with nobody jumping", () => {
     let biggest = 0;

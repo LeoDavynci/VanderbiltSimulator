@@ -7,7 +7,7 @@ import { choose, offered } from "../../src/sim/footballCalls";
 import { FootballMatch } from "../../src/sim/footballMatch";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
 import type { FootballSim } from "../../src/sim/footballSim";
-import { IDLE_PAD, type Difficulty, type Pad } from "../../src/sim/footballTypes";
+import { IDLE_PAD, type Difficulty, type GameState, type Pad } from "../../src/sim/footballTypes";
 
 /** One thing done on every play. plays: what it calls, the first one offered. qb: until he throws or hands it off. */
 interface Habit { plays: readonly string[]; qb: (s: FootballSim) => Partial<Pad> }
@@ -55,13 +55,18 @@ describe("one habit does not beat a good team on hard", () => {
 });
 
 describe("a coach who has seen it before", () => {
-  const G = CONFIG.football.match.calls.gives as Readonly<Record<string, Readonly<Record<string, number>>>>, s = kickoff(0), cards = offered(s, 1, 1);
+  const G = CONFIG.football.match.calls.gives as Readonly<Record<string, Readonly<Record<string, number>>>>, s = kickoff(0), cards = DEFENSE_PLAYS.map((play) => ({ kind: "defense", play }) as const);
   /** Yards the calls give up on average to a play after the offense ran these. */
   const gives = (id: string, difficulty: Difficulty, seen: readonly string[]): number => {
     const rnd = mulberry32(5), last = seen.map((x) => OFFENSE_PLAYS.findIndex((p) => p.id === x)); let sum = 0;
     for (let i = 0; i < 600; i++) { const c = cards[choose(s, cards, difficulty, rnd, last)]!; if (c.kind === "defense") sum += G[id]![c.play.id]!; }
     return sum / 600;
   };
+  it("is dealt six different calls that fit the down", () => {
+    const has = (o: Partial<GameState>, id: string): number => Array.from({ length: 60 }, (_, i) => offered({ ...kickoff(0), ...o }, 1, i)).filter((c) => { expect(new Set(c.map((x) => (x.kind === "defense" ? x.play.id : ""))).size).toBe(6); return c.some((x) => x.kind === "defense" && x.play.id === id); }).length;
+    expect(has({ down: 3, toGo: 1 }, "goalLine")).toBe(60); expect(has({ down: 3, toGo: 12 }, "goalLine")).toBe(0); expect(has({ down: 3, toGo: 12 }, "prevent")).toBe(60); expect(has({ down: 3, toGo: 1 }, "prevent")).toBe(0);
+    expect(offered(s, 1, 9)).toEqual(offered(s, 1, 9));
+  });
   it("knows what every defense gives up to every play", () => { for (const o of OFFENSE_PLAYS) for (const d of DEFENSE_PLAYS) expect(G[o.id]?.[d.id], `${o.id} ${d.id}`).toBeTypeOf("number"); });
   it("calls what stops a play that keeps coming, on hard more than on normal, and never on easy", () => {
     for (const id of ["outside", "crossers"]) {

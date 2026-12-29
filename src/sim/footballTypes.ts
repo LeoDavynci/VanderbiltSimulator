@@ -72,7 +72,7 @@ export type DefenseJob =
   | { readonly kind: "zone"; readonly x: number; readonly z: number; readonly r: number }; // yards: from the middle of the field, and past the line of scrimmage
 /** line: where each of the 11 lines up, yards from the ball, x to the offense's right and z back from the line of scrimmage as a negative number. */
 export interface OffensePlay { readonly id: string; readonly name: string; readonly blurb: string; readonly group: "run" | "short" | "deep" | "trick"; readonly line: readonly (readonly [number, number])[]; readonly jobs: readonly OffenseJob[]; readonly reads: readonly number[] } // reads: receivers in the order the AI looks, OFFENSE_SLOTS indexes
-export interface DefensePlay { readonly id: string; readonly name: string; readonly blurb: string; readonly line: readonly (readonly [number, number])[]; readonly jobs: readonly DefenseJob[] } // z positive: past the line of scrimmage
+export interface DefensePlay { readonly id: string; readonly name: string; readonly blurb: string; readonly group: "zone" | "man" | "blitz" | "run" | "deep"; readonly line: readonly (readonly [number, number])[]; readonly jobs: readonly DefenseJob[] } // z positive: past the line of scrimmage
 /** One card on the play call screen. */
 export type Card = { readonly kind: "offense"; readonly play: OffensePlay } | { readonly kind: "defense"; readonly play: DefensePlay } | { readonly kind: "punt" } | { readonly kind: "fieldGoal" };
 
@@ -81,10 +81,10 @@ export type Card = { readonly kind: "offense"; readonly play: OffensePlay } | { 
 export interface Pad {
   mx: number; mz: number; // the way to go in the field frame of the play, length 0 to 1
   sprint: boolean;
-  action: boolean; // Space went down: snap, juke, jump for a pass
-  hit: boolean; // E went down: stiff arm, tackle
+  action: boolean; // Space went down: snap, juke, go for a pass, spin off a block
+  hit: boolean; // E went down: stiff arm, big hit, knock a pass down, push off a block
   dive: boolean; // X went down
-  swap: boolean; // Q went down: the defender nearest the ball
+  swap: boolean; // Q went down: the defender nearest the ball, or the next one toward mx, mz
   throwTo: number; // 0 to 4 in RECEIVERS on the step the key is let go, else -1
   power: number; // 0 a lob to 1 a bullet, with throwTo
   call: number; // the card picked, else -1
@@ -113,6 +113,7 @@ export interface PlaySetup {
   readonly offensePlay: OffensePlay; readonly defensePlay: DefensePlay;
   readonly difficulty: Difficulty; readonly human: readonly [boolean, boolean]; // by side: the difficulty is only for a side without a person
   readonly seed: number;
+  readonly seen?: number; // how often the offense ran this play among its last few: the defense knows it when it comes again
 }
 /** FootballSim: `new FootballSim(setup)`. players: 11 of the offense in OFFENSE_SLOTS order, then 11 of the defense in DEFENSE_SLOTS order. */
 export interface PlaySim {

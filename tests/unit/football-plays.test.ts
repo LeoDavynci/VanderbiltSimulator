@@ -4,8 +4,8 @@ import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
 const HALF = 53.3 / 2, HASH = 6.7; // yards
 
 describe("the playbook", () => {
-  it("has a dozen offense plays in every group and six defenses, each with its own name", () => {
-    expect(OFFENSE_PLAYS).toHaveLength(12); expect(DEFENSE_PLAYS).toHaveLength(6);
+  it("has a dozen offense plays in every group and ten defenses, each with its own name", () => {
+    expect(OFFENSE_PLAYS).toHaveLength(12); expect(DEFENSE_PLAYS).toHaveLength(10);
     for (const g of ["run", "short", "deep", "trick"]) expect(OFFENSE_PLAYS.filter((p) => p.group === g).length, g).toBeGreaterThanOrEqual(2);
     const all = [...OFFENSE_PLAYS, ...DEFENSE_PLAYS];
     for (const key of ["id", "name", "blurb"] as const) expect(new Set(all.map((p) => p[key])).size).toBe(all.length);
@@ -38,7 +38,8 @@ describe("the playbook", () => {
       for (const [, z] of p.line) expect(z).toBeGreaterThan(0.5);
       expect(p.jobs.filter((j) => j.kind !== "man" && j.kind !== "zone").length).toBeGreaterThanOrEqual(4);
     }
-    const slots = DEFENSE_PLAYS.find((p) => p.id === "blitz")!.jobs.flatMap((j) => (j.kind === "man" ? [j.slot] : []));
-    expect(slots.sort()).toEqual([1, 2, 3, 4, 5]);
+    for (const id of ["blitz", "goalLine", "edgeBlitz", "twoMan"]) expect(DEFENSE_PLAYS.find((p) => p.id === id)!.jobs.flatMap((j) => (j.kind === "man" ? [j.slot] : [])).sort(), id).toEqual([1, 2, 3, 4, 5]);
+    // The first six are counted on by saved calls, and every card needs a defense of its kind left to deal.
+    expect(DEFENSE_PLAYS.slice(0, 6).map((p) => p.id)).toEqual(["cover2", "cover3", "man", "blitz", "goalLine", "prevent"]);
   });
 });

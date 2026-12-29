@@ -23,23 +23,24 @@ export function situation(s: GameState): Situation {
   return s.toGo <= C.shortYards ? "short" : s.toGo >= C.longYards && s.down > 1 ? "long" : "normal";
 }
 
+/** One play for each kind asked for, or any other when that kind has run out. */
+function deal<P extends { readonly group: string }>(plays: readonly P[], slots: readonly P["group"][], seed: number): P[] {
+  const rnd = mulberry32(seed), pool = plays.map((play) => ({ play, at: rnd() })).sort((a, b) => a.at - b.at).map((p) => p.play);
+  return slots.flatMap((group) => pool.splice(Math.max(0, pool.findIndex((p) => p.group === group)), 1));
+}
+
 /** The cards for a side, at most 6. The same state and seed always give the same cards, so both computers in a match agree on them. */
 export function offered(s: GameState, side: Side, seed: number): Card[] {
   if (s.stage === "over") return [];
-  if (side !== s.offense) return DEFENSE_PLAYS.slice(0, C.cards).map((play) => ({ kind: "defense", play }));
+  if (side !== s.offense) return deal(DEFENSE_PLAYS, C.defense[FIELD_YARDS - s.on <= C.nearYards ? "short" : situation(s)], seed).map((play) => ({ kind: "defense", play }));
   const kicks: Card[] = [], half = (s.quarter === 2 || s.quarter === 4) && s.clock < C.lastKickSec;
   if (s.stage === "try") { if (!mustGoForTwo(s)) kicks.push({ kind: "fieldGoal" }); }
   else {
     if (s.down === 4 && !s.overtime && s.on <= C.puntTo) kicks.push({ kind: "punt" });
     if ((s.down === 4 || half) && kickYards(s) <= C.kickYards) kicks.push({ kind: "fieldGoal" });
   }
-  const rnd = mulberry32(seed), pool = OFFENSE_PLAYS.map((play) => ({ play, at: rnd() })).sort((a, b) => a.at - b.at).map((p) => p.play);
   const slots: readonly OffensePlay["group"][] = FIELD_YARDS - s.on <= C.nearYards ? C.nearSlots : C.slots;
-  const plays: Card[] = [];
-  for (const group of slots.slice(0, C.cards - kicks.length)) {
-    const i = pool.findIndex((p) => p.group === group), [play] = pool.splice(Math.max(0, i), 1);
-    if (play) plays.push({ kind: "offense", play });
-  }
+  const plays = deal(OFFENSE_PLAYS, slots.slice(0, C.cards - kicks.length), seed).map((play): Card => ({ kind: "offense", play }));
   return s.stage === "try" ? [...kicks, ...plays] : [...plays, ...kicks];
 }
 

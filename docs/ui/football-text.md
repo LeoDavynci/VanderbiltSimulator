@@ -31,7 +31,7 @@ Heading: `HOW TO PLAY: FOOTBALL`
 | 2 | Snap and read | `Press [Space] to snap. Receiver numbers [1] to [5] float above them.` |
 | 3 | Play quarterback | `Move with [WASD]. Tap [1] to [5] to lob, hold for a bullet, hold a direction to lead.` |
 | 4 | Run with the ball | `Move with [WASD], [Shift] to sprint, [Space] to juke, [E] to stiff arm, [X] to dive.` |
-| 5 | Play defense | `Move with [WASD], [Shift] to sprint, [Q] to switch, [E] to tackle, [Space] to jump for a pass.` |
+| 5 | Play defense | `Run into him to tackle, [E] for a big hit that can miss. Blocked? Time [E] or [Space]. [Q] switches, toward [WASD] if held.` |
 | 6 | Kick and finish | `Press [E] to stop the kick needle. Press [L] to leave early. Leaving is not a loss.` |
 
 ## Moment hints
@@ -44,8 +44,8 @@ Shown in the bottom bar while playing.
 | Before the snap | `[Space] Snap · Numbers [1]-[5] show receivers` |
 | Quarterback | `[WASD] Move · [1]-[5] Throw (tap lob, hold bullet)` |
 | Runner | `[WASD] Move · [Shift] Sprint · [Space] Juke · [E] Stiff arm · [X] Dive` |
-| Defense | `[WASD] Move · [Q] Switch · [E] Tackle · [Space] Jump · Skip to our ball` |
-| Pass in the air | `[Space] Jump for the ball · [Q] Switch defender` |
+| Defense | `[WASD] Move · [Q] Switch · [E] Big hit · Blocked: [E] Shove, [Space] Spin · Skip to our ball` |
+| Pass in the air | `[Space] Go for the pick · [E] Knock it down · [Q] Switch` |
 | Kick | `[E] Stop the needle in the zone` |
 
 ## Result lines
