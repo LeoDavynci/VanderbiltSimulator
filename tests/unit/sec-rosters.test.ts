@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEC_ROSTERS, SEC_ROSTERS_DATE, SEC_STARS } from "../../shared/secRosters";
+import { SEC_ROSTERS, SEC_ROSTERS_DATE } from "../../shared/secRosters";
 import type { FootballPlayer, Position, Ratings } from "../../src/sim/footballTypes";
 
 const OFFENSE: Position[] = ["QB", "RB", "WR", "WR", "WR", "TE", "OL", "OL", "OL", "OL", "OL"];
@@ -10,12 +10,9 @@ const all = (r: (typeof teams)[number][1]): FootballPlayer[] => [...r.offense, .
 const everyone = teams.flatMap(([, r]) => all(r));
 
 describe("SEC rosters", () => {
-  it("has 16 teams, a date and stars from 1 to 5", () => {
+  it("has 16 teams and a date", () => {
     expect(teams).toHaveLength(16);
     expect(SEC_ROSTERS_DATE).toMatch(/^\d{4}-\d\d-\d\d$/);
-    expect(Object.keys(SEC_STARS).sort()).toEqual(Object.keys(SEC_ROSTERS).sort());
-    for (const s of Object.values(SEC_STARS)) expect([1, 2, 3, 4, 5]).toContain(s);
-    expect(new Set(Object.values(SEC_STARS)).size).toBeGreaterThan(3);
   });
 
   it.each(teams)("%s has the right positions in the right slots and nobody twice", (_, r) => {

@@ -11,7 +11,7 @@
 //   blocking by linemen            = 75 + 7 * z(team yards a carry, sacks given up per pass, his weight and experience): linemen have no stats of their own
 //   anything else                  = typical of the position, with up to 3 either way by weight so that players differ
 // Rates count RATE_PRIOR tries of average play as well, so three lucky carries do not make a star.
-// Stars, 1 to 5: 3 + 1.3 * z(team overall), overall being the mean skill of the starters with the quarterback counted three times.
+// How strong a whole team plays is not in here: that is its place in the standings (gameRoster in shared/secTeams.ts).
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { DEFENSE_SLOTS, OFFENSE_SLOTS, type Position, type Ratings, type TeamId } from "../../src/sim/footballTypes";
 
@@ -74,7 +74,7 @@ for (const set of ["offense:passing", "offense:rushing", "offense:receiving", "d
 /** What a slot asks for. DE and DT, like CB and S, are told apart so that they are compared with their own kind. */
 type Kind = "QB" | "RB" | "WR" | "TE" | "OL" | "DE" | "DT" | "LB" | "CB" | "S" | "K";
 interface Person { name: string; number: number; listed: string; cm: number; kg: number; lb: number; years: number; s: Stats }
-interface Starter extends Person { team: TeamId; kind: Kind; ratings: Ratings; skill: number }
+interface Starter extends Person { team: TeamId; kind: Kind; ratings: Ratings }
 
 const LISTED: Record<Kind, readonly string[]> = { // ESPN's position names that fit a slot. Many teams list only DL and DB
   QB: ["QB"], RB: ["RB", "FB"], WR: ["WR"], TE: ["TE"], OL: ["OL", "OT", "OG", "C", "G", "T"], DE: ["DE", "EDGE", "DL"], DT: ["DT", "DL"], LB: ["LB"], CB: ["CB", "DB"], S: ["S", "DB"], K: ["PK", "K"],
@@ -160,7 +160,7 @@ for (const team of TEAMS) {
       used.add(p);
       if (want) notes.push(`${team} ${slot}: guessed ${p.name}`);
     }
-    starters.push({ ...p, team, kind, skill: 0, ratings: { speed: 0, strength: 0, block: 0, rush: 0, cover: 0, catch: 0, throw: 0, carry: 0, tackle: 0, kick: 0 } });
+    starters.push({ ...p, team, kind, ratings: { speed: 0, strength: 0, block: 0, rush: 0, cover: 0, catch: 0, throw: 0, carry: 0, tackle: 0, kick: 0 } });
   });
 }
 
@@ -191,7 +191,7 @@ const COVERS: Skill = [[1, S("defensive.passesDefended")], [1, S("defensiveinter
 const TACKLES: Skill = [[1, S("defensive.totalTackles")], [0.4, S("defensive.tacklesForLoss")]];
 const LINE_RUSHES: Skill = [...RUSHES, [0.7, T("defensive.sacks", "defensive.teamGamesPlayed")]];
 const BLOCKS: Skill = [[1.5, T("rushing.yardsPerRushAttempt")], [-1, T("passing.sacks", "passing.passingAttempts")], [0.5, (p) => p.kg], [0.8, (p) => p.years]];
-/** What each position is judged by. The mean of its row is what the player adds to the team overall. */
+/** What each position is judged by. */
 const SKILLS: Record<Kind, Partial<Record<keyof Ratings, Skill>>> = {
   QB: { throw: [[2, rate(passed, "passing.passingAttempts")], [1, S("passing.passingYards")], [0.7, S("passing.completionPct")]] },
   RB: { carry: RUNS }, WR: { catch: CATCHES }, TE: { catch: CATCHES }, OL: { block: BLOCKS },
@@ -246,14 +246,7 @@ for (const kind of Object.keys(SKILLS) as Kind[]) {
     });
   });
   for (const [r, skill] of skills) form(skill, pool).forEach((z, j) => { pool[j]!.ratings[r] = clamp(75 + 7 * z, 55, 96); });
-  for (const p of pool) p.skill = skills.reduce((sum, [r]) => sum + p.ratings[r], 0) / skills.length;
 }
-
-const overall = TEAMS.map((t) => {
-  const mine = starters.filter((p) => p.team === t);
-  return mine.reduce((sum, p) => sum + p.skill * (p.kind === "QB" ? 3 : 1), 0) / (mine.length + 2);
-});
-const stars = zs(overall).map((z) => clamp(3 + 1.3 * z, 1, 5));
 
 // Write
 
@@ -284,8 +277,6 @@ export const SEC_ROSTERS_SOURCE = "Names, numbers, sizes and 2026 stats: ESPN pu
 const p = (name: string, number: number, pos: Position, heightCm: number, weightKg: number, ${RATINGS.map((r) => (r === "catch" || r === "throw" ? `${r}_` : r)).join(": number, ")}: number): FootballPlayer =>
   ({ name, number, pos, heightCm, weightKg, ratings: { ${RATINGS.map((r) => (r === "catch" || r === "throw" ? `${r}: ${r}_` : r)).join(", ")} } });
 
-/** From the team's overall, against the other 15. */
-export const SEC_STARS: Record<TeamId, number> = { ${TEAMS.map((t, i) => `${key(t)}: ${stars[i]}`).join(", ")} };
 
 /** Offense in OFFENSE_SLOTS order, defense in DEFENSE_SLOTS order. */
 export const SEC_ROSTERS: Record<TeamId, Roster> = {
@@ -294,4 +285,4 @@ ${blocks.join("\n")}
 `);
 
 for (const n of notes) console.log(n);
-console.log(TEAMS.map((t, i) => `${t}: overall ${overall[i]!.toFixed(1)}, ${stars[i]} stars, ${guessed.get(t)} of ${SLOTS.length} guessed`).join("\n"));
+console.log(TEAMS.map((t) => `${t}: ${guessed.get(t)} of ${SLOTS.length} guessed`).join("\n"));

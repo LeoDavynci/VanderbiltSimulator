@@ -479,19 +479,20 @@ export class FootballHud {
   }
   private top(): Screen | undefined { return Object.values(this.screens).find((s) => s.key); }
 
-  /** The team cards. Moving onto one picks it. Returns who is picked. */
-  private teamGrid(parent: HTMLElement, teams: readonly Opponent[], s: Screen): () => TeamId {
+  /** The team cards, the hardest first. Moving onto one picks it. Returns who is picked. */
+  private teamGrid(parent: HTMLElement, list: readonly Opponent[], s: Screen): () => TeamId {
+    const teams = [...list].sort((a, b) => a.rank - b.rank);
     const grid = el("div", "u-fb-teams", "", parent);
     let at = 0;
     const cards = teams.map((team, i) => {
       const b = el("button", "u-fb-team", "", grid), { record: r } = team;
       b.type = "button";
-      b.setAttribute("aria-label", `${team.name}, strength ${team.stars}/5, your record ${r.wins}-${r.losses}`);
+      b.setAttribute("aria-label", `${team.name}, number ${team.rank} in the SEC, your record ${r.wins}-${r.losses}`);
       paintOn(b, teamPaint(team));
       crest(b, team);
       el("b", "u-fb-name", team.name, b);
       const foot = el("span", "u-fb-team-foot", "", b);
-      el("span", "", `★ ${team.stars}/5`, foot); el("span", "", `${r.wins}-${r.losses}`, foot);
+      el("span", "", `SEC #${team.rank}`, foot); el("span", "", `${r.wins}-${r.losses}`, foot);
       b.onfocus = b.onclick = () => { at = i; light(); };
       return b;
     });

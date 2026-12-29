@@ -1,6 +1,6 @@
 // Runs in the page (served by Vite). Every football screen with made-up data over a plain green field, for footballHudShots.ts.
 import { EventBus } from "../../src/core/events";
-import type { Card, DefenseJob, DefensePlay, FootballTeam, GameState, OffenseJob, OffensePlay, RGB, Ruling, TeamId, TeamStats } from "../../src/sim/footballTypes";
+import type { Card, DefenseJob, DefensePlay, FootballTeam, GameState, OffenseJob, OffensePlay, Ruling, TeamId, TeamStats } from "../../src/sim/footballTypes";
 import { FootballHud, type FieldView, type FootballHudCallbacks, type Opponent } from "../../src/ui/footballHud";
 import { overtimeLine, quarterText, resultView, scoreLine } from "../../src/ui/footballText";
 import { buildGuide } from "../../src/ui/howToPlay";
@@ -8,18 +8,9 @@ import { newsSteps } from "../../src/ui/howToPlayData";
 import { addKickHud } from "../../src/ui/kickHud";
 import { sportGuideHeading, sportGuideSteps } from "../../src/ui/sportGuides";
 import { el, uiRoot } from "../../src/ui/dom";
+import { SEC_TEAMS, teamOf } from "../../shared/secTeams";
 
-const hex = (h: string): RGB => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as unknown as RGB;
-const team = (id: TeamId, name: string, short: string, main: string, trim: string, stars: number, logo = `/football/logos/${id}.${id === "texas-am" || id === "arkansas" ? "png" : "svg"}`): FootballTeam => {
-  const wear = (jersey: string, digits: string) => ({ helmet: hex(trim), jersey: hex(jersey), pants: hex(trim), trim: hex(trim), digits: hex(digits) });
-  return id === "lsu" ? { id, name, short, stars, logo, home: wear("ffffff", main), away: wear(main, "ffffff") } : { id, name, short, stars, logo, home: wear(main, "ffffff"), away: wear("ffffff", main) };
-};
-const VANDY = team("vanderbilt", "Vanderbilt", "VAN", "111111", "cfae70", 4);
-const SEC = [
-  team("alabama", "Alabama", "ALA", "9e1b32", "ffffff", 5), team("arkansas", "Arkansas", "ARK", "9d2235", "ffffff", 3), team("auburn", "Auburn", "AUB", "0c2340", "e87722", 3), team("florida", "Florida", "FLA", "0021a5", "fa4616", 3), team("georgia", "Georgia", "UGA", "ba0c2f", "000000", 5),
-  team("kentucky", "Kentucky", "UK", "0033a0", "ffffff", 2), team("lsu", "LSU", "LSU", "461d7c", "fdd023", 4), team("mississippi-state", "Mississippi State", "MSST", "660000", "ffffff", 2), team("missouri", "Missouri", "MIZ", "000000", "f1b82d", 4), team("oklahoma", "Oklahoma", "OU", "841617", "fdf9d8", 4),
-  team("ole-miss", "Ole Miss", "MISS", "14213d", "ce1126", 4), team("south-carolina", "South Carolina", "SC", "73000a", "000000", 3), team("tennessee", "Tennessee", "TENN", "ff8200", "ffffff", 4), team("texas", "Texas", "TEX", "bf5700", "ffffff", 5), team("texas-am", "Texas A&M", "TAMU", "500000", "ffffff", 4),
-];
+const VANDY = teamOf("vanderbilt"), SEC = SEC_TEAMS.filter((t) => t !== VANDY);
 const by = (id: TeamId): FootballTeam => SEC.find((t) => t.id === id)!;
 const list = (logos: boolean): Opponent[] => SEC.map((t, i) => ({ ...t, logo: logos ? t.logo : i % 2 ? "" : "/football/logos/nowhere.svg", record: { wins: (i * 7) % 5, losses: i === 7 ? 112 : (i * 3) % 4 } }));
 

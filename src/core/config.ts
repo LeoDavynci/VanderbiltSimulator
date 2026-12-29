@@ -2899,6 +2899,7 @@ export const CONFIG = {
     },
     // src/sim/footballSim.ts. Meters, seconds, radians. A rating of par is an average player at his position: ratings only move a man off the numbers of his position, and k are how much one rating point is worth.
     sim: {
+      rankEdge: 5, // points of rating the league's first is over par, and its last under it
       stepSec: 1 / 60, frameSec: 0.25, maxSec: 15, par: 75, halfW: 24.38, back: 9.144, // frameSec: the most one step() catches up. back: how deep an end zone is
       top: { QB: 7.7, RB: 8.7, WR: 9, TE: 8, OL: 6, DL: 6.4, LB: 8, CB: 9, S: 8.8, K: 7 }, accel: { QB: 8, RB: 11, WR: 9.5, TE: 8, OL: 6.5, DL: 7, LB: 8.5, CB: 9.5, S: 9, K: 7 },
       radius: { QB: 0.38, RB: 0.38, WR: 0.36, TE: 0.42, OL: 0.46, DL: 0.46, LB: 0.42, CB: 0.36, S: 0.38, K: 0.36 }, topPer: 0.022, accelPer: 0.02,

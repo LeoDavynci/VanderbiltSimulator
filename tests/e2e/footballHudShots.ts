@@ -51,10 +51,10 @@ try {
       check("Enter right after it opens", await heard(), []);
       await page.waitForTimeout(600);
       await press("ArrowRight", "ArrowRight", "ArrowDown", "Enter");
-      check("arrows and Enter", await heard(), ["opponent mississippi-state normal"]);
+      check("arrows and Enter", await heard(), ["opponent auburn normal"]);
       await press("ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "Enter", "ArrowUp", "Enter");
       const last = (await heard()).at(-1) ?? "";
-      check("difficulty by keys", last, "opponent tennessee hard");
+      check("difficulty by keys", last, "opponent mississippi-state hard");
       await page.getByRole("button", { name: /^Texas A&M/ }).click();
       await page.getByRole("button", { name: "Easy" }).click();
       await page.getByRole("button", { name: /Kick Off/ }).click();
@@ -78,7 +78,7 @@ try {
       await show("friend-picking");
       await page.waitForTimeout(600);
       await press("End", "ArrowRight", "Enter");
-      check("friend picks", await heard(), ["friendTeam arkansas"]);
+      check("friend picks", await heard(), ["friendTeam texas"]);
     }
     await page.close();
   }));

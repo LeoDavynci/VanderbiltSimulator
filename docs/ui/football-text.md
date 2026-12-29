@@ -17,7 +17,7 @@ Copy for the 11 on 11 football mode at FirstBank Stadium (`docs/plans/football.m
 | Subtitle | `Pick an SEC team and a difficulty. Four quarters, two minutes each.` |
 | Difficulty labels | `Easy` / `Normal` / `Hard` |
 | Record on card | `{wins}-{losses}` |
-| Strength label | `{stars}/5` |
+| Rank in the league | `SEC #{rank}` |
 | Start button | `Kick Off` |
 | Close button | `Back` |
 

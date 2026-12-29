@@ -1,17 +1,20 @@
 // 2026 SEC football teams: colors from each school's brand guidelines, traditional home and away uniforms,
-// served logo paths. The stars come from the starters' ratings, so they say how strong a team really plays here. Pure data.
+// served logo paths, and the final 2026 SEC standings, which decide how strong each team plays here. Pure data.
 
 import { CONFIG } from "../src/core/config";
 import type { FootballPlayer, FootballTeam, Position, Ratings, RGB, Roster, TeamId } from "../src/sim/footballTypes";
-import { SEC_ROSTERS, SEC_STARS } from "./secRosters";
+import { SEC_ROSTERS } from "./secRosters";
 
 const WHITE: RGB = [1.0, 1.0, 1.0]; // #FFFFFF
 const BLACK: RGB = [0.0, 0.0, 0.0]; // #000000
 
+/** The final 2026 SEC standings, best first: record in the league, then the last playoff committee ranking, then point difference. Texas comes before Tennessee as it played for the title. ESPN, 2026-12-29. */
+const RANKING: readonly TeamId[] = ["georgia", "texas", "tennessee", "alabama", "oklahoma", "florida", "ole-miss", "auburn", "kentucky", "lsu", "missouri", "south-carolina", "mississippi-state", "arkansas", "texas-am", "vanderbilt"];
+
 export const SEC_TEAMS: readonly FootballTeam[] = [
   {
     id: "alabama",
-    name: "Alabama Crimson Tide",
+    name: "Alabama",
     short: "ALA",
     home: {
       helmet: [0.62, 0.106, 0.196], // #9E1B32 Crimson Flame
@@ -28,11 +31,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.62, 0.106, 0.196], // #9E1B32 Crimson Flame
     },
     logo: "/football/logos/alabama.svg",
-    stars: SEC_STARS["alabama"], // 2026 record: 9-3
+    rank: RANKING.indexOf("alabama") + 1, // 2026 record: 9-3
   },
   {
     id: "arkansas",
-    name: "Arkansas Razorbacks",
+    name: "Arkansas",
     short: "ARK",
     home: {
       helmet: [0.616, 0.133, 0.208], // #9D2235 Cardinal
@@ -49,11 +52,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.616, 0.133, 0.208], // #9D2235 Cardinal
     },
     logo: "/football/logos/arkansas.png",
-    stars: SEC_STARS["arkansas"], // 2026 record: 4-8
+    rank: RANKING.indexOf("arkansas") + 1, // 2026 record: 4-8
   },
   {
     id: "auburn",
-    name: "Auburn Tigers",
+    name: "Auburn",
     short: "AUB",
     home: {
       helmet: WHITE, // #FFFFFF traditional Auburn white helmet
@@ -70,11 +73,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.043, 0.137, 0.255], // #0B2341 Auburn Blue
     },
     logo: "/football/logos/auburn.svg",
-    stars: SEC_STARS["auburn"], // 2026 record: 8-4
+    rank: RANKING.indexOf("auburn") + 1, // 2026 record: 8-4
   },
   {
     id: "florida",
-    name: "Florida Gators",
+    name: "Florida",
     short: "FLA",
     home: {
       helmet: [0.98, 0.275, 0.086], // #FA4616 Gator Orange
@@ -91,11 +94,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.0, 0.129, 0.647], // #0021A5 Gator Blue
     },
     logo: "/football/logos/florida.svg",
-    stars: SEC_STARS["florida"], // 2026 record: 8-4
+    rank: RANKING.indexOf("florida") + 1, // 2026 record: 8-4
   },
   {
     id: "georgia",
-    name: "Georgia Bulldogs",
+    name: "Georgia",
     short: "UGA",
     home: {
       helmet: [0.729, 0.047, 0.184], // #BA0C2F Bulldog Red
@@ -112,11 +115,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: BLACK, // #000000 Arch Black
     },
     logo: "/football/logos/georgia.svg",
-    stars: SEC_STARS["georgia"], // 2026 record: 12-1
+    rank: RANKING.indexOf("georgia") + 1, // 2026 record: 12-1
   },
   {
     id: "kentucky",
-    name: "Kentucky Wildcats",
+    name: "Kentucky",
     short: "UK",
     home: {
       helmet: [0.0, 0.2, 0.627], // #0033A0 Wildcat Blue
@@ -133,11 +136,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.0, 0.2, 0.627], // #0033A0 Wildcat Blue
     },
     logo: "/football/logos/kentucky.svg",
-    stars: SEC_STARS["kentucky"], // 2026 record: 8-4
+    rank: RANKING.indexOf("kentucky") + 1, // 2026 record: 8-4
   },
   {
     id: "lsu",
-    name: "LSU Tigers",
+    name: "LSU",
     short: "LSU",
     // Note: LSU often wears white at home in Tiger Stadium; purple is used as home here so every home vs away jersey pairing stays distinct.
     home: {
@@ -155,11 +158,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.275, 0.114, 0.486], // #461D7C LSU Purple
     },
     logo: "/football/logos/lsu.svg",
-    stars: SEC_STARS["lsu"], // 2026 record: 7-5
+    rank: RANKING.indexOf("lsu") + 1, // 2026 record: 7-5
   },
   {
     id: "mississippi-state",
-    name: "Mississippi State Bulldogs",
+    name: "Mississippi State",
     short: "MSST",
     home: {
       helmet: [0.365, 0.09, 0.145], // #5D1725 MSState Maroon
@@ -176,11 +179,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.365, 0.09, 0.145], // #5D1725 MSState Maroon
     },
     logo: "/football/logos/mississippi-state.svg",
-    stars: SEC_STARS["mississippi-state"], // 2026 record: 5-7
+    rank: RANKING.indexOf("mississippi-state") + 1, // 2026 record: 5-7
   },
   {
     id: "missouri",
-    name: "Missouri Tigers",
+    name: "Missouri",
     short: "MIZ",
     home: {
       helmet: BLACK, // #000000 Tiger Paw Black
@@ -197,11 +200,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: BLACK, // #000000 Tiger Paw Black
     },
     logo: "/football/logos/missouri.svg",
-    stars: SEC_STARS["missouri"], // 2026 record: 7-5
+    rank: RANKING.indexOf("missouri") + 1, // 2026 record: 7-5
   },
   {
     id: "oklahoma",
-    name: "Oklahoma Sooners",
+    name: "Oklahoma",
     short: "OU",
     home: {
       helmet: [0.518, 0.086, 0.09], // #841617 Oklahoma Crimson
@@ -218,11 +221,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.518, 0.086, 0.09], // #841617 Oklahoma Crimson
     },
     logo: "/football/logos/oklahoma.svg",
-    stars: SEC_STARS["oklahoma"], // 2026 record: 8-4
+    rank: RANKING.indexOf("oklahoma") + 1, // 2026 record: 8-4
   },
   {
     id: "ole-miss",
-    name: "Ole Miss Rebels",
+    name: "Ole Miss",
     short: "MISS",
     home: {
       helmet: [0.078, 0.129, 0.239], // #14213D Navy Blue
@@ -239,11 +242,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.078, 0.129, 0.239], // #14213D Navy Blue
     },
     logo: "/football/logos/ole-miss.svg",
-    stars: SEC_STARS["ole-miss"], // 2026 record: 8-4
+    rank: RANKING.indexOf("ole-miss") + 1, // 2026 record: 8-4
   },
   {
     id: "south-carolina",
-    name: "South Carolina Gamecocks",
+    name: "South Carolina",
     short: "SC",
     home: {
       helmet: [0.451, 0.0, 0.039], // #73000A Garnet
@@ -260,11 +263,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.451, 0.0, 0.039], // #73000A Garnet
     },
     logo: "/football/logos/south-carolina.svg",
-    stars: SEC_STARS["south-carolina"], // 2026 record: 6-6
+    rank: RANKING.indexOf("south-carolina") + 1, // 2026 record: 6-6
   },
   {
     id: "tennessee",
-    name: "Tennessee Volunteers",
+    name: "Tennessee",
     short: "TENN",
     home: {
       helmet: WHITE, // #FFFFFF
@@ -281,11 +284,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [1.0, 0.51, 0.0], // #FF8200 Tennessee Orange
     },
     logo: "/football/logos/tennessee.svg",
-    stars: SEC_STARS["tennessee"], // 2026 record: 10-2
+    rank: RANKING.indexOf("tennessee") + 1, // 2026 record: 10-2
   },
   {
     id: "texas",
-    name: "Texas Longhorns",
+    name: "Texas",
     short: "TEX",
     home: {
       helmet: WHITE, // #FFFFFF
@@ -302,11 +305,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.749, 0.341, 0.0], // #BF5700 Burnt Orange
     },
     logo: "/football/logos/texas.svg",
-    stars: SEC_STARS["texas"], // 2026 record: 10-3
+    rank: RANKING.indexOf("texas") + 1, // 2026 record: 10-3
   },
   {
     id: "texas-am",
-    name: "Texas A&M Aggies",
+    name: "Texas A&M",
     short: "TAMU",
     home: {
       helmet: [0.314, 0.0, 0.0], // #500000 Aggie Maroon
@@ -323,11 +326,11 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.314, 0.0, 0.0], // #500000 Aggie Maroon
     },
     logo: "/football/logos/texas-am.png",
-    stars: SEC_STARS["texas-am"], // 2026 record: 4-8
+    rank: RANKING.indexOf("texas-am") + 1, // 2026 record: 4-8
   },
   {
     id: "vanderbilt",
-    name: "Vanderbilt Commodores",
+    name: "Vanderbilt",
     short: "VAN",
     home: {
       helmet: BLACK, // #000000
@@ -344,7 +347,7 @@ export const SEC_TEAMS: readonly FootballTeam[] = [
       digits: [0.11, 0.11, 0.11], // #1C1C1C University Black
     },
     logo: "/football/logos/vanderbilt.svg",
-    stars: SEC_STARS["vanderbilt"], // 2026 record: 4-8
+    rank: RANKING.indexOf("vanderbilt") + 1, // 2026 record: 4-8
   },
 ];
 
@@ -368,11 +371,17 @@ function usualAt(pos: Position): Ratings {
   }
   return r;
 }
-/** The roster as the play sim wants it: there, par is an average player at his own position, and the position itself already makes a lineman slow. */
+/**
+ * The roster as the play sim wants it: there, par is an average player at his own position, and the position itself already makes a lineman slow.
+ * Then the whole team is lifted or lowered to its place in the standings. Who is better than whom inside a team stays.
+ */
 export function gameRoster(id: TeamId): Roster {
-  const r = SEC_ROSTERS[id], relative = (p: FootballPlayer): FootballPlayer => {
-    const avg = usualAt(p.pos), to = (k: keyof Ratings): number => Math.min(99, Math.max(1, Math.round(CONFIG.football.sim.par + p.ratings[k] - avg[k])));
-    return { ...p, ratings: Object.fromEntries((Object.keys(p.ratings) as (keyof Ratings)[]).map((k) => [k, to(k)])) as unknown as Ratings };
+  const r = SEC_ROSTERS[id], { par, rankEdge } = CONFIG.football.sim, half = (SEC_TEAMS.length - 1) / 2;
+  const over = (p: FootballPlayer, k: keyof Ratings): number => p.ratings[k] - usualAt(p.pos)[k];
+  const goal = (rankEdge * (half - (teamOf(id).rank - 1))) / half;
+  const unit = (players: readonly FootballPlayer[]): FootballPlayer[] => {
+    const keys = Object.keys(players[0]!.ratings) as (keyof Ratings)[], mean = players.reduce((n, p) => n + keys.reduce((m, k) => m + over(p, k), 0), 0) / (players.length * keys.length);
+    return players.map((p) => ({ ...p, ratings: Object.fromEntries(keys.map((k) => [k, Math.min(99, Math.max(1, Math.round(par + goal + over(p, k) - mean)))])) as unknown as Ratings }));
   };
-  return { offense: r.offense.map(relative), defense: r.defense.map(relative), kicker: r.kicker };
+  return { offense: unit(r.offense), defense: unit(r.defense), kicker: r.kicker };
 }

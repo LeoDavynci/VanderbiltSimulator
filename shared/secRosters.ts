@@ -7,8 +7,6 @@ export const SEC_ROSTERS_SOURCE = "Names, numbers, sizes and 2026 stats: ESPN pu
 const p = (name: string, number: number, pos: Position, heightCm: number, weightKg: number, speed: number, strength: number, block: number, rush: number, cover: number, catch_: number, throw_: number, carry: number, tackle: number, kick: number): FootballPlayer =>
   ({ name, number, pos, heightCm, weightKg, ratings: { speed, strength, block, rush, cover, catch: catch_, throw: throw_, carry, tackle, kick } });
 
-/** From the team's overall, against the other 15. */
-export const SEC_STARS: Record<TeamId, number> = { alabama: 3, arkansas: 1, auburn: 2, florida: 3, georgia: 5, kentucky: 4, lsu: 4, "mississippi-state": 3, missouri: 5, oklahoma: 2, "ole-miss": 4, "south-carolina": 3, tennessee: 4, texas: 4, "texas-am": 1, vanderbilt: 1 };
 
 /** Offense in OFFENSE_SLOTS order, defense in DEFENSE_SLOTS order. */
 export const SEC_ROSTERS: Record<TeamId, Roster> = {

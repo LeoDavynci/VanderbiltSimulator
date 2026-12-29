@@ -19,6 +19,7 @@ Settled by the user on 2026-12-29:
 - Friends play against each other, one on each team. No teammates on one side for now.
 - No mascots except Mr. C, who is already in the game, on Vanderbilt's sideline.
 - Playing friends comes later, but the game is built for it from the first line. See "Built for two players" in section 4.
+- How hard a team is comes from the final 2026 SEC standings, Georgia first and Vanderbilt last. The starters' ratings only decide who is better inside a team.
 - No work on the realistic (Hyper) graphics style. The game is built and tuned for the normal style.
 
 Defaults, unless the user says otherwise:
@@ -55,8 +56,8 @@ play-call screens, and sounds.
 
 ## 3. How a game plays
 
-1. **Start.** A ring at midfield, 30 m clear of both field goal rings. E opens the opponent grid: 15 cards with logo, colors, strength
-   out of 5 and your record against them. Pick one, pick Easy, Normal or Hard, go. The how-to-play page can also start you
+1. **Start.** A ring at midfield, 30 m clear of both field goal rings. E opens the opponent grid: 15 cards with logo, colors, place
+   in the final 2026 SEC standings and your record against them. Pick one, pick Easy, Normal or Hard, go. The how-to-play page can also start you
    at the ring, as it does for other sports.
 2. **Call a play.** Six cards on keys 1 to 6. On 4th down, punt and field goal take two of the slots. The opponent calls one from the same book.
 3. **Run it.** Snap, throw or run, whistle, result ("2nd and 4, gain of 6"), next play. No loading or fades between plays.
