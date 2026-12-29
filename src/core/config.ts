@@ -2860,6 +2860,36 @@ export const CONFIG = {
     view: {}, // src/sim/footballView.ts
     game: {}, // src/systems/footballGame.ts
     crowd: {}, // the stands
+    // src/systems/footballAudio.ts. Hz, seconds, and gains from 0 to 1.
+    sound: {
+      nearM: 25, // full volume this close to the camera, then half at twice as far
+      max: 6, gapSec: 0.07, // sounds of the field at once, and between two of a kind. The whistle, the horn and the kick always play
+      gain: { count: 0.5, snap: 0.45, pads: 0.3, throw: 0.8, catch: 0.5, drop: 0.35, swat: 0.6, handoff: 0.55, tackle: 0.75, broken: 0.35, whistle: 0.09, horn: 0.16, tick: 0.12 },
+      pads: { hits: 8, delay: 0.22, spread: 0.32 }, // the lines meeting: knocks in the clatter, and how long after the snap they start and go on
+      whistle: { hz: [2850, 2888] as const, sec: 0.85 }, // two notes this close beat like the pea in a real one
+      horn: { hz: [233, 294, 349] as const, sec: 1.1, bright: 1500 },
+      bigHit: 0.75, // a tackle this hard (0 to 1) also goes boing, and the stands notice
+      crowd: {
+        // The noise that never stops. low, high: its two bands. gain at mood 0 and 1, and what tension adds. easeSec: how slowly it follows the mood.
+        low: 480, high: 1350, gain: [0.1, 0.24] as const, tension: 0.2, bright: [0.25, 0.8] as const, easeSec: 0.7, everySec: 0.2, fadeSec: 1.8,
+        churn: [{ hz: 0.23, by: 0.16 }, { hz: 0.61, by: 0.1 }] as const, // slow waves in it, as a share of its gain
+        cutSec: 0.25, corner: 0.22, // fading one cry for the next, and how loud the visitors' few fans are next to everyone else
+        longSec: 1.1, bigYards: 15, // a pass in the air this long gets the "ohhh", and a gain that counts as a big one
+        // One shout by everybody. hz: the voices' notes. slide: where they end, times that. from, to: the two vowel bands. noise: breath next to voice. attack: share of its length.
+        cries: {
+          roar: { voices: 14, hz: [170, 480] as const, slide: 1.12, from: [650, 1700] as const, to: [900, 2100] as const, noise: 1.5, attack: 0.12, sec: 3.6, gain: 0.5 },
+          groan: { voices: 12, hz: [120, 260] as const, slide: 0.62, from: [680, 1050] as const, to: [380, 720] as const, noise: 0.5, attack: 0.1, sec: 1.9, gain: 0.5 },
+          boo: { voices: 14, hz: [95, 185] as const, slide: 0.94, from: [340, 760] as const, to: [300, 680] as const, noise: 0.25, attack: 0.2, sec: 3.2, gain: 0.45 },
+          ohhh: { voices: 12, hz: [140, 300] as const, slide: 1.5, from: [420, 820] as const, to: [720, 1150] as const, noise: 0.5, attack: 0.85, sec: 1.5, gain: 0.45 },
+        },
+        // How much the stands care, 0 to 1. The first line is what is seen during a play, the rest what the whistle meant.
+        react: {
+          air: 0.6, longCatch: 0.7, turnover: 0.9, drop: 0.35, swat: 0.4, hit: 0.45, bigGain: 0.65,
+          gain: 0, loss: 0.3, firstDown: 0.4, incomplete: 0.2, sack: 0.65, touchdown: 1, fieldGoal: 0.7, missed: 0.7, extraPoint: 0.35, twoPoint: 0.75, tryFailed: 0.5,
+          safety: 0.9, interception: 0.8, fumble: 0.8, downs: 0.8, punt: 0.25, touchback: 0.25,
+        },
+      },
+    },
     // src/ui/footballHud.ts. Seconds left on the play clock when it turns red, how far in from each side the arrow to the ball stays (px, clear of the score bug and the hint),
     // and how long a screen ignores Enter and Space after it opens, so a juke mashed at the whistle does not press Play Again.
     hud: { lateSec: 5, arrowInset: { left: 40, top: 110, right: 40, bottom: 120 }, guardMs: 500 },

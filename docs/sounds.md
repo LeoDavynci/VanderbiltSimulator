@@ -126,6 +126,22 @@ All on the `impacts` slider. `src/systems/sportAudio.ts`, except the volleyball 
 
 A missed field goal is silent.
 
+## Football game
+
+`src/systems/footballAudio.ts`, all made in code except the kick. Only during a game against the SEC.
+
+| Sound | When | Slider |
+|---|---|---|
+| Snap count, snap, pads | The teams line up, the ball is snapped, the lines meet | `impacts` |
+| Throw, catch, drop, swat, handoff | As they happen. A throw is louder and longer with more power | `impacts` |
+| Tackle | A thud with a crack of plastic by how hard it was, and a boing on the biggest | `impacts` |
+| Whistle | A play is over | `impacts` |
+| Horn | A touchdown, the end of a quarter | `impacts` |
+| Kick | The field goal kick, `kick-*.ogg` | `impacts` |
+| Tick | Picking a card | `impacts` |
+| Stadium noise | The whole game. Follows the mood, and loudest on the visitors' 3rd and 4th downs | `crowd` |
+| Roar, groan, boo, "ohhh" | What a play means to Vanderbilt's fans, and a long pass or a kick in the air. A few visitors cheer for the other side | `crowd` |
+
 ## Meteors
 
 `src/systems/playerAudio.ts`, on the `impacts` slider.
@@ -140,4 +156,4 @@ A missed field goal is silent.
 - Drone, rain, doors, elevators, menus, other cars' engines, throwing a snowball.
 - The cafe has voices only: no espresso machine, cup or sip.
 - The title screen video is muted, and there is no background music.
-- Crowd sounds (murmur, cheers, groans) were removed on purpose.
+- Crowd sounds (murmur, cheers, groans) on campus were removed on purpose. Only the football game has a crowd.
