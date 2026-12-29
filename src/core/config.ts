@@ -1850,12 +1850,12 @@ export const CONFIG = {
       closeSubdivisions: 4, midSubdivisions: 3, farSubdivisions: 2, midTrunkSides: 5, farTrunkSides: 3,
     },
     leaves: { perNear: 8, len: 0.14, roll: 1.4, squash: 0.4 }, // fallback leaf cards
-    // Buildings whose walls no tree crown may poke into (src/props/treeWalls.ts): gap m left clear, and a tree that would need to
-    // shrink below minScale of its size is left out.
+    // The tree build fits all crowns to the campus walls. For the two medical buildings
+    // below also keep the original footprint, canopies and sails clear.
     crownKeepOut: {
       ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4,
-      // Garland, Calhoun and Furman. Fit trees to the modeled walls during settlement.
-      fittedIds: ["way/261715432", "way/261715433", "way/261715434"] as readonly string[],
+      // Only try a wider search where no smaller tree fits near the original planting.
+      replantMax: 48, replantStep: 0.75,
       moveCost: 0.09, // fraction of tree size worth keeping for each metre moved
     },
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions

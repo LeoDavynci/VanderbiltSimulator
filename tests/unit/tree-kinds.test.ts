@@ -6,7 +6,7 @@ import { drawnTrees, leafColor, treeGroups, treeInstances, treeKind, treeShape }
 
 const T = CONFIG.trees, kinds = Object.entries(T.kinds);
 const load = <V>(file: string): V => JSON.parse(readFileSync(`public/world/${file}`, "utf8")) as V;
-const { trees } = load<{ trees: Parameters<typeof drawnTrees>[0] }>("trees.json");
+const data = load<Parameters<typeof drawnTrees>[0]>("trees.json"), { trees } = data;
 const buildings = load<Parameters<typeof drawnTrees>[1]>("buildings.json"), roads = load<Parameters<typeof drawnTrees>[2]>("paths.json");
 const conifer = (t: { genus?: string }): boolean => T.coniferGenera.includes(t.genus ?? "");
 
@@ -22,7 +22,7 @@ it("gives every surveyed genus exactly one kind, with a crown and leaves that ex
 });
 
 it("draws the surveyed conifers, once each, and leaves the Hyper trees as they were", () => {
-  const drawn = drawnTrees(trees, buildings, roads), hyper = drawnTrees(trees, buildings, roads, true);
+  const drawn = drawnTrees(data, buildings, roads), hyper = drawnTrees(data, buildings, roads, true);
   expect(drawn.filter(conifer).length).toBeGreaterThan(150);
   expect(hyper.filter((t) => conifer(t) && trees.includes(t))).toEqual([]);
   const planted = drawn.filter((t) => !trees.includes(t));
