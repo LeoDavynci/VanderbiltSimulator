@@ -22,20 +22,15 @@ export class StadiumOnly {
   private kept: AbstractMesh[] = [];
   private blocks: { mesh: AbstractMesh; was: boolean }[] = [];
   private all: Scene["getActiveMeshCandidates"] | null = null;
-  private making = false;
-  private readonly unwatch: () => void;
 
   /** runs: the systems that go on, asked once each time it is turned on. */
-  constructor(private readonly scene: Scene, private readonly game: Game, private readonly lighting: Lighting, private readonly runs: () => ReadonlySet<System>) {
-    const watch = scene.onNewMeshAddedObservable.add((m) => { if (this.making) this.own.add(m); });
-    this.unwatch = () => { scene.onNewMeshAddedObservable.remove(watch); };
-  }
+  constructor(private readonly scene: Scene, private readonly game: Game, private readonly lighting: Lighting, private readonly runs: () => ReadonlySet<System>) {}
 
-  /** Meshes made in here belong to the game, and are drawn. */
+  /** Meshes made in here belong to the game, and are drawn. Told by their ids, since Babylon only announces a new mesh later. */
   make<T>(work: () => T): T {
-    const was = this.making;
-    this.making = true;
-    try { return work(); } finally { this.making = was; }
+    const from = this.scene.getUniqueId(), out = work();
+    if (this.scene.getUniqueId() > from + 1) for (const m of this.scene.meshes) if (m.uniqueId > from) this.own.add(m);
+    return out;
   }
 
   get on(): boolean { return this.all !== null; }
@@ -71,5 +66,4 @@ export class StadiumOnly {
     this.game.only = null;
   }
 
-  dispose(): void { this.stop(); this.unwatch(); }
 }
