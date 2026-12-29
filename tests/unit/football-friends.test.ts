@@ -9,6 +9,8 @@ import type { GameState } from "../../src/sim/footballTypes";
 import { FootballPlay, type PlayWorld } from "../../src/systems/footballPlay";
 import type { HintId, ResultView } from "../../src/ui/footballText";
 
+vi.mock("../../src/systems/footballBoard", () => ({ FootballBoard: class { update(): void {} dispose(): void {} } })); // a screen too, tested in football-board.test.ts
+
 type Handler = Parameters<MatchHost["setMatchHandler"]>[1];
 const DT = 1 / 60, DELAY = 75; // ms to the relay, and again from it
 
