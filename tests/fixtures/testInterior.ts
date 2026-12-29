@@ -94,3 +94,15 @@ export const TURNING_STAIR: Extract<PlanStair, { shape: "turning" }> = {
 
 /** Where its outside doors would be, one meter beyond each inside exit, as grid points. */
 export const TEST_OUTSIDE: [number, number][] = [[-1, 9.8], [5.4, -1]];
+
+
+// A separate print test so this uses its own sheet instead of the arena artwork.
+export const SIGNED_PLAN: InteriorPlan = {
+  ...TEST_PLAN,
+  arena: undefined,
+  floors: TEST_PLAN.floors.map(f => ({
+    ...f,
+    signs: [{ at: [36, 92], faces: "bottom", y: 2.34, width: 0.38, height: 0.15, style: "number", text: f.id }],
+    fixtures: [...(f.fixtures ?? []), { rect: [118, 122, 14, 78], y: 0.93, h: 0.055, color: [0.1, 0.2, 0.3, 1], trimAlong: "y" }],
+  })),
+};

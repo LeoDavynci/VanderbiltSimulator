@@ -20,7 +20,8 @@ const wallPattern = (w: WallFinish): PatternName | undefined => (w.kind === "pai
 export function planFinishSheet(plan: InteriorPlan): FinishSheet | undefined {
   const used = plan.floors.flatMap((f) => [f.finish, ...(f.areas ?? [])].flatMap((r) => [r?.floor && floorPattern(r.floor), r?.ceiling && ceilingPattern(r.ceiling), r?.wall && wallPattern(r.wall)]))
     .filter((p): p is PatternName => typeof p === "string");
-  return plan.floors.some((f) => f.finish || f.areas) ? finishSheet(["paint", "trim", ...used]) : undefined;
+  if (plan.floors.some(f => f.fixtures?.some(p => p.brickFace))) used.push("brick");
+  return used.length || plan.floors.some((f) => f.finish || f.areas) ? finishSheet(["paint", "trim", ...used]) : undefined;
 }
 
 /** A pattern on a surface: what it covers per repeat, and the spot one repeat starts. */
@@ -59,7 +60,22 @@ const evenly = (r: UwRect, tile: readonly [number, number]): Uw => {
 
 /** Draws what a floor's `finish` and `areas` ask for, with plain copies of the hung ceilings in `ceilings`. `wells` are the stair openings in this floor, `above` those in its ceiling. */
 export function drawFinishes(m: { detail: MeshData; glow: MeshData; ceilings: MeshData }, spec: PlanFloor, floor: LayoutFloor, grid: number, sheet: FinishSheet | undefined, wells: readonly UwRect[], above: readonly UwRect[]): void {
-  if (!sheet || (!spec.finish && !spec.areas)) return;
+  if (!sheet) return;
+  // These faces have their own extents. In particular they can run through
+  // the open side of a gallery where there is no floor for a room finish.
+  for (const p of floor.trim) {
+    if (!p.brickFace) continue;
+    const [du, dw] = dirOf(floor.frame, p.brickFace);
+    const [a, b] = du ? p.w : p.u;
+    const face = (du ? p.u : p.w)[du + dw > 0 ? 1 : 0] + (du + dw) * F.skin;
+    const [nx, nz] = gridPoint(grid, du, dw);
+    const low = floor.y + p.y, high = low + p.h;
+    surface(m.detail, sheet, [[a, low], [b, low], [b, high], [a, high]], (s, y) => {
+      const [x, z] = gridPoint(grid, du ? face : s, du ? s : face);
+      return [x, y, z];
+    }, [nx, 0, nz], p.color, { pattern: "brick", repeat: FINISH_PATTERNS.brick.repeat, from: [0, 0] });
+  }
+  if (!spec.finish && !spec.areas) return;
   const areas = (spec.areas ?? []).map((a) => ({ ...a, on: rectUw(floor.frame, a.rect) }));
   const shapes: Flat[] = [...floor.slabs.map(corners), ...floor.slabPolygons], everything = boundsOf(shapes.flat()), top = floor.height - P.slab;
   const flat = (y: number) => (u: number, w: number): V => { const [x, z] = gridPoint(grid, u, w); return [x, y, z]; };

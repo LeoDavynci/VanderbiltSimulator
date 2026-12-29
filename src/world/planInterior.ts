@@ -1,4 +1,5 @@
 // Draws any interior written as a plan (shared/interiorPlan.ts). A building needs data only, no code here.
+import { planSigns } from "./planSigns";
 import { addBox } from "./buildingParts";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { columnPrisms } from "../../shared/interiorFinishes";
@@ -40,7 +41,9 @@ function doorLeaf(side: number, width: number, height: number, colors: Record<"d
   box(cx, 0, 0, width, height, P.leafDepth, colors.door);
   for (const face of [-1, 1]) {
     const z = face * P.leafDepth / 2;
-    box(cx, 0, z, width, P.casing, 0.01, colors.stair);
+    // Inset the kick plate from the edge strip and give it enough relief
+    // to stay distinct from the leaf at the indoor camera's depth precision.
+    box(cx, 0, z, width - P.casing, P.casing, P.leafDepth / 2, colors.stair);
     box(side * (width - 0.13), P.handle, 2 * z, 0.16, 0.04, P.leafDepth, colors.stair);
     box(side * (width - 0.02), 0, z, 0.025, height, 0.01, colors.rail);
   }
@@ -170,7 +173,23 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     }
     for (const span of floor.canopy) box(m.solid, span, floor.y + floor.height - P.slab, P.slab, colors.ceiling);
     const seats: FurnitureSeat[] = [];
+    // Lift openings are cut at layout time, after the plan has supplied its mouldings.
+    const liftDoors = layout.elevators.filter(e => e.floors.includes(n)).map(({ at, out, width }): UwRect => {
+      const du = out[0] ? E.jamb * 2 : width / 2, dw = out[1] ? E.jamb * 2 : width / 2;
+      return { u: [at[0] - du, at[0] + du], w: [at[1] - dw, at[1] + dw] };
+    });
     for (const p of floor.trim) {
+      if (p.trimAlong) {
+        const alongU = dirOf(floor.frame, p.trimAlong === "x" ? "right" : "bottom")[0] !== 0;
+        const yaw = (grid + (alongU ? 0 : 90)) * Math.PI / 180;
+        for (const { u, w } of p.y < E.doorHeight ? rectMinus(p, liftDoors) : [p]) {
+          const [x, z] = gridPoint(grid, (u[0] + u[1]) / 2, (w[0] + w[1]) / 2);
+          const du = u[1] - u[0], dw = w[1] - w[0];
+          for (const side of [-1, 1] as const)
+            addBox(m.detail, x, floor.y + p.y, z, alongU ? dw : du, p.h, alongU ? du : dw, yaw, p.color, side);
+        }
+        continue;
+      }
       if (p.surface === "exteriorWindow" || p.surface === "glass") {
         box(p.surface === "glass" ? tintedWindows : exteriorWindows, p, floor.y + p.y, p.h, p.color);
         continue;
@@ -248,8 +267,9 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         const { length, depth, part } = along(p);
         const d = pane && plan.windowRows ? P.casing / 3 : P.casing, all: Uw = [0, length], across: Uw = [-d, depth + d];
         const storefront = p.fullHeightGlass;
-        // A curved pane comes in short lengths, so its bars go by length too.
-        const panels = storefront || (slant && pane && !plan.windowRows) ? Math.max(1, Math.round(length / P.glazedPanelWidth))
+        // Individual sash openings take one light and wider groups take several.
+        const byWidth = storefront || (pane && (plan.windowPanelsByWidth || (slant && !plan.windowRows)));
+        const panels = byWidth ? Math.max(1, Math.round(length / P.glazedPanelWidth))
           : pane || length > P.doubleDoor ? 2 : 1;
         for (let i = 0; i <= panels; i++) {
           const a = length * i / panels;
@@ -372,7 +392,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     })),
     isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),
     clusterLights: true,
-    decals: arena?.decals,
+    decals: arena?.decals ?? planSigns(plan),
     finishes,
     signs: roomSigns(layout.floors, grid, plan.plaque),
     screens: arena?.screens,

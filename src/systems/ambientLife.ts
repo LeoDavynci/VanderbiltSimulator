@@ -253,16 +253,16 @@ export class AmbientLife implements System {
 export async function loadAmbientLife(
   scene: Scene, heightAt: HeightAt, player: () => { x: number; z: number }, hour: () => number,
 ): Promise<AmbientLife> {
-  let trees: Parameters<typeof drawnTrees>[0] = [], buildings: { id: string; footprint: [number, number][] }[] = [], roads: Parameters<typeof drawnTrees>[2] = [];
+  let data: Parameters<typeof drawnTrees>[0] = { trees: [] }, buildings: { id: string; footprint: [number, number][] }[] = [], roads: Parameters<typeof drawnTrees>[2] = [];
   try {
-    trees = (await worldJson<{ trees: typeof trees }>("trees.json")).trees;
+    data = await worldJson("trees.json");
   } catch { /* no trees: squirrels just run off, no leaves */ }
   try {
     buildings = await worldJson("buildings.json");
   } catch { /* no buildings: nothing to keep squirrels out of */ }
   try { roads = await worldJson("paths.json"); } catch { /* the trees ignore them too */ }
   // The same list the renderer draws, or squirrels run up trees that are not there. Shrubs are planted as short trees.
-  const drawn = trees.length ? drawnTrees(trees, buildings, roads, isHyper(scene)) : [], trunks = treeTrunks(drawn, heightAt, isHyper(scene) ? await treeModels() : undefined), size = CONFIG.trees.sizeMul;
+  const drawn = data.trees.length || data.planted?.length ? drawnTrees(data, buildings, roads, isHyper(scene)) : [], trunks = treeTrunks(drawn, heightAt, isHyper(scene) ? await treeModels() : undefined), size = CONFIG.trees.sizeMul;
   const life = new AmbientLife(scene, drawn.filter((t) => t.height >= 3)
     .map((t) => ({ ...t, color: leafColor(t, isHyper(scene)), height: t.height * size, crownRadius: t.crownRadius * size, trunk: trunks.get(t) })), heightAt, player, hour);
   const { inBuilding } = makeGroundTest(buildings.map((b) => b.footprint), [], 0);

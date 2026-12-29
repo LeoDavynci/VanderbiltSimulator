@@ -42,3 +42,14 @@ shared/fitFurman.ts last changed 19:09:17 (commit 19:09:21). All 10 -clean rende
 - Roof structure beyond the 2013 aerial: no Google 3D, no clear top-down. A current oblique or drone shot of the rooftops would settle the gable stubs and eave band.
 - Terrace wall position: sv-north-h180 is tree-blocked; a winter-leaf-off Street View or a close photo from the north-east lawn would unblock it.
 - Entrance stair detail: the SE corner Street View is low-res; a straight-on front photo at eye level from about 15 m west would unblock arch and stair sizes.
+
+## December 28, 2026 facade revision
+
+Furman Hall (way/261715434). Extended divided sash, stone sills, limestone courses and piers around the wings. Returned the metal eave trim around the ends and added parapet stops, high gallery lights and tower tracery. The service wall has stone relief where the auditorium has no windows. Eight matched daylight views cover the four faces and corners. All 104 window groups and three doors passed the terrain-aware opening check. Two witch hazels moved 0.25 m and 0.50 m onto open ground to clear the stonework.
+
+Near geometry went from 18,484 triangles in five meshes to 18,136 in three. Far geometry went from 6,475 triangles in four meshes to 11,621 in two. Laptop frame rate is unmeasured. The earlier score is historical. The game comparisons do not establish a new reference score.
+
+## Still open
+
+1. Verify obscured western and rear bays and the parapet stops against current unobstructed photos. The long elevations use spacing from the registered room plans.
+2. Verify the entrance stair and arch dimensions, north terrace position and rear screen gate. Those site features were outside this revision.

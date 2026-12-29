@@ -43,7 +43,7 @@ function areaTest(areas: readonly { ring: Ring; holes?: readonly Ring[] }[]): (x
 }
 
 /** A box of a fit in world x, z, turned about its own middle. */
-function boxRing(grid: number, { u, w, turn = 0 }: { u: readonly [number, number]; w: readonly [number, number]; turn?: number }): Ring {
+export function boxRing(grid: number, { u, w, turn = 0 }: { u: readonly [number, number]; w: readonly [number, number]; turn?: number }): Ring {
   const [cx, cz] = gridPoint(grid, (u[0] + u[1]) / 2, (w[0] + w[1]) / 2), du = (u[1] - u[0]) / 2, dw = (w[1] - w[0]) / 2;
   return ([[-du, -dw], [du, -dw], [du, dw], [-du, dw]] as const).map(([a, b]) => { const [x, z] = gridPoint(grid + turn, a, b); return [cx + x, cz + z]; });
 }

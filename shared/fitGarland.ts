@@ -45,7 +45,7 @@ for (const y of FLOORS) {
   sash(eastWall(142.6), -198.3, y, 0.9, 2.38);
 }
 for (const d of [-6.3, 6.3]) details.push(box([-200.12, -200], [SOUTH_C + d - 0.05, SOUTH_C + d + 0.05], 4.3, 13.2, "garlandBlack")); // downpipes
-// Oak double doors under a pointed limestone arch, with the stone bay of two three-light windows over it (f40/009). Shut.
+// Oak double doors under a pointed limestone arch, with the stone bay of two three-light windows over it (f40/009).
 {
   const s = southWall, y = 4.3;
   details.push(onWall(s, [SOUTH_C - 2.35, SOUTH_C + 2.35], [0, 0.3], 0, 8.6, { tone: "garlandCarved" }));
@@ -178,7 +178,14 @@ export const GARLAND: Massing = {
     foundation: true, bands: [], recesses: [],
   }],
   doors: [{ u: -171.5, w: 124.8, y: 4.85, width: 2.4, height: 3.45,
-    axis: "w", flip: true, arch: 0.75, pointed: true }],
+    axis: "w", flip: true, arch: 0.75, pointed: true },
+    // The gable doors and all three glazed entrances already have modeled leaves.
+    { u: -200.3, w: SOUTH_C, y: 4.3, width: 2.4, height: 3.1, flip: true, visual: false },
+    { u: -194.8, w: 145.07, y: 3.72, width: 1.5, height: 2.28, flip: true, visual: false },
+    { u: -150.9, w: 143.3, y: 0.85, width: 2.3, height: 2.25, visual: false },
+    { u: -152.65, w: 156.55, y: 0.1, width: 1.1, height: 2.35, axis: "w", visual: false },
+    { u: -190.1, w: 157.24, y: 2.39, width: 1.12, height: 2.28, axis: "w" },
+  ],
   stairs: [
     { u: -171.5, w: 120.2, y0: 3.14, width: 5, axis: "w", flip: true, rise: 1.71, trim: true, light: true, rails: true },
     ...GARLAND_SITE.stairs,

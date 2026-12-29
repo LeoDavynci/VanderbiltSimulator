@@ -32,6 +32,8 @@ import { pointInPolygon } from "../props/streetProps";
 
 export interface TreesJson {
   trees: { x: number; z: number; height: number; crownRadius: number; genus?: string }[];
+  /** Hand plantings after the same wall clearance pass as the surveyed trees. */
+  planted?: TreesJson["trees"];
   benches: { x: number; z: number; yaw: number; court?: boolean; lift?: number }[];
 }
 type HeightAt = (x: number, z: number) => number;
@@ -531,7 +533,7 @@ type Buildings = readonly { id: string; footprint: [number, number][] }[];
 type TreeRoads = readonly (Road & { kind: string; area?: boolean })[];
 const carRoads = (roads: TreeRoads) => roadTest(roads.filter((q) => q.kind === "road" && !q.area));
 
-/** Pure: whether the game draws a surveyed or lidar tree at its spot. Conifers are omitted unless their genus is known, and always in Hyper. A surveyed crown can overhang walls if its trunk is outside the footprint. */
+/** Pure: whether the game draws a surveyed or lidar tree at its spot. Conifers are omitted unless their genus is known, and always in Hyper. The tree build checks crown clearance against the fitted walls. */
 export function treeTest(buildings: Buildings, roads: TreeRoads, hyper = false): (t: TreeRecord) => boolean {
   const footprints = buildings.map((b) => b.footprint), onWalk = greekWalkTest(roads), onRoad = carRoads(roads), planted = plantedTrees(), gap = CONFIG.trees.replantGap;
   const drawn = (t: TreeRecord): boolean => treeSpecies(t) === "broad" || (!hyper && !!treeKind(t) && !planted.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < gap));
@@ -541,8 +543,11 @@ export function treeTest(buildings: Buildings, roads: TreeRoads, hyper = false):
 }
 
 /** Pure: the trees that get planted, sized to stay out of the walls. */
-export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, roads: TreeRoads, hyper = false): TreeRecord[] {
-  const kept = trees.filter(treeTest(buildings, roads, hyper)).concat(plantedTrees());
+export function drawnTrees({ trees, planted }: Pick<TreesJson, "trees" | "planted">, buildings: Buildings, roads: TreeRoads, hyper = false): TreeRecord[] {
+  const kept = trees.filter(treeTest(buildings, roads, hyper));
+  if (planted) return kept.concat(planted);
+  // Older world files only applied the medical center exclusions at load time.
+  kept.push(...plantedTrees());
   return fitCrowns(kept, keepOutWalls([...buildings]), (t) => treeShape(t, hyper), (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
 }
 
@@ -581,7 +586,7 @@ export function treeTrunks<T extends TreeRecord>(trees: readonly T[], heightAt?:
 }
 
 /** Pure: how wide and high a crown shape reaches in unit-tree space, so a real tree fills the same place. */
-function shapeSize(shape: number): { wide: number; high: number } {
+export function shapeSize(shape: number): { wide: number; high: number } {
   const T = CONFIG.trees, { lobes } = T.shapes[shape]!;
   return { wide: Math.max(...lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)) * T.crownWide, high: Math.max(...lobes.map(([, y, , , hh]) => y + hh * (2 * T.crownTall - 1))) };
 }
@@ -611,7 +616,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   try { buildings = await worldJson("buildings.json"); } catch { /* optional, trees then ignore buildings */ }
   let roads: (Road & { kind: string; area?: boolean })[] = [];
   try { roads = await worldJson("paths.json"); } catch { /* optional, trees then ignore roads */ }
-  data = { trees: drawnTrees(data.trees, buildings, roads, isHyper(scene)), benches: drawnBenches(data.benches, roads) };
+  data = { trees: drawnTrees(data, buildings, roads, isHyper(scene)), benches: drawnBenches(data.benches, roads) };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;

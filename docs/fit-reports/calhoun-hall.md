@@ -163,3 +163,14 @@ and ge-se). Both end views show daylight through the far arch.
   storey north of the porch (now open); the game had no wall or chairs there, so the user's description is modelled at the east
   arch instead. Easy to revert.
 - The ashlar facade texture shows a course seam on the long passage walls (tile edge).
+
+## December 28, 2026 facade revision
+
+Calhoun Hall (way/261715433). Extended the dressed sills, grouped sash and stone courses to the returns and long walls. The north double doors sit forward of the stone base. Eight matched daylight views cover the four faces and corners. The north, northeast and northwest views were rechecked after correcting the stone overlap. All 183 window groups and three doors passed the terrain-aware opening check.
+
+Near geometry went from 25,988 triangles in six meshes to 30,904 in five. Far geometry went from 10,367 triangles in five meshes to 15,069 in four. The pane grid uses the existing texture. Laptop frame rate is unmeasured. The earlier score is historical. The game comparisons do not establish a new reference score.
+
+## Still open
+
+1. Confirm the inferred north mouth, landing and door surround with a clear ground-level view.
+2. Confirm the passage dimensions and the window spacing behind obstructions. The long passage walls still show a texture seam.

@@ -105,8 +105,8 @@ if (process.argv[1]?.endsWith("trees.ts")) {
     const [x, z] = gridPoint(KISSAM_GRID, bench.u, bench.w);
     benches.push({ x: +x.toFixed(2), z: +z.toFixed(2), yaw: +(bench.yaw * Math.PI / 180).toFixed(3), lift });
   }
-  const settled = settle({ trees, benches }, worldSite());
+  const settled = settle({ trees: fitChaffinTrees(trees), benches }, worldSite());
   mkdirSync("public/world", { recursive: true });
-  writeFileSync("public/world/trees.json", JSON.stringify({ trees: fitChaffinTrees(settled.trees), benches: settled.benches }));
-  console.log(`${settled.trees.length} trees, ${settled.benches.length} benches written (${settled.moved} moved to open ground, ${settled.dropped} dropped)`);
+  writeFileSync("public/world/trees.json", JSON.stringify({ trees: settled.trees, planted: settled.planted, benches: settled.benches }));
+  console.log(`${settled.trees.length} trees, ${settled.benches.length} benches written (${settled.moved} moved or resized, ${settled.dropped} dropped)`);
 }
