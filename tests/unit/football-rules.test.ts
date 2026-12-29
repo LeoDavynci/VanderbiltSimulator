@@ -22,6 +22,9 @@ describe("downs", () => {
     expect(applyResult(r.state, down(35)).state).toMatchObject({ down: 1, toGo: 10, on: 35 });
     expect(go({}, down(24)).call).toBe("loss");
   });
+  it("gives a new first down for a ball lost and won back on one play", () => {
+    for (const play of ["interception", "fumble"] as const) expect(go({ down: 4, on: 60 }, down(58, { play }))).toMatchObject({ call: "firstDown", state: { offense: 0, down: 1, toGo: 10, on: 58 } });
+  });
   it("never asks for more than the goal line", () => {
     expect(go({ on: 80 }, down(94))).toMatchObject({ call: "firstDown", state: { toGo: 6 } });
   });
@@ -55,7 +58,6 @@ describe("changes of possession", () => {
   it("spots interceptions and fumbles after the return, and scores a return", () => {
     expect(go({ on: 40 }, down(70, { ball: 1, play: "interception" }))).toMatchObject({ call: "interception", state: { offense: 1, on: 30, down: 1, running: false } });
     expect(go({ on: 40 }, down(42, { ball: 1, play: "fumble" }))).toMatchObject({ call: "fumble", state: { offense: 1, on: 58 } });
-    expect(go({ on: 40 }, down(42, { play: "fumble" }))).toMatchObject({ call: "gain", state: { offense: 0, down: 2 } });
     expect(go({ on: 40 }, down(-1, { ball: 1, play: "interception", how: "score" }))).toMatchObject({ call: "touchdown", points: { side: 1, n: 6 }, state: { offense: 1, stage: "try", score: [0, 6] } });
   });
   it("brings a pick in the end zone and a long punt out to the 20", () => {

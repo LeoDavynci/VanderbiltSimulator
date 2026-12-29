@@ -100,7 +100,8 @@ function afterPlay(s: GameState, r: PlayResult): Call {
     return { state: t.overtime ? over(t) : first(t, them, R.driveOn), points: { side: them, n: 2 }, call: "safety", gained: tenth(-s.on) };
   }
   const on = onField(r.on), gained = tenth(on - s.on), left = tenth(s.toGo - gained), running = r.how === "tackle" && !s.overtime;
-  if (left <= 0) return none({ ...first(s, us, on, hashX), running }, "firstDown", gained);
+  const wonBack = r.play === "interception" || r.play === "fumble"; // lost and taken back on one play: a new set of downs
+  if (left <= 0 || wonBack) return none({ ...first(s, us, on, hashX), running }, "firstDown", gained);
   if (s.down === 4) return none(handOver(s, them, FIELD_YARDS - on, 0 - hashX), "downs", gained);
   return none({ ...s, running, on, hashX, down: (s.down + 1) as GameState["down"], toGo: left }, r.play === "sack" ? "sack" : gained < 0 ? "loss" : "gain", gained);
 }

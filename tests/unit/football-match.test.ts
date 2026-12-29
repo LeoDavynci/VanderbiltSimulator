@@ -238,6 +238,7 @@ describe("snapshots", () => {
     }
     const body = good[5] as readonly number[], swap = (i: number, v: unknown): unknown[] => [...good.slice(0, 5), body.map((x, j) => (i === j ? v : x))];
     bad.push(swap(2, 666), swap(2, 667), swap(2, NaN), swap(2, {}), [...good.slice(0, 5), Array(5000).fill(0)], [...good.slice(0, 4), [], []]);
+    bad.push(good.map((x, i) => (i === 1 ? (x as readonly number[]).map((v, j) => (j === 3 ? 1 - v : v)) : x))); // a play run by the side without the ball
     for (const b of bad) { m.applySnapshot(b as MatchSnap); expect(JSON.stringify(m.snapshot())).toBe(before); }
     until(m, () => m.phase === "over");
   });

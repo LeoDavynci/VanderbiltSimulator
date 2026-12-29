@@ -47,7 +47,7 @@ export const ANNOUNCER: Readonly<Record<Ruling["call"] | "welcome" | "turf" | "h
   touchdown: "Touchdown. Somebody cue the horn.",
   extraPoint: "And the extra point is up, good, and mildly stressful.",
   twoPoint: "Two-point try converted. Bold choice, tidy result.",
-  tryFailed: "Two-point try stopped. Back to regular math.",
+  tryFailed: "The try is no good. Back to regular math.",
   fieldGoal: "Field goal is good. Straight through the big yellow forks.",
   missed: "Kick missed. We will pretend that was a practice swing.",
   safety: "Safety. Football's rarest math problem.",

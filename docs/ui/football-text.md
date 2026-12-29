@@ -123,7 +123,7 @@ Short, dry and funny. Never mention a player's name, an injury, or insult a scho
 | 8 | `Touchdown. Somebody cue the horn.` |
 | 9 | `And the extra point is up, good, and mildly stressful.` |
 | 10 | `Two-point try converted. Bold choice, tidy result.` |
-| 11 | `Two-point try stopped. Back to regular math.` |
+| 11 | `The try is no good. Back to regular math.` |
 | 12 | `Field goal is good. Straight through the big yellow forks.` |
 | 13 | `Kick missed. We will pretend that was a practice swing.` |
 | 14 | `Safety. Football's rarest math problem.` |
