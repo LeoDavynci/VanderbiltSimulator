@@ -38,6 +38,10 @@ export class Game {
   resting = false;
   /** Effective frame cap applied to the current loop tick (0 means uncapped). */
   effectiveFpsCap: number = CONFIG.frame.capFps;
+  /** While something fills the whole view (the football game), the only systems that update. Null: all of them. */
+  only: ReadonlySet<System> | null = null;
+  /** Goes on at full speed in a window that is not the one in use: somebody else is playing the same match. */
+  awake: () => boolean = () => false;
   /** The tab is hidden or the window lost focus: draw at CONFIG.frame.idleFps so an idle game costs almost nothing. */
   idle = document.hidden;
   /** Total ms per system since last reset. Only filled while the F3 overlay is open. */
@@ -117,7 +121,7 @@ export class Game {
       const resting = this.mobile && !this.idle && now - this.lastInputAt > CONFIG.frame.mobileIdleAfterSec * 1000;
       const cap = resting ? (this.fpsCap > 0 ? Math.min(this.fpsCap, CONFIG.frame.mobileIdleFps) : CONFIG.frame.mobileIdleFps) : this.fpsCap;
       this.resting = resting;
-      this.effectiveFpsCap = effectiveCap(cap, this.idle);
+      this.effectiveFpsCap = effectiveCap(cap, this.idle && !this.awake());
       if (!frameDue(now - drawn, this.effectiveFpsCap)) return; // early for the cap: skip, the last frame stays on screen
       this.frameMs = now - drawn; drawn = now;
       dt = smoothDt(dt, this.frameMs / 1000);
@@ -125,6 +129,7 @@ export class Game {
       for (const s of this.systems) {
         if (preparing && !s.runWhilePreparing) continue;
         if (this.paused && !s.runWhenPaused) continue;
+        if (this.only && !this.only.has(s)) continue;
         const profile = this.profile; // F3 may close or reset the overlay during update.
         if (!profile) { s.update(dt); continue; }
         const t0 = performance.now();

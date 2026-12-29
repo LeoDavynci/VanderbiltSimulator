@@ -19,7 +19,8 @@ export function impactLevel(speed: number, full: number): number {
 /** How loud something is from so far away: full up close, nothing from soundM out. */
 export const nearness = (meters: number): number => Math.max(0, 1 - meters / CONFIG.remoteSports.soundM) ** 2;
 
-interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; noise: AudioBuffer; banks: Banks<keyof typeof FILES> }
+/** hits follows the "impacts" slider, crowd the "crowd" one. */
+export interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; crowd: GainNode; noise: AudioBuffer; banks: Banks<keyof typeof FILES> }
 
 /** Basketball, field goal and disc golf sounds: recordings, or a version made in code until they load or if they do not. Chimes are always made in code. They follow the "impacts" slider. */
 export class SportAudio {
@@ -188,14 +189,14 @@ export class SportAudio {
   }
 
   /** Null while silent, so nothing queues up to play on unpause. */
-  private live(): Rig | null {
+  live(): Rig | null {
     if (this.paused || !this.focused || this.volume <= 0 || typeof AudioContext === "undefined") return null;
     if (!this.rig) {
-      const ctx = new AudioContext(), master = ctx.createGain(), hits = ctx.createGain();
-      master.connect(ctx.destination); hits.connect(master);
+      const ctx = new AudioContext(), master = ctx.createGain(), hits = ctx.createGain(), crowd = ctx.createGain();
+      master.connect(ctx.destination); hits.connect(master); crowd.connect(master);
       const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      this.rig = { ctx, master, hits, noise, banks: {} };
+      this.rig = { ctx, master, hits, crowd, noise, banks: {} };
       void loadBanks(ctx, FILES, this.rig.banks);
       this.sync();
     }
@@ -205,9 +206,10 @@ export class SportAudio {
 
   private sync(): void {
     if (!this.rig) return;
-    const { ctx, master, hits } = this.rig, active = !this.paused && this.focused;
+    const { ctx, master, hits, crowd } = this.rig, active = !this.paused && this.focused;
     master.gain.value = active ? this.volume : 0;
     hits.gain.value = mixLevel(this.mix, "impacts");
+    crowd.gain.value = mixLevel(this.mix, "crowd");
     if (active) { if (ctx.state === "suspended") void ctx.resume(); }
     else if (ctx.state === "running") void ctx.suspend();
   }
@@ -221,7 +223,7 @@ export class SportAudio {
     return g;
   }
 
-  private tone(type: OscillatorType, from: number, to: number, gain: number, sec: number, delay = 0, attack = 0.004): void {
+  tone(type: OscillatorType, from: number, to: number, gain: number, sec: number, delay = 0, attack = 0.004): void {
     const r = gain > 0 ? this.live() : null;
     if (!r) return;
     const t = r.ctx.currentTime + delay, osc = r.ctx.createOscillator();
@@ -231,10 +233,10 @@ export class SportAudio {
     osc.start(t); osc.stop(t + sec);
   }
 
-  private hiss(type: BiquadFilterType, from: number, to: number, gain: number, sec: number, attack = 0.004): void {
+  hiss(type: BiquadFilterType, from: number, to: number, gain: number, sec: number, attack = 0.004, delay = 0): void {
     const r = gain > 0 ? this.live() : null;
     if (!r) return;
-    const t = r.ctx.currentTime, src = r.ctx.createBufferSource(), filter = r.ctx.createBiquadFilter();
+    const t = r.ctx.currentTime + delay, src = r.ctx.createBufferSource(), filter = r.ctx.createBiquadFilter();
     src.buffer = r.noise; filter.type = type;
     filter.frequency.setValueAtTime(from, t); filter.frequency.exponentialRampToValueAtTime(to, t + sec);
     src.connect(filter).connect(this.envelope(r, gain * this.level, t, sec, attack));

@@ -4,7 +4,7 @@ import type { GuideFigure, GuideStep } from "./howToPlayData";
 
 // Pure data for the first-time "How to Play" popup shown when starting each campus sport.
 
-export type SportGuideId = "kick" | "basketball" | "volley" | "disc" | "spikeball" | "frisbee" | "dash" | "kart" | "beerPong";
+export type SportGuideId = "kick" | "basketball" | "volley" | "disc" | "spikeball" | "frisbee" | "dash" | "kart" | "beerPong" | "football";
 
 export const SPORT_GUIDE_IDS: readonly SportGuideId[] = [
   "kick",
@@ -16,6 +16,7 @@ export const SPORT_GUIDE_IDS: readonly SportGuideId[] = [
   "dash",
   "kart",
   "beerPong",
+  "football",
 ];
 
 const SPORT_GUIDE_SET = new Set<string>(SPORT_GUIDE_IDS);
@@ -30,6 +31,7 @@ const HEADINGS: Readonly<Record<SportGuideId, string>> = {
   dash: "HOW TO PLAY: TRACK DASH",
   kart: "HOW TO PLAY: GO-KARTS",
   beerPong: "HOW TO PLAY: BEER PONG",
+  football: "HOW TO PLAY: FOOTBALL",
 };
 
 const COLORS: Readonly<Record<SportGuideId, string>> = {
@@ -42,6 +44,7 @@ const COLORS: Readonly<Record<SportGuideId, string>> = {
   dash: CONFIG.ui.sportColors.dash,
   kart: CONFIG.kartRace.color,
   beerPong: CONFIG.ui.sportColors.beerPong,
+  football: CONFIG.ui.sportColors.football,
 };
 
 const photo = (base: string, n: 1 | 2, caption: string): readonly GuideFigure[] => [
@@ -276,6 +279,37 @@ export function sportGuideSteps(id: SportGuideId, touch = false): readonly Guide
             touch ? "Lose and tradition carries you to {Cook Out}. Tap [LEAVE] to walk away." : "Lose and tradition carries you to {Cook Out}. Press [L] to walk away.",
           ],
           figures: photo("beerpong", 2, "Drinking one that they made"),
+        },
+      ];
+
+    case "football":
+      return [
+        {
+          id: "football-play",
+          title: "Call it, snap it, throw it",
+          color,
+          body: touch
+            ? ["Football needs a {laptop keyboard}. On a phone you can kick field goals at either end of the field."]
+            : [
+                "Press [1] to [6] or click a card to call a play, then [Space] to snap.",
+                "Move with [W] [A] [S] [D]. {Numbers} [1] to [5] float over your receivers: tap one to lob, hold for a bullet, hold a direction to lead. [X] throws it away.",
+                "With the ball, wait for your blockers and then [Shift] sprints, [Space] jukes, [E] stiff arms and [X] dives. As a catch comes down, [Space] goes up for it and [E] makes sure of it.",
+              ],
+          figures: photo("football", 1, "Reading the defense before the snap"),
+        },
+        {
+          id: "football-score",
+          title: "Defense, kicks and leaving",
+          color,
+          body: touch
+            ? ["Four quarters against any of the other {15 SEC teams}, on offense and defense."]
+            : [
+                "On defense, run into him to tackle, or [E] for a {big hit} that can miss. [Q] switches player, the way you hold. On a pass, [Space] goes for the pick and [E] knocks it down. Blocked? Time [E] or [Space] to get loose.",
+                "Skip to our ball plays the rest of their drive for you.",
+                "On 4th down, punt and field goal join the row. Press [E] to stop the kick needle in the {green zone}.",
+                "[T] calls a timeout. Press [L] to leave early. Leaving is not a loss.",
+              ],
+          figures: photo("football", 2, "Breaking into the open field"),
         },
       ];
 

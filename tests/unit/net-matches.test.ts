@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MatchHub, parseMatchOut } from "../../src/net/matches";
+import { MATCH_GAMES, MATCH_SPECS, MatchHub, parseMatchOut } from "../../src/net/matches";
 import { parseServerMsg } from "../../src/net/protocol";
 import { BeerPong } from "../../src/sim/beerPong";
 import { SpikeballSim } from "../../src/sim/spikeballSim";
@@ -56,6 +56,20 @@ describe("MatchHub", () => {
     expect(res.changes[1]).toMatchObject({ game: "spike", spot: 3, host: 1 });
     expect(hub.has(1, "pong", 0)).toBe(false);
     expect(hub.has(1, "spike", 3)).toBe(true);
+  });
+});
+
+describe("football seats", () => {
+  it("seats one on each team, the host at Vanderbilt, and is the only game that keeps its events to the seats", () => {
+    const hub = new MatchHub(() => 0.5);
+    hub.join(1, "football", 0);
+    expect(hub.join(2, "football", 0).changes[0]).toMatchObject({ game: "football", seats: [1, 2], host: 1 });
+    expect(hub.join(3, "football", 0).full).toBe(true);
+    expect(hub.drop(1)).toMatchObject({ seats: [null, 2], host: 2 });
+    expect(hub.join(3, "football", 0).changes[0]).toMatchObject({ seats: [3, 2], host: 3 });
+    expect(MATCH_GAMES.filter((g) => MATCH_SPECS[g].seatedOnly)).toEqual(["football"]);
+    expect(parseMatchOut(JSON.stringify({ t: "mjoin", game: "football", spot: 0 }))).toEqual({ t: "mjoin", game: "football", spot: 0 });
+    expect(parseServerMsg(JSON.stringify({ t: "match", game: "football", spot: 0, seats: [1, 2, 3], host: 1, seed: 1 }))).toBeNull();
   });
 });
 

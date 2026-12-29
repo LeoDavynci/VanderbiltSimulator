@@ -6,7 +6,7 @@ export type Mix = Partial<Record<MixKey, number>>;
 export const MIX_LABELS: Record<MixKey, string> = {
   ambience: "Nature and Broadway music", steps: "Footsteps and leaves", web: "Web and air rush",
   impacts: "Punches and crashes", horns: "Rides, engines and horns", helicopters: "Helicopters", voices: "Voice peeps",
-  crowd: "Bell, dogs and music",
+  crowd: "Crowds, bell, dogs and music",
 };
 
 /** A category's level, clamped to 0..1. Missing or bad values mean full. */

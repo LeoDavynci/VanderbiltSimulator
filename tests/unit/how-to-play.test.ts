@@ -83,13 +83,17 @@ describe("newsSteps on a phone", () => {
     const text = newsSteps({ swing: "R", glider: "", dive: "", map: "" }, true).flatMap((s) => s.body).join(" ");
     expect(text).not.toMatch(/Press|press|Click|mouse|\[(E|L|R|Space)\]/);
   });
+  it("has no PLAY for football, which needs a keyboard", () => {
+    const steps = newsSteps({ swing: "R", glider: "", dive: "", map: "" }, true);
+    expect([steps.find((s) => s.id === "football")!.play, steps.find((s) => s.id === "kick")!.play === undefined]).toEqual([undefined, false]);
+  });
 });
 
 describe("newsSteps games", () => {
   const steps = newsSteps({ swing: "R", glider: "", dive: "", map: "M" });
   it("gives each game a PLAY spot and names its ring in the map color", () => {
     const games = steps.filter((s) => s.play);
-      expect(games.map((s) => s.id)).toEqual(["kick", "basketball", "volleyball", "disc", "spikeball", "frisbee", "beerPong", "kart"]);
+      expect(games.map((s) => s.id)).toEqual(["football", "kick", "basketball", "volleyball", "disc", "spikeball", "frisbee", "beerPong", "kart"]);
     for (const s of games) {
       expect(Number.isFinite(s.play!.x + s.play!.z + s.play!.yaw)).toBe(true);
       expect(s.color).toBeDefined();

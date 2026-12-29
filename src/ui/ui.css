@@ -145,7 +145,7 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-mapfull { position: absolute; inset: 0; overflow: hidden; user-select: none; }
 .u-mapcv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .u-mapcv:active { cursor: grabbing; }
-.u-map-side { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); width: 232px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; pointer-events: none; z-index: 2; }
+.u-map-side { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); width: 248px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; pointer-events: none; z-index: 2; }
 .u-map-panels { display: flex; flex-direction: column; gap: 10px; align-items: stretch; pointer-events: none; }
 .u-panel.u-race-bar { grid-template-columns: auto minmax(0, 1fr) auto; }
 .u-race-bar .u-disc-score b { color: var(--sport-good); }
@@ -896,7 +896,7 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
 @media (min-width: 681px) and (max-height: 780px) {
   .u-map-side { width: auto; align-items: flex-end; }
   .u-map-panels { flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
-  .u-map-key { width: 216px; padding: 9px 14px; }
+  .u-map-key { width: 244px; padding: 9px 14px; }
   .u-map-legend { gap: 2px 14px; }
   .u-mapfull .u-online { max-width: 190px; }
 }
