@@ -1,11 +1,35 @@
 # Terrace Place block (terrace-place) fit report
 
-Current score: **77.5 / 100** (second look, 2026-12-29). Rubric-only. 100 of 100 points were judged.
+Current score: **81 / 100** (third look, 2026-12-29). Rubric-only. 100 of 100 points were judged.
 
 | Look | Date | Total | Bar at the time |
 |---|---|---|---|
 | First | 2026-12-26 | 64 | 90, not passed |
 | Second | 2026-12-29 | 77.5 | 80 for this round (rubric file says 90), not passed |
+| Third | 2026-12-29 | 81 | 80 for this round, passed by 1 point. Below the rubric file bar of 90 |
+
+## Third look, 2026-12-29
+
+Scored again from scratch on the new renders, with the same strictness.
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 18.5 | 18.5 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 8 | 8 | 8.5 | CLOSE. Red house now has a front gable, smaller and plainer than the photo, with a white box cutting into it. |
+| Facade | 15 | 8.5 | 9.5 | 10.5 | CLOSE. Center north face now reads as piers. Its openings are small low squares where the photo has tall slots. |
+| Site parts | 25 | 8 | 16.5 | 18 | CLOSE. South car park islands and end rows now match. Barbizon lot is asphalt with rows in place. |
+| Colors and materials | 10 | 6.5 | 8 | 8 | CLOSE. Unchanged. |
+| No visible defects | 5 | 1.5 | 3 | 3.5 | CLOSE. Broken wall strokes gone. Stall lines and hatching still break into dots from above, the south bed is a flat dark green square. |
+| **Total** | **100** | **64** | **77.5** | **81** | Passes this round's bar of 80. |
+
+Facade zones: Center north face 1.9 of 3, Center other faces 1.2 of 2, Barbizon 2.2 of 3, red house 2.4 of 3, counseling center 1.4 of 2, garage 1.5 of 2.
+
+Site parts (3.1 each): south car park 2.7, middle car park 2.4, east car park 2.4, strip north of the Center 2.8, Broadway frontage 2.0, red house yards 2.3, counseling yard 1.8, Barbizon frontage 1.7.
+
+The margin is 1 point, which is within the judgment error of a single checker.
+
+Still open, not needed for this round: tall slot windows on the Center north face; curbed tree islands and the hedge at the Broadway side of the east car park and the lawn strip at u 434 to 437, w -5 to 28; brown roof and door on the Barbizon annex; counseling corner stair and fence; middle lot hatching and dumpster; brick Broadway end on the garage; a larger pale pediment on the red house gable.
 
 ## Second look, 2026-12-29
 
@@ -26,7 +50,7 @@ Facade zones: Center north face 1.0 of 3, Center other faces 1.2 of 2, Barbizon 
 
 Site parts (3.1 each): south car park 1.9, middle car park 2.4, east car park 1.6, strip north of the Center 2.8, Broadway frontage 2.0, red house yards 2.3, counseling yard 1.8, Barbizon frontage 1.7.
 
-## Issues
+## Fixes listed at the second look
 
 Shortest way to 80 with a small margin: fixes 1 to 3 give about 81.5, fix 4 brings it to about 82.5. Positions are about 2 m accurate.
 

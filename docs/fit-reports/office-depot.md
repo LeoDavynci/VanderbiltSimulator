@@ -1,11 +1,12 @@
 # Office Depot strip mall and its block (office-depot) fit report
 
-Independent check. Rubric-only score. Current score: **76.6** (second look, 2026-12-29). Bar for this round: 80 (rubric bar 90). Not passed.
+Independent check. Rubric-only score. Current score: **81.7** (third look, 2026-12-29). Bar for this round: 80 (rubric bar 90). Passed this round's bar by 1.7, which is within the judgment error of one checker.
 
 | Look | Date | Total |
 |---|---|---|
 | First | 2026-12-26 | 66.9 |
 | Second | 2026-12-29 | 76.6 |
+| Third | 2026-12-29 | 81.7 |
 
 Scored as one place: the strip mall at 2304 to 2312 West End (strip/office-depot, strip/fedex-office, strip/2304-west-end), the bank at the corner of 23rd (way/837516258), its drive-through canopy (way/770804610), the Chabad center (way/1390777181), the brick house at 2305 Elliston (way/770804611), the low annex (way/770804613) and their site.
 
@@ -26,6 +27,23 @@ Site parts (25 points split evenly across ten, 2.5 each):
 8. Middle gravel lot with wheel stops and the dividing strip.
 9. West lawn with walks and the round shrub island.
 10. Dumpsters and enclosure.
+
+## Third look (2026-12-29, current)
+
+Judged again from scratch on the third set of renders. 100 of 100 points judged, so earned and normalized are both 81.7. The second look below was on the version before the yard parts were raised.
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 17.5 | 17.5 | CLOSE. Chabad's stepped roof edge is still missing. |
+| Heights within 10 percent | 15 | 13.5 | 14 | 14 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 6.5 | 8 | 8 | CLOSE. Unchanged: dot grid on the mall roof, round caps on Chabad. |
+| Facade | 15 | 10 | 11.9 | 11.9 | CLOSE. Unchanged. |
+| Site parts | 25 | 10.4 | 15.2 | 18.3 | CLOSE. See below. |
+| Colors and materials | 10 | 6 | 7 | 8.5 | CLOSE. The gravel lot now reads as pale gravel. One dark asphalt strip remains along its west side. |
+| No visible defects | 5 | 3 | 3 | 3.5 | CLOSE. Tan patches, sunk pieces and cars across the divider are gone. Small shrubs still stand in asphalt on the west side. |
+| **Total** | **100** | **66.9** | **76.6** | **81.7** | Over this round's bar of 80, under the rubric's 90. |
+
+Site parts, 2.5 each, second to third: 1 mall front car park 1.7 to 2.0 (green islands show, no accessible bays), 2 south end 1.4 to 1.8 (planter shows, steps hardly read), 3 alley 2.2, 4 pole sign 2.0, 5 billboard 1.9, 6 bank car park 1.2 to 1.6 (some islands show), 7 canopy 2.2, 8 gravel lot 0.8 to 1.9 (divider reads as a flat strip, stops faint), 9 west lawn 0.8 to 0.7 (no round island; an asphalt strip lies where lawn and island should be), 10 dumpsters 1.0 to 2.0.
 
 ## Second look (2026-12-29)
 
@@ -76,15 +94,15 @@ All twelve together come to about 90, so the pass depends on nearly all of them 
 
 ## Still open
 
-Numbers 1 to 3 are the shortest list that passes 80: about +6.2, to about 82.8.
+None is needed for this round's bar.
 
-1. **Gravel lot, w -262 to -212, u -142 to -185.** The paving is in the model but hidden: the "gravel" ground kind draws below road and car park surfaces (priority list in src/world/surfaceLayout.ts). Make the light tone lie on top (for example the "slab" kind, which beats road) over the whole lot. About +2.3. Open.
-2. **Dividing wall at w -228, u -143 to -183, and wheel stops.** The wall reads as a flat line. Show it 0.6 m above the ground as drawn, stops 0.15 to 0.2 m above ground on both sides and at u -184, and move the parked cars clear of the wall. About +1.2. Open.
-3. **Sunk islands and planter.** Show 0.15 to 0.3 m curbs above the ground at the front lot islands (w -163, u -141, -173, -188, -213), the planter with steps 1 m above ground (w -176 to -170, u -219 to -223) and the round island with three 1.2 m shrubs on top of the paving (w -258 to -250, u -158 to -170). About +2.7. Open.
-4. **Dumpsters** at w -231, u -140 and w -214, u -182: full 1.6 m above ground, one with a 2 m enclosure. About +1.0. Open.
-5. **Bank car park:** curbed islands (w -230, u -114 to -133, and u -130, w -228 to -220), street bed, two accessible bays. About +1.0. Open.
-6. **Signs:** readable OFFICE DEPOT on the pole sign, billboard white face on the outer south side. About +0.8. Open.
-7. **Mall roof:** ribs one way only, without the dot grid. About +1.0. Open.
+1. **West lawn, w -270 to -250, u -150 to -185.** The round island with three 1.2 m shrubs and its curved walk at w -258 to -250, u -158 to -170, still does not show, and a dark asphalt strip with parked cars lies over that side. Grass and island on top of the asphalt. About +2.0. Open.
+2. **Dividing wall, w -228, u -143 to -183:** reads flat; 0.6 m high, with plain wheel stops. About +0.5. Open.
+3. **Bank car park:** street bed, curbed islands at w -230, two accessible bays. About +0.9. Open.
+4. **Front car park:** blue accessible bays at u -135 to -139 and u -213 to -218. About +0.4. Open.
+5. **Signs:** readable OFFICE DEPOT on the pole sign, billboard white face on the outer south side. About +0.8. Open.
+6. **Mall roof:** ribs one way only, without the dot grid. About +1.0. Open.
+7. **Chabad:** stepped roof edge toward the bank lot, boxy roof units. About +0.6. Open.
 
 Playability: entrances and walking routes were not checked. Laptop frame rate was not checked.
 
