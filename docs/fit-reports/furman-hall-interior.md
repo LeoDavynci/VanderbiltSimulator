@@ -115,8 +115,18 @@ M means MATCH, C means CLOSE, O means OFF, ? means could not judge, and - means 
 6. Floor 1, add one stack of spare seats beside the 109 board, clear of the entry. This accounts for 0.31 points.
 7. Floors 1 and 2, extend the brick across the plaster gaps between the grouped windows in 109 and 209. Both wall grades together account for 0.14 points.
 
-## Playability
+## Playability before the access and glazing revision
 
 December 28, 2026. Automated checks reached 131 marked locations and matched three entrances. EA passed a keyboard ride from floor 1 to 3. Collision tests traversed all seven stair connections and both stage passages in 114 in both directions. The exterior fire escapes beyond the closed doors in 132 and 330 are outside the playable interior.
 
 The in-game checks called each car, walked in, selected 3 and walked out at the destination. Other elevator destinations and a continuous manual walkthrough remain unverified. The alignment tool could not pair the custom glazing with exterior windows. Laptop frame rate remains unmeasured.
+
+## December 28, 2026 access and glazing revision
+
+The double doors to 114 now line up with the passages beside the stairs. The stage returns stop short of the aisles and the basement walls clear the sunken floor. Room 218 opens onto the gallery opposite 219. The upper sash is transparent. Divided bays terminate at solid posts and 226 has glazed sidelights. The exterior fire escape doors at 132, 226 and 330 remain shut.
+
+All 134 doorways passed a walk through the static geometry in both directions. The plan check reached 132 destinations and matched three exits. Four collision routes descended to the stage and returned. In the running game, keyboard walks opened each entrance from the cross hall, descended about 2.05 m to the stage and returned through the same door. No runtime errors were reported.
+
+No perpendicular wall cuts through the 120 regular or four full-height glazed openings. On each long wall on floors 1 to 3, the six triplet centers are within 0.35 m of the corresponding exterior stations. The comparison covers 19 matched views. Interior geometry totals 272,770 triangles.
+
+The earlier visual score is historical. This revision was checked against prior game views and was not re-scored. The opening counts include interior glazing. Exact placement relative to real windows remains an estimate where reference views are missing.

@@ -12,11 +12,12 @@
         "Dec 12: PR #68 codex/campus-wildlife",
         "Dec 26: Furman Hall interior from basement to attic, including the language center, gallery and 203-seat lecture hall, not re-scored",
         "Dec 27: Furman language rooms, auditorium ceiling, tablet chairs, vestibule rails and gallery details",
-        "Dec 28: Furman auditorium stage passages, landing doors, classroom furniture and hallway lighting"
+        "Dec 28: Furman auditorium stage passages, landing doors, classroom furniture and hallway lighting",
+        "Dec 28: Cleared both doors and stage routes in 114, connected 218 to the gallery and added divided windows and stonework on all elevations, not re-scored"
       ],
       "interiorScore": 93,
-      "evidenceCoverage": "Five floor plans and eight photographs of seven rooms. Unphotographed finishes and furniture are inferred. The landing doors in 132 and 330 are closed.",
-      "playability": "Automated checks reached 131 marked locations and matched three entrances. EA passed a keyboard ride from floor 1 to 3."
+      "evidenceCoverage": "Five floor plans and eight photographs of seven rooms. Unphotographed finishes, furniture and some window positions are inferred. The fire escape doors in 132, 226 and 330 are closed.",
+      "playability": "Automated checks reached 132 marked locations and matched three entrances. Keyboard walks reached the stage in 114 from both doors and returned to the hall. EA previously passed a keyboard ride from floor 1 to 3."
     }
   ]
 }

@@ -88,6 +88,19 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
     }
 
     if (["garland-hall", "calhoun-hall", "furman-hall"].includes(plan.slug)) {
+      it("keeps perpendicular walls out of the clear width of doors and glazing", () => {
+        const overlaps: string[] = [];
+        for (const f of plan.floors) for (const wall of f.walls) for (const opening of wall.openings ?? []) {
+          if (!["window", "fullGlass", "exteriorWindow", "door"].includes(opening.kind)) continue;
+          for (const cross of f.walls) {
+            if (wall.dir === cross.dir || cross.from > wall.at || cross.to < wall.at) continue;
+            if (cross.at + cross.t / 2 <= opening.a || cross.at - cross.t / 2 >= opening.b) continue;
+            overlaps.push(`${f.id} ${opening.name ?? opening.kind} on ${wall.dir} at ${wall.at} meets ${cross.at}`);
+          }
+        }
+        expect(overlaps).toEqual([]);
+      });
+
       it("prints floor rugs flat, shares the wall art sheet and includes the specified masonry", () => {
         const sheet = planFinishSheet(plan)!;
         expect(sheet.patterns).toEqual(expect.arrayContaining(["carpetTile", "ceilingLong", "wood", "tile"]));
@@ -145,6 +158,23 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       }
 
       if (plan.slug === "furman-hall") {
+        for (const [entrance, aisle] of [[875, 750], [875, 990], [1125, 990], [1125, 1233]] as const) {
+          it(`walks from the cross hall through 114 at ${entrance} to the stage via aisle ${aisle} and back`, () => {
+            const scene = world(plan);
+            const path = [[entrance, 1152], [entrance, 903], [aisle, 903], [aisle, 595], [995, 595]] as const;
+            const route = path.map(point => toUw(plan.frame, point));
+            try {
+              const down = scene.walk(0, route);
+              expect(down.stuck).toBeUndefined();
+              expect(down.y).toBeCloseTo(-2.05, 1);
+              const up = scene.walk(down.y, route.reverse());
+              expect(up.stuck).toBeUndefined();
+              expect(up.y).toBeCloseTo(0, 1);
+            } finally {
+              scene.dispose();
+            }
+          });
+        }
         for (const side of ["west", "east"]) {
           it(`walks through the ${side} stage opening in 114 and back`, () => {
             const scene = world(plan);
