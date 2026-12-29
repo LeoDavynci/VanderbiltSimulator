@@ -1,6 +1,6 @@
 # Hampton Inn & Suites, Elliston Place (way/770804615) and pool house (way/770804616) fit report
 
-Independent check, 2026-12-26. Second look (current) first, first look kept below. Rubric-only score. Judged: this building and its site only.
+Independent check, first and second looks 2026-12-26, third look (current) 2026-12-29. Rubric-only score. Judged: this building and its site only.
 
 ## Parts seen in the references
 
@@ -20,8 +20,66 @@ Site parts (25 points split across twelve): pool, deck and wall; pool furniture;
 |---|---|---|---|---|---|---|---|---|
 | First | 16 | 13 | 6 | 5.5 | 10.5 | 7 | 2 | 60 |
 | Second | 17 | 13 | 7 | 9 | 18 | 7.5 | 3 | 74.5 |
+| Third | 18.5 | 13 | 8 | 12 | 19 | 8.5 | 3.5 | 82.5 |
 
-## Second look
+## Third look (recorded score)
+
+Scored again from scratch on the renders of 2026-12-29. **82.5 / 100.** This passes the bar of 80 set for this round. It is below the rubric's own bar of 90. The margin over 80 is 2.5 points, and a single checker can differ by a point or two.
+
+Judged points available: 100 of 100, so the normalized score is also 82.5. Reference coverage is partial on the lower west wall and the east ground floor (see the end). Playability was not checked. Frame rate was not checked.
+
+| Item | Points | Score | Note |
+|---|---|---|---|
+| Plan and silhouette from above | 20 | 18.5 | CLOSE. Faceted bays and three west, two east gables now give the outline its rhythm. Recessed strips on the east face are still flat. |
+| Heights within 10 percent | 15 | 13 | CLOSE. Eave, ridge and low wings near the laser scan. South end still a little tall. |
+| Roof shapes and colors | 10 | 8 | CLOSE. Gable fronts closed with vents, one light color, chimneys. Gables are still open at the back. The north wing has only a flat white edge where the photos show pitched skirt roofs. |
+| Facade | 15 | 12 | CLOSE. See zones. |
+| Site parts | 25 | 19 | CLOSE. See parts. |
+| Colors and materials | 10 | 8.5 | CLOSE. Pool water and dark red signs now right. Asphalt still much darker than the photos. |
+| No visible defects | 5 | 3.5 | CLOSE. See issues 1, 2 and 6. |
+| **Total** | **100** | **82.5** | |
+
+### Facade zones
+
+| Zone | Verdict | Note |
+|---|---|---|
+| West long face | CLOSE | Six rows, bay, sign. Sign small and blocky. |
+| East long face | CLOSE | Two bays, blue panel, sign. No darker recessed strips. Sign is crossed by windows. |
+| South end | CLOSE | Two window pairs and four larger top windows now match. No raised white band. |
+| North end | MATCH | Panel, columns and top row read. |
+| Blue stair block | MATCH | Plain blue, as in the photos. |
+| Ground floor and west entry | CLOSE | Brick base good. Entry is two thin white canopy slabs and a door, not a brick vestibule. |
+| North one storey wing | CLOSE | No transom rows, skirt roof barely reads. |
+
+### Site parts (25 points over twelve parts)
+
+| Part | Score of 2.1 | Note |
+|---|---|---|
+| Pool, deck and wall | 1.9 | Good. |
+| Pool furniture | 1.2 | Sparse. |
+| Pool house and pergola | 1.9 | Good. |
+| Drive-under | 1.9 | Good. |
+| North patio | 1.4 | Wall and hedge, few furnishings, no walk round it. |
+| North lawn, beds and sign | 1.6 | Two curved hedge beds and sign. Photo beds are wider with mulch and mixed planting. |
+| East beds and walk | 1.5 | Fine. |
+| West beds, walk, entry walk | 1.5 | Entry walk weak. |
+| Car parks | 1.4 | Stall lines. No hatched bays, arrows or curbed ends. |
+| West gate and fence | 1.3 | Pillars present, iron fence only partial. |
+| Trash enclosure | 1.8 | Present. |
+| Elliston drive and curbs | 1.6 | Clean, curbed beds. No walk round the drive. |
+
+The rows add to 19.0.
+
+## Still open
+
+1. Roof, backs of all five cross gables (u -243 and -263): dark triangular openings show from the opposite side. Close each with a white triangle. Status: open, about +1.5.
+2. East face sign, u -243, w -300 to -294, about 19.5 m: a window column pokes through the lettering. Move the sign clear of the window or drop that window behind it. Status: open, about +0.5.
+3. West entry, w -317 to -312, u -263 to -265: build a brick vestibule 5 by 2 by 3.5 m with glass doors. Status: open, about +1.
+4. North wing, w -295 to -290, u -245 to -262: pitched skirt roof at 3.8 to 4.8 m and transom rows. Status: open, about +1.5.
+5. Parking and asphalt: hatched bays near w -312 to -305 (u -269 to -274), arrows, curbed ends, mid gray paving. Status: open, about +1.5.
+6. Minor: the east blue panel runs down through the brick base (w -359 to -350, u -243), where the photo keeps brick below it; a small dark object sits on the north lawn. Status: open, about +0.5.
+
+## Second look (superseded)
 
 Scored again from scratch on the new renders. Pass bar 90. Not passed.
 
