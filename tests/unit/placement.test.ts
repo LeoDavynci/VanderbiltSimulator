@@ -4,6 +4,7 @@ import { benchPoints, groundUse } from "../../src/props/placement";
 import { CONFIG } from "../../src/core/config";
 import { plantedBenches, plantedTrees } from "../../src/props/treeClearings";
 import { drawnBenches, drawnTrees, type TreesJson } from "../../src/world/trees";
+import { crownFits, fitTreeAtWalls } from "../../tools/build/treeCrowns";
 import { settle, settleProps, worldSite } from "../../tools/build/settle";
 
 type P = { x: number; z: number; yaw?: number; crownRadius?: number };
@@ -26,6 +27,22 @@ describe("trees and benches on the whole map", () => {
     expect(benches.length).toBeGreaterThan(60);
   });
   it("keeps every trunk out of buildings, water, roads and walks", () => expect(bad(trees)).toEqual([]));
+  it("keeps standard and Hyper crowns clear of the fitted walls of Garland, Calhoun and Furman", () => {
+    expect(site.walls.length).toBeGreaterThan(0);
+    for (const list of [trees, drawnTrees(data.trees, site.buildings, site.paths, true)]) {
+      expect(list.filter(t => !crownFits(t, site.walls))).toEqual([]);
+    }
+  });
+  it("moves a tree trapped against a wall to the open side and keeps the result stable", () => {
+    const walls = [[[0, 0], [10, 0], [10, 10], [0, 10]]] as const;
+    const tree = { x: 10.1, z: 5, height: 5, crownRadius: 1.5, genus: "Acer" };
+    const fitted = fitTreeAtWalls(tree, walls, p => p.x > 10 && p.z >= 5)!;
+    expect(fitted.x).toBeGreaterThan(tree.x);
+    expect(fitted.z).toBeGreaterThanOrEqual(5);
+    expect(fitted.genus).toBe(tree.genus);
+    expect(crownFits(fitted, walls)).toBe(true);
+    expect(fitTreeAtWalls(fitted, walls, () => true)).toBe(fitted);
+  });
   it("keeps every bench out of buildings, water, roads and walks", () => expect(bad(benches, true)).toEqual([]));
   it("has nothing left for the tree build to move (else run npx tsx tools/build/settle.ts)", () => {
     const { moved, dropped } = settle(data, site);

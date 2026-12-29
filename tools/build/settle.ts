@@ -2,6 +2,7 @@
 // Survey and lidar trunks, and mapped benches, that stand in a building, a walk, a road or water move to the nearest open ground beside it. The
 // full tree build (trees.ts) runs this last. On its own it patches public/world/trees.json, for checkouts without the survey files.
 import { readFileSync, writeFileSync } from "node:fs";
+import type { BuildingSpec } from "../../shared/buildingSpecs";
 import { CONFIG } from "../../src/core/config";
 import { benchPoints, groundUse } from "../../src/props/placement";
 import { plantedBenches, plantedTrees } from "../../src/props/treeClearings";
@@ -11,11 +12,13 @@ import { outlines, type Walks } from "../../src/world/walkShapes";
 import { drawnBenches, treeTest, type TreesJson } from "../../src/world/trees";
 import type { SiteProp, SiteProps } from "../../src/world/sitePropsData";
 import { moveOntoLawn } from "./lawn";
+import { crownFits, crownWalls, fitTreeAtWalls } from "./treeCrowns";
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(`public/world/${file}`, "utf8")) as T;
 export const worldSite = () => {
   const buildings = read<{ id: string; footprint: [number, number][] }[]>("buildings.json"), paths = read<PathJson[]>("paths.json"), walks = read<Walks>("walks.json");
-  return { buildings, paths, use: groundUse({ buildings, fits: read("building-specs.json"), ways: [...paths.flatMap(fittedTerracePaths), ...outlines(walks)] }) };
+  const fits = read<BuildingSpec[]>("building-specs.json");
+  return { buildings, paths, walls: crownWalls(fits), use: groundUse({ buildings, fits, ways: [...paths.flatMap(fittedTerracePaths), ...outlines(walks)] }) };
 };
 export type Site = ReturnType<typeof worldSite>;
 
@@ -31,7 +34,7 @@ const trunkRadius = (crownRadius: number): number => {
 };
 
 /** Moves what is misplaced off roads, sidewalks, paving, buildings, walls and water onto nearby grass (or drops it). Hand-planted items stay. */
-export function settle({ trees, benches }: TreesJson, { buildings, paths, use }: Site): TreesJson & { moved: number; dropped: number } {
+export function settle({ trees, benches }: TreesJson, { buildings, paths, use, walls }: Site): TreesJson & { moved: number; dropped: number } {
   const { edge, gap, maxMove, step, apart } = CONFIG.trees.settle, drawn = treeTest(buildings, paths);
   const hand = new Set([...plantedTrees(), ...plantedBenches()].map((p) => `${p.x},${p.z}`));
   const cell = (x: number, z: number): string => `${Math.floor(x / apart)},${Math.floor(z / apart)}`, taken = new Map<string, { x: number; z: number }[]>();
@@ -55,7 +58,20 @@ export function settle({ trees, benches }: TreesJson, { buildings, paths, use }:
   const benchOpen = (yaw: number) => (x: number, z: number, pad: number): boolean =>
     benchPoints({ x, z, yaw }).every(([px, pz]) => use(px, pz) === null && use(px, pz, pad) === null);
   const out = {
-    trees: trees.flatMap((t) => drawn(t) && !hand.has(`${t.x},${t.z}`) ? place(t, Math.max(edge, trunkRadius(t.crownRadius)), treeOpen, (x, z) => drawn({ ...t, x, z })) : [t]),
+    trees: trees.flatMap((t) => {
+      if (!drawn(t) || hand.has(`${t.x},${t.z}`)) return [t];
+      const pad = Math.max(edge, trunkRadius(t.crownRadius));
+      const fitted = fitTreeAtWalls(t, walls, p => {
+        const stays = p.x === t.x && p.z === t.z;
+        return treeOpen(p.x, p.z, stays ? pad : Math.max(gap, pad)) && drawn(p) && (stays || roomy(t, p.x, p.z));
+      });
+      if (!fitted) { dropped++; return []; }
+      if (fitted !== t) { moved++; add(fitted); return [fitted]; }
+      return place(t, pad, treeOpen, (x, z) => {
+        const candidate = { ...t, x, z };
+        return drawn(candidate) && crownFits(candidate, walls);
+      });
+    }),
     benches: benches.flatMap((b) => drawnBenches([b], paths).includes(b) && !hand.has(`${b.x},${b.z}`) ? place(b, BENCH_EDGE, benchOpen(b.yaw), (x, z) => benchOpen(b.yaw)(x, z, BENCH_GAP)) : [b]),
   };
   return { ...out, moved, dropped };

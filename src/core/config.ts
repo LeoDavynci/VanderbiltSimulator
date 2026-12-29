@@ -1852,7 +1852,12 @@ export const CONFIG = {
     leaves: { perNear: 8, len: 0.14, roll: 1.4, squash: 0.4 }, // fallback leaf cards
     // Buildings whose walls no tree crown may poke into (src/props/treeWalls.ts): gap m left clear, and a tree that would need to
     // shrink below minScale of its size is left out.
-    crownKeepOut: { ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4 },
+    crownKeepOut: {
+      ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4,
+      // Garland, Calhoun and Furman. Fit trees to the modeled walls during settlement.
+      fittedIds: ["way/261715432", "way/261715433", "way/261715434"] as readonly string[],
+      moveCost: 0.09, // fraction of tree size worth keeping for each metre moved
+    },
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Modeled windows (src/world/windowModels.ts). The glass, frame, panes, blinds and night light of every window are painted once into an
   // atlas: one row per glazing, one column per room light and shade position. Out distances are meters from the wall face (or from the front of an oriel).
