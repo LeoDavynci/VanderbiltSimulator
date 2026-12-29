@@ -102,7 +102,7 @@ Code: `shared/broadway/fifthBack.ts` (layout, shops, signs) and `src/world/fifth
 | South | Mellow Mushroom | Food and drink | 9 m wide, 9.5 m high | open |
 | South | AJ's Good Time Bar | Bar and live music | 14 m wide, 13.3 m high | open |
 | South | Hank Williams Jr.’s Boogie Bar | Bar and live music | 7 m wide, 14.1 m parapet | [419 Broadway](https://www.hanksnash.com/about), rooftop and rear extension |
-| South | Adcock's Honky Tonk | Bar and live music | 6 m wide, 12.8 m high | 417 Broadway, the old record shop; opens 30 December 2026 |
+| South | Adcock's Honky Tonk | Bar and live music | 6 m wide, 15.5 m rear roof | 417 Broadway, the old record shop; opens 30 December 2026 |
 | South | Broadway police post | Landmark | 3 m wide, 10.2 m high | open |
 | South | Friends in Low Places | Bar and live music | 19 m wide, 11.8 m high | open |
 | South | Nudie's Honky Tonk | Bar and live music | 8 m wide, 11.3 m high | open |

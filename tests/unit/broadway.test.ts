@@ -94,6 +94,14 @@ describe("Lower Broadway on the map", () => {
     expect(name).toBe(lot.name);
     expect(pointInPolygon(...lotAt(lot, 3, 32), footprint)).toBe(true);
   });
+  it("preserves the record shop’s grouped sash windows behind Adcock’s two-sided blade", () => {
+    const lot = LOTS.find(l => l.id === "way/464661779")!;
+    expect(lot.signs.filter(s => s.art === "recordShop").map(s => s.only)).toEqual([1, -1]);
+    for (const y of [5.04, 9.36]) expect(lot.windows.filter(w => w.y === y && !w.arch)).toHaveLength(4);
+    expect(lot.doors[0]!.x).toBeLessThan(2);
+    expect(lot.blocks?.[0]?.top).toBe(15.5);
+    expect(lot.ops.some(o => o.k === "deck" && o.y === lot.height)).toBe(true);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

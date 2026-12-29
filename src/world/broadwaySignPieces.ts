@@ -451,13 +451,38 @@ function bootCountry(b: Brush): void {
 }
 /** Adcock's kept the old record shop's sign: a yellow name board, a red guitar behind a lit picture box, a letter board under it. The picture is a record. */
 function recordShop(b: Brush): void {
-  guitar(b, 0.68, 0.54, 0.5, 0.12, "#c4201b", "#f4e6c4", "#ff2f28");
-  b.line([[0.04, 0.02], [0.96, 0.02], [0.96, 0.17], [0.04, 0.17]], true); b.fill("#f1c229", 0.75); b.tube("#ff3a2e", 0.012); b.text("ADCOCK'S", 0.5, 0.068, 0.058, 0.8, "slab", "#c0221b", { glow: "#ff4236" }); b.text("HONKY TONK", 0.5, 0.13, 0.044, 0.8, "slab", "#c0221b", { glow: "#ff4236" });
-  b.line([[0.04, 0.24], [0.47, 0.24], [0.47, 0.67], [0.04, 0.67]], true); b.fill("#17130f", 0.7); b.line([[0.07, 0.255], [0.44, 0.255], [0.44, 0.655], [0.07, 0.655]], true); b.fill("#f4efdf", 0.9);
-  const k = b.w / b.h, disc = (r: number): P[] => Array.from({ length: 30 }, (_, i): P => [0.255 + r * Math.cos((i / 30) * Math.PI * 2), 0.43 + r * k * Math.sin((i / 30) * Math.PI * 2)]);
-  b.line(disc(0.165), true); b.fill("#141416", 1); for (const r of [0.14, 0.115, 0.09]) { b.line(disc(r), true); b.tube("#3a3a40", 0.004); } b.line(disc(0.06), true); b.fill("#c0221b", 1); b.line(disc(0.01), true); b.fill("#f4efdf", 1); b.text("since 1951, sort of", 0.255, 0.62, 0.035, 0.34, "script", "#5a1a14");
-  b.line([[0.02, 0.74], [0.98, 0.74], [0.98, 0.985], [0.02, 0.985]], true); b.fill("#17130f", 0.7); b.line([[0.05, 0.755], [0.95, 0.755], [0.95, 0.97], [0.05, 0.97]], true); b.fill("#f6f3e6", 0.95);
-  b.text("OPENING DEC 30", 0.5, 0.795, 0.052, 0.82, "tall", "#b01d18"); b.text("RECORDS STILL ROUND", 0.5, 0.862, 0.052, 0.84, "tall", "#1b1614"); b.text("BEER STILL COLD", 0.5, 0.93, 0.052, 0.82, "tall", "#b01d18");
+  const navy = "#141728", amber = "#f2a41a", red = "#f43a29";
+  function panel(x: number, y: number, w: number, h: number, color: string, lit: number) {
+    b.line([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true);
+    b.fill(color, lit);
+  }
+  // The sloping neck runs behind the name board and emerges above it.
+  guitar(b, 0.235, 0.55, 0.644, 0.33, amber, "#922f20", "#ff501d");
+  panel(0.548, 0.32, 0.416, 0.432, "#100e19", 0.65);
+  panel(0.57, 0.336, 0.374, 0.397, "#5f2529", 0.69);
+  // Simplified drum kit on the backlit concert poster.
+  for (const x of [0.659, 0.851]) {
+    panel(x - 0.005, 0.42, 0.01, 0.266, "#ecac75", 0.75);
+    panel(x - 0.079, 0.413, 0.158, 0.009, amber, 0.7);
+    panel(x - 0.07, 0.49, 0.14, 0.064, "#201725", 0.9);
+  }
+  b.line(Array.from({ length: 32 }, (_, i): P => {
+    const a = i * Math.PI / 16;
+    return [0.757 + 0.166 * Math.cos(a), 0.624 + 0.166 * b.w / b.h * Math.sin(a)];
+  }), true);
+  b.fill("#ecb18a", 0.87);
+  b.text("GAVIN", 0.757, 0.604, 0.031, 0.225, "slab", navy);
+  b.text("ADCOCK", 0.757, 0.641, 0.033, 0.265, "slab", navy);
+  panel(0.105, 0.117, 0.874, 0.204, navy, 0.82);
+  b.text("Adcock’s", 0.542, 0.195, 0.112, 0.738, "script", "#ce392d", { glow: red });
+  b.text("★  HONKY TONK  ★", 0.542, 0.279, 0.038, 0.65, "tall", "#ffe3c1", { glow: "#ffb07c" });
+  panel(0.217, 0.745, 0.758, 0.249, navy, 0.7);
+  panel(0.238, 0.76, 0.716, 0.217, "#ffefda", 0.99);
+  ["ADCOCKS", "GRAND OPENING", "DEC 30TH"].forEach((line, i) => {
+    const y = 0.76 + i * 0.072;
+    if (i) panel(0.238, y, 0.716, 0.004, "#af927c", 0.9);
+    b.text(line, 0.596, y + 0.038, 0.051, 0.67, "slab", "#9a1920");
+  });
 }
 /** The Twelve Thirty Club: a tall dark green blade with a rounded head and foot, cream letters one over another. */
 function twelveThirty(b: Brush): void {

@@ -486,10 +486,12 @@
       "buildings": [
         "way/464661779"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Restore the 417 Broadway window groups and Adcock’s guitar marquee. Independent review 63 to 90."
+      ],
+      "done": true
     },
     {
       "name": "Friends in Low Places",

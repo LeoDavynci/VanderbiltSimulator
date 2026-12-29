@@ -742,3 +742,21 @@ Independent rubric-only result **52 to 88/100**.
 | Visible defects | 5 | 5 |
 
 The crown uses a star. Brick reads large and glazing opaque. Fourth-floor height, entrance position, deck and stair layout and rear finishes remain estimates.
+
+## Adcock’s Honky Tonk, 417 Broadway
+
+2026-12-29. Matched [day](https://www.whiskeyriff.com/2026/12/23/gavin-adcocks-broadway-bar-gears-up-for-grand-opening-with-changes-to-ernest-tubb-record-shop-sign/) and [night](https://hillbillylive.com/2026/12/24/gavin-adcocks-broadway-bar-revealed-their-modified-ernest-tubb-record-shop-sign/) sign photographs and the [older shop frontage](https://commons.wikimedia.org/wiki/File%3AErnest_Tubb_Record_Shop%2C_Nashville.JPG) for opening placement. Kept the 6.4 × 46.5 m lot and raised the rear to 15.5 m lidar. The [reported rooftop](https://billboarddaily.com/news/gavin-adcock-dec-30-opening-for-adcocks-honky-tonk-1236410938) is modeled beside Boogie Bar.
+
+Independent rubric-only result **63 to 90/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 7 | 15 |
+| Roof | 7 | 8 |
+| Facade | 4 | 13 |
+| Site | 17 | 21 |
+| Materials | 3 | 8 |
+| Visible defects | 5 | 5 |
+
+The exact entrance, terrace depth and furniture arrangement are estimated. Simplified drum panel and bright uniform night glass. Rear finishes unverified.

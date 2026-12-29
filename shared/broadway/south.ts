@@ -185,18 +185,37 @@ const boogie: Lot = {
   ],
 };
 
-const adWin = [4.9, 8.5].flatMap((y): Win[] => row(0.7, 5.7, 2, y, 1.6, 2.5, { arch: 0.5, round: true, cols: 2, panes: "sash", frame: "iron" }));
-const adDoors = [{ x: 3.2, w: 1.6, h: 2.5, name: "Adcock's Honky Tonk (opens December 30)" }];
+// 417 Broadway retains the record shop's grouped sash openings beneath
+// the new paint. The opening date belongs on the marquee only.
+const adWin = [5.04, 9.36].flatMap(y => [1.04, 2.18, 3.32, 5.32].map((x): Win => ({
+  x, y, w: x > 5 ? 1.14 : 0.94, h: 3.04, cols: 2, panes: "sash", frame: "iron", trim: 0.065,
+})));
+const adName = "Adcock's Honky Tonk";
 const adcocks: Lot = {
-  id: "way/464661779", name: "Adcock's Honky Tonk", side: "S", u: [-70.2, -63.8], front: 15.7, depth: 46.5, height: 12.8, wall: "brown",
-  ...join(shopfront(6.4, 3.6, "ink", 3, adDoors, { base: 0.6 }), { windows: adWin, ops: [...hoods(adWin, "brown", 0.24, 0.16), ...sills(adWin, "brown"), box(3.2, 3.6, 6.4, 0.8, 0.24, "ink"), ...[0.25, 3.2, 6.15].map((x) => box(x, 4.4, 0.5, 7.4, 0.18, "brown")), cornice(11.8, "brown", 1.0, 0.46, 7), plant(3, 12.5, 22)] }),
-  doors: adDoors,
-  signs: [
-    { x: 3.2, y: 3.66, w: 5.4, h: 0.66, lines: ["ADCOCK'S HONKY TONK"], font: "slab", bg: "#151313", ink: "#ffe6b3", tube: "#ff4236", out: 0.28, neon: 1.1 },
-    ...bothWays({ x: 4.6, y: 4.5, w: 3.2, h: 4.6, lines: ["ADCOCK'S", "HONKY TONK"], art: "recordShop", blade: 0.35, body: [0.05, 0.95, 0.02, 0.255], bg: "#f1c229", ink: "#c0221b", tube: "#ff3b30", neon: 1.3 }),
-    { x: 1.1, y: 1.5, w: 1.1, h: 0.6, lines: ["OPENING", "DEC 30"], bg: "#f6f0dd", ink: "#a11f1a", out: 0.24, neon: 0 },
+  id: "way/464661779", name: adName, side: "S", u: [-70.2, -63.8], front: 15.7, depth: 46.5, frontDepth: 10.7,
+  height: 14.1, wall: "white", brickFinish: "brick_garage_paint",
+  blocks: [{ x: [0, 6.4], back: [10.7, 46.5], top: 15.5, wall: "white" }],
+  windows: [...adWin, { x: 4.36, y: 0.58, w: 3.3, h: 2.77, cols: 3, panes: "pane", frame: "iron", bar: 0.76 },
+    { x: 1.47, y: 2.85, w: 1.8, h: 0.52, cols: 2, panes: "pane", frame: "iron" }],
+  doors: [{ x: 1.47, w: 1.73, h: 2.66, name: adName }],
+  ops: [
+    ...[0.28, 2.55, 6.17].map(x => box(x, 0, 0.27, 3.59, 0.19, "ink")),
+    box(4.36, 0, 3.42, 0.56, 0.17, "navy"), box(3.2, 3.5, 6.4, 0.87, 0.26, "ink"),
+    ...[5.04, 9.36].flatMap(y => [
+      box(3.2, y - 0.17, 5.83, 0.17, 0.17, "ink"),
+      box(2.18, y + 3.04, 3.64, 0.2, 0.19, "ink"), box(5.32, y + 3.04, 1.47, 0.2, 0.19, "ink"),
+    ]),
+    ...[4.56, 6.58, 8.92].map(y => box(4.26, y, 0.12, 0.13, 0.65, "ink")),
+    cornice(13.64, "ink", 0.46, 0.26),
+    { k: "deck", x0: 0.18, x1: 6.28, from: 0.55, to: 10.7, y: 14.1, tone: "deckWood", rail: "ink", tables: 3 },
+    plant(3.2, 15.5, 22),
   ],
-  note: "417 Broadway, a record shop from 1951; opens 30 December 2026",
+  signs: [
+    { x: 3.2, y: 3.56, w: 4.6, h: 0.73, lines: ["Adcock's", "HONKY TONK"], fonts: ["script", "tall"], sizes: [1, 0.4], bg: "#141728", ink: "#ef5541", tube: "#ff4236", out: 0.29, neon: 1.1 },
+    ...bothWays({ x: 4.26, y: 4.42, w: 3.2, h: 5.65, px: 54, lines: ["ADCOCK'S", "HONKY TONK"], art: "recordShop", blade: 0.36,
+      body: [0.105, 0.979, 0.117, 0.321], bg: "#141728", ink: "#ce392d", tube: "#ff501d", neon: 1.3 }),
+  ],
+  note: "417 Broadway, formerly Ernest Tubb Record Shop. Grand opening December 30, 2026.",
 };
 
 const poDoors = [{ x: 1.55, w: 1.2, h: 2.4, name: "Broadway police post" }];
