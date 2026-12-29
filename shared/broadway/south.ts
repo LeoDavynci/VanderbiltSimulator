@@ -49,12 +49,36 @@ const rippys: Lot = {
 };
 
 const n427Doors = [{ x: 3.05, w: 1.5, h: 2.4, name: "Rippy's Smokin' Bar" }];
-const n427Win = row(0.5, 5.6, 2, 5.2, 1.5, 2.1, { cols: 2, panes: "sash", frame: "iron" });
+// The narrow annex shares the corner bar's paint and script, but has a
+// barrel canopy and four separate upstairs windows in buff masonry.
+const n427Win = row(0.17, 5.93, 4, 5.04, 0.94, 2.48, { panes: "sash", frame: "iron" });
+const n427Store = shopfront(6.1, 4, "ink", 3, n427Doors, { base: 0.38, beam: 0.8 });
 const rippysAnnex: Lot = {
-  id: "way/464661773", name: "Rippy's Smokin' Bar", side: "S", u: [-107.3, -101.2], front: 15.4, depth: 32, height: 9.6, wall: "gray",
-  blocks: [{ x: [0, 6.1], back: [1.4, 12], y0: 9.6, top: 11.6, wall: "redPaint", roof: "shed" }],
-  ...join(shopfront(6.1, 3.6, "slate", 2, n427Doors, { base: 0.6 }), { windows: n427Win, ops: [...sills(n427Win, "trimCream"), box(3.05, 3.6, 6.1, 0.7, 0.2, "ink"), cornice(8.9, "trimCream", 0.7, 0.34, 8)] }),
-  doors: n427Doors, signs: [{ x: 3.05, y: 3.64, w: 4.6, h: 0.6, lines: ["SMOKIN' BAR"], font: "slab", bg: "#1a1616", ink: "#ffcf8f", tube: "#ff7b2e", out: 0.24, neon: 0.9 }],
+  id: "way/464661773", name: "Rippy's Smokin' Bar", side: "S", u: [-107.3, -101.2], front: 15.4, depth: 32, frontDepth: 16.7,
+  height: 10.2, wall: "tan", brickFinish: "brick_ingram_buff",
+  outline: [[-101.2, 15.4], [-107.3, 15.4], [-107.3, 32.1], [-106.2, 32.1], [-106.2, 47.4], [-101.2, 47.4]],
+  blocks: [
+    { x: [0, 5], back: [16.7, 32], top: 10.2, wall: "tan" },
+    { x: [0, 6.1], back: [1.4, 12], y0: 10.2, top: 10.8, wall: "slate", roof: "shed" },
+  ],
+  windows: [...n427Store.windows, ...n427Win], doors: n427Doors,
+  ops: [
+    ...n427Store.ops, ...[0.16, 2.03, 4.07, 5.94].map(x => box(x, 0, 0.19, 3.94, 0.19, "yellow")),
+    { k: "awning", x: 3.05, y: 2.55, w: 6, h: 1.36, out: 1.6, tone: "ink", barrel: true },
+    box(3.05, 3.98, 6.1, 0.16, 0.19, "trimCream"), box(3.05, 4.88, 6.1, 0.16, 0.17, "trimWhite"),
+    ...[0.17, 5.93].map(x => box(x, 4.12, 0.29, 5.08, 0.13, "yellow")),
+    ...n427Win.flatMap(({ x }) => [
+      ...[-0.51, 0.51].map(dx => box(x + dx, 5.04, 0.08, 2.48, 0.09, "gold")),
+      box(x, 4.53, 0.18, 0.12, 0.29, "ink"), box(x, 4.49, 0.16, 0.04, 0.27, "trimWhite"),
+    ]),
+    box(3.05, 7.52, 6.1, 0.17, 0.16, "trimWhite"), box(3.05, 9.03, 6.1, 0.15, 0.18, "steel"),
+    cornice(9.18, "trimWhite", 0.68, 0.29), box(3.05, 9.86, 6.1, 0.34, 0.41, "trimCream"),
+    { k: "unit", x: 0.81, y: -0.1, back: -2.26, w: 0.09, d: 0.09, h: 5.14, tone: "ink" },
+  ],
+  signs: [
+    { x: 3.05, y: 2.6, w: 1.94, h: 0.5, lines: ["Rippy's"], font: "script", bg: "#131316", ink: "#fff7e9", out: 1.64, neon: 0.1 },
+    { x: 0.81, y: 3.04, w: 1.44, h: 1.94, lines: ["✦", "The District", "★"], sizes: [0.4, 0.46, 1], font: "slab", bg: "#65372b", ink: "#fff7e9", out: 2.34, neon: 0 },
+  ],
 };
 
 const mmWin = [...row(0.5, 4.5, 3, 5.2, 0.85, 2.1, { arch: 0.42, round: true, cols: 1, panes: "sash", frame: "limestone" }), ...row(4.9, 8.9, 3, 5.2, 0.85, 2.1, { arch: 0.42, round: true, cols: 1, panes: "sash", frame: "limestone" })];

@@ -65,6 +65,15 @@ describe("Lower Broadway on the map", () => {
     expect(l.signs[0]!.lines.join("")).toBe("HARDROCKCAFE");
     for (const y of [4.05, 8.25]) expect(l.ops.some(o => o.k === "box" && o.y + o.h === y && o.out === 1.32)).toBe(true);
   });
+  it("distinguishes Rippy’s narrow annex from the open corner gallery", () => {
+    const lot = LOTS.find(l => l.id === "way/464661773")!;
+    expect(lot.windows.filter(w => w.y > 5)).toHaveLength(4);
+    expect(lot.ops.some(o => o.k === "awning" && o.barrel && o.w >= 5.9)).toBe(true);
+    const { footprint } = buildings.find(b => b.id === lot.id)!;
+    expect(pointInPolygon(...lotAt(lot, 5.6, 14), footprint)).toBe(true);
+    expect(pointInPolygon(...lotAt(lot, 5.6, 24), footprint)).toBe(false);
+    expect(lot.signs[0]?.lines).toEqual(["Rippy's"]);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

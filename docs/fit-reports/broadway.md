@@ -688,3 +688,21 @@ Independent rubric-only result **61 to 88/100**.
 | Visible defects | 5 | 5 |
 
 Twin lamp remains at opposite end, turret lacks masonry texture, glass is opaque. Rear wall and roof equipment unverified.
+
+## Rippy’s annex
+
+2026-12-29. The narrow bay beside the gallery in [the corner view](https://feelinfancy.com/bars-on-broadway-in-nashville/) and [Rippy’s night photos](https://www.rippyshonkytonk.com/) has a black canopy, four windows and pale masonry. Matched the OSM rear step to 5 m wide behind the 6.1 m front and the roof to 10.8 m lidar.
+
+Independent rubric-only result **55 to 92/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 17 | 20 |
+| Height | 8 | 15 |
+| Roof | 5 | 9 |
+| Facade | 4 | 13 |
+| Site | 12 | 22 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 5 |
+
+Opaque glass, simplified District marker and concealed transom. The exact entrance, rear and rooftop equipment remain uncertain.

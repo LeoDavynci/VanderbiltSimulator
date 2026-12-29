@@ -438,10 +438,12 @@
       "buildings": [
         "way/464661773"
       ],
-      "score": null,
+      "score": 92,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Fit the Rippy’s annex canopy, upper windows and stepped rear footprint. Independent review 55 to 92."
+      ],
+      "done": true
     },
     {
       "name": "Mellow Mushroom",
