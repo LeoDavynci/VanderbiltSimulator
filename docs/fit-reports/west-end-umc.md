@@ -1,6 +1,6 @@
 # West End United Methodist Church (strip/west-end-umc-*) fit report
 
-Independent check, 2026-12-26. Two looks so far. Rubric-only score. Covers strip/west-end-umc-sanctuary, -cloister, -hall and the canopy way/770804610.
+Independent check. First and second looks 2026-12-26, third look 2026-12-29. Rubric-only score. Covers strip/west-end-umc-sanctuary, -cloister, -hall and the canopy way/770804610.
 
 Positions are u and w meters read from `plan.png`. Render positions are estimates from the top view, good to about 1 to 2 m.
 
@@ -24,67 +24,63 @@ Site parts (25 points split across six):
 
 ## History of totals
 
-| Look | Total | Note |
-|---|---|---|
-| First | 67.5 | Before any fix. |
-| Second | 78.9 | Scored again from scratch. Pass bar 90. Not passed. |
+| Look | Date | Total | Bar | Note |
+|---|---|---|---|---|
+| First | 2026-12-26 | 67.5 | 90 | Before any fix. |
+| Second | 2026-12-26 | 78.9 | 90 | After the first fixes. |
+| Third | 2026-12-29 | 85.9 | 80 | After the second fixes. Passed the bar set for this round. Below the rubric's 90. |
+
+The bar of 80 was set by the requester for this round. Scoring strictness did not change. The score describes the renders of 2026-12-29 16:10 to 16:13.
 
 ## Scores
 
-| Item | Points | First | Second | Note on second |
-|---|---|---|---|---|
-| Plan and silhouette from above | 20 | 17 | 18 | CLOSE. Entrance canopy now sits and turns as in the plan. The hall's court bay and the corner turret are missing or square. |
-| Heights within 10 percent | 15 | 14 | 14 | CLOSE. Unchanged. |
-| Roof shapes and colors | 10 | 6 | 8 | CLOSE. School roof, dark flats, brown strip and aisle roofs now match. Lantern is in place but is a flat teal slab. Grey roof unit missing, chimney plain, cloister roof still a tiled ridge. |
-| Facade | 15 | 10 | 10.5 | CLOSE. School face u -53 now matches. The hall's court face is a blank wall. |
-| Site parts | 25 | 9.5 | 17.4 | CLOSE. Shares below. |
-| Colors and materials | 10 | 7.5 | 8.5 | CLOSE. Stone and trim are much nearer. Stone is still evenly flat, lantern glass too saturated. |
-| No visible defects | 5 | 3.5 | 2.5 | CLOSE, worse. List below. |
-| **Total** | **100** | **67.5** | **78.9** | |
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17 | 18 | 19 | CLOSE. Hall court bay and corner turret added. Small cross gables are faint. |
+| Heights within 10 percent | 15 | 14 | 14 | 14 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 6 | 8 | 8.8 | CLOSE. Lantern, grey units and capped chimney added. Hall cross gables weak, cloister roof still a red pitched strip in the corner views. |
+| Facade | 15 | 10 | 10.5 | 12 | CLOSE. Hall court face now has windows and a bay. Zones below. |
+| Site parts | 25 | 9.5 | 17.4 | 19.8 | CLOSE. Shares below. |
+| Colors and materials | 10 | 7.5 | 8.5 | 8.5 | CLOSE. Stone is still evenly flat. |
+| No visible defects | 5 | 3.5 | 2.5 | 3.8 | CLOSE. The canopy, green slivers, black bar, white arcs and hall roof seam are fixed. |
+| **Total** | **100** | **67.5** | **78.9** | **85.9** | Judged points available 100, normalized score 85.9. |
 
 Facade by zone:
-- Sanctuary front: close. Corner turret square.
-- Sanctuary flanks and transepts: close. Tracery plain.
+- Sanctuary front: close. Turret added.
+- Sanctuary flanks and transepts: close. Tracery plain, aisle gablets missing.
 - Hall West End front: close.
-- Hall court face (u -28, w -181 to -163): off. Blank. The photo (`ge-sw`) has three rows of grouped windows, a projecting bay and a cross gable. This was already so at the first look and was missed then.
-- School face u -53: match. Pair and triple group in two rows.
-- School face w -227: close. Five bays now read, but the windows are small two light squares where the photo has wider four light ones.
-- Cloister arcade: close.
+- Hall court face: close. Three rows of grouped windows and a bay. The bay top is flat where the photo has a cross gable.
+- School face u -53: match.
+- School face w -227: close. Windows still narrower than the photo's four light ones.
+- Cloister arcade: close at best. The photo (`ge-se`) has deep open round arches, the render has glazed windows in a flat wall.
 
 Site parts:
 
-| Part | Share | First | Second | Note on second |
-|---|---|---|---|---|
-| Walled garden and play yard | 4.2 | 0.5 | 2.7 | Wall, mulch and one green pad. Second pad and paths missing, stray white arcs, thick black bar at w -182. |
-| Court | 4.2 | 2.2 | 3.5 | Long planter and uneven planting read. |
-| West End frontage | 4.2 | 2.0 | 2.2 | Still no entrance steps. |
-| Low u side lawn | 4.2 | 1.8 | 3.5 | Both walks, forecourt and edge hedge are there. |
-| Entrance canopy and drive | 4.2 | 1.5 | 2.5 | Right place and angle. A second flat roof on posts (w -212 to -204, u -66 to -74) runs into it. Open thin frame where the photo has solid sides. |
-| Car park and drives | 4.2 | 1.5 | 3.0 | Paved to the walls with stall lines and an island. Accessible stalls missing, island is a round blob where the photo has a long triangle. |
+| Part | Share | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Walled garden and play yard | 4.2 | 0.5 | 2.7 | 3.3 | Three green pads and a thin fence. No paths, one pad is cut to a crescent, grass edges are jagged. |
+| Court | 4.2 | 2.2 | 3.5 | 3.5 | Unchanged. |
+| West End frontage | 4.2 | 2.0 | 2.2 | 2.8 | Lawn strips and walk added. No entrance steps visible. |
+| Low u side lawn | 4.2 | 1.8 | 3.5 | 3.5 | Unchanged. |
+| Entrance canopy and drive | 4.2 | 1.5 | 2.5 | 3.7 | One canopy with piers, parapet and grey roof. |
+| Car park and drives | 4.2 | 1.5 | 3.0 | 3.0 | Accessible stalls missing, island still a round blob. |
 
-way/770804610 is the small white canopy across 23rd Avenue (about w -213, u -132). It is present and in place. The first look wrongly used that id for the canopy by the school.
+way/770804610 is the small white canopy across 23rd Avenue (about w -213, u -132). It is present and in place.
 
-Defects seen:
-1. Two canopy roofs cut through each other.
-2. Bright green slivers along the foot of the school walls, faces w -227 and u -53.
-3. A thick black bar across the garden at w -182, and white curved strips lying on grass near (w -226, u -5) and (w -176, u -2).
-4. A dark seam on the court slope of the hall roof near w -175.
-5. Speckled patches on several slate slopes.
+Coverage: 8 matched views checked. `ge-u1` is unusable and `ge-w1` shows only gable tops, so 6 carry evidence. All 6 site parts and 7 facade zones were judged from what is visible. Playability (entrances, walking routes) was not checked.
 
-## Ranked fixes to reach 90
+## Still open
 
-| Rank | Fix | Points |
-|---|---|---|
-| 1 | Hall court face u -28, w -181 to -163: three rows of grouped windows, a bay w -176 to -164 projecting 2 m (to u -30) with its own cross gable. | +2.5 (facade 2, plan 0.5) |
-| 2 | Entrance canopy: delete the second slab at w -212 to -204, u -66 to -74. Give the diamond (w -215 to -203, u -57.5 to -68) solid stone sides or 1 m piers, a parapet and a grey roof, top 5.3 m. | +1.7 (site 1.2, defects 0.5) |
-| 3 | Roof details: hipped lantern with glazing bars, 1.5 m tall, paler glass; grey unit 3 x 3 x 3 m at (w -196, u -46); chimney octagonal with a wider cap at (w -201, u -41); cloister roof flat brown. | +1.5 (roofs 1.2, colors 0.3) |
-| 4 | Frontage: steps of 3 to 5 risers at the sanctuary front w -165 to -157, u -62 to -66, and at the hall and cloister doors; lawn and bed strips before the cloister u -30 to -46. | +1.5 |
-| 5 | Garden: second green pad at (w -221, u -1), curved paths, remove the white arcs, make the black bar a thin fence. | +1.5 (site 1, defects 0.5) |
-| 6 | Sanctuary: tracery heads on the tall windows, small gablets on the aisle buttresses, rounded turret at (w -158, u -46). | +1.3 (facade 1, plan 0.3) |
-| 7 | Remove the green slivers at the school foot, close the hall roof seam, clear the speckled slopes. | +1.2 |
-| 8 | School face w -227: windows 2.8 x 2.4 m, four lights each, on the same five bays. | +0.8 |
+The bar for this round is met. These are not required.
 
-These add 12.0, giving about 90.9. Spare if one falls short: accessible stalls and lines at u -75, w -228 to -212 with a triangular planter near (w -222, u -72), +0.8.
+1. Frontage, sanctuary front w -165 to -157, u -62 to -66, and the hall and cloister doors (`ge-se`). No steps: add 3 to 5 risers. Open, about +0.8.
+2. Cloister arcade, w -159, u -30 to -46 (`ge-se`). Glazed windows: make them deep open arches, and the roof a flat brown deck. Open, about +1.3.
+3. Hall roof and court bay, w -176 to -164, u -28 to -30 (`ge-sw`). Cross gables weak: give the bay and the crossing at w -172 clear gables. Open, about +0.8.
+4. School face w -227 (`ge-nw`). Windows narrow: 2.8 x 2.4 m, four lights each. Open, about +0.6.
+5. Car park, w -228 to -212, u -75 (`plan.png`). Accessible stalls and lines missing, island near (w -222, u -72) should be a long triangle. Open, about +0.8.
+6. Garden, u +10 to -11 (`plan.png`). Add curved paths, make the pad near (w -172, u +2) a whole shape, smooth the grass edges. Open, about +0.6.
+7. Slate slopes on the hall and middle wing. Speckled patches remain (possible overlapping planes or shadow acne). Open, about +0.7.
+8. Sanctuary flanks. Plain tracery, no aisle buttress gablets. Open, about +0.7.
 
 ## Could not judge and unusable angles
 
@@ -94,4 +90,4 @@ These add 12.0, giving about 90.9. Spare if one falls short: accessible stalls a
 - Bollards, receptacles and small fixtures are not resolvable.
 - Would unblock: ground level photos of the West End front and doors, the canopy entrance, the garden from the side street, and the court.
 
-Nothing was removed from the denominator. Both scores are rubric-only. No code was edited and no renders, tests or builds were run.
+Nothing was removed from the denominator. All three scores are rubric-only. No code was edited and no renders, tests or builds were run.
