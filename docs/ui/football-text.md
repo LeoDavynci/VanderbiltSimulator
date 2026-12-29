@@ -84,7 +84,7 @@ One line for every `call` value in `Ruling` (`src/sim/footballTypes.ts`). Slots:
 | End of regulation (tied) | `End of regulation. Overtime!` |
 | Overtime | `Overtime` |
 | Overtime round N | `Overtime {n}` |
-| Overtime drive prompt | `{team} ball from the 25.` |
+| Overtime drive prompt | `{team} ball from the {25 or 3}.` |
 | Final (win) | `Final: Vanderbilt wins!` |
 | Final (loss) | `Final: {team} wins.` |
 | Final (friend match) | `Final` |

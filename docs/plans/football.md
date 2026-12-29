@@ -79,9 +79,11 @@ Once a pass is caught or a handoff is made you control the ball carrier, and the
 
 ### Rules kept
 
-Downs and distance, the clock (stops on incompletions, out of bounds, scores and turnovers), 25 second play clock, touchdowns,
+Downs and distance, the clock (stops on incompletions, out of bounds, scores and turnovers, and on first downs in the last two minutes of a half, so all through
+the 2nd and 4th quarters), 25 second play clock, touchdowns,
 extra points, two point tries, field goals, safeties, interceptions, fumbles, punts, three timeouts a half, ends swapped each quarter, college overtime
-from the 25.
+from the 25 (two points are a must from the second one, and from the third on it is only tries for two). Where college and NFL rules differ, college wins: a missed
+field goal comes back to the line of scrimmage, and touchbacks to the 20.
 
 ### Left out on purpose
 
