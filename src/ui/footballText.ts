@@ -1,0 +1,157 @@
+import type { Difficulty, FootballTeam, GameState, RGB, Ruling, Side, TeamStats } from "../sim/footballTypes";
+import { other } from "../sim/footballTypes";
+
+// Words, numbers and colors of the football screens. Pure. The copy is docs/ui/football-text.md, plus the few lines it has no entry for (marked).
+
+export const TEXT = {
+  chooseTitle: "CHOOSE YOUR OPPONENT", chooseSub: "Pick an SEC team and a difficulty. Four quarters, two minutes each.",
+  kickOff: "Kick Off", back: "Back", timeout: "Timeout", skip: "Skip to our ball", again: "Play Again", done: "Done",
+  leaveTitle: "Leave the game?", leaveBody: "Leaving is not a loss.", leave: "Leave", stay: "Keep Playing",
+  waiting: "Waiting for your friend...", joined: "Friend connected. Ready to snap.", friendLeft: "Your friend left. Playing on vs the AI.", hostLeft: "Host left. Taking over vs the AI.",
+  playClock: "Play clock expired. Ball snapped.",
+  // Not in the text file.
+  friend: "Play a Friend", friendTitle: "PLAY A FRIEND", friendPick: "PICK YOUR TEAM", friendPickSub: "Your friend is Vanderbilt. Pick who you bring to Nashville.",
+  friendPicking: "Your friend is picking a team.", pickTeam: "Pick Team", ready: "Ready", notReady: "Not ready",
+  waitingCall: "Waiting for the other sideline...",
+} as const;
+export const DIFFICULTIES: readonly (readonly [Difficulty, string])[] = [["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]];
+
+/** [K] is a keycap, split by splitKeys of howToPlayData.ts. The defense line leaves its last words to the button beside it. */
+export const HINTS = {
+  call: "[1]-[6] Pick a play · Click a card",
+  set: "[Space] Snap · Numbers [1]-[5] show receivers",
+  quarterback: "[WASD] Move · [1]-[5] Throw (tap lob, hold bullet)",
+  runner: "[WASD] Move · [Shift] Sprint · [Space] Juke · [E] Stiff arm · [X] Dive",
+  defense: "[WASD] Move · [Q] Switch · [E] Tackle · [Space] Jump",
+  air: "[Space] Jump for the ball · [Q] Switch defender",
+  kick: "[E] Stop the needle in the zone",
+} as const;
+export type HintId = keyof typeof HINTS;
+
+/** The cards that are not plays. The kick after a touchdown is the same card as a field goal. */
+export const KICK_CARDS = {
+  punt: { name: "Punt", blurb: "Give it up, but far away." },
+  fieldGoal: { name: "Field Goal", blurb: "Three points through the forks." },
+  onePoint: { name: "One Point Kick", blurb: "The sensible one." },
+} as const;
+
+/** What the stadium announcer says, once for each thing that can happen. */
+export const ANNOUNCER: Readonly<Record<Ruling["call"] | "welcome" | "turf" | "hit" | "timeout" | "playClock" | "quarter" | "halftime" | "overtime" | "over", string>> = {
+  welcome: "Welcome to FirstBank Stadium. Please keep your expectations at field level.",
+  turf: "The turf looks great. Somebody definitely watered it.",
+  firstDown: "That is a first down. The chain crew is very proud of themselves.",
+  gain: "Short gain. Technically forward, so we are calling it progress.",
+  loss: "Loss on the play. That yardage will be missed.",
+  incomplete: "Pass falls incomplete. The grass caught it cleanly.",
+  sack: "Sack. The pocket collapsed like a folding chair.",
+  touchdown: "Touchdown. Somebody cue the horn.",
+  extraPoint: "And the extra point is up, good, and mildly stressful.",
+  twoPoint: "Two-point try converted. Bold choice, tidy result.",
+  tryFailed: "Two-point try stopped. Back to regular math.",
+  fieldGoal: "Field goal is good. Straight through the big yellow forks.",
+  missed: "Kick missed. We will pretend that was a practice swing.",
+  safety: "Safety. Football's rarest math problem.",
+  interception: "Intercepted. The ball has switched friends.",
+  fumble: "Fumble. Possession is now a suggestion.",
+  downs: "Turnover on downs. The sticks stayed put.",
+  punt: "Nice punt. Nobody had to run back for it, either.",
+  touchback: "Touchback. Take it to the 20, like a polite board game.",
+  hit: "Big hit on the turf. Everyone popped right back up, as promised.",
+  timeout: "Timeout called. A good moment to check your posture.",
+  playClock: "Play clock hit zero, so we snapped it anyway. No flags here.",
+  quarter: "Quarter over. Trade sides and pretend the wind matters.",
+  halftime: "Halftime. The scoreboard is resting its eyes.",
+  overtime: "Overtime. Nobody gets to go home yet.",
+  over: "Ballgame. Please leave the stadium better than you found it.",
+};
+
+// Numbers
+
+const ORDINAL = ["1st", "2nd", "3rd", "4th"] as const;
+type Spot = Pick<GameState, "down" | "toGo" | "on" | "stage">;
+const toGo = (s: Spot): string => (s.on + s.toGo > 99.5 ? "goal" : String(Math.max(1, Math.round(s.toGo))));
+/** "2nd and 4", "1st and goal". */
+export const downLine = (s: Spot): string => `${ORDINAL[s.down - 1]!} and ${toGo(s)}`;
+/** The same for the score bug: "2nd & 4", "1st & Goal", and what to call the try after a touchdown. */
+export const downShort = (s: Spot): string => (s.stage === "over" ? "Final" : s.stage === "try" ? "Try" : `${ORDINAL[s.down - 1]!} & ${toGo(s).replace("g", "G")}`);
+/** Seconds left as "1:05", never 0:00 while any are left. */
+export const clockText = (sec: number): string => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+export const quarterText = (q: number): string => (q <= 4 ? `${ORDINAL[q - 1]!} Quarter` : q === 5 ? "Overtime" : `Overtime ${q - 4}`);
+export const quarterShort = (q: number): string => (q <= 4 ? ORDINAL[q - 1]! : q === 5 ? "OT" : `OT${q - 4}`);
+export const timeoutLine = (team: Named): string => `Timeout, ${team.name}.`;
+export const overtimeLine = (team: Named): string => `${team.name} ball from the 25.`;
+
+type Named = Pick<FootballTeam, "name">;
+type Pair<T> = readonly [T, T];
+export const scoreLine = (teams: Pair<Named>, score: Pair<number>): string => `${teams[0].name} ${score[0]}, ${teams[1].name} ${score[1]}`;
+/** friend: two people played, so nobody is told they lost. */
+export function finalLine(teams: Pair<Named>, score: Pair<number>, friend = false): string {
+  return friend || score[0] === score[1] ? "Final" : score[0] > score[1] ? `Final: ${teams[0].name} wins!` : `Final: ${teams[1].name} wins.`;
+}
+
+/** How a play is called on screen. offense: who snapped it. The state in a ruling is already the next play's, on the other side of a half even with the ball the other way. */
+export function resultLine(r: Ruling, teams: Pair<Named>, offense: Side): string {
+  const yards = Math.round(Math.abs(r.gained)), us = teams[offense].name, them = teams[other(offense)].name, scorer = teams[r.points?.side ?? offense].name;
+  const next = r.state.stage === "scrimmage" && !(r.quarterEnded && (r.state.quarter === 3 || r.state.quarter > 4)) ? ` ${downLine(r.state)}.` : ""; // no down to name at the half or the end
+  switch (r.call) {
+    case "gain": return (yards ? `Gain of ${yards}.` : "No gain.") + next;
+    case "loss": return (yards ? `Loss of ${yards}.` : "No gain.") + next;
+    case "firstDown": return `First down, ${us}! Gain of ${yards}.`;
+    case "incomplete": return `Incomplete.${next}`;
+    case "sack": return (yards ? `Sacked for a loss of ${yards}.` : "Sacked for no gain.") + next;
+    case "touchdown": return `Touchdown, ${scorer}!`;
+    case "fieldGoal": return `Field goal good, ${scorer}!`;
+    case "missed": return "Field goal missed.";
+    case "extraPoint": return `Extra point good, ${scorer}.`;
+    case "twoPoint": return `Two-point try good, ${scorer}!`;
+    case "tryFailed": return "Try no good.";
+    case "safety": return `Safety! Two points for ${scorer}.`;
+    case "interception": return `Intercepted by ${them}!`;
+    case "fumble": return `Fumble! ${them} ball.`;
+    case "downs": return `Turnover on downs. ${them} ball.`;
+    case "punt": return `Punt of ${yards} yards. ${them} ball.`;
+    case "touchback": return `Touchback. ${them} ball on the 20.`;
+  }
+}
+
+export interface ResultView { readonly text: string; readonly size: "big" | "mid" | "small"; readonly side: Side | null; readonly cheer: boolean } // side: whose colors it is in. cheer: with confetti
+const MID: readonly Ruling["call"][] = ["fieldGoal", "twoPoint", "safety", "interception", "fumble", "downs"];
+/** The line under the score bug for a ruling: huge for a touchdown, in color for a score or a turnover, plain for the rest. you: the side of this screen, which gets the confetti. */
+export function resultView(r: Ruling, teams: Pair<Named>, offense: Side, you: Side): ResultView {
+  const size = r.call === "touchdown" ? "big" : MID.includes(r.call) ? "mid" : "small";
+  const side = size === "small" ? null : r.points?.side ?? other(offense);
+  return { text: resultLine(r, teams, offense), size, side, cheer: size === "big" && side === you };
+}
+
+/** The rows of the final screen: Vanderbilt's number, what it is, the visitors'. */
+export function statRows([a, b]: Pair<TeamStats>): readonly (readonly [string, string, string])[] {
+  const row = (label: string, of: (s: TeamStats) => string | number): readonly [string, string, string] => [String(of(a)), label, String(of(b))];
+  return [
+    row("Total yards", (s) => Math.round(s.runYards + s.passYards)), row("Rushing", (s) => Math.round(s.runYards)), row("Passing", (s) => Math.round(s.passYards)),
+    row("Completions", (s) => `${s.completions}/${s.attempts}`), row("First downs", (s) => s.firstDowns), row("Sacks", (s) => s.sacks), row("Turnovers", (s) => s.turnovers), row("Plays", (s) => s.plays),
+  ];
+}
+
+// Colors
+
+const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const luminance = ([r, g, b]: RGB): number => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+/** WCAG contrast, 1 to 21. */
+export const contrast = (a: RGB, b: RGB): number => { const [x, y] = [luminance(a), luminance(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const BLACK: RGB = [0, 0, 0], WHITE: RGB = [1, 1, 1];
+/** Pure black or pure white, the one that reads better. Whatever the color, the better of the two is never under 4.58 to 1, so small text passes on any team. */
+export const inkOn = (c: RGB): RGB => (contrast(c, WHITE) >= contrast(c, BLACK) ? WHITE : BLACK);
+export const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(v * 255)).join(" ")})`;
+
+export interface Paint { readonly main: RGB; readonly trim: RGB; readonly ink: RGB } // ink: text on main
+const apart = (a: RGB, b: RGB): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** A school's color and its second one. A team that wears white at home shows the color it wears away. */
+export function teamPaint({ home, away }: Pick<FootballTeam, "home" | "away">): Paint {
+  const all = [home.jersey, away.jersey, home.helmet, home.trim, home.pants, home.digits], main = all.find((c) => Math.min(...c) < 0.8) ?? home.jersey;
+  return { main, trim: [home.trim, home.helmet, home.pants, home.digits].find((c) => apart(c, main) > 0.35) ?? inkOn(main), ink: inkOn(main) };
+}
+/** Both teams of a game. Two in nearly the same color (black Vanderbilt and black Missouri) are told apart by turning the visitors' colors round. */
+export function gamePaints(teams: Pair<Pick<FootballTeam, "home" | "away">>): Pair<Paint> {
+  const [a, b] = [teamPaint(teams[0]), teamPaint(teams[1])];
+  return [a, apart(a.main, b.main) > 0.3 ? b : { main: b.trim, trim: b.main, ink: inkOn(b.trim) }];
+}

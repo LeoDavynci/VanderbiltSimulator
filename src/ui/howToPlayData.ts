@@ -5,6 +5,7 @@ import { ENDS, goalYaw, toWorld } from "../modes/kick";
 import { frameAt, VOLLEY_RINGS } from "../props/lawnVenues";
 import { ringOf } from "../sim/frisbeeCatch";
 import { SLOTS, slotNumber, type HotbarId } from "./hotbarMath";
+import { FOOTBALL_RING } from "./sportMarks";
 
 // Pure data for the HOW TO PLAY guide on the title screen: what each step says and which pictures it shows.
 // howToPlay.ts draws it. Key names arrive as labels so a rebound swing, glider or dive key is shown as the player set it.
@@ -105,11 +106,13 @@ export function newsView(seenId: string | undefined, count: number | undefined, 
 }
 
 // PLAY lands a few steps short of each game's gold ring, facing it.
-function playSpots(): Record<"kick" | "basketball" | "volleyball" | "disc" | "spikeball" | "frisbee" | "beerPong" | "kart", GuideSpot> {
+function playSpots(): Record<"football" | "kick" | "basketball" | "volleyball" | "disc" | "spikeball" | "frisbee" | "beerPong" | "kart", GuideSpot> {
   const kick = toWorld(ENDS[0]!, { x: 0, z: -CONFIG.fieldGoal.haloM - 4 });
   const hoop = HOOP_SITES.find((h) => h.place === "Recreation and Wellness Center")!, frisbee = ringOf(CONFIG.frisbeeCatch.lawns[0]!);
   const pong = pongPlace(PONG.phiPsi), volley = VOLLEY_RINGS[0]!, vf = frameAt(volley.venue.court);
+  const field = goalYaw(ENDS[0]!);
   return {
+    football: { x: FOOTBALL_RING.x - Math.sin(field) * 8, z: FOOTBALL_RING.z - Math.cos(field) * 8, yaw: field },
     kick: { ...kick, yaw: goalYaw(ENDS[0]!) },
     basketball: { x: hoop.x + Math.sin(hoop.yaw) * 8, z: hoop.z + Math.cos(hoop.yaw) * 8, yaw: hoop.yaw + Math.PI },
     volleyball: { x: volley.x - vf.sin * 4, z: volley.z - vf.cos * 4, yaw: vf.yaw },
@@ -128,6 +131,11 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
   const use = touch ? "tap [USE]" : "press [E]", stop = touch ? "" : " [L] stops.";
   const photos = (id: string, a: string, b: string): GuideFigure[] => [{ kind: "photo", src: `/news/${id}-1.jpg`, caption: a }, { kind: "photo", src: `/news/${id}-2.jpg`, caption: b }];
   return [
+    {
+      id: "football", title: "Football against the SEC", color: color.football, play: spots.football,
+      body: [`${map} and look for the {lime ring} in the middle of the football field.`, touch ? "Football needs a laptop keyboard." : "Walk into the ring, press [E] and pick one of the other 15 SEC teams. Call the plays, throw, run and defend for four quarters. [L] leaves, and leaving is not a loss."],
+      figures: photos("football", "Reading the defense before the snap", "Breaking into the open field"),
+    },
     {
       id: "kick", title: "Field goal kicks", color: color.fieldGoal, play: spots.kick,
       body: [`${map} and look for the {purple rings} on the football field.`, `Walk into the gold ring and ${use} to start, then pick your spot and kick.${stop}`],
