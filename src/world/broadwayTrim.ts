@@ -889,6 +889,22 @@ function jacksFront(s: Sculpt, f: Sculpt): void {
   }
 }
 
+// The narrow fire escape on Third Avenue sits behind the microphone sign.
+function canesEscape(f: Sculpt): void {
+  const red = toneOf("maroon");
+  for (const y of [5.42, 9.57, 13.52]) {
+    f.box(11.36, y, 0.52, 2.12, 0.1, 1.06, red);
+    f.box(11.36, y + 1, 1.02, 2.12, 0.05, 0.05, red);
+    for (const x of [10.33, 12.39]) {
+      f.box(x, y + 1, 0.52, 0.05, 0.05, 1.04, red);
+      f.box(x, y, 1.02, 0.05, 1, 0.05, red);
+      f.limb([[x, y, 1.02, 0.023], [22.72-x, y+1, 1.02, 0.023]], 5, red);
+    }
+  }
+  for (const x of [10.56, 11.06]) f.box(x, 3.4, 1.11, 0.05, 11.1, 0.05, red);
+  for (let i = 0; i < 36; i++) f.box(10.81, 3.5 + i*0.31, 1.11, 0.5, 0.04, 0.04, red);
+}
+
 function bentFront(s: Sculpt, f: Sculpt): void {
   for (const x of [-3.15, -5.65]) {
     s.lathe(x, 0, 0.22, [
@@ -1009,6 +1025,7 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     if (face === "front" && id === "way/465276089") bootBarnWestFront(lot, f);
     if (face === "front" && id === "way/464661778") bigTimeEntry(f);
     if (face === "front" && id === "way/464661765") jacksFront(s, f);
+    if (face === "left" && id === "way/464661046") canesEscape(f);
     if (face === "front" && id === "way/465276108") bentFront(s, f);
     if (face === "front" && id === "way/465276072") kaneTerrace(lot, s, f);
     if (face === "front" && id === "way/465276079") chiefsFront(f);

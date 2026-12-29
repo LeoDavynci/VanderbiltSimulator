@@ -42,6 +42,14 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
   });
+  it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
+    const lot = LOTS.find(l => l.id === "way/464661046")!;
+    expect(lot.extra?.doors?.[0]?.face).toBe("W");
+    expect(lot.flank?.at).toBe("left");
+    expect(lot.flank?.signs?.some(s => s.art === "canesMic")).toBe(true);
+    expect(lot.flank?.signs?.find(s => s.art === "canesBlade")?.y).toBeGreaterThan(lot.notch!.h);
+    expect(lot.signs.find(s => s.art === "canesBadge" && s.blade)?.x).toBeCloseTo(7.87);
+  });
   it("repeats Boot Country's neon panes above the recessed store entry", () => {
     const lot = LOTS.find(l => l.id === "way/465276088")!;
     expect(lot.doors[0]!.back).toBe(lot.notch!.back);

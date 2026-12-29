@@ -980,21 +980,48 @@ const cnLow = cnUp(5.5, 3.0, 0.5), cnMid = cnUp(9.75, 2.6, 0), cnTop = cnUp(13.7
 const cnGlass = (xs: readonly number[], w: number): Win[] => xs.flatMap((x): Win[] => [{ x, y: 0.5, w, h: 2.3, cols: 1, panes: "pane", frame: "iron", trim: 0.07 }, { x, y: 3.0, w, h: 0.86, cols: 1, panes: "pane", frame: "iron", trim: 0.07 }]);
 const cnFront = (a: number, b: number): Op[] => [box((a + b) / 2, 0, b - a, 0.48, 0.14, "ink"), box((a + b) / 2, 2.8, b - a, 0.2, 0.16, "ink"), box((a + b) / 2, 3.88, b - a, 0.14, 0.16, "ink")];
 const cnDoors = [{ x: 13.3, w: 1.5, h: 2.5, name: "Raising Cane's" }], cnSide = [1.7, 9.6, 13.3];
+const cnBadge = (x: number, y: number, w: number, h: number): Sign => ({
+  x, y, w, h, lines: ["Raising Cane's"], art: "canesBadge", shape: "letters", bg: "transparent", ink: "#fff", out: 0.15, neon: 1, px: 64,
+});
+// Stars and notes keep the red window lighting without the opening-week countdown.
+const cnLight = (x: number, y: number, symbol: string): Sign => ({
+  x, y, w: 0.62, h: 1.76, lines: [symbol, symbol], font: "sans", bg: "#870f21", ink: "#fff1e4", tube: "#ff1235", out: 0.08, neon: 1, px: 36,
+});
 const canes: Lot = {
-  id: "way/464661046", name: "Raising Cane's", side: "N", u: [131.5, 147.2], front: -15.6, depth: 15.7, height: 17.8, wall: "orange", notch: { x: [0, 1.9], back: 3.8, h: 4.05 },
+  id: "way/464661046", name: "Raising Cane's", side: "N", u: [131.5, 147.2], front: -15.6, depth: 15.7, height: 17.8, wall: "orange", brickFinish: "brick_house_orange", notch: { x: [0, 1.9], back: 3.8, h: 4.05 },
   windows: [...cnLow, ...cnMid, ...cnTop, ...cnGlass([2.75, 4.25, 5.75, 7.0], 1.2), ...cnGlass([9.2, 10.7, 12.0], 1.2).filter((w) => w.x !== 12), ...cnGlass([14.75], 0.9), { x: 13.3, y: 3.0, w: 1.4, h: 0.86, cols: 1, panes: "pane", frame: "iron", trim: 0.07 }],
   ops: [...cnFront(1.9, 7.45), ...cnFront(8.3, 15.3), box(3.75, 4.02, 7.6, 0.82, 0.3, "trimCream"), box(3.75, 4.8, 7.7, 0.12, 0.42, "trimWhite"), box(11.8, 4.02, 7.0, 0.82, 0.3, "trimCream"), box(11.8, 4.8, 7.1, 0.12, 0.42, "trimWhite"),
     box(7.87, 0, 0.8, 5.0, 0.24, "orange"), ...[0.3, 7.87, 15.4].map((x) => box(x, 5.0, 0.6, 11.9, 0.14, "orange")), box(15.45, 0, 0.5, 5.0, 0.2, "orange"),
     // white courses at the feet and the shoulders of the windows, white panels over the third floor
-    ...[5.3, 9.55, 13.5].map((y) => box(7.85, y, 15.7, 0.2, 0.18, "trimWhite")), ...cnGroup.flatMap((c) => [-3.05, -1.35, 1.35, 3.05].flatMap((d) => [box(c + d, 7.35, Math.abs(d) > 2 ? 0.75 : 0.9, 0.2, 0.13, "trimWhite"), box(c + d, 11.7, Math.abs(d) > 2 ? 0.75 : 0.9, 0.2, 0.13, "trimWhite")])), ...hoods(cnLow, "orange", 0.24, 0.12), ...cnGroup.map((c) => box(c, 12.6, 1.9, 0.62, 0.12, "trimWhite")), ...hoods(cnMid, "orange", 0.2, 0.1),
+    ...[5.3, 9.55, 13.5].map((y) => box(7.85, y, 15.7, 0.2, 0.18, "trimWhite")), ...cnGroup.flatMap((c) => [-3.05, -1.35, 1.35, 3.05].flatMap((d) => [box(c + d, 7.35, Math.abs(d) > 2 ? 0.75 : 0.9, 0.2, 0.13, "trimWhite"), box(c + d, 11.7, Math.abs(d) > 2 ? 0.75 : 0.9, 0.2, 0.13, "trimWhite")])), ...hoods(cnLow, "orange", 0.24, 0.12), ...cnGroup.map((c) => box(c, 12.6, 1.9, 0.62, 0.12, "trimWhite")), ...[...cnMid, ...cnTop].flatMap(w => [
+      box(w.x, w.y+w.h, w.w+0.22, 0.22, 0.16, "trimCream"),
+      box(w.x, w.y+w.h+0.22, w.w*0.48, 0.1, 0.17, "trimCream"),
+    ]),
     { k: "tank", x: 0.28, y: 0, back: 0.02, r: 0.15, h: 4.02, tone: "ink" }, { k: "tank", x: 0.28, y: 0, back: -0.04, r: 0.21, h: 0.35, tone: "ink" }, { k: "tank", x: 0.28, y: 3.7, back: -0.04, r: 0.21, h: 0.3, tone: "ink" },
-    cornice(16.9, "orange", 0.9, 0.42, 20), { k: "unit", x: 9, y: 17.8, back: 5, w: 8, h: 2.2, d: 7, tone: "gray" }, plant(9, 20, 6, 4, 1.2, 3)],
+    cornice(16.9, "brown", 0.62, 0.42, 20), cornice(17.52, "ink", 0.28, 0.48), { k: "unit", x: 9, y: 17.8, back: 5, w: 8, h: 2.2, d: 7, tone: "gray" }, plant(9, 20, 6, 4, 1.2, 3)],
   doors: cnDoors,
-  signs: [{ x: 5.0, y: 3.06, w: 2.9, h: 0.74, lines: ["Chicken Fingers"], font: "script", shape: "letters", bg: "transparent", ink: "#ffe14a", tube: "#ffe14a", out: 0.09, neon: 1.3 }, { x: 9.95, y: 3.06, w: 2.5, h: 0.74, lines: ["ONE LOVE"], font: "slab", bg: "#1a0f0b", ink: "#ffb238", tube: "#ff9a2e", bulbs: true, out: 0.09, neon: 1.3 }],
-  flank: { at: "left", windows: [...[5.6, 9.75, 13.7].flatMap((y) => cnSide.filter((x) => y > 6 || x !== 1.7).map((x): Win => ({ x, y, w: 0.95, h: 2.3, arch: 0.35, round: true, cols: 1, panes: "sash", frame: "iron", trim: 0.1 }))), ...cnGlass([4.85, 6.35, 7.85, 9.35], 1.3)],
+  signs: [
+    ...cnGroup.flatMap(c => [
+      cnBadge(c+0.25, 3.04, 1.39, 0.77),
+      cnBadge(c, 10.4, 1.48, 1.12),
+      ...[-2.25, 2.25].flatMap(dx => [cnLight(c+dx, 9.9, "★"), cnLight(c+dx, 13.84, "♫")]),
+      cnLight(c-0.4, 13.84, "★"), cnLight(c+0.4, 13.84, "♫"),
+    ]),
+    { ...cnBadge(7.87, 4.05, 1.68, 1.11), blade: 0.34, body: [0.14, 0.86, 0.18, 0.82] },
+    { x: 5.75, y: 3.06, w: 1.13, h: 0.74, lines: ["Chicken", "Fingers"], font: "script", shape: "letters", bg: "transparent", ink: "#ffe14a", tube: "#ffe14a", out: 0.09, neon: 1.3 },
+    { x: 9.2, y: 3.06, w: 1.12, h: 0.74, lines: ["ONE", "LOVE"], font: "slab", bg: "#1a0f0b", ink: "#ffb238", tube: "#ff9a2e", bulbs: true, out: 0.09, neon: 1.3 },
+  ],
+  flank: { at: "left", windows: [{ x: 14.5, y: 0.36, w: 1.16, h: 3.18, arch: 0.52, round: true, cols: 1, panes: "pane", frame: "iron" }, ...[5.6, 9.75, 13.7].flatMap((y) => cnSide.filter((x) => y > 6 || x !== 1.7).map((x): Win => ({ x, y, w: 0.95, h: 2.3, arch: 0.35, round: true, cols: 1, panes: "sash", frame: "iron", trim: 0.1 }))), ...cnGlass([4.85, 6.35, 7.85, 9.35], 1.3)],
     ops: [...cnFront(3.8, 10.2), box(5.15, 4.02, 10.3, 0.82, 0.3, "trimCream"), box(5.15, 4.8, 10.4, 0.12, 0.42, "trimWhite"), ...[5.6, 9.75, 13.7].flatMap((y) => cnSide.filter((x) => y > 6 || x !== 1.7).map((x) => box(x, y - 0.2, 1.25, 0.2, 0.2, "trimWhite"))), box(0.5, 6.2, 0.14, 0.14, 1.9, "ink"), box(0.5, 9.4, 0.14, 0.14, 1.9, "ink")],
-    signs: [{ x: 5.3, y: 5.25, w: 5.6, h: 2.9, lines: ["ONE LOVE", "NASHVILLE"], font: "slab", bg: "#b3201c", ink: "#f6f0e2", out: 0.05, neon: 0.2 }, { x: 0.5, y: 5.7, w: 1.3, h: 4.2, lines: ["CHICKEN"], font: "slab", blade: 0.5, stacked: true, bg: "#c0201c", ink: "#fff6ea", tube: "#ff4438", neon: 1.3 }, { x: 0.5, y: 3.35, w: 2.3, h: 1.75, lines: ["Raising", "Cane's", "CHICKEN FINGERS"], fonts: ["script", "script", "slab"], sizes: [0.5, 1, 0.34], inks: ["#ffe14a", "#ffffff", "#ffe14a"], shape: "oval", blade: 0.35, bg: "#c0201c", ink: "#ffffff", tube: "#ffe14a", neon: 1.2 },
-      { x: 5.6, y: 3.06, w: 2.5, h: 0.74, lines: ["WINNER WINNER", "CHICKEN DINNER!"], font: "slab", inks: ["#ff4f8a", "#4a6dff"], bg: "#120d12", ink: "#ff4f8a", tube: "#ff4f8a", out: 0.09, neon: 1.3 }, { x: 8.6, y: 3.0, w: 2.6, h: 0.86, lines: ["Raising Cane's"], font: "script", shape: "oval", bg: "#c0201c", ink: "#ffffff", tube: "#ffe14a", out: 0.1, neon: 1 }] },
+    signs: [
+      { x: 6.56, y: 5.1, w: 3.7, h: 1.52, lines: ["ONE LOVE", "NASHVILLE"], font: "slab", bg: "#a31619", ink: "#fff2db", out: 0.21, neon: 0.48 },
+      { x: 6.56, y: 6.62, w: 1.56, h: 1.97, lines: ["MIC"], art: "canesMic", shape: "letters", bg: "transparent", ink: "#fff", out: 0.23, neon: 1 },
+      { x: 0.5, y: 5.04, w: 1.3, h: 4.9, lines: ["RAISING CANE'S", "CHICKEN FINGERS"], art: "canesBlade", shape: "letters", blade: 0.5, body: [0.35, 0.88, 0.08, 0.9], bg: "transparent", ink: "#fff", neon: 1 },
+      { ...cnBadge(0.5, 3.54, 2.27, 1.49), blade: 0.35, body: [0.12, 0.88, 0.21, 0.8] },
+      cnBadge(7.12, 3, 2.12, 0.86),
+      ...[1.7, 9.6].flatMap(x => [cnLight(x, 9.89, "♫"), cnLight(x, 13.84, "★")]),
+      { x: 4.85, y: 3.06, w: 1.25, h: 0.74, lines: ["WINNER WINNER", "CHICKEN DINNER!"], font: "slab", inks: ["#ff4f8a", "#4a6dff"], bg: "#120d12", ink: "#ff4f8a", tube: "#ff4f8a", out: 0.09, neon: 1.3 },
+    ] },
   extra: { doors: [{ u: 133.4, at: -17.7, face: "W", x: 0, w: 1.3, h: 2.5, name: "Raising Cane's" }], windows: [{ u: 133.4, at: -16.35, face: "W", x: 0, y: 0.5, w: 0.9, h: 2.3, cols: 1, panes: "pane", frame: "iron", trim: 0.07 }, { u: 133.4, at: -18.85, face: "W", x: 0, y: 0.5, w: 0.7, h: 2.3, cols: 1, panes: "pane", frame: "iron", trim: 0.07 }, { u: 133.4, at: -17.7, face: "W", x: 0, y: 3.0, w: 1.7, h: 0.8, cols: 2, panes: "pane", frame: "iron", trim: 0.07 }] },
 };
 

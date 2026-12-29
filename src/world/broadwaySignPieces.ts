@@ -1023,5 +1023,47 @@ function luckyAnnex(b: Brush): void {
   });
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, redGuitar, recordShop, twelveThirty, oleRed };
+/** Third Avenue corner. The bracket sign steps in twice along its street edge. */
+function canesBlade(b: Brush): void {
+  b.line([[0.04,0.98],[0.04,0.73],[0.22,0.67],[0.22,0.24],[0.08,0.24],[0.08,0.13],[0.58,0.02],[0.96,0.02],[0.96,0.98]], true);
+  b.fill("#4e0a13", 0.48); b.tube("#f3132a", 0.026);
+  for (const y of [0.06,0.72]) {
+    b.line([[0.85,y],[0.85,y+0.18]], false); b.tube("#fff0c2", 0.023);
+  }
+  [..."RAISINGCANES"].forEach((letter, i) => b.text(letter, 0.51, 0.085 + i*0.072 + (i >= 7 ? 0.043 : 0), 0.084, 0.34, "slab", "#ffffff", { glow: "#b7efff" }));
+  b.text("’", 0.696, 0.883, 0.06, 0.11, "slab", "#fff", { glow: "#b7efff" });
+  b.text("CHICKEN FINGERS", 0.85, 0.48, 0.036, 1.52, "tall", "#ffd233", { slant: -Math.PI/2, glow: "#ff9813" });
+  [..."1996"].forEach((digit, i) => b.text(digit, 0.19, 0.766 + i*0.05, 0.041, 0.17, "slab", "#fff", { glow: "#fff5d0" }));
+}
+
+/** Broadway's small hanging placard has a scalloped dark surround and two neon outlines. */
+function canesBadge(b: Brush): void {
+  const edge: P[] = [[0.03,0.12],[0.24,0.12],[0.41,0.015],[0.5,0.065],[0.59,0.015],[0.76,0.12],[0.97,0.12],[0.95,0.35],[0.99,0.5],[0.95,0.65],[0.97,0.88],[0.76,0.88],[0.59,0.985],[0.5,0.935],[0.41,0.985],[0.24,0.88],[0.03,0.88],[0.05,0.65],[0.01,0.5],[0.05,0.35]];
+  b.line(edge, true, true); b.fill("#21141c"); b.tube("#eb2733", 0.018);
+  b.line(edge.map(([x,y]): P => [0.04 + x*0.92, 0.045 + y*0.91]), true, true); b.tube("#e8fcff", 0.019);
+  b.line([[0.07,0.49],[0.19,0.27],[0.58,0.17],[0.94,0.35],[0.92,0.61],[0.72,0.74],[0.28,0.76]], true, true);
+  b.fill("#c60920", 0.87); b.tube("#ff1935");
+  b.text("Raising", 0.45, 0.3, 0.15, 0.4, "script", "#ffcf35", { slant: -0.1, glow: "#ffad14" });
+  b.text("Cane’s", 0.5, 0.48, 0.48, 0.75, "script", "#fff", { slant: -0.12, edge: "#14121b", glow: "#bdf8ff" });
+  b.text("CHICKEN FINGERS", 0.55, 0.72, 0.1, 0.53, "tall", "#ffdf38", { glow: "#ffb615" });
+}
+
+function canesMic(b: Brush): void {
+  for (const side of [-1,1]) {
+    for (let i=0; i<3; i++) {
+      b.line([[0.5+side*0.36,0.19+i*0.14],[0.5+side*0.46,0.11+i*0.18]], false); b.tube("#f3cc65");
+    }
+  }
+  b.line([[0.46,0.76],[0.54,0.76],[0.55,0.98],[0.45,0.98]], true); b.fill("#29282b");
+  b.line([[0.14,0.47],[0.14,0.83],[0.86,0.83],[0.86,0.47]], false, true); b.tube("#78878b", 0.06);
+  b.line([[0.25,0.04],[0.75,0.04],[0.79,0.72],[0.21,0.72]], true, true);
+  b.fill("#24404a", 0.68); b.tube("#9fd5db", 0.046);
+  for (let i=0; i<7; i++) {
+    const dx = i === 0 || i === 6 ? 0.12 : 0.19, y = 0.16+i*0.074;
+    b.line([[0.5-dx,y],[0.5+dx,y]], false); b.tube("#94bbc3", 0.029);
+  }
+  b.line([[0.5,0.06],[0.5,0.68]], false); b.tube("#d4e7df", 0.044);
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

@@ -614,3 +614,23 @@ Independent rubric-only result **71 to 90/100**.
 | Visible defects | 5 | 5 |
 
 Still open: the sidewalk boot faces the opposite way, the lamp sits too far east and the opaque glazing glows too brightly at night. Roof equipment remains unverified.
+
+## Raising Cane’s, 212 Broadway
+
+2026-12-29. The existing photo-based model in c3368b22 already cleared 80. Preserved the recessed corner, entrances, arched windows and 15.7 m square footprint ([OSM](https://www.openstreetmap.org/way/464661046) 15.8 × 15.7 m). Model 17.8 m against lidar 17.7 m.
+
+[Location gallery](https://locations.raisingcanes.com/tn/nashville/212-broadway), [corner photograph](https://fox17.com/news/local/raising-canes-to-debut-flagship-store-in-nashville-with-country-music-flair-downtown-broadway-music-city-middle-tennessee-food-restuarants-chicken-fingers) and [Third Avenue](https://www.prnewswire.com/news-releases/raising-canes-takes-center-stage-in-the-heart-of-music-city-with-flagship-restaurant-on-broadway-302181082.html). Added projecting badges, vertical lettering, darker cornice, textured brick, microphone, rear arch and fire escape. Stars and notes approximate the red displays without the opening-week messages.
+
+Independent rubric-only result **81 to 90/100**.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 9 | 9 |
+| Facade | 9 | 13 |
+| Site | 18 | 21 |
+| Materials | 5 | 7 |
+| Visible defects | 5 | 5 |
+
+Still open: the side arches sit farther from the microphone than in the photos, glazing is opaque and uniformly amber at night, and rooftop equipment remains unverified. The side camera was moved out of the neighboring building for review.

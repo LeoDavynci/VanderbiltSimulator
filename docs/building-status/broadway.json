@@ -366,10 +366,12 @@
       "buildings": [
         "way/464661046"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Existing photo fit scored 81. Updated signs, microphone, window graphics, fire escape and brick. Independent review 90."
+      ],
+      "done": true
     },
     {
       "name": "Redneck Riviera (210)",
