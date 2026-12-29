@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SEC_TEAMS, teamOf } from "../../shared/secTeams";
+import { SEC_ROSTERS } from "../../shared/secRosters";
+import { gameRoster, SEC_TEAMS, teamOf } from "../../shared/secTeams";
+import { CONFIG } from "../../src/core/config";
 import type { RGB, TeamId, Uniform } from "../../src/sim/footballTypes";
 
 const EXPECTED_IDS: readonly TeamId[] = [
@@ -150,5 +152,13 @@ describe("secStarters.json", () => {
       expect(nonNull.length).toBe(23);
       expect(new Set(nonNull).size, `${id} unique starters`).toBe(23);
     }
+  });
+});
+
+describe("gameRoster", () => {
+  it("rates everyone against his own position, so an average lineman is par and not slow twice", () => {
+    const speeds = SEC_TEAMS.flatMap((t) => gameRoster(t.id).offense.slice(6).map((p) => p.ratings.speed));
+    expect(Math.abs(speeds.reduce((a, b) => a + b, 0) / speeds.length - CONFIG.football.sim.par)).toBeLessThan(0.5);
+    expect(gameRoster("georgia").offense.map((p) => p.name)).toEqual(SEC_ROSTERS.georgia.offense.map((p) => p.name));
   });
 });

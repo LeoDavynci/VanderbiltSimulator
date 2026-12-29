@@ -1,8 +1,9 @@
 // 2026 SEC football teams: colors from each school's brand guidelines, traditional home and away uniforms,
 // served logo paths. The stars come from the starters' ratings, so they say how strong a team really plays here. Pure data.
 
-import type { FootballTeam, RGB, TeamId } from "../src/sim/footballTypes";
-import { SEC_STARS } from "./secRosters";
+import { CONFIG } from "../src/core/config";
+import type { FootballPlayer, FootballTeam, Position, Ratings, RGB, Roster, TeamId } from "../src/sim/footballTypes";
+import { SEC_ROSTERS, SEC_STARS } from "./secRosters";
 
 const WHITE: RGB = [1.0, 1.0, 1.0]; // #FFFFFF
 const BLACK: RGB = [0.0, 0.0, 0.0]; // #000000
@@ -353,4 +354,25 @@ export function teamOf(id: TeamId): FootballTeam {
   const team = BY_ID.get(id);
   if (!team) throw new Error(`Unknown SEC team id: ${id}`);
   return team;
+}
+
+const EVERYONE = Object.values(SEC_ROSTERS).flatMap((r) => [...r.offense, ...r.defense]);
+const usual = new Map<Position, Ratings>();
+/** The league's average for a position. */
+function usualAt(pos: Position): Ratings {
+  let r = usual.get(pos);
+  if (!r) {
+    const mates = EVERYONE.filter((p) => p.pos === pos);
+    r = Object.fromEntries((Object.keys(mates[0]!.ratings) as (keyof Ratings)[]).map((k) => [k, mates.reduce((n, p) => n + p.ratings[k], 0) / mates.length])) as unknown as Ratings;
+    usual.set(pos, r);
+  }
+  return r;
+}
+/** The roster as the play sim wants it: there, par is an average player at his own position, and the position itself already makes a lineman slow. */
+export function gameRoster(id: TeamId): Roster {
+  const r = SEC_ROSTERS[id], relative = (p: FootballPlayer): FootballPlayer => {
+    const avg = usualAt(p.pos), to = (k: keyof Ratings): number => Math.min(99, Math.max(1, Math.round(CONFIG.football.sim.par + p.ratings[k] - avg[k])));
+    return { ...p, ratings: Object.fromEntries((Object.keys(p.ratings) as (keyof Ratings)[]).map((k) => [k, to(k)])) as unknown as Ratings };
+  };
+  return { offense: r.offense.map(relative), defense: r.defense.map(relative), kicker: r.kicker };
 }
