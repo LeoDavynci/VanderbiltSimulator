@@ -3,7 +3,10 @@
   "places": [
     {
       "name": "Holiday Inn Express and Exit/In",
-      "buildings": [],
+      "buildings": [
+        "way/730886700",
+        "way/730886703"
+      ],
       "score": 71,
       "done": false,
       "pushes": [
