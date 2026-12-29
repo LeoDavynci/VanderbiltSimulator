@@ -17,6 +17,7 @@ Buildings, scored as one, with plan.png u and w in meters:
 |---|---|---|---|---|
 | First | 2026-12-29 | 70.0 | 80 | Not passed |
 | Second | 2026-12-29 | 79.6 | 80 | Not passed, 0.4 short |
+| Third | 2026-12-29 | 81.7 | 80 | Passed, by 1.7 |
 
 The bar of 80 was set for this round by the request. The rubric file says 90.
 
@@ -24,7 +25,47 @@ The bar of 80 was set for this round by the request. The rubric file says 90.
 
 Facade zones: Happy Does yellow front and canopy; Odie's round tin hall front; Odie's blue roofed wing and brick gable ends; All'Antico white long face with red lettering; All'Antico red street end; All'Antico other walls; Americana long faces; Americana blank ends and ground floor; storage and shed walls.
 
-## Second look (current)
+## Third look (current)
+
+This total is the recorded score. It passes the bar of 80 set for this round, and not the rubric's 90. Scored from scratch with the same strictness.
+
+| Item | Points | First | Second | Third | Verdict and note |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16 | 17.5 | 17.5 | CLOSE. Unchanged. Happy Does long white tent is still absent (aerial only). |
+| Heights within 10 percent | 15 | 12 | 13.5 | 13.5 | CLOSE. Odie's blue wing is still about 1 m over the scan near w 172 to 178. |
+| Roof shapes and colors | 10 | 7.5 | 8 | 8.5 | CLOSE. Pointed tents, white rear roof on Happy Does, clean rust roofs. The front half of Happy Does roof is gray where the aerial is white. |
+| Facade | 15 | 9.5 | 11.5 | 12 | CLOSE. The roof name now reads the same way as the aerial. No name reads on Odie's hall front, and the All'Antico panel reads gray. |
+| Site parts | 25 | 14.0 | 17.6 | 18.2 | CLOSE. Yard umbrellas now show and Americana has a parking lot. Hatched walk, planting and paving detail are still thin. |
+| Colors and materials | 10 | 7 | 8 | 8 | CLOSE. White walls still read gray. |
+| No visible defects | 5 | 4 | 3.5 | 4 | CLOSE. The torn rust patch is gone. The Americana hedge reads as a flat dark bar and its base line is still uneven. |
+| **Total** | **100** | **70.0** | **79.6** | **81.7** | Passed. |
+
+Denominator is 100. Nothing was excluded.
+
+Site parts, 3.125 each:
+
+| # | Part | First | Second | Third |
+|---|---|---|---|---|
+| 1 | Happy Does patio | 2.1 | 2.4 | 2.4 |
+| 2 | Odie's yard | 1.5 | 2.3 | 2.5 |
+| 3 | Odie's north parking lot | 2.4 | 2.4 | 2.4 |
+| 4 | All'Antico lots, walk, planters, fence | 1.2 | 2.0 | 2.0 |
+| 5 | All'Antico end patio | 2.3 | 2.5 | 2.5 |
+| 6 | Americana grounds | 1.4 | 1.8 | 2.2 |
+| 7 | Sidewalks, curbs, alley, poles | 2.8 | 2.8 | 2.8 |
+| 8 | Planting | 0.3 | 1.4 | 1.4 |
+
+## Still open
+
+None of these is needed to reach 80. Points are estimates.
+
+1. All'Antico: a hatched walk beside the lettered face, a readable fence at the zigzag bed, a taller lot tree (6 to 8 m). About +0.6.
+2. Happy Does front roof, w 180 to 190, u 450 to 475: white like the rear. About +0.3.
+3. Americana hedge, w 209 to 246, u 481 to 520: rounded green clumps in place of one dark bar, and a level base line. About +0.4.
+4. Odie's hall front, w 160 to 162, u 478 to 504: a name that reads from Division Street. About +0.4.
+5. Odie's yard and Happy Does patio: picnic tables and greenery that read from above. About +0.5.
+
+## Second look (kept as an earlier record)
 
 Scored from scratch on the renders made after the six ranked fixes.
 
@@ -53,17 +94,6 @@ Site parts, 3.125 each:
 | 6 | Americana grounds | 1.4 | 1.8 | Hedge and fenced lawn added. Still grass where the photos show paving. |
 | 7 | Sidewalks, curbs, alley, poles | 2.8 | 2.8 | Present. |
 | 8 | Planting | 0.3 | 1.4 | A few small round trees. The large lot tree reads small. |
-
-## Still open
-
-Ranked. Points are estimates. Items 1 to 3 should reach about 81.8, and 1 to 5 about 82.7.
-
-1. Ragged rust patch on Odie's yard, about u 481 to 485, w 189 to 194 (top view, pixel 975 to 1020 by 635 to 675), with a similar torn edge on the rust roof in the ne view. Separate the overlapping or coplanar surfaces so only clean rectangles show. About +1.0.
-2. "ODIES" roof lettering at w 172 to 178, u 478 to 490: turn it 180 degrees so the O is at the low u end (u 478), it reads toward higher u, and the letter tops point to Division Street (lower w). About +0.7.
-3. Happy Does rear roof, w 190 to 201, u 450 to 475: white or pale gray like the front half, not charcoal. About +0.5.
-4. Americana foot, w 209 to 246, u 481 to 520: paving or parking in place of grass along the walls, and a level base line on the blank wall. About +0.6.
-5. Odie's tents at w 163 to 171, u 478 to 490 and w 190 to 202, u 487 to 501: a visible point, peaks about 4.6 to 5.0 m with darker faces on two sides. About +0.3.
-6. All'Antico: hatched walk beside the lettered face, a readable fence at the zigzag bed, a taller lot tree (6 to 8 m). About +0.6.
 
 ## First look (kept as an earlier record)
 
