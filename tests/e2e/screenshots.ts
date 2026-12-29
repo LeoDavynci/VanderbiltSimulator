@@ -24,7 +24,7 @@ if (clean) beginBatch(batch, names);
 const WIDE = Number(process.env.FIT_WIDE ?? 2560); // a computer without a graphics card draws 1600 in under half the time
 // Clean shots are twice the size: the game's pixel look halves the detail, and at 1280 wide a window bar is under one pixel.
 const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { width: WIDE, height: (WIDE * 9) / 16, capture: batch } : undefined);
-let failed = false;
+let failed = false, shot = 0;
 try {
   const suffix = clean ? "-clean" : "";
   const hideArg = args.find((a) => a.startsWith("--hide="))?.slice(7); // regex of mesh names to disable, to find which layer a flicker belongs to
