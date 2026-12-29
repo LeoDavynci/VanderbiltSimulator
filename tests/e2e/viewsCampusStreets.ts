@@ -26,7 +26,7 @@ const FRAMED: Readonly<Record<string, FitSpot>> = {
   "office-depot": { grid: 58.895, u: -165.29, w: -219.97, reach: 127.62, height: 13 },
   "holiday-inn-express": { grid: 58.504, u: 64.72, w: -333.65, reach: 104.36, height: 27.2 },
   "hayes-street": { grid: 58.504, u: 129.70, w: -291.55, reach: 105.10, height: 20.6 },
-  "broadway-lyle-shops": { grid: 42.004, u: 583.41, w: 208.44, reach: 86.11, height: 5.6 },
+  "broadway-lyle-shops": { grid: 57.6, u: 668.5, w: 60.9, reach: 157, height: 8 },
   "elliston-mural-deck": { grid: 58.5, u: -8, w: -428, reach: 75, height: 10 },
   "2222-elliston": { grid: 58.500, u: -33.23, w: -358.57, reach: 102.60, height: 13.2 },
   "2325-elliston": { grid: 46.004, u: -205.97, w: -296.50, reach: 155.91, height: 12.5 },

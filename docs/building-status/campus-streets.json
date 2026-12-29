@@ -782,46 +782,6 @@
       ]
     },
     {
-      "name": "1900 Broadway (closed)",
-      "buildings": [
-        "way/683936788"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Broadway"
-      ]
-    },
-    {
-      "name": "1915 Broadway",
-      "buildings": [
-        "way/683962451"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Broadway"
-      ]
-    },
-    {
-      "name": "1909 Broadway Apartments",
-      "buildings": [
-        "way/683962462"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Broadway"
-      ]
-    },
-    {
-      "name": "Urban Cookhouse (closed)",
-      "buildings": [
-        "way/683936790"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Broadway"
-      ]
-    },
-    {
       "name": "Double house, Broadway at Lyle",
       "buildings": [
         "way/683936806"
@@ -842,46 +802,6 @@
       ]
     },
     {
-      "name": "Happy Does",
-      "buildings": [
-        "way/683962461"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Division Street"
-      ]
-    },
-    {
-      "name": "Odie's",
-      "buildings": [
-        "way/683962457"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Division Street"
-      ]
-    },
-    {
-      "name": "1907 Division Street",
-      "buildings": [
-        "way/683936771"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Division Street"
-      ]
-    },
-    {
-      "name": "Heartbreaker's Hideaway",
-      "buildings": [
-        "way/683936786"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Division Street"
-      ]
-    },
-    {
       "name": "Red Door Saloon",
       "buildings": [
         "way/683936779"
@@ -892,29 +812,9 @@
       ]
     },
     {
-      "name": "Brick apartments on Division",
-      "buildings": [
-        "way/683936791"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Division Street"
-      ]
-    },
-    {
       "name": "19th Avenue offices",
       "buildings": [
         "way/683962487"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 19th Avenue South"
-      ]
-    },
-    {
-      "name": "Americana Apartments",
-      "buildings": [
-        "way/450607577"
       ],
       "score": null,
       "pushes": [
@@ -2429,26 +2329,6 @@
       "score": null,
       "pushes": [
         "Dec 25: The alley west of 18th"
-      ]
-    },
-    {
-      "name": "Bar storage",
-      "buildings": [
-        "way/820346883"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Behind the bars of 19th"
-      ]
-    },
-    {
-      "name": "The tall shed",
-      "buildings": [
-        "way/820346887"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Behind the bars of 19th"
       ]
     },
     {
