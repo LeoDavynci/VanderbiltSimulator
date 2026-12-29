@@ -9,7 +9,10 @@ import type { Strip } from "./index";
 
 // ------------------------------------------------------------------------------------------ 24th Avenue North: u runs north north west, w toward 24th
 const tall = house({ id: "way/662269001", name: "24th Avenue brick house", plate: "NO SOLICITING, NO FINALS", side: "N", u: [-21.5, -7.8], w: [19.2, 30.8], eave: 6.6, rise: 3.6, roof: "side", wall: "red", tone: "tar", porch: "slate", door: 0.4, chimney: 0.88, rear: { x: [0, 4.6], depth: 2.1, top: 5.8 },
-  more: [unit(0.9, 6.2, 4.6, 0.9, 4.6, 0.8, "orange"), unit(0.9, 10.8, 4.6, 1.1, 0.16, 1.0, "concrete")], note: "Its street front is behind trees in the scan; the plate is ours" });
+  more: [unit(0.9, 6.2, 4.6, 0.9, 4.6, 0.8, "orange"), unit(0.9, 10.8, 4.6, 1.1, 0.16, 1.0, "concrete"),
+    // panels on the front slope, a gable across each side of the roof, dormers behind
+    { k: "ramp", pts: [[2.8, -1.4], [7.4, -1.4], [7.4, -4.9], [2.8, -4.9]], tops: [7.75, 7.75, 9.9, 9.9], deep: 0.14, tone: "navy" }, ...[3.95, 5.1, 6.25].map((x): Op => ({ k: "ramp", pts: [[x - 0.04, -1.4], [x + 0.04, -1.4], [x + 0.04, -4.9], [x - 0.04, -4.9]], tops: [7.79, 7.79, 9.94, 9.94], deep: 0.1, tone: "trimWhite" })),
+    { k: "gable", x: 10.6, y: 6.6, w: 4.8, h: 3.1, depth: 5.6, back: -0.4, tone: "tar" }, { k: "poly", pts: [[8.5, 6.6], [12.7, 6.6], [10.6, 9.3]], out: 0.45, thick: 0.1, tone: "red" }, box(10.6, 7.1, 0.8, 1.1, 0.5, "trimWhite"), ...[5.6, 10.4].flatMap((x) => [unit(x, 7.2, 9.4, 1.7, 1.7, 2.2, "slate"), unit(x, 7.6, 10.52, 1, 1, 0.1, "trimWhite"), unit(x, 8.9, 9.4, 2, 0.15, 2.5, "tar")])], note: "Its street front is behind trees in the scan; the plate is ours" });
 const low = house({ id: "way/662268971", name: "24th Avenue cottage", plate: "THE QUIET ONE", side: "N", u: [-3.9, 7.9], w: [15.6, 32.4], eave: 3.3, rise: 3.0, roof: "hip", wall: "red", tone: "tar", porch: "slate", door: 0.35, chimney: 0.1,
   more: [unit(-1.4, -0.4, 13.5, 0.12, 2.3, 7.4, "deckWood"), unit(-1.4, 2.5, 6.6, 2.6, 0.08, 4.6, "trimCream"), ...[4.6, 8.6].map((b) => unit(-2.5, 0, b, 0.1, 2.5, 0.1, "steel"))], note: "The shade cloth and the fence between the two houses are in the scan; the plate is ours" });
 // The barbecue's pavilion by Elliston: a green and white umbrella over a little counter.

@@ -1,8 +1,65 @@
 # Hayes Street (hayes-street) fit report
 
-Independent check, first look, 2026-12-26. Rubric-only score. Scored as one place: Hayes Street apartments (way/662618644, plan u 112 to 182) and Hayes Street townhouses (way/662618641, u 77 to 108). Hayes Street is on the +w side of both.
+Independent check, rubric-only score. Scored as one place: Hayes Street apartments (way/662618644, plan u 112 to 182) and Hayes Street townhouses (way/662618641, u 77 to 108). Hayes Street is on the +w side of both.
 
-## Parts seen in the references
+## History of totals
+
+| Look | Date | Total | Judged points | Bar | Result |
+|---|---|---|---|---|---|
+| First | 2026-12-26 | 65 | 100 of 100 | 90 | Not passed |
+| Second | 2026-12-29 | 83.5 | 100 of 100 | 80 for this round (rubric bar is 90) | Passes this round's bar, not the rubric bar of 90 |
+
+## Second look (2026-12-29)
+
+Scored again from scratch on new renders of the fixed model. All references were checked; nothing was removed from the denominator, so the normalized score equals the earned points.
+
+| Item | Points | First | Second | Note |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | 18.5 | CLOSE. Apartment outline and wings match. Townhouse terraces now sit at the right positions; the cross gables behind the back ones barely show from above. |
+| Heights within 10 percent | 15 | 11.5 | 15 | MATCH. Apartments about 21 m. Townhouse eave 9.5 m and ridge 12.3 m match the scan. |
+| Roof shapes and colors | 10 | 6.5 | 7.5 | CLOSE. Terraces added, roof house pyramids read. Back gables are small dark triangles and the street dormers are flat dark boxes, where the photo has clear gables with glass doors. |
+| Facade | 15 | 8.5 | 12 | CLOSE. Apartments street 3 of 4, apartments back 3.4 of 4, apartment ends 0.9 of 1, townhouses street 2.3 of 3, townhouses back 1.6 of 2, townhouse ends 0.8 of 1. |
+| Site parts | 25 | 10.5 | 19 | CLOSE. By part below. |
+| Colors and materials | 10 | 6.5 | 8.5 | CLOSE. Cream front and dark back added. Apartment back brick is still redder than the photo. |
+| No visible defects | 5 | 3.5 | 3 | CLOSE. Window frames past the corners are fixed. New: floating black terrace rails and speckled gable edges on the townhouses. |
+| **Total** | **100** | **65** | **83.5** | |
+
+| Site part | Points | First | Second | Note |
+|---|---|---|---|---|
+| A. Back car park | 3.1 | 1.8 | 2.2 | Middle double row added. No hatched zones; the west edge fence does not show in any view. |
+| B. North end | 3.1 | 0.4 | 2.0 | Bed, trees and stall row added. No hatched triangle; the new asphalt runs to the sidewalk over the planted area. |
+| C. Curved drive | 3.1 | 2.4 | 2.5 | |
+| D. Front walks | 3.1 | 1.0 | 1.8 | Walks and forecourt added, but as wide straight-edged patches, and the two side walks stop at the wall short of the sidewalk. |
+| E. Front low wall | 3.2 | 0 | 2.8 | Present. |
+| F. Lawns, beds, planting | 3.1 | 2.3 | 2.4 | |
+| G. Townhouse back driveways | 3.2 | 0.3 | 2.9 | Present; planters read a little tall. |
+| H. Drive between the buildings | 3.1 | 2.3 | 2.4 | |
+
+## Issues
+
+Not needed for this round's bar. Positions are plan u and w in meters, points are estimates.
+
+1. **Townhouse terrace rails** (w -303.5 and -280, u 78 to 108, sw and nw views). Black bars hang past the roof edge in the air. Seat each on its terrace floor inside the roof edge. Open. About +1.0.
+2. **Townhouse gable ends** (u 77 and 108, sw view). Red speckles along the roof edge, two surfaces fighting. Lower the stepped gable blocks below the roof plane. Open. About +0.5.
+3. **Townhouse gables** (back u 80, 91, 101, w -299 to -291; street u 85, 96, 106). Make them full pitched gables about 5 m wide and 2 m tall, with glass doors proud of the face. Open. About +1.5.
+4. **Front walks** (u 133 to 162, w -290 to -276). Narrow to about 3 m, curve them, and carry the side walks through to the sidewalk. Open. About +1.0.
+5. **North end** (u 183 to 202, w -290 to -276). Stop the new asphalt at w -290, plant the rest, and add the hatched triangle at u 184 to 189, w -308 to -301. Open. About +0.8.
+6. **Back car park** (u 112 to 195). Hatched zones at u 157 to 166 and u 112 to 120, w -310 to -304; raise the west fence so it stands 1.2 m above the ground. Open. About +0.7.
+7. **Apartment street face** (w -290). Angled cream corner bays and denser paired windows in the middle section. Open. About +0.7.
+
+## Coverage, playability and unusable angles
+
+- Visual references: ge-ne, ge-se, ge-sw, ge-nw, ge-w0 and plan.png carry the judgment. ge-u0, ge-u1 and ge-w1 show little of these buildings behind neighbors.
+- The townhouses' street face is seen only from ge-sw, partly hidden. The apartments' entry and street level are partly hidden.
+- heights.png covers only the townhouses and the apartments south of about u 131.
+- Would unblock: street photos from Hayes Street of both fronts and the entry, and one of the townhouses' back from the alley.
+- Playability: not checked. No routes, doors or performance were tested.
+
+No code was edited and no renders, tests or builds were run.
+
+## First look (2026-12-26, earlier record)
+
+### Parts seen in the references
 
 Facade zones: apartments street face (with its two wings and cream corner bays), apartments back (w -302), apartments end walls, townhouses street face, townhouses back, townhouses end walls.
 
@@ -16,7 +73,7 @@ F. Front lawns, beds, planting and the townhouse front walk.
 G. Townhouse back driveways, planters and small trees.
 H. Drive between the townhouses and the apartments.
 
-## Scores
+### Scores
 
 | Item | Points | Score | Note |
 |---|---|---|---|
@@ -29,7 +86,7 @@ H. Drive between the townhouses and the apartments.
 | No visible defects | 5 | 3.5 | CLOSE. Window frames stand off the apartments' back face and show past the wall corner (w0 and se views). The stacks of black squares in the corner bays read as holes. |
 | **Total** | **100** | **65** | Pass bar 90. Not passed. |
 
-### Facade zones
+#### Facade zones
 
 | Zone | Points | Score | Note |
 |---|---|---|---|
@@ -40,7 +97,7 @@ H. Drive between the townhouses and the apartments.
 | Townhouses back | 2 | 0.5 | OFF. Photo: dark gray bays with much glass. Model: red brick with small windows. |
 | Townhouses end walls | 1 | 0.8 | CLOSE. Brick is right, one floor short. |
 
-### Site parts
+#### Site parts
 
 | Part | Points | Score | Note |
 |---|---|---|---|
@@ -53,7 +110,7 @@ H. Drive between the townhouses and the apartments.
 | G. Townhouse back driveways | 3.2 | 0.3 | OFF. Grass where the photo has concrete driveways, planters and small trees. |
 | H. Drive between the buildings | 3.1 | 2.3 | CLOSE. |
 
-## Ranked fixes
+### Ranked fixes
 
 Positions are plan u and w in meters, heights above the building base. Points are estimates.
 
@@ -71,13 +128,3 @@ Positions are plan u and w in meters, heights above the building base. Points ar
 | 10 | Apartments back face: seat the window frames flush on the wall (w -302.5) so none show past the corners. | 1.0 |
 
 Smaller: five back doors with dark awnings on the apartments' back face (about +0.5), taller pyramid caps on the two roof houses at u 129.5 and 164.5 (about +0.5).
-
-## Could not judge and unusable angles
-
-- ge-u0, ge-u1 and ge-w1 show little or nothing of these buildings behind neighbors. Judgment rests on ge-ne, ge-se, ge-sw, ge-nw, ge-w0 and plan.png.
-- The townhouses' street face is seen only from ge-sw and partly hidden, so window counts there are approximate.
-- heights.png covers only the townhouses and the apartments south of about u 131. The north part was compared on the matched photo pairs.
-- The apartments' street level and entry are partly hidden by the neighboring garage and a tree. The "HAYES STREET APARTMENTS" sign could be neither confirmed nor ruled out from these references.
-- Would unblock: street photos from Hayes Street of both fronts and the apartment entry, and one of the townhouses' back from the alley.
-
-Nothing was removed from the denominator. No code was edited and no renders, tests or builds were run.

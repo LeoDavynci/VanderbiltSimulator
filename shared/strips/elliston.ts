@@ -419,12 +419,14 @@ const toBay = [3.4, 9.5, 15.6, 21.7, 27.8], toDoors: Door[] = toBay.map((x, i) =
     b.op(x, -2, 5, TO.eave + 1.6, 0.5, "slate"); b.op(x, -2, 3.2, 2.4, 0.56, "trimWhite"); for (const y of [1, 4, 7]) b.win(x, y, 4.2, 2, { cols: 4, panes: "pane", frame: "iron", deep: 0.62 });
   }
 }
+/** A terrace edge: a low pale curb with a thin rail on posts standing on it. */
+const terraceRail = (x: number, b: number, w: number): Op[] => [unit(x, TO.eave + 0.9, b, w, 0.4, 0.2, "concrete"), unit(x, TO.eave + 1.85, b, w, 0.07, 0.07, "slate"), ...[-0.5, -0.25, 0, 0.25, 0.5].map((k) => unit(x + k * (w - 0.1), TO.eave + 1.2, b, 0.07, 0.7, 0.07, "slate"))];
 const town: Lot = {
   id: "way/662618641", name: "Hayes Street townhouses", side: "N", u: [52, 83.2], front: -8.9, depth: 23.8, height: TO.eave, wall: "red", windows: [], doors: toDoors,
-  ops: [noRoofKit, ...toK.ops, box(15.6, 0, 31.2, 0.6, 0.16, "stone"), cornice(9.1, "trimWhite", 0.4, 0.3), ...[0.4, 6.4, 12.5, 18.6, 24.7, 30.8].map((x) => box(x, 0, 0.5, 9.4, 0.4, "stone")), { k: "ridge", x0: -0.3, x1: 31.5, y: TO.eave, from: -0.5, to: 24.3, h: TO.rise, tone: "steel" }, ...[0.05, 31.15].flatMap((x) => Array.from({ length: 8 }, (_, i) => unit(x, TO.eave - 0.1 + i * 0.33, 11.9, 0.3, 0.35, 23.4 * (1 - (i + 0.8) / 9), "red"))),
+  ops: [noRoofKit, ...toK.ops, box(15.6, 0, 31.2, 0.6, 0.16, "stone"), cornice(9.1, "trimWhite", 0.4, 0.3), ...[0.4, 6.4, 12.5, 18.6, 24.7, 30.8].map((x) => box(x, 0, 0.5, 9.4, 0.4, "stone")), { k: "ridge", x0: -0.3, x1: 31.5, y: TO.eave, from: -0.5, to: 24.3, h: TO.rise, tone: "steel" }, ...[0.05, 31.15].flatMap((x) => Array.from({ length: 8 }, (_, i) => unit(x, TO.eave - 0.1 + i * 0.33, 11.9, 0.3, 0.35, 23.4 * (1 - (i + 1.6) / 9), "red"))),
     // terraces: a pale floor in the slope with a rail in front and the gable end with its glass behind
-    ...[8.3, 18.8, 28.6].flatMap((x): Op[] => [unit(x, TO.eave - 0.1, 2.3, 4.6, 1.1, 4.6, "concrete"), unit(x, TO.eave + 1, 0.3, 4.6, 0.9, 0.08, "ink"), unit(x, TO.eave + 0.6, 5.6, 4.6, 2.2, 1.8, "slate"), unit(x, TO.eave + 1.1, 4.68, 3.4, 1.5, 0.1, "glass")]),
-    ...[3.4, 13.8, 23.8].flatMap((x): Op[] => [unit(x, TO.eave - 0.1, 21.4, 5.8, 1.1, 4.4, "concrete"), unit(x, TO.eave + 1, 23.5, 5.8, 0.9, 0.08, "ink"), unit(x, TO.eave + 0.6, 16, 5.8, 1.5, 6.6, "slate"), roofBack(x - 3.2, x + 3.2, TO.eave + 2, 1.5, 12, 19.6, "steel"), unit(x, TO.eave + 1.05, 19.36, 4, 1.3, 0.1, "glass")]),
+    ...[8.3, 18.8, 28.6].flatMap((x): Op[] => [unit(x, TO.eave - 0.1, 2.3, 4.6, 1.1, 4.6, "concrete"), ...terraceRail(x, 0.5, 4.4), unit(x, TO.eave + 0.6, 5.6, 4.6, 2.2, 1.8, "slate"), unit(x, TO.eave + 1.1, 4.68, 3.4, 1.5, 0.1, "glass")]),
+    ...[3.4, 13.8, 23.8].flatMap((x): Op[] => [unit(x, TO.eave - 0.1, 21.4, 5.8, 1.1, 4.4, "concrete"), ...terraceRail(x, 23.3, 5.6), unit(x, TO.eave + 0.6, 16, 5.8, 1.5, 6.6, "slate"), roofBack(x - 3.2, x + 3.2, TO.eave + 2, 1.5, 12, 19.6, "steel"), unit(x, TO.eave + 1.05, 19.36, 4, 1.3, 0.1, "glass")]),
     // behind: a driveway to every house, a bed with a small tree between them
     ...toBay.map((x): Op => ({ k: "ramp", pts: [[x - 1.75, -24], [x + 1.75, -24], [x + 1.75, -37], [x - 1.75, -37]], tops: [-1.95 + x * 0.014, -1.9 + x * 0.014, -2.2, -2.25], deep: 0.6, tone: "stone" })), ...[0.6, 6.45, 12.55, 18.65, 24.75, 30.6].flatMap((x) => [unit(x, -3, 29, 1.6, 1.25, 8, "stone"), unit(x, -1.8, 29, 1.3, 0.3, 7.6, "brown"), ...tree(x, 30, -1.6, 4.2)])],
   signs: [], flank: { at: "left", windows: sash([5, 12, 19], [1.0, 4.2, 7.2], 1.2, 1.8), ops: [] }, extra: { windows: toK.windows },

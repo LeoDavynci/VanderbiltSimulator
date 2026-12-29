@@ -1,7 +1,6 @@
 import { awning, box, type Lot, type Op, type Win } from "../broadway/kit";
 import { dark, floors, letters, pitched, steps, tree, unit } from "./kitParts";
 import type { Strip } from "./index";
-import { hipped } from "./campusRoofs";
 import { noRoofKit, shell, type Wallside } from "./commonsEdge";
 
 // 25th Avenue North beside Centennial Park: the tennis halls of the Sportsplex (the main building is shared/fitCentennialSportsplex.ts), the apartments and the eye
@@ -77,17 +76,31 @@ const hoK = shell("S", [55.9, 125.8], 109.4), HF = [1.2, 4.9, 8.5], HO = { x: 43
   // the low wing: small windows under the eaves, doors to the court
   for (const p of [3, 7.6, 13, 18, 23, 28.6, 34, 39.6]) f.win(p, 1, 1.6, 1.5, { ...pane, deep: 0.1 }); const c = hoK.back(13.1), l = hoK.left(); for (const p of [13, 17, 21, 24.6]) c.win(p, 0.9, 1.8, 2, { ...pane, deep: 0.1 }); for (const p of [3.4, 8, 13, 17.6]) l.win(p, 1, 1.6, 1.5, { ...pane, deep: 0.1 });
 }
+/** A hip roof whose long slopes and ends have their own tone, with a ridge line, so it does not read as one flat sheet. */
+const hipTwo = (x0: number, x1: number, b0: number, b1: number, y: number, h: number): Op[] => {
+  const [a, e, f, g] = [x0 - 0.7, x1 + 0.7, b0 - 0.7, b1 + 0.7], r = Math.min(e - a, g - f) / 2, q = Math.min(r, (e - a) / 2 - 0.01), s = Math.min(r, (g - f) / 2 - 0.01), t = y + h;
+  const slope = (pts: [number, number][], tone: "latte" | "wood"): Op => ({ k: "ramp", pts, tops: [y + 0.15, y + 0.15, t, t], deep: 0.25, tone });
+  return [unit((a + e) / 2, y - 0.2, (f + g) / 2, e - a, 0.32, g - f, "trimWhite"), slope([[a, -f], [e, -f], [e - q, -(f + s)], [a + q, -(f + s)]], "latte"), slope([[e, -g], [a, -g], [a + q, -(g - s)], [e - q, -(g - s)]], "wood"), slope([[a, -g], [a, -f], [a + q, -(f + s)], [a + q, -(g - s)]], "wood"), slope([[e, -f], [e, -g], [e - q, -(g - s)], [e - q, -(f + s)]], "latte"), unit((a + e) / 2, t - 0.08, (f + g) / 2, e - a - 2 * q + 0.35, 0.2, g - f - 2 * s + 0.35, "brown")];
+};
+/** Small raised letters on a wall, five rows of dots each, runs joined. */
+const FONT: Readonly<Record<string, string>> = { H: "101101111101101", O: "111101101101111", S: "111100111001111", P: "111101111100100", I: "111010010010111", T: "111010010010010", A: "111101111101101", L: "100100100100111", Y: "101101010010010", U: "101101101101111", E: "111100110100111" };
+const dotText = (w: Wallside, text: string, x: number, y: number, px: number, out: number): void => {
+  [...text].forEach((c, i) => { const g = FONT[c]!; for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) { if (g[r * 3 + k] !== "1" || (k && g[r * 3 + k - 1] === "1")) continue; let n = 1; while (k + n < 3 && g[r * 3 + k + n] === "1") n++; w.op(x + (i * 4 + k + n / 2) * px, y + (4 - r) * px, n * px, px, out, "slate"); } });
+};
+dotText(hoK.right(HO.w), "HOSPITALITY", 1.75, 9.85, 0.088, 0.5); dotText(hoK.right(HO.w), "HOUSE", 1.75, 9.15, 0.088, 0.5); hoK.right(HO.w).op(1.35, 9.4, 0.5, 0.5, 0.5, "slate"); hoK.right(HO.w).op(12.2, 4.2, 2.6, 1.6, 0.14, "chalk");
 const hospitality: Lot = {
   id: "way/662268998", name: "Hospitality House", side: "S", u: [55.9, 125.8], front: 109.4, depth: 13.1, height: HO.eave, tall: HO.up, wall: "cream", cover: 0, outline: [[55.9, 109.4], [125.8, 109.4], [125.8, 129.8], [115.4, 129.8], [115.4, 122.6], [99.9, 122.6], [99.9, 127.6], [85, 127.6], [85, 130.2], [55.9, 130.2]],
   blocks: [{ x: [0, 10.4], back: [13.1, 20.4], top: HO.eave, wall: "cream" }, { x: [26, HO.x], back: [13.1, 18], top: HO.eave, wall: "cream" }, { x: [HO.x, HO.w], back: [0, HO.d], top: HO.top, wall: "chalk" }, { x: [40.8, 58.8], back: [10.4, HO.d], top: HO.up, wall: "chalk" }],
   windows: [], doors: [{ x: 45.4, w: 1.6, h: 2.3, name: "Hospitality House" }],
   ops: [noRoofKit, ...hoK.ops,
-    ...hipped(0, HO.x, 0, 13.1, HO.eave, 2.9, "wood", "trimWhite", 0.7), ...hipped(0, 10.4, 0, 20.4, HO.eave, 2.3, "wood", "trimWhite", 0.7), ...hipped(26, 41.4, 0, 18, HO.eave, 4.8, "wood", "trimWhite", 0.7), unit(18.2, -0.4, 19.4, 15.4, 1.9, 0.2, "slate"), ...[13, 17.6, 22].flatMap((x) => tree(x, 16.4, 1.2, 2.6)),
+    ...hipTwo(0, HO.x, 0, 13.1, HO.eave, 2.9), ...hipTwo(0, 10.4, 0, 20.4, HO.eave, 2.3), ...hipTwo(26, 41.4, 0, 18, HO.eave, 4.8), unit(18.2, -0.4, 19.4, 15.4, 1.9, 0.2, "slate"), ...[13, 17.6, 22].flatMap((x) => tree(x, 16.4, 1.2, 2.6)),
     // white roofs with a rim, a few vents; a white canopy at the back door and a small one on the street
     unit(56.9, HO.top, 10.4, 25.8, 0.1, 20.6, "trimWhite"), unit(49.8, HO.up, 15.6, 17.8, 0.1, 10.2, "trimWhite"), ...([[56.9, 0.1, 26.2, 0.3], [69.8, 10.4, 0.3, 21], [64.4, 20.7, 11.2, 0.3], [44, 5.2, 0.3, 10.4]] as const).map(([x, b, w, d]) => unit(x, HO.top - 0.4, b, w, 1.3, d, "chalk")), ...([[49.8, 10.5, 18.2, 0.3], [49.8, 20.7, 18.2, 0.3], [40.9, 15.6, 0.3, 10.4], [58.7, 15.6, 0.3, 10.4]] as const).map(([x, b, w, d]) => unit(x, HO.up - 0.4, b, w, 1.1, d, "chalk")),
     ...([[65, 8], [66.6, 6], [61, 15], [55, 6], [48, 5]] as const).map(([x, b]) => unit(x, HO.top + 0.1, b, 1.1, 0.7, 1, "steel")), unit(45, HO.up + 0.1, 17.8, 2.4, 1, 2, "steel"), ...[60, 62.4].map((x) => unit(x, HO.top + 0.1, 11.4, 0.7, 1.6, 0.6, "red")), unit(46, 5.2, 22.4, 9, 0.35, 3.2, "trimWhite"), ...[42, 50].map((x) => unit(x, 1.2, 23.6, 0.2, 4, 0.2, "trimWhite")), unit(45.4, 2.7, -1.6, 4.2, 0.2, 3.2, "trimWhite"), ...[43.6, 47.2].map((x) => unit(x, -0.6, -3, 0.14, 3.3, 0.14, "trimWhite")),
     // the hedge along the street, the white wall by the parking, the pen for the bins, garden trees
-    ...steps(2, 4.6, 9).flatMap((x, i) => tree(x, -3.4 - (i % 2) * 0.6, -1.2 + x * 0.02, 4.4 + (i % 3) * 0.7)), unit(21, -1.4, -2, 40, 1.6, 1.3, "moss"), unit(71.4, -0.2, 9, 0.3, 1.9, 20, "trimWhite"), ...([[74.4, 21.6, 5, 0.25], [74.4, 28.8, 5, 0.25], [72, 25.2, 0.25, 7.2], [76.8, 25.2, 0.25, 7.2]] as const).map(([x, b, w, d]) => unit(x, 0.8, b, w, 2.2, d, "slate")), unit(74.4, 1, 25, 3, 1.4, 4, "steel"), ...tree(71.4, 21, 1.6, 6), ...tree(-3.6, 14, 0.2, 6.4), ...tree(-3, 6, -0.4, 5.6)],
+    ...steps(2, 4.6, 9).flatMap((x, i) => tree(x, -3.4 - (i % 2) * 0.6, -1.2 + x * 0.02, 4.4 + (i % 3) * 0.7)), unit(21, -1.4, -2, 40, 1.6, 1.3, "moss"), { k: "ramp", pts: [[71.25, 1.4], [71.6, 1.4], [71.6, -20], [71.25, -20]], tops: [1.6, 1.6, 3.1, 3.1], deep: 2.6, tone: "trimWhite" }, ...steps(1, 0.95, 12).map((b) => unit(72.4, 0.45 + b * 0.066, b, 1.3, 0.85, 0.07, "steel")),
+    // the ramp up to the corner door with its rail, dark openings along the foot
+    { k: "ramp", pts: [[60.5, 3.2], [68.5, 3.2], [68.5, 1.6], [60.5, 1.6]], tops: [1.1, 0.05, 0.05, 1.1], deep: 1.2, tone: "concrete" }, unit(59.6, -0.6, -2.4, 1.8, 1.7, 1.7, "concrete"), ...[0.5, 0.95].map((h): Op => ({ k: "ramp", pts: [[60.5, 3.25], [68.5, 3.25], [68.5, 3.17], [60.5, 3.17]], tops: [1.1 + h, 0.05 + h, 0.05 + h, 1.1 + h], deep: 0.07, tone: "slate" })), ...[49, 56.4, 64].map((x) => box(x, 0, 4.4, 0.95, 0.38, "ink")), ...([[74.4, 21.6, 5, 0.25], [74.4, 28.8, 5, 0.25], [72, 25.2, 0.25, 7.2], [76.8, 25.2, 0.25, 7.2]] as const).map(([x, b, w, d]) => unit(x, 0.8, b, w, 3.8, d, "slate")), unit(74.4, 1.2, 23.4, 3, 2.5, 2.2, "navy"), unit(74.4, 1.2, 26.8, 3, 2.5, 2.2, "green"), ...tree(71.4, 21, 1.6, 6), ...tree(-3.6, 14, 0.2, 6.4), ...tree(-3, 6, -0.4, 5.6)],
   signs: [], flank: { at: "left", windows: [], ops: hoK.side }, extra: { windows: hoK.windows, doors: hoK.doors },
 };
 // The black house behind it: two dark floors under a steep black roof that is flat and white on top, dormers behind, and one plain white end wall.
