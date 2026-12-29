@@ -19,6 +19,7 @@ Settled by the user on 2026-12-29:
 - Friends play against each other, one on each team. No teammates on one side for now.
 - No mascots except Mr. C, who is already in the game, on Vanderbilt's sideline.
 - Playing friends comes later, but the game is built for it from the first line. See "Built for two players" in section 4.
+- No work on the realistic (Hyper) graphics style. The game is built and tuned for the normal style.
 
 Defaults, unless the user says otherwise:
 
