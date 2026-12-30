@@ -269,6 +269,8 @@ export interface InteriorPlan {
   /** Fit vertical divisions to each measured bay instead of halving every opening. */
   windowPanelsByWidth?: boolean;
   leverColor?: Color;
+  /** Tall and short vision panels in room doors. */
+  dividedDoorGlass?: boolean;
   plaque?: { back: string; ink: string; edge: string; stripe: string };
   floors: readonly PlanFloor[];
   stairs?: readonly PlanStair[];
