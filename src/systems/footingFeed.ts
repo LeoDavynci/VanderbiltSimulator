@@ -9,12 +9,14 @@ export class FootingFeed implements System {
   readonly runWhilePreparing = true;
   private readonly list: MeshList;
   private t = 0;
+  suspended = false;
 
   constructor(scene: Scene, private footing: Footing, private player: () => { x: number; z: number }, private preparing: () => boolean) {
     this.list = new MeshList(scene, (m) => !!(m.metadata as { collidableChunk?: unknown } | null)?.collidableChunk && !m.name.endsWith("_terrain")); // the ground's own height is known without it
   }
 
   update(dt: number): void {
+    if (this.suspended) return; // the time trial uses a fixed road and needs no new pedestrian floor tiles
     const p = this.player(), F = CONFIG.crowd.footing;
     if ((this.t -= dt) <= 0) {
       this.t = 0.5;

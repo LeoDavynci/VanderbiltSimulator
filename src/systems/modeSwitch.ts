@@ -87,6 +87,7 @@ export class ModeSwitch implements System {
     if (!this.walker.enabled && !this.droneUp) return this.letGo(); // a menu, the helicopter or a door scene has the keys
     for (const slot of SLOTS) if (this.input.pressed(slot.code)) {
       this.letGo();
+      if (this.walker.circuitDrive) break;
       if (isTyped(slot.id)) this.hold = { slot: slot.id, code: slot.code, t: 0 }; else this.select(slot.id);
       break;
     }
@@ -168,7 +169,7 @@ export class ModeSwitch implements System {
 
   select(pressed: ModeId): void {
     if (this.meteor) this.meteor.selected = false;
-    if (this.busy) return; // one switch at a time: no stacked vehicles, no half finished states
+    if (this.walker.circuitDrive || this.busy) return; // one switch at a time: no stacked vehicles, no half finished states
     const cur = this.current(), slot = slotOf(pressed), model = isTyped(slot) ? this.types[slot] : null;
     const target = targetMode(slotOf(cur), slot) === "walk" ? "walk" : model ? kindOf(model) : pressed; // the onewheel is a mode of its own behind the scooter slot
     if (target === cur) return;

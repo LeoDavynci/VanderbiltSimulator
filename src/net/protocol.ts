@@ -5,7 +5,7 @@ import { HOOP_MAX_POINTS, type HoopScore } from "./hoops";
 import type { Kick, KickScore } from "./kickBoard";
 import { cleanThrows, type DiscScore } from "./discBoard";
 import { cleanAgo, cleanSport, type SportEvent } from "./sports";
-import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
+import { RACE_BOARD_SIZE, RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
 import { BIKES, SCOOTERS } from "../player/rideFit";
@@ -300,7 +300,17 @@ export function parseHoopOut(text: string): HoopOut | null {
   } catch { return null; }
 }
 
-/** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
+/** Campus Grand Prix. The relay follows the car's existing poses between lights out and the finish. */
+export type GrandPrixOut = { t: "gpask" | "gpstart" | "gpcancel" } | { t: "gptime"; sec: number };
+export interface GrandPrixBoardMsg { t: "gpboard"; board: RaceTime[] }
+export function parseGrandPrixOut(text: string): GrandPrixOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; sec?: unknown };
+    if (m.t === "gpask" || m.t === "gpstart" || m.t === "gpcancel") return { t: m.t };
+    return m.t === "gptime" && finite(m.sec) && m.sec > 0 && m.sec <= RACE_MAX_SEC ? { t: "gptime", sec: m.sec } : null;
+  } catch { return null; }
+}
+
 export type DashOut = { t: "tdask" } | { t: "tdstart"; dist: Dash } | { t: "tdtime"; dist: Dash; sec: number; token?: string };
 export interface DashBoardMsg { t: "tdboard"; board: DashRecords; record?: Dash } // board: the best ever at each distance. record: the one just set
 export function parseDashOut(text: string): DashOut | null {
@@ -313,6 +323,7 @@ export function parseDashOut(text: string): DashOut | null {
   } catch { return null; }
 }
 
+/** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
 export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
   ({ t: "kick"; token?: string } & Kick);
 export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
@@ -348,7 +359,7 @@ export function parseSportOut(text: string): { event: SportEvent; ago: number } 
   } catch { return null; }
 }
 
-export type ServerMsg = MatchMsg | DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState | KartMsg | KartTopMsg;
+export type ServerMsg = GrandPrixBoardMsg | MatchMsg | DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState | KartMsg | KartTopMsg;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -496,6 +507,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const rows = m.board as Partial<RaceTime>[];
       return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
         ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "gpboard") {
+      const rows = m.board as Partial<RaceTime>[];
+      return Array.isArray(rows) && rows.length <= RACE_BOARD_SIZE && rows.every((e) => typeof e?.name === "string" && finite(e.sec) && e.sec > 0 && e.sec <= RACE_MAX_SEC)
+        ? { t: "gpboard", board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })) } : null;
     }
     if (m.t === "ktop") {
       const rows = m.board as Partial<RaceTime>[];

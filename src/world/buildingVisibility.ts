@@ -6,7 +6,7 @@ export type BuildingLod = "full" | "medium" | "shell" | "hidden";
 /** One tile of a planted site: its close-up mesh and the light one that stands in for it. */
 export interface SiteTile { near?: Mesh; far?: Mesh }
 /** full: the player is close enough to see all of it. */
-export interface BuildingVisibility { readonly full: boolean; update(eye: Vec3, fogEnd: number): void }
+export interface BuildingVisibility { readonly full: boolean; update(eye: Vec3, fogEnd: number): boolean }
 
 export function distanceToBuildingBounds(eye: Vec3, min: Vec3, max: Vec3): number {
   return Math.hypot(Math.max(0, min.x - eye.x, eye.x - max.x),
@@ -52,7 +52,7 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
         Math.abs(eye.x - lastEyeX) < 0.5 &&
         Math.abs(eye.y - lastEyeY) < 0.5 &&
         Math.abs(eye.z - lastEyeZ) < 0.5
-      ) return;
+      ) return previous === "full";
       lastEyeX = eye.x; lastEyeY = eye.y; lastEyeZ = eye.z; lastFog = fogEnd;
       const away = distanceToBuildingBounds(eye, min, max), next = buildingLod(away, fogEnd, previous, lodMul);
       const isFar = away > CONFIG.meshCoarse.buildings.fromM * lodMul + (wasFar ? 0 : CONFIG.buildingLod.hysteresisM);
@@ -64,7 +64,7 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
           if (site.far) site.far.isVisible = drawn && !site.close;
         }
       }
-      if (next === previous && isFar === wasFar) return;
+      if (next === previous && isFar === wasFar) return next === "full";
       previous = next;
       wasFar = isFar;
       const useShell = next === "shell" && !!shell;
@@ -76,6 +76,7 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
       if (glass) glass.material = detailed ? fullGlass : midGlass;
       if (isFar) for (const [mesh, light] of plain) { light.isVisible = mesh.isVisible; mesh.isVisible = false; }
       else for (const [, light] of plain) light.isVisible = false;
+      return detailed;
     },
   };
 }

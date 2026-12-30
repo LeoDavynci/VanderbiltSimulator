@@ -96,6 +96,7 @@ export interface DestructibleBuildings extends ChunkLayer {
   visibility: System;
   /** Optional progressive background prefetcher for streamed building-spec regions. */
   prefetch?: System;
+  deferSigns: boolean;
   destroy(x: number, z: number, radius: number): BlastedBuilding[];
   beginRestore(animate: boolean): RisingBuildings | null;
   openGround(x: number, z: number): boolean;
@@ -257,17 +258,27 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
     return restored.length > 0;
   }
 
+  let deferSigns = false;
   return {
     name: "buildings",
+    get deferSigns() { return deferSigns; },
+    set deferSigns(value) { deferSigns = value; },
     visibility: { update: () => {
       const camera = scene.activeCamera;
       if (!camera) return;
       const fogEnd = scene.fogEnabled && scene.fogMode === Scene.FOGMODE_LINEAR ? scene.fogEnd : Infinity;
       for (const chunk of visibility.values()) chunk.update(camera.globalPosition, fogEnd);
-      for (const [k, painting] of unsigned) { // one sheet a frame
-        if (!visibility.get(k)?.full) continue;
-        if (painting.next().done) unsigned.delete(k);
-        break;
+      if (!deferSigns) {
+        for (const [k, painting] of unsigned) { // one sheet a frame
+          if (!visibility.get(k)?.full) continue;
+          try {
+            if (painting.next().done) unsigned.delete(k);
+          } catch (error) {
+            unsigned.delete(k);
+            console.warn(`Could not finish signs for chunk ${k}`, error);
+          }
+          break;
+        }
       }
     } },
     openGround: (x, z) => { flushWalkability(); return !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2); },

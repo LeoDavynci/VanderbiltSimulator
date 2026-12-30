@@ -7,13 +7,14 @@ import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Look } from "../player/character";
+import { BODY_BACK } from "../vehicles/carPhysics";
 import type { Walker } from "../player/walker";
 import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import type { WeatherKind } from "../world/weatherMath";
 import { clockGap, decodeBots, type BotNews, type BotSwing } from "../net/botWire";
-import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, PING, PONG, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, PING, PONG, type Disguise, type FsaeRest, type GrandPrixOut, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
 import type { KartOut, KartState } from "../net/kart";
 import { matchKey, type MatchGame, type MatchState } from "../net/matches";
 import type { TagGame } from "../net/tag";
@@ -76,6 +77,7 @@ export class Net implements System {
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
   onHoopBoard: (board: HoopScore[], top: HoopScore | null, record: boolean) => void = () => {};
   onDashBoard: (board: DashRecords, record?: Dash) => void = () => {};
+  onGrandPrixBoard: (board: readonly RaceTime[] | null) => void = () => {};
   /** What another player's ball or disc does, `ago` ms before now if we came in after it. Null: that player is gone. */
   onSport: (id: number, event: SportEvent | null, ago: number) => void = () => {};
   /** How far in the past the others are drawn, ms: what they do has to wait for it too. */
@@ -393,6 +395,15 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
+  grandPrix(msg: GrandPrixOut): void { if (this.online) this.ws!.send(JSON.stringify(msg)); }
+  /** The room parks the shared car at its last driving point. Send that point before the player steps out. */
+  parkGrandPrix(x: number, y: number, z: number, yaw: number): void {
+    if (!this.online || !this.social || !this.fsaeHooks?.mine()) return;
+    this.ws!.send(encodePose({ x: x + Math.sin(yaw) * BODY_BACK, y, z: z + Math.cos(yaw) * BODY_BACK, yaw,
+      speed: 0, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 3, down: false, punch: false, fsae: true }));
+    this.lastFlags = ""; // send the dismount on the next frame even if the car had just been claimed
+  }
+
   askDash(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdask" })); }
   startDash(dist: Dash): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdstart", dist })); }
   postDash(dist: Dash, sec: number, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdtime", dist, sec, ...this.login(token) })); }
@@ -555,6 +566,7 @@ export class Net implements System {
     if (m.t === "dboard") { this.onDiscBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
     if (m.t === "tdboard") { this.onDashBoard(m.board, m.record); return; }
+    if (m.t === "gpboard") { this.onGrandPrixBoard(m.board); return; }
     if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "kart") { this.onKart(m.state); return; }
@@ -687,6 +699,7 @@ export class Net implements System {
     }
     this.matchStates.clear();
     this.matchesSupported = false;
+    this.onGrandPrixBoard(null);
     this.selfId = 0;
     this.fsaeRest = undefined;
     this.fsaeHooks?.follow(null, 0);

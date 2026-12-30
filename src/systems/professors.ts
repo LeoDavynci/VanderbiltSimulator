@@ -565,6 +565,7 @@ export class Professors implements System {
   }
 
   private view = new ViewCone();
+  closedRoad?: (x: number, z: number) => boolean;
   /** The most professors drawn at once. */
   maxVisible: number = K.maxVisible;
 
@@ -605,6 +606,11 @@ export class Professors implements System {
 
   private refreshActiveSims(p: { x: number; z: number }, insideBuilding: string | null): void {
     this.activeSims.clear();
+    if (this.closedRoad) {
+      // Keep existing actors moving. Avoid finding routes for new, invisible actors as the car passes.
+      for (const idx of this.visuals.keys()) this.activeSims.add(idx);
+      return;
+    }
     // Iterate each building's session-shuffled list so every professor can spawn across sessions.
     for (const [buildingId, order] of this.buildingOrder) {
       const anchor = this.anchors.get(buildingId);
@@ -686,13 +692,14 @@ export class Professors implements System {
 
     // Avatar buffers and name textures are expensive to upload in a single frame: one avatar or one plate a frame.
     let busy = false;
-    for (const [idx, v] of this.visuals) {
+    if (!this.closedRoad) for (const [idx, v] of this.visuals) {
       if (v.tag) continue;
       v.tag = this.makeTag(this.sims[idx]!);
       busy = true;
       break;
     }
-    if (!busy) for (const idx of this.wantedVisuals) {
+    // While racing, keep nearby faculty but defer new avatar and nameplate uploads.
+    if (!busy && !this.closedRoad) for (const idx of this.wantedVisuals) {
       if (this.visuals.has(idx)) continue;
       const sim = this.sims[idx]!;
       if (!insideBuilding && (sim.state === "inside" || Math.hypot(sim.x - p.x, sim.z - p.z) > K.spawnRange)) continue;
@@ -702,7 +709,8 @@ export class Professors implements System {
 
     this.view.aim(this.scene);
     for (const [idx, v] of this.visuals) {
-      const sim = this.sims[idx]!, seen = !!v.avatar.acting || !!insideBuilding || this.view.sees(sim.x, this.heightAt(sim.x, sim.z), sim.z);
+      const sim = this.sims[idx]!;
+      const seen = !!v.avatar.acting || !!insideBuilding || (!this.closedRoad?.(sim.x, sim.z) && this.view.sees(sim.x, this.heightAt(sim.x, sim.z), sim.z));
       v.avatar.setVisible(seen);
       if (!seen) { v.tag?.setEnabled(false); continue; }
       const seat = this.seatOf(sim);
