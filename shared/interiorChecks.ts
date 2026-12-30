@@ -160,13 +160,18 @@ export function checkInterior(layout: InteriorLayout, opts: CheckOptions): strin
     places.push({ floor: s.from, at: bottom, what: `the bottom of ${name}` }, { floor: s.to, at: top, what: `the top of ${name}` });
     link([s.from, bottom], [s.to, top]);
   }
+  const liftStops = new Map<string, Map<number, Uw>>();
   for (const e of elevators) {
     const stop: Uw = [e.at[0] + e.out[0] * 1.1, e.at[1] + e.out[1] * 1.1];
     if (e.width < 2 * radius) problems.push(`elevator ${e.car}: door is too narrow`);
-    if (new Set(e.floors).size !== e.floors.length) problems.push(`elevator ${e.car}: duplicate floor stops`);
+    const served = liftStops.get(e.car) ?? new Map<number, Uw>();
+    liftStops.set(e.car, served);
     for (const n of e.floors) {
       places.push({ floor: n, at: stop, what: `elevator ${e.car} on floor ${floors[n]!.id}` });
-      if (n !== e.floors[0]) link([e.floors[0]!, stop], [n, stop]);
+      if (served.has(n)) problems.push(`elevator ${e.car}: duplicate floor stops`);
+      const origin = served.entries().next().value;
+      if (origin) link(origin, [n, stop]);
+      served.set(n, stop);
     }
   }
   floors.forEach((f, n) => {

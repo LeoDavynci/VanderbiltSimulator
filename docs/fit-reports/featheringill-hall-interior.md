@@ -1,5 +1,17 @@
 # Featheringill / Jacobs Hall interior
 
+## December 30 south hall and Motorsports 131
+
+Built from an owner video that looks along the hall and into the shop. The owner confirmed that the shop is 131, the larger room north of 131A. The 95/100 below was scored before this work and has not been re-scored.
+
+- **Motorsports 131.** Opened behind a glazed front with a working door. It has a concrete floor, two black benches on yellow legs, a bare tube chassis, a south work counter with stools, tool drawers and pegboards, a machine enclosure, bin racks, and exposed ducts, beams and strip lights.
+- **Elevator E3.** Its floor 1 doors now face the hall opposite the shop. Floors 2 and 3 still open on the atrium side.
+- **Hall.** Added wood panels by the elevator, cream tile, green walls and a rail as far as the entrance, a glass screen with paired doors from the elevator to 110, a blue bin, and one wide glazed south entrance in place of a dark window and an off-center door.
+
+Estimates: bench, counter and chassis sizes come from the door height. The rear of the shop is only partly visible in the video, so its tables and racks are inferred, and the opening to the machine room beyond is not modeled. 131A stays closed. No people, logos or lettering from the video are reproduced.
+
+Checks: tests walk from E3 through the shop door along the bench aisle and back, and confirm that the car opens on opposite sides at floors 1 and 2. All nine exits still match exterior doors within 1.25 m. Riding E3 in the game and laptop frame rate are not yet checked.
+
 ## December 30 refinement
 
 The December 26 review scored the previous interior 58/100. An independent checker applied the [interior rubric](../../.claude/skills/interior-fit/rubric.md) to the updated plan previews, photographs and in-game sheets. The first December 30 pass earned 89/100. After fixes, the checker awarded **95/100**.

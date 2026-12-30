@@ -231,6 +231,7 @@ export type PlanStair = {
 });
 
 export interface PlanElevator {
+  /** Repeat the car with disjoint floors when its doors open on another side. */
   car: string;
   /** Centre of the doors, on a wall line, in the pixels of the first floor listed. */
   at: PlanPoint;
@@ -954,9 +955,11 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
 
   const elevators: LayoutElevator[] = [];
   const lifts = floors.map((): Lift[] => []);
-  for (const e of plan.elevators ?? []) {
+  const cars = plan.elevators ?? [];
+  for (const e of cars) {
     const listed = e.floors.map(indexOf);
-    if (listed.some((n) => n < 0) || listed.length < 2) {
+    const singleStop = listed.length === 1 && !cars.some(other => other !== e && other.car === e.car && other.floors.length);
+    if (!listed.length || listed.some((n) => n < 0) || singleStop) {
       problems.push(`elevator ${e.car}: needs at least two floors that exist`);
       continue;
     }

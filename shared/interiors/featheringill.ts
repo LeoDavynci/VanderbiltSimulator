@@ -1,5 +1,6 @@
 import type {
   PlanBeam,
+  PlanTube,
   InteriorPlan,
   PlanFixture,
   PlanFloor,
@@ -251,7 +252,30 @@ function architecture(level: number) {
     });
   }
   const beams: PlanBeam[] = [];
+  const tubes: PlanTube[] = [];
   if (level === 1) {
+    // IMG_0685, 5 s. The frame sits on the near workbench, nose toward the aisle's far end.
+    for (const side of [-1, 1]) {
+      const edge = 762 + side * 4;
+      const nose = 762 + side * 2;
+      tubes.push(
+        { from: [241, nose, 0.98], to: [269, edge, 0.98], radius: 0.025, color: silver },
+        { from: [241, nose, 1.22], to: [254, edge, 1.45], radius: 0.025, color: silver },
+        { from: [254, edge, 1.45], to: [269, edge, 1.24], radius: 0.025, color: silver },
+        { from: [241, nose, 0.98], to: [241, nose, 1.22], radius: 0.025, color: silver },
+        { from: [241, nose, 1.22], to: [248, edge, 0.98], radius: 0.025, color: silver },
+        { from: [248, edge, 0.98], to: [254, edge, 1.45], radius: 0.025, color: silver },
+        { from: [254, edge, 1.45], to: [261, edge, 0.98], radius: 0.025, color: silver },
+        { from: [261, edge, 0.98], to: [269, edge, 1.24], radius: 0.025, color: silver },
+        { from: [269, edge, 1.24], to: [269, edge, 0.98], radius: 0.025, color: silver },
+        { from: [254, edge, 0.98], to: [253, edge, 1.92], radius: 0.03, color: silver },
+        { from: [253, edge, 1.92], to: [264, edge, 0.98], radius: 0.025, color: silver },
+      );
+    }
+    for (const [a, half, h] of [[241, 2, 1.22], [253, 4, 1.92], [269, 4, 1.24], [269, 4, 0.98]] as const)
+      tubes.push({ from: [a, 762 - half, h], to: [a, 762 + half, h], radius: 0.03, color: silver });
+    for (const b of [743, 771, 784])
+      tubes.push({ from: [196, b, 3.85], to: [286, b, 3.85], radius: 0.095, color: zinc });
     for (const side of [-1, 1])
       beams.push({ from: [531 + side * 51, 581, 3.5], to: [531 + side * 86, 718, 3.5], size: [0.11, 0.06], color: cream, glow: true });
   }
@@ -261,7 +285,7 @@ function architecture(level: number) {
     for (let b = 772; b < 816; b += 4)
       beams.push({ from: [553.5, b, crown(b)], to: [553.5, b + 4, crown(b + 4)], size: [227 / 9.31, 0.07], color: whitePanel, glow: true });
   }
-  return { guards, prisms, beams };
+  return { guards, prisms, beams, tubes };
 }
 
 function fittings(level: number): PlanFixture[] {
@@ -808,6 +832,64 @@ function fittings(level: number): PlanFixture[] {
   block([528, 534, 631, 636], 3.47, 0.22, porcelain);
   block([530, 531, 632, 633], 3.69, 0.37, metal);
 
+  // Motorsports 131, from the doorway. Keep the aisle between the benches and the south counter open.
+  const yellow: Tint = [1, 0.79, 0.025, 1];
+  for (const a of [205, 240]) {
+    block([a, a + 30, 756, 768], 0.84, 0.11, graphite, "solid");
+    for (const leg of [a + 1, a + 27]) {
+      for (const b of [757, 766]) block([leg, leg + 1.1, b, b + 1.1], 0, 0.84, yellow);
+      block([leg, leg + 1.1, 756, 768], 0.04, 0.08, metal);
+    }
+    block([a, a + 30, 785, 789], 0, 0.92, zinc, "solid");
+    block([a, a + 30, 784, 789], 0.92, 0.07, maple);
+  }
+  for (const b of [692, 710, 728, 746, 761, 777]) {
+    block([196, 286, b, b + 2], 3.71, 0.22, silver);
+    block([198, 284, b, b + 1.6], 3.63, 0.08, porcelain, "glow");
+  }
+  for (const a of [206, 229, 252, 275]) block([a, a + 3, 682, 789], 3.94, 0.15, porcelain);
+  // Tool drawers, parts trays and pegboards behind the stools.
+  for (const a of [206, 242, 261]) {
+    block([a, a + 8, 783.9, 784.8], 0.99, 0.46, graphite);
+    for (const h of [1.1, 1.25, 1.4]) block([a + 1, a + 7, 783.7, 783.9], h, 0.025, silver);
+    block([a, a + 8, 788.2, 788.8], 1.5, 0.78, ash);
+    for (const dx of [1, 3, 5, 7]) block([a + dx, a + dx + 0.45, 787.8, 788.2], 1.65, dx % 3 ? 0.32 : 0.48, metal);
+  }
+  for (const a of [208, 219, 227]) {
+    block([a, a + 6, 759, 765], 0.95, 0.14, zinc);
+    block([a + 1, a + 4, 760, 764], 1.09, 0.12, silver);
+  }
+  // Machine enclosure and parts racks along the right side of the shop.
+  block([236, 257, 731, 744], 0, 2.23, porcelain, "solid");
+  block([240, 253, 744, 744.4], 0.94, 1.06, graphite);
+  block([253, 256, 744, 744.5], 1.22, 0.56, metal);
+  block([257, 258, 731, 748], 0, 2.25, graphite, "solid");
+  for (const b of [684, 733, 785]) {
+    for (const a of [201, 228, 255, 281]) block([a, a + 1, b, b + 1], 0, 3.52, metal);
+    for (const h of [2.4, 3.02]) {
+      block([201, 282, b - 2, b + 3], h, 0.07, metal);
+      for (let a = 202; a < 277; a += 8)
+        block([a, a + 7, b - 1.8, b + 2.8], h + 0.07, 0.39, a % 3 ? graphite : zinc);
+    }
+  }
+  for (const a of [204, 238]) table(a, 701, 25, 9, 0, graphite);
+  block([195, 197, 750, 780], 0.92, 1.34, porcelain);
+  for (const a of [203, 219, 235, 251, 267]) {
+    block([a, a + 7, 783, 783.3], 2.5, 0.12, parchment);
+    block([a, a + 7, 735.8, 736.1], 2.5, 0.12, parchment);
+  }
+  // Ground-floor E3 opens onto the tiled hall, opposite 131.
+  for (const [lo, hi] of [[762, 768.5], [781.5, 789]] as const) {
+    block([334, 335, lo, hi], 0, 2.92, maple);
+    for (const h of [0.12, 0.91, 1.03]) block([333.8, 334, lo, hi], h, 0.025, oak);
+  }
+  block([334, 335, 768.5, 781.5], 2.4, 0.52, maple);
+  block([333.6, 334, 784, 786], 0.98, 0.34, silver);
+  block([333.4, 333.6, 784.6, 785.4], 1.1, 0.08, graphite);
+  for (const [lo, hi] of [[651, 734], [746, 751]] as const) {
+    block([331.4, 332, lo, hi], 0, 2.8, maple);
+    for (const h of [0.92, 1.04]) block([331.3, 331.4, lo, hi], h, 0.02, oak);
+  }
   // Jacobs 172: two banks with a central aisle and clear approaches to all three doors.
   for (const a of [880, 922]) for (const b of [94, 113, 132, 151]) {
     table(a, b, 22, 7, 0, laminate);
@@ -915,12 +997,18 @@ const ground: PlanFloor = {
   y: 0,
   slabs: [...shell, ...stairBays, [282, 327, 539, 592]],
   ...architecture(1),
-  fixtures: [...fittings(1), ...westLift],
+  fixtures: fittings(1),
+  furniture: [
+    ...[214, 235, 258].map(a => ({ kind: "stool" as const, at: [a, 781] as PlanPoint, turn: 180, color: graphite })),
+    { kind: "bin", at: [323, 886], color: [0.11, 0.17, 0.42, 1] },
+    { kind: "bin", at: [273, 767], size: [0.48, 0.5, 0.85], color: ash },
+  ],
   areas: [
-    { rect: [288, 332, 620, 870], floor: { kind: "tile", size: 0.6, color: [0.63, 0.48, 0.33, 1] },
-      ceiling: { kind: "tile", long: true, height: 3.25, lights: { kind: "can", every: [2.3, 2.4] } },
-      wall: { kind: "paint", color: sage }, bands: [{ from: 0.88, to: 0.98, color: maple }] },
-    { rect: [332, 347, 798, 837], floor: { kind: "tile", size: 0.6, color: parchment }, ceiling: { kind: "tile", long: true, height: 3.25 } },
+    { rect: [195, 287, 681, 789], floor: { kind: "concrete", color: silver } },
+    ...([[288, 335, 620, 837], [282, 327, 837, 906]] as const).map(rect => ({ rect, floor: { kind: "tile" as const, size: 0.6, color: parchment },
+      ceiling: { kind: "tile" as const, long: true, height: 3.25, lights: { kind: "can" as const, every: [2.3, 2.4] as const } },
+      wall: { kind: "paint" as const, color: sage }, bands: [{ from: 0.88, to: 0.98, color: maple }] })),
+    { rect: [335, 347, 789, 837], floor: { kind: "tile", size: 0.6, color: parchment }, ceiling: { kind: "tile", long: true, height: 3.25 } },
     { rect: [733, 807, 577, 751], ceiling: { kind: "tile", long: true, height: 3.25 } },
     { rect: [113, 281, 906, 1061], floor: { kind: "tile", size: 0.6, color: parchment }, base: { color: oak }, ceiling: { kind: "tile", long: true, lights: { kind: "panel", every: [4, 4] } } },
     { rect: [868, 957, 55, 183], ceiling: { kind: "tile", long: true, lights: { kind: "panel", every: [3, 3] } } },
@@ -933,10 +1021,10 @@ const ground: PlanFloor = {
     ...lifts,
     x(1095, 151, 229, exit("Southwest", 202)),
     // Carry the vestibule to the exterior landing at the head of the court steps.
-    x(539, 282, 327, exit("North court", 303)),
+    x(539, 282, 327, { ...exit("North court", 303), glazed: true }),
     y(282, 539, 575),
     y(327, 539, 547),
-    x(906, 282, 327, exit("West lobby", 315, 16)),
+    x(906, 282, 327, { ...exit("West lobby", 309, 26), glazed: true }),
     x(918, 327, 732, exit("Patio", 533, 22), ...[452, 480, 506, 558, 579].map(exteriorBay)),
     x(576, 732, 808, exteriorBay(746), exit("North lobby", 772, 22), exteriorBay(795)),
     x(883, 732, 958, exit("Tower", 835)),
@@ -946,7 +1034,10 @@ const ground: PlanFloor = {
     x(905, 112, 282, door(190, 25)),
     x(1000, 112, 282, hinged("Southwest hall", 186, 17), hinged("Southwest hall", 267, 16)),
     y(194, 619, 846, shut(672), shut(803)),
-    y(288, 645, 846, shut(704), shut(812)),
+    x(680, 194, 288),
+    x(790, 194, 288),
+    y(288, 645, 846, { kind: "fullGlass", a: 683, b: 735 }, { kind: "fullGlass", a: 746, b: 769 },
+      { ...hinged("131", 776, 11), sign: { text: "131", on: "right" } }, { kind: "fullGlass", a: 782, b: 788 }, shut(812)),
     x(619, 112, 288, door(223, 27)),
     x(846, 112, 288),
     x(871, 112, 282, shut(169), shut(238)),
@@ -970,8 +1061,8 @@ const ground: PlanFloor = {
     y(732, 649, 751, hinged("136", 741)),
     y(620, 649, 751, hinged("136", 739)),
     // South classroom, lounge and reception.
-    y(347, 798, 837, hinged("Atrium", 827, 18)),
-    x(798, 327, 347),
+    // IMG_0685, 0 s: a glazed screen from the lift to 110, with the paired doors in it.
+    { ...y(347, 789, 837, hinged("Atrium", 827, 18)), style: "glass" },
     x(837, 327, 437, hinged("110", 427), { kind: "fullGlass", a: 348, b: 370 }, { kind: "fullGlass", a: 414, b: 421 }),
     y(327, 837, 906, hinged("110", 847)),
     y(437, 837, 918),
@@ -1018,6 +1109,8 @@ const ground: PlanFloor = {
     room("Tower lobby", 835, 860),
     room("North lobby", 770, 597),
     room("Café", 781, 603),
+    room("Motorsports 131", 265, 776),
+    room("131 rear benches", 246, 720),
   ],
   lights: [
     [399, 800],
@@ -1029,6 +1122,9 @@ const ground: PlanFloor = {
     [671, 693],
     [516, 880],
     [308, 718],
+    [311, 772],
+    [246, 765],
+    [232, 708],
     [912, 121],
     [190, 950],
     [905, 247],
@@ -1187,7 +1283,8 @@ export const FEATHERINGILL_INTERIOR: InteriorPlan = {
   elevators: [
     { car: "E1", at: [775, 775], faces: "left", floors: ["1", "2", "3"] },
     { car: "E2", at: [775, 799], faces: "left", floors: ["1", "2", "3"] },
-    { car: "E3", at: [365, 775], faces: "right", floors: ["1", "2", "3"] },
+    { car: "E3", at: [336, 775], faces: "left", floors: ["1"] },
+    { car: "E3", at: [365, 775], faces: "right", floors: ["2", "3"] },
   ],
   stairs: [
     { from: "B", to: "1", rect: serviceStair, up: "left", shape: "switchback", core: "rail" },

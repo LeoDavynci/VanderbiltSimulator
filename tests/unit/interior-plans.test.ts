@@ -371,7 +371,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
 
       it("fits the player through the teaching rooms and leaves each door approach clear", () => {
         const built = buildOnce(plan);
-        const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129", "172"].includes(d.name));
+        const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129", "172", "131"].includes(d.name));
         const scene = world(plan);
         try {
           // Ready shows paired side entrances to 132 and 136 around the recessed auditorium.
@@ -384,6 +384,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
             ["134", 484.5, 727, 2], ["134", 578.5, 727, 2],
             ["138", 732, 625, 1], ["138", 732, 643, 1], ["110", 427, 837, 1], ["110", 327, 847, 1],
             ["129", 371, 632, 1], ["129", 444, 625, 1],
+            ["131", 288, 776, 1],
             ["172", 867, 74, 2], ["172", 867, 160, 2], ["172", 873, 184, 1],
           ].sort());
           for (const door of doors) {
@@ -398,9 +399,23 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
         }
       });
 
+      it("walks from E3 through the Motorsports door and along the bench aisle", () => {
+        const scene = world(plan);
+        try {
+          const route = [324, 302, 288, 274, 240, 204].map(x => toUw(plan.frame, [x, 776]));
+          expect(scene.walk(0, route).stuck).toBeUndefined();
+          expect(scene.walk(0, route.reverse()).stuck).toBeUndefined();
+        } finally {
+          scene.dispose();
+        }
+      });
+
       it("ends both the west stair and E3 at floor 3", () => {
         expect(plan.floors.map(f => f.id)).toEqual(["B", "1", "2", "3"]);
-        expect(plan.elevators!.find(e => e.car === "E3")!.floors).toEqual(["1", "2", "3"]);
+        const stops = buildOnce(plan).elevators!.filter(e => e.car === "E3");
+        expect(stops.map(e => e.floor)).toEqual(["1", "2", "3"]);
+        expect(stops[0]!.nx).toBeCloseTo(-stops[1]!.nx);
+        expect(stops[0]!.nz).toBeCloseTo(-stops[1]!.nz);
         expect(plan.stairs!.some(s => s.to === "4")).toBe(false);
       });
 
@@ -909,6 +924,15 @@ describe("plan frames and checks", () => {
       floors: plan.floors.map((f) => (f.id !== "2" ? f : { ...f, walls: f.walls.map((w) => (w.at === 90 && w.dir === "x" ? { ...w, openings: w.openings!.slice(1) } : w)) })),
     });
     expect(problems(sealed)).toContainEqual(expect.stringContaining("room \"bedroom\" on floor 2 cannot be reached"));
+  });
+
+  it("links separate landings of one elevator and rejects duplicate stops", () => {
+    const split = (upper: string[]) => problems(plan => ({
+      ...plan, stairs: [],
+      elevators: [ ["B", "1"], upper ].map(floors => ({ ...plan.elevators![0]!, floors })),
+    }));
+    expect(split(["2"])).toEqual([]);
+    expect(split(["1", "2"])).toContain("elevator T1: duplicate floor stops");
   });
 
   it("reports a floor left without stairs or elevator, and a stair that is too steep", () => {
