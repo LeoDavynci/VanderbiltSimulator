@@ -200,7 +200,7 @@ export function Overview({ r, days, go }: { r: Report; days: number; go: (s: str
               </ResponsiveContainer>
             )}
           </div>
-          <small>{days === 1 ? "Hourly" : "Daily"} peaks · Nashville time</small>
+          <small>{(days === 1 || days === 7) ? "Hourly" : "Daily"} peaks · Nashville time</small>
         </section>
         <section className="panel">
           <div className="line">

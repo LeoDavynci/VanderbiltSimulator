@@ -46,6 +46,9 @@ export function centroid(poly: readonly (readonly [number, number])[]): { x: num
 
 export interface OtherPlayer { id: number; name: string; x: number; z: number; mobile?: boolean; tag?: boolean; bot?: boolean } // tag: in our tag game, drawn red. mobile: they play on a phone; unset for the Chancellor and Mr. C, as is bot (a fake player the relay runs)
 
+/** A name with whether a real person plays them, for the plates and lists of a development build. */
+export const markedName = (name: string, bot: boolean): string => `${bot ? "BOT" : "REAL"} · ${name}`;
+
 /** Names of the real people and of the fake players. The Chancellor and Mr. C are neither. */
 export function realAndBots(others: readonly OtherPlayer[]): { real: string[]; bots: string[] } {
   const named = (bot: boolean): string[] => others.filter((o) => o.bot === bot).map((o) => o.name);

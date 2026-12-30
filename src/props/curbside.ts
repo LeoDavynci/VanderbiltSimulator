@@ -49,3 +49,12 @@ export function walksToCurb<W extends CurbWay>(ways: readonly W[], blocked: (x: 
     return { ...w, points };
   }) };
 }
+
+/** The stretches of a walk that none of the kept lines draws, where `open` says a walk could be. Each reaches a little over its ends, so it joins up. */
+export function missingWalks(points: readonly [number, number][], kept: readonly (readonly [number, number][])[], open: (x: number, z: number) => boolean, G: { step: number; near: number; least: number }): [number, number][][] {
+  const drawn = (x: number, z: number): boolean => kept.some((l) => l.some((b, i) => { const a = l[i - 1]; if (!a) return false; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < G.near; }));
+  const fine: [number, number][] = [points[0]!]; for (let i = 1; i < points.length; i++) { const a = points[i - 1]!, b = points[i]!, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / G.step)); for (let k = 1; k <= n; k++) fine.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); }
+  const gone = fine.map(([x, z]) => !drawn(x, z) && open(x, z)), out: [number, number][][] = [];
+  for (let i = 0; i < fine.length; i++) if (gone[i]) { let j = i; while (gone[j + 1]) j++; const run = fine.slice(Math.max(0, i - 1), j + 2); if ((run.length - 1) * G.step >= G.least) out.push(run.map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100])); i = j; }
+  return out;
+}

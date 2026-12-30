@@ -256,7 +256,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 ## Streets
 
 Lanes are each way. Limits marked * are the usual one for that kind of street, not a posted one, and get no sign. Cars a day is the state's count.
-The map also has 1243 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
+The map also has 1234 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
 
 | Street | Pieces | Lanes | Limit (mph) | Cars a day |
 |---|---|---|---|---|
@@ -326,7 +326,7 @@ The map also has 1243 unnamed roads (parking lanes, alleys and driveways), which
 | Belmont Boulevard | 1 | 1+1 | 25 | 1203 |
 | Blakemore Avenue | 10 | 2+3, 1+1, 2+2+turn, 2+4 | 30*, 25*, 35 | 23323 |
 | Brandau Place | 1 | 1+1 | 25* | 458 |
-| Broadway | 49 | 1+1+turn, 1+1, 1+3, 2+2, 2+3, 3+4, 3+3, 3+3+turn, 2+2+turn | 35* | 11738 |
+| Broadway | 49 | 1+1+turn, 1+1, 1+3, 2+2, 2+3, 3+3, 2+2+turn, 3+3+turn, 3+4 | 35* | 11738 |
 | Burch Avenue | 1 | 1+1 | 25* | 1239 |
 | C1TY Boulevard | 1 | 1+1 | 25 |  |
 | Calhoun Avenue | 2 | 1+1 | 25* | 32 |

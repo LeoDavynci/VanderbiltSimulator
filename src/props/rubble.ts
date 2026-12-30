@@ -26,7 +26,7 @@ function invI(b: Box, x: number, y: number, z: number, out: number[]): void {
   const r = b.r, [a, c, d] = b.h, k = 3 / b.mass, lx = (r[0]! * x + r[3]! * y + r[6]! * z) * k / (c * c + d * d), ly = (r[1]! * x + r[4]! * y + r[7]! * z) * k / (a * a + d * d), lz = (r[2]! * x + r[5]! * y + r[8]! * z) * k / (a * a + c * c);
   out[0] = r[0]! * lx + r[1]! * ly + r[2]! * lz; out[1] = r[3]! * lx + r[4]! * ly + r[5]! * lz; out[2] = r[6]! * lx + r[7]! * ly + r[8]! * lz;
 }
-const T1 = [0, 0, 0], T2 = [0, 0, 0];
+const T1 = [0, 0, 0];
 /** Pushes a box with an impulse at a point, given from its middle. */
 export function kick(b: Box, jx: number, jy: number, jz: number, x: number, y: number, z: number): void {
   b.v[0] += jx / b.mass; b.v[1] += jy / b.mass; b.v[2] += jz / b.mass;
@@ -70,6 +70,12 @@ export function split(b: Box): Box[] {
   return out;
 }
 
+/** How much an impulse of one along (dx, dy, dz), at (ax, ay, az) from the middle of b, changes b's speed there along it. */
+function give(b: Box, ax: number, ay: number, az: number, dx: number, dy: number, dz: number): number {
+  invI(b, ay * dz - az * dy, az * dx - ax * dz, ax * dy - ay * dx, T1);
+  return 1 / b.mass + dx * (T1[1]! * az - T1[2]! * ay) + dy * (T1[2]! * ax - T1[0]! * az) + dz * (T1[0]! * ay - T1[1]! * ax);
+}
+
 /** One contact: b is hit at (x, y, z) with the normal pointing out of `other` toward b. Returns the closing speed. */
 function solve(b: Box, other: Box | null, x: number, y: number, z: number, nx: number, ny: number, nz: number, C: RubbleConfig): number {
   const ax = x - b.p[0], ay = y - b.p[1], az = z - b.p[2]; let vx = b.v[0] + b.w[1] * az - b.w[2] * ay, vy = b.v[1] + b.w[2] * ax - b.w[0] * az, vz = b.v[2] + b.w[0] * ay - b.w[1] * ax;
@@ -77,15 +83,9 @@ function solve(b: Box, other: Box | null, x: number, y: number, z: number, nx: n
   if (o) { vx -= o.v[0] + o.w[1] * bz - o.w[2] * by; vy -= o.v[1] + o.w[2] * bx - o.w[0] * bz; vz -= o.v[2] + o.w[0] * by - o.w[1] * bx; }
   const vn = vx * nx + vy * ny + vz * nz;
   if (vn >= 0) return 0;
-  /** How much an impulse of one along (dx, dy, dz) changes the speed at the contact along it. */
-  const give = (dx: number, dy: number, dz: number): number => {
-    invI(b, ay * dz - az * dy, az * dx - ax * dz, ax * dy - ay * dx, T1); let k = 1 / b.mass + dx * (T1[1]! * az - T1[2]! * ay) + dy * (T1[2]! * ax - T1[0]! * az) + dz * (T1[0]! * ay - T1[1]! * ax);
-    if (o) { invI(o, by * dz - bz * dy, bz * dx - bx * dz, bx * dy - by * dx, T2); k += 1 / o.mass + dx * (T2[1]! * bz - T2[2]! * by) + dy * (T2[2]! * bx - T2[0]! * bz) + dz * (T2[0]! * by - T2[1]! * bx); }
-    return k;
-  };
-  const jn = (-(1 + (vn < -1 ? C.bounce : 0)) * vn) / give(nx, ny, nz);
+  const jn = (-(1 + (vn < -1 ? C.bounce : 0)) * vn) / (give(b, ax, ay, az, nx, ny, nz) + (o ? give(o, bx, by, bz, nx, ny, nz) : 0));
   let tx = vx - vn * nx, ty = vy - vn * ny, tz = vz - vn * nz; const slide = Math.hypot(tx, ty, tz); let jt = 0;
-  if (slide > 1e-4) { tx /= slide; ty /= slide; tz /= slide; jt = Math.min(slide / give(tx, ty, tz), C.friction * jn); }
+  if (slide > 1e-4) { tx /= slide; ty /= slide; tz /= slide; jt = Math.min(slide / (give(b, ax, ay, az, tx, ty, tz) + (o ? give(o, bx, by, bz, tx, ty, tz) : 0)), C.friction * jn); }
   const jx = nx * jn - tx * jt, jy = ny * jn - ty * jt, jz = nz * jn - tz * jt;
   kick(b, jx, jy, jz, ax, ay, az); if (o) kick(o, -jx, -jy, -jz, bx, by, bz);
   return -vn;
@@ -108,6 +108,8 @@ function inside(o: Box, x: number, y: number, z: number): boolean {
   HIT[0] = r[k]! * s; HIT[1] = r[k + 3]! * s; HIT[2] = r[k + 6]! * s; HIT[3] = Math.min(ea, eb, ec);
   return true;
 }
+/** Whether a point is near enough to a box that it could be in it. Cheap, and turns most of them down. */
+const close = (o: Box, x: number, y: number, z: number): boolean => { const p = o.p, dx = x - p[0], dy = y - p[1], dz = z - p[2]; return dx * dx + dy * dy + dz * dz < o.reach * o.reach; };
 const len = (v: readonly [number, number, number]): number => Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 
 export class Rubble {
@@ -163,8 +165,8 @@ export class Rubble {
         if (y < g) { this.feet++; hard = Math.max(hard, solve(b, null, x, y, z, 0, 1, 0, C)); b.p[1] += Math.max(0, g - y - C.slop) * C.push; }
         if (b.light) continue;
         const k = this.key(x, y, z), still = this.fixed.get(k), moving = this.cells.get(k);
-        if (still) for (let n = still.length - 1; n >= 0; n--) hard = Math.max(hard, this.touch(b, still[n]!, x, y, z));
-        if (moving) for (let n = 0; n < moving.length; n++) if (moving[n] !== i) hard = Math.max(hard, this.touch(b, moving[n]!, x, y, z));
+        if (still) for (let n = still.length - 1; n >= 0; n--) if (close(boxes[still[n]!]!, x, y, z)) hard = Math.max(hard, this.touch(b, still[n]!, x, y, z));
+        if (moving) for (let n = 0; n < moving.length; n++) if (moving[n] !== i && close(boxes[moving[n]!]!, x, y, z)) hard = Math.max(hard, this.touch(b, moving[n]!, x, y, z));
       }
       if (!b.light) this.pokes(b);
       if (hard > 1.5) this.world.landed(i, hard);
@@ -191,16 +193,19 @@ export class Rubble {
     return v;
   }
   private seen: number[] = [];
+  /** The round of pokes() that last saw each box, so none is looked at twice. */
+  private marks: number[] = [];
+  private round = 0;
   /** Corners of standing and sleeping boxes that stick into a loose one: a slab coming down on a post. */
   private pokes(b: Box): void {
-    const { boxes } = this.world, seen = this.seen, r = b.reach; seen.length = 0;
-    const near = (l: number[] | undefined): void => { if (l) for (let n = 0; n < l.length; n++) if (!seen.includes(l[n]!)) seen.push(l[n]!); }, c = this.C.cell, n = r > c * 0.75 ? 1 : 0, d = n ? r * 0.7 : 0;
+    const { boxes } = this.world, { seen, marks } = this, r = b.reach, round = ++this.round; seen.length = 0;
+    const near = (l: number[] | undefined): void => { if (l) for (let n = 0; n < l.length; n++) if (marks[l[n]!] !== round) { marks[l[n]!] = round; seen.push(l[n]!); } }, c = this.C.cell, n = r > c * 0.75 ? 1 : 0, d = n ? r * 0.7 : 0;
     for (let x = -n; x <= n; x++) for (let y = -n; y <= n; y++) for (let z = -n; z <= n; z++) near(this.fixed.get(this.key(b.p[0] + x * d, b.p[1] + y * d, b.p[2] + z * d)));
     for (let k = 0; k < seen.length; k++) {
       const j = seen[k]!, o = boxes[j]!, far = o.reach + r, dx = o.p[0] - b.p[0], dy = o.p[1] - b.p[1], dz = o.p[2] - b.p[2]; if (dx * dx + dy * dy + dz * dz > far * far) continue;
       corners(o, THEIRS);
       for (let q = 0; q < 8 && o.phase !== "loose"; q++) {
-        const x = THEIRS[q * 3]!, y = THEIRS[q * 3 + 1]!, z = THEIRS[q * 3 + 2]!; if (!inside(b, x, y, z)) continue;
+        const x = THEIRS[q * 3]!, y = THEIRS[q * 3 + 1]!, z = THEIRS[q * 3 + 2]!; if (!close(b, x, y, z) || !inside(b, x, y, z)) continue;
         this.feet++;
         const nx = -HIT[0]!, ny = -HIT[1]!, nz = -HIT[2]!, out = Math.max(0, HIT[3]! - this.C.slop) * this.C.push, v = solve(b, o, x, y, z, nx, ny, nz, this.C);
         b.p[0] += nx * out; b.p[1] += ny * out; b.p[2] += nz * out; this.jolt(o, j, (v * b.mass) / (o.mass + b.mass));

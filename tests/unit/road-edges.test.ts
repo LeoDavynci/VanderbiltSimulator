@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { walksToCurb, type CurbWay } from "../../src/props/curbside";
+import { CORNER_PATHS } from "../../shared/midtownCorner";
+import { cornerPads, type CornerWay } from "../../src/props/cornerPads";
+import { missingWalks, walksToCurb, type CurbWay } from "../../src/props/curbside";
 import { layStalls, stallLines } from "../../src/props/parkingLot";
 import { pointInPolygon } from "../../src/props/streetProps";
 import { roadTest } from "../../src/props/roadSurface";
-import { taperRoads, widthAt, widthOf } from "../../src/props/roadTaper";
+import { closeJoints, taperRoads, widthAt, widthOf } from "../../src/props/roadTaper";
 import { bufferPolyline } from "../../src/world/pathsGeometry";
 
 const road = (id: string, width: number, points: [number, number][]): CurbWay => ({ id, kind: "road", width, points });
@@ -64,4 +66,34 @@ describe("the parking lots", () => {
     const lane: [number, number][] = [[0, 9], [40, 9]], stalls = layStalls([[0, 0], [40, 0], [40, 18], [0, 18]], [lane], (x) => x > 30);
     expect(stalls.length).toBeGreaterThan(12); for (const s of stalls) { expect(Math.abs(s.z - 9)).toBeGreaterThan(CONFIG.parkingLots.aisle / 2 + 2); expect(s.x).toBeLessThan(30); }
   });
+});
+
+describe("two pieces of a street at a slight bend", () => {
+  const bend = 0.3, pieces = [road("a", 16, [[-50, 0], [0, 0]]), road("b", 16, [[0, 0], [50 * Math.cos(bend), 50 * Math.sin(bend)]])], outer: [number, number] = [8 * Math.sin(bend / 2) * 0.97, -8 * Math.cos(bend / 2) * 0.97];
+  it("leave no wedge of grass on the outside", () => { const drawn = (list: readonly CurbWay[]): boolean => list.some((r) => { const b = bufferPolyline(r.points, r.width, 4)!; return pointInPolygon(...outer, [...b.left, ...[...b.right].reverse()]); });
+    expect(drawn(pieces)).toBe(false); expect(drawn(closeJoints(pieces))).toBe(true); });
+  it("stay as they are at a real corner, and where nothing goes on", () => { const square = [road("a", 8, [[-50, 0], [0, 0]]), road("b", 8, [[0, 0], [0, 50]])]; expect(closeJoints(square)).toEqual(square); });
+});
+
+describe("street corners", () => {
+  const street = (points: [number, number][], width = 10): CornerWay => ({ kind: "road", width, points }), walk = (points: [number, number][]): CornerWay => ({ kind: "sidewalk", width: 2, points });
+  const cross = { x: 0, z: 0, arms: [0, 1, 2, 3].map((k) => ({ yaw: (k * Math.PI) / 2, half: 5 })) }, roads = [street([[-60, 0], [60, 0]]), street([[0, -60], [0, 60]])];
+  const walks = [walk([[-60, 9], [-9, 9], [-9, 60]]), walk([[9, 60], [9, 9], [60, 9]])], inside = (x: number, z: number, pads: ReturnType<typeof cornerPads>): boolean => pads.some((p) => pointInPolygon(x, z, p.points) && !p.holes.some((h) => pointInPolygon(x, z, h)));
+  it("are paved from the walk to the curb, and only there", () => {
+    const pads = cornerPads(cross, [...roads, ...walks], []); expect(inside(7, 7, pads)).toBe(true); expect(inside(-7, 7, pads)).toBe(true);
+    expect(inside(0, 0, pads)).toBe(false); expect(inside(3, 20, pads)).toBe(false); expect(inside(7, 40, pads)).toBe(false); expect(inside(7, -7, pads)).toBe(false); // no walk there, no paving
+  });
+  it("leave a tree its square of ground", () => { expect(inside(7, 7, cornerPads(cross, [...roads, ...walks], [[[6.4, 6.4], [7.6, 6.4], [7.6, 7.6], [6.4, 7.6]]]))).toBe(false); });
+  it("leave the drives of the lots at 21st and Grand, whose names begin much the same", () => {
+    const ids = (JSON.parse(readFileSync("public/world/paths.json", "utf8")) as { id: string }[]).map((p) => p.id); for (const d of CORNER_PATHS) expect(ids, d.id).toContain(d.id);
+  });
+  it("are paved in the world, at every traffic light of campus", () => {
+    const pads = (JSON.parse(readFileSync("public/world/paths.json", "utf8")) as { id: string; area?: boolean; kind: string }[]).filter((p) => p.id.startsWith("curbcorner/")); expect(pads.length).toBeGreaterThan(150); expect(pads.every((p) => p.area && p.kind === "sidewalk")).toBe(true);
+  });
+});
+
+describe("a sidewalk that is drawn only in parts", () => {
+  const G = CONFIG.pathStyle.walkGaps, line: [number, number][] = [[0, 0], [40, 0]], kept: [number, number][][] = [[[0, 0], [10, 0]], [[30, 0], [40, 0]]];
+  it("gets the rest back, joined to what is there", () => { const [gap, ...more] = missingWalks(line, kept, () => true, G); expect(more).toEqual([]); expect(gap![0]![0]).toBeLessThanOrEqual(11); expect(gap!.at(-1)![0]).toBeGreaterThanOrEqual(29); });
+  it("but not where something else lies, nor in bits", () => { expect(missingWalks(line, kept, () => false, G)).toEqual([]); expect(missingWalks(line, kept, (x) => x > 18 && x < 20, G)).toEqual([]); });
 });

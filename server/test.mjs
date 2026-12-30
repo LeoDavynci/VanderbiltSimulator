@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { toWorld } from "../src/modes/kick.ts";
 import { scoreKick } from "../src/net/kickBoard.ts";
+import { circuitLap, courseAt } from "../src/modes/grandPrixDrive.ts";
+import { encodePose, MAX_PLAYERS } from "../src/net/protocol.ts";
 import { CONFIG } from "../src/core/config.ts";
 import { MAX_PLAYERS } from "../src/net/protocol.ts";
 import { roundPoints } from "../src/net/discBoard.ts";
@@ -23,6 +25,43 @@ const pose = (x) => { const b = new DataView(new ArrayBuffer(20)); b.setUint8(0,
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ok = true;
 const check = (cond, msg) => { console.log((cond ? "PASS " : "FAIL ") + msg); ok &&= cond; };
+
+// Run the FSAE time trial alongside the other checks so its real clock adds no wait.
+async function campusLap() {
+  const circuit = "gp" + Date.now();
+  const enter = async (name) => {
+    const c = await open(name, circuit);
+    c.boards = [];
+    c.ws.addEventListener("message", (e) => {
+      if (typeof e.data !== "string" || e.data === "pong") return;
+      const m = JSON.parse(e.data);
+      if (m.t === "gpboard") c.boards.push(m.board);
+    });
+    c.ws.send(JSON.stringify({ t: "hi", name, look: null, social: true }));
+    return c;
+  };
+  const driver = await enter("Alex"), fan = await enter("Quinn");
+  const send = (t, sec) => driver.ws.send(JSON.stringify({ t, sec }));
+  send("gpstart"); send("gptime", 78); await wait(200);
+  check(driver.boards.at(-1)?.length === 0 && !fan.boards.length, "an unseen Grand Prix lap cannot make the board");
+  const start = Date.now(), seconds = 80;
+  send("gpstart");
+  for (let i = 0; i <= seconds * 4; i++) {
+    const { x, z, yaw } = courseAt(circuitLap.length * i / (seconds * 4));
+    driver.ws.send(encodePose({ x, y: 0, z, ride: 3, fsae: true, grounded: true, yaw, speed: circuitLap.length / seconds, vy: 0 }));
+    if (i < seconds * 4) await wait(Math.max(0, start + (i + 1) * 250 - Date.now()));
+  }
+  send("gptime", seconds); await wait(300);
+  check(fan.boards.at(-1)?.[0]?.name === "Alex" && fan.boards.at(-1)[0].sec === seconds, "the room hears about a lap the FSAE car drove");
+  send("gptime", seconds - 1); await wait(200);
+  check(driver.boards.at(-1)?.[0]?.sec === seconds && fan.boards.length === 1, "a second finish cannot replace the first lap");
+  driver.ws.close(); fan.ws.close();
+  const late = await enter("Jean");
+  late.ws.send(JSON.stringify({ t: "gpask" })); await wait(200);
+  check(late.boards.at(-1)?.[0]?.sec === seconds, "the Grand Prix leaderboard survives the racers leaving");
+  late.ws.close();
+}
+const grandPrix = campusLap();
 
 // Karting: its clocks run for 40 s, so the race starts here and is checked at the end.
 const hall = "k1" + Date.now(), driver = async (name) => {
@@ -388,4 +427,5 @@ if (!process.env.URL) {
   k1.ws.close();
 }
 
+await grandPrix;
 process.exit(ok ? 0 : 1);

@@ -45,6 +45,12 @@ export class Route implements System {
 
   get current(): RouteView | null { return this.view; }
 
+  /** The way between two places over the same ways, or a straight line. For someone who walks it themselves, such as a tour guide. */
+  plan(from: Pt, to: Pt): readonly Pt[] {
+    if (!this.graph && this.ways) this.graph = buildRouteGraph(this.ways, R.kinds, R.joinM);
+    return this.graph ? findRoute(this.graph, from, to, R.snapM).points : [from, to];
+  }
+
   private search(): void {
     const goal = this.goal;
     if (!goal) return;

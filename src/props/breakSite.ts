@@ -10,6 +10,9 @@ type V3 = readonly [number, number, number];
 const CARRIES: ReadonlySet<Matter> = new Set(["brick", "concrete", "wood", "steel", "roof", "crate", "tank"]), BONDS: ReadonlySet<Matter> = new Set(["brick", "concrete", "wood", "steel", "roof", "sign", "glass", "tank"]);
 const noise = (i: number, k: number): number => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 
+/** How much a site may cost: the most loose bits, seconds a step, the most steps a frame, and the milliseconds after which a frame leaves the rest for the next one. */
+export interface Effort { readonly chunks: number; readonly step: number; readonly maxSteps: number; readonly budgetMs: number }
+
 export class BreakSite {
   readonly boxes: Box[] = [];
   /** What each box is made of, and the piece it came from. Chunks come after the pieces. */
@@ -32,7 +35,7 @@ export class BreakSite {
   private spare = 0;
   touched = false;
 
-  constructor(readonly pieces: readonly Piece[], private base: (building: number) => number, ground: (x: number, z: number) => number, private onLand: (i: number, speed: number) => void = () => undefined) {
+  constructor(readonly pieces: readonly Piece[], private base: (building: number) => number, ground: (x: number, z: number) => number, private onLand: (i: number, speed: number) => void = () => undefined, private effort: Effort = C.effort) {
     const world: World = { boxes: this.boxes, ground, knocked: (i) => { if (i < pieces.length) this.release(i); }, landed: (i, v) => { const m = C.matter[this.of[i]!.matter]; this.onLand(i, v); if (i < pieces.length && v > m.cracks) this.shatter(i); } };
     pieces.forEach((p, i) => { this.boxes.push(this.home(p)); this.of.push({ matter: p.matter, piece: i }); this.soot.push(0); });
     this.droop = new Float32Array(pieces.length); this.sag = new Float32Array(pieces.length); this.health = new Float32Array(pieces.length).fill(1);
@@ -81,7 +84,7 @@ export class BreakSite {
   }
   /** Breaks a loose box in four, as long as there is room for more bits. */
   private shatter(i: number): void {
-    const b = this.boxes[i]!; if (b.phase !== "loose" || this.boxes.length - this.pieces.length + 4 > C.chunks) return;
+    const b = this.boxes[i]!; if (b.phase !== "loose" || this.boxes.length - this.pieces.length + 4 > this.effort.chunks) return;
     split(b).forEach((c, k) => { for (let q = 0; q < 3; q++) { c.v[q]! += (noise(i * 4 + k, q) - 0.5) * 2.4; c.w[q]! += (noise(i * 4 + k, q + 5) - 0.5) * 5; } this.boxes.push(c); this.of.push({ matter: this.of[i]!.matter, piece: this.of[i]!.piece }); this.soot.push(this.soot[i]! * (0.6 + 0.4 * noise(i, k))); this.rubble.free(this.boxes.length - 1); });
     this.rubble.drop(i); this.revision++;
   }
@@ -91,8 +94,8 @@ export class BreakSite {
     if (this.dirty.size) this.settle();
     if (this.queue.length) { const due = this.queue.filter((q) => q.at <= this.clock); if (due.length) { this.queue = this.queue.filter((q) => q.at > this.clock); for (const { i, crush } of due) if (this.boxes[i]!.phase === "stands") { this.release(i); if (crush) { this.shatter(i); continue; } this.boxes[i]!.w[2] += (noise(i, 1) - 0.5) * 0.5; this.boxes[i]!.w[0] += (noise(i, 2) - 0.5) * 0.5; } } }
     const ease = Math.min(1, dt * C.sagEase); for (let i = 0; i < this.pieces.length; i++) if (this.boxes[i]!.phase === "stands") this.droop[i]! += (this.sag[i]! - this.droop[i]!) * ease;
-    this.spare = Math.min(this.spare + dt, C.step * C.maxSteps); let steps = 0;
-    if (this.rubble.awake) while (this.spare >= C.step) { this.spare -= C.step; this.rubble.step(C.step); steps++; } else this.spare = 0;
+    const { step, maxSteps, budgetMs } = this.effort, from = performance.now(); this.spare = Math.min(this.spare + dt, step * maxSteps); let steps = 0;
+    if (this.rubble.awake) while (this.spare >= step && (!steps || performance.now() - from < budgetMs)) { this.spare -= step; this.rubble.step(step); steps++; } else this.spare = 0; // too slow for real time: it falls in slow motion, and the picture keeps up
     if (steps && !this.rubble.awake) this.revision++;
     return steps;
   }

@@ -5,7 +5,7 @@ import { BOARDS, BUILDINGS, fromLot, inLot, LOT_AT, LOT_YAW, PIECES, toLot, type
 import type { Sign } from "../../shared/broadway/kit";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
-import { uploadOnce } from "../core/gpuMemory";
+import { isLite, uploadOnce } from "../core/gpuMemory";
 import type { System } from "../core/game";
 import type { Walker } from "../player/walker";
 import { BreakSite } from "../props/breakSite";
@@ -53,6 +53,8 @@ type Cloud = "dust" | "smoke" | "fire";
 type Pose = { p: [number, number, number]; q: [number, number, number, number] };
 
 export class TestLot implements System, LocalBlast {
+  /** On a phone: fewer bits, clouds and steps. */
+  private lite: boolean;
   readonly site: BreakSite;
   private root: TransformNode;
   private groups = new Map<string, Group>();
@@ -78,7 +80,8 @@ export class TestLot implements System, LocalBlast {
     const high = (lx: number, lz: number): number => { const [x, z] = fromLot(lx, lz); return heightAt(x, z); };
     this.bases = BUILDINGS.map((b) => { let top = -Infinity; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) top = Math.max(top, high(b.x + (b.hx * i) / 4, b.z + (b.hz * j) / 4)); return top + C.slab.rise; });
     const ground = (x: number, z: number): number => { const k = BUILDINGS.findIndex((b) => Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz); return k >= 0 ? this.bases[k]! : high(x, z); };
-    this.site = new BreakSite(PIECES, (b) => this.bases[b]!, ground, (i, speed) => this.landed(i, speed));
+    this.lite = isLite(scene);
+    this.site = new BreakSite(PIECES, (b) => this.bases[b]!, ground, (i, speed) => this.landed(i, speed), this.lite ? C.lite.effort : C.effort);
     this.root = new TransformNode("testLot", scene); this.root.position.set(LOT_AT[0], 0, LOT_AT[1]); this.root.rotation.y = LOT_YAW;
     this.solid = new Mesh("testLot_solid", scene); this.solid.parent = this.root; this.solid.isVisible = false; this.solid.isPickable = false; this.solid.material = this.material("brick"); // never drawn, but the engine only stops a walker on both sides of a mesh that has a material
     this.solid.checkCollisions = true; // from the start: the walker lists what is solid when a mesh is added (MeshList)
@@ -89,7 +92,7 @@ export class TestLot implements System, LocalBlast {
 
   private material(matter: Matter): StandardMaterial {
     let m = this.paint.get(matter); if (m) return m;
-    m = new StandardMaterial(`testLot_${matter}`, this.scene); const n = C.texture, t = new DynamicTexture(`testLot_${matter}`, { width: n, height: n }, this.scene, true);
+    m = new StandardMaterial(`testLot_${matter}`, this.scene); const n = this.lite ? C.lite.texture : C.texture, t = new DynamicTexture(`testLot_${matter}`, { width: n, height: n }, this.scene, true);
     paintMatter(t.getContext() as unknown as G, matter, n); uploadOnce(t); t.anisotropicFilteringLevel = 8; m.diffuseTexture = t; m.specularColor = new Color3(0.04, 0.04, 0.04);
     if (matter === "glass") { m.alpha = 0.62; m.specularColor = new Color3(0.4, 0.4, 0.4); m.backFaceCulling = false; }
     this.paint.set(matter, m); return m;
@@ -136,15 +139,17 @@ export class TestLot implements System, LocalBlast {
   /** Writes where every piece is into the instance buffers. */
   private pose(): void {
     for (const g of this.groups.values()) {
-      let n = 0; const m = g.matrices;
+      let n = 0, moved = g.mesh.thinInstanceCount !== g.members.length; const m = g.matrices;
       for (const i of g.members) {
-        const gone = this.site.boxes[i]!.phase === "gone", { p, q: [x, y, z, w] } = this.at(i), o = n * 16, s = gone ? 0 : 1; // a broken piece keeps its slot, so colors stay put
-        m[o] = (1 - 2 * (y * y + z * z)) * s; m[o + 1] = 2 * (x * y + z * w) * s; m[o + 2] = 2 * (x * z - y * w) * s; m[o + 3] = 0;
+        const gone = this.site.boxes[i]!.phase === "gone", { p, q: [x, y, z, w] } = this.at(i), o = n * 16, s = gone ? 0 : 1, turned = (1 - 2 * (y * y + z * z)) * s; // a broken piece keeps its slot, so colors stay put
+        if (!moved && !this.rising && !(Math.abs(m[o + 12]! - p[0]) + Math.abs(m[o + 13]! - p[1]) + Math.abs(m[o + 14]! - p[2]) + Math.abs(m[o]! - turned) > 1e-5) && this.site.boxes[i]!.phase !== "loose") { n++; continue; }
+        moved = true;
+        m[o] = turned; m[o + 1] = 2 * (x * y + z * w) * s; m[o + 2] = 2 * (x * z - y * w) * s; m[o + 3] = 0;
         m[o + 4] = 2 * (x * y - z * w) * s; m[o + 5] = (1 - 2 * (x * x + z * z)) * s; m[o + 6] = 2 * (y * z + x * w) * s; m[o + 7] = 0;
         m[o + 8] = 2 * (x * z + y * w) * s; m[o + 9] = 2 * (y * z - x * w) * s; m[o + 10] = (1 - 2 * (x * x + y * y)) * s; m[o + 11] = 0;
         m[o + 12] = p[0]; m[o + 13] = p[1]; m[o + 14] = p[2]; m[o + 15] = 1; n++;
       }
-      g.mesh.thinInstanceCount = n; g.mesh.thinInstanceBufferUpdated("matrix"); g.mesh.setEnabled(n > 0);
+      if (moved) { g.mesh.thinInstanceCount = n; g.mesh.thinInstanceBufferUpdated("matrix"); } // only what moved goes to the graphics card g.mesh.setEnabled(n > 0);
     }
     for (const s of this.signs) { const { p, q } = this.at(s.i); s.mesh.position.set(...p); s.mesh.rotationQuaternion?.set(...q); s.mesh.setEnabled(this.site.boxes[s.i]!.phase !== "gone"); }
   }
@@ -201,7 +206,7 @@ export class TestLot implements System, LocalBlast {
   }
   /** A soft round cloud that drifts, grows and fades. */
   private cloud(kind: Cloud, from: Vector3, drift: Vector3, size: readonly [number, number], sec: number, thick: number): void {
-    if (this.clouds.length >= C.dust.most) return;
+    if (this.clouds.length >= (this.lite ? C.lite.clouds : C.dust.most)) return;
     const mesh = this.spare.pop() ?? MeshBuilder.CreatePlane("testLotDust", { size: 1 }, this.scene);
     mesh.material = this.cloudPaint(kind); mesh.billboardMode = Mesh.BILLBOARDMODE_ALL; mesh.isPickable = false; mesh.setEnabled(true); mesh.visibility = 0; mesh.position.copyFrom(from);
     this.clouds.push({ mesh, age: 0, from, drift, size, sec, thick });
@@ -218,8 +223,9 @@ export class TestLot implements System, LocalBlast {
   /** The fireball going off: a flash, tongues of fire, then smoke that climbs. */
   private burst(at: Vector3): void {
     const B = C.burst; this.cloud("fire", at.clone(), Vector3.Zero(), [B.size, B.size * 1.6], B.flashSec, 1);
-    for (let i = 0; i < B.count; i++) {
-      const a = (i / B.count) * Math.PI * 2 + spot(i, 31), out = new Vector3(Math.cos(a), 0.25 + spot(i, 32), Math.sin(a)).scaleInPlace(B.size * 0.5);
+    const count = this.lite ? C.lite.burst : B.count;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + spot(i, 31), out = new Vector3(Math.cos(a), 0.25 + spot(i, 32), Math.sin(a)).scaleInPlace(B.size * 0.5);
       this.cloud("fire", at.add(out.scale(0.25)), out, [B.size * 0.5, B.size * 0.15], B.fireSec * (0.7 + 0.6 * spot(i, 33)), 0.9);
       this.cloud("smoke", at.add(out.scale(0.4)), out.scale(0.7).addInPlaceFromFloats(0, B.climb * (0.6 + 0.8 * spot(i, 34)), 0), [B.size * 0.35, B.size * 1.15], B.smokeSec * (0.7 + 0.5 * spot(i, 35)), B.thick);
     }
@@ -246,7 +252,7 @@ export class TestLot implements System, LocalBlast {
     });
     if (!near) return;
     this.solidAge += dt;
-    if (this.solidRevision !== this.site.revision && this.solidAge > 0.25 && !this.rising) this.rebuildSolid();
+    if (this.solidRevision !== this.site.revision && this.solidAge > (this.lite ? C.lite.solidSec : C.solidSec) && !this.rising) this.rebuildSolid();
     if (this.rising) { this.rising.age += dt; if (this.rising.age >= C.rebuildSec) this.rising = null; this.pose(); return; }
     if (this.quiet) return;
     const from = performance.now(); this.cost.steps = this.site.update(dt); this.cost.last = performance.now() - from; this.cost.worst = Math.max(this.cost.worst, this.cost.last);

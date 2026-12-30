@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Division Street and Broadway at 19th",
+      "buildings": [
+        "way/683936771",
+        "way/683936786",
+        "way/683936791",
+        "way/683962462"
+      ],
+      "score": 80.9,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 29: rebuilt from the aerial, the laser scan and Google Earth, first check 64, now 80.9"
+      ]
+    }
+  ]
+}

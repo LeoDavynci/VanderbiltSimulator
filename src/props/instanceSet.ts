@@ -36,7 +36,7 @@ export class InstanceSet implements System {
   private readonly shadowBuckets: Buckets;
   private readonly shape: Pick<ViewCone, "center" | "half"> | null;
   private lastCone: number | null = null;
-  private readonly nearby: ReturnType<typeof indexInstances>;
+  private nearby: ReturnType<typeof indexInstances>;
   private timer: number;
   private readonly refillInterval: number;
   private readonly lastCamPos = new Vector3(Infinity, Infinity, Infinity);
@@ -90,6 +90,12 @@ export class InstanceSet implements System {
     cam.getWorldMatrix().getRow(2)!.toVector3().normalizeToRef(now); // also brings globalPosition up to date
     const turned = Math.acos(Math.min(1, Vector3.Dot(now, this.lastCamFwd)));
     return turned + (this.cone(cam) ?? Math.PI) - this.lastCone > V.marginDeg * RAD || Vector3.DistanceSquared(cam.globalPosition, this.lastCamPos) > V.marginM ** 2;
+  }
+
+  /** Rebuild the draw index only when a temporary surface comes or goes. Keep every original transform. */
+  cover(test?: (x: number, z: number) => boolean): void {
+    this.nearby = indexInstances(this.matrices, test);
+    this.refill(true);
   }
 
   /** Hide hit instances immediately, then return a callback that raises them back to their original position. */

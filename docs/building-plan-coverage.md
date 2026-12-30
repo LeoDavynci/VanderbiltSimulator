@@ -24,10 +24,10 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F3 | 79 |
 | F4 | 5 |
 | F5 | 10 |
-| F6 | 40 |
+| F6 | 39 |
 | F7 | 560 |
 | F8 | 12 |
-| F9 | 700 |
+| F9 | 701 |
 
 | Decided by | Count |
 |---|---|

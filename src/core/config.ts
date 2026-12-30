@@ -134,6 +134,12 @@ export const CONFIG = {
       // opt-in Lower Broadway (shared/broadway): painted and bare brick, then smooth stone, metal, boards and glass
       brick_bw_red: { base: [0.6, 0.27, 0.2], line: [0.75, 0.338, 0.25] },
       brick_bw_orange: { base: [0.7, 0.38, 0.25], line: [0.875, 0.475, 0.312] },
+      brick_bw_sand: { base: [0.76, 0.59, 0.41], line: [0.66, 0.51, 0.36] }, // warm sandstone brick of the West End shops
+      brick_bw_ivory: { base: [0.85, 0.78, 0.66], line: [0.75, 0.68, 0.57] }, // the cathedral
+      brick_bw_sandstone: { base: [0.74, 0.645, 0.55], line: [0.65, 0.56, 0.47] }, // West End United Methodist
+      brick_bw_umber: { base: [0.55, 0.33, 0.27], line: [0.47, 0.28, 0.23] }, // 2222 Elliston
+      brick_bw_buff: { base: [0.9, 0.755, 0.57], line: [0.8, 0.67, 0.5] }, // the cathedral's school and rectory
+      brick_bw_clay: { base: [0.9, 0.545, 0.44], line: [0.8, 0.49, 0.41] }, // the Broadview, lighter and pinker
       brick_bw_brown: { base: [0.43, 0.28, 0.22], line: [0.537, 0.35, 0.275] },
       brick_bw_dark: { base: [0.25, 0.2, 0.19], line: [0.312, 0.25, 0.237] },
       brick_bw_gray: { base: [0.44, 0.44, 0.45], line: [0.55, 0.55, 0.562] },
@@ -143,8 +149,17 @@ export const CONFIG = {
       plain_bw_pink: { base: [0.85, 0.64, 0.61], line: [0.799, 0.602, 0.573] },
       plain_bw_cream: { base: [0.87, 0.8, 0.62], line: [0.818, 0.752, 0.583] },
       plain_bw_redPaint: { base: [0.63, 0.17, 0.15], line: [0.592, 0.160, 0.141] },
+      plain_bw_charcoal: { base: [0.235, 0.24, 0.255], line: [0.2, 0.205, 0.22] }, // dark gray brick of the hotel on Louise Avenue
       plain_bw_black: { base: [0.13, 0.13, 0.14], line: [0.114, 0.114, 0.123] },
       plain_bw_sky: { base: [0.44, 0.57, 0.64], line: [0.35, 0.47, 0.54] }, // ribbed blue metal and paint
+      plain_bw_ash: { base: [0.52, 0.52, 0.56], line: [0.45, 0.45, 0.49] }, // gray panels of a garage
+      plain_bw_chalk: { base: [1, 1, 0.98], line: [0.92, 0.92, 0.9] }, // bright white panels
+      plain_bw_silver: { base: [0.87, 0.87, 0.9], line: [0.77, 0.77, 0.8] },
+      plain_bw_sedum: { base: [0.44, 0.44, 0.26], line: [0.4, 0.4, 0.23] }, // planted roof
+      plain_bw_blush: { base: [0.82, 0.75, 0.69], line: [0.75, 0.67, 0.61] }, // warm pinkish concrete
+      plain_bw_frost: { base: [0.65, 0.8, 0.86], line: [0.56, 0.71, 0.78] }, // pale blue siding of the Sportsplex tennis halls
+      plain_bw_latte: { base: [0.87, 0.76, 0.62], line: [0.78, 0.68, 0.55] }, // smooth tan stucco of the Hampton on West End
+      plain_bw_indigo: { base: [0.2, 0.265, 0.36], line: [0.17, 0.226, 0.31] }, // dark blue metal panels
       plain_bw_slate: { base: [0.33, 0.39, 0.43], line: [0.29, 0.343, 0.378] },
       plain_bw_wood: { base: [0.55, 0.45, 0.35], line: [0.484, 0.396, 0.308] },
       plain_bw_stone: { base: [0.79, 0.76, 0.7], line: [0.695, 0.669, 0.616] },
@@ -515,6 +530,7 @@ export const CONFIG = {
       zerfossPrecast: [0.82, 0.68, 0.51, 1] as const, zerfossPrecastDeep: [0.54, 0.45, 0.34, 1] as const, zerfossBronze: [0.19, 0.14, 0.1, 1] as const, zerfossGlass: [0.36, 0.28, 0.22, 1] as const, zerfossGlassSky: [0.45, 0.47, 0.53, 1] as const, zerfossSail: [0.93, 0.91, 0.86, 1] as const, zerfossRust: [0.4, 0.19, 0.15, 1] as const, zerfossStone: [0.44, 0.4, 0.33, 1] as const, zerfossUnit: [0.56, 0.57, 0.58, 1] as const, /* zerfoss*: opt-in Zerfoss Health Center */ mcnCream: [0.98, 0.93, 0.81, 1] as const, mcnMint: [0.72, 0.9, 0.79, 1] as const, /* opt-in Stevenson Center (shared/fitStevenson.ts): tan ashlar, pale precast, exposed aggregate, dark glazing, lowered blinds, grey green arcade panels */ stvAshlar: [0.80, 0.71, 0.55, 1] as const, stvPrecast: [0.83, 0.77, 0.66, 1] as const, stvAggregate: [0.74, 0.65, 0.52, 1] as const, stvGlass: [0.2, 0.25, 0.28, 1] as const, stvBlind: [0.84, 0.85, 0.83, 1] as const, stvSage: [0.45, 0.57, 0.53, 1] as const, /* opt-in Medical Center North Round Wing */ ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
       // opt-in Vanderbilt Bookstore and 2525 West End: cream and terracotta shop fronts, their tan window film and dark soffit (visitor
       // photos, May 2026; those and the soffit go over 1 because they are always in the canopy's shade), cool pale precast and the lot's asphalt (Google Earth, October 2025)
+      stripGlassBlue: [0.68, 1.14, 1.56, 1] as const, stripGlassTeal: [0.95, 1.5, 1.85, 1] as const, stripGlassGreen: [0.92, 1.36, 1.8, 1] as const, stripGlassDark: [0.68, 1.0, 1.34, 1] as const, // tints for the lit panes of the towers round campus: blue glass, and pale teal
       shopCream: [1.22, 1.07, 0.82, 1] as const, shopTerra: [0.98, 0.49, 0.36, 1] as const, shopPale: [0.86, 0.86, 0.83, 1] as const, shopTan: [0.8, 0.7, 0.5, 1] as const,
       towerRose: [0.7, 0.38, 0.32, 1] as const, shopSoffit: [1.15, 1.13, 1.12, 1] as const, lotAsphalt: [0.25, 0.25, 0.27, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
@@ -1002,9 +1018,9 @@ export const CONFIG = {
     },
     outfits: { chapter: 0.24, nightOut: 0.36, western: 0.32, tank: 0.7, match: 0.5, boots: 0.35 }, // chapter share among men, other chances conditional on outfit
     tones: {
-      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
+      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], clay: [0.9, 0.545, 0.44], buff: [0.9, 0.755, 0.57], ivory: [0.85, 0.78, 0.66], latte: [0.87, 0.76, 0.62], sandstone: [0.74, 0.645, 0.55], ochre: [0.78, 0.54, 0.34], umber: [0.55, 0.33, 0.27], rust: [0.56, 0.36, 0.23], water: [0.42, 0.83, 0.92], frost: [0.65, 0.8, 0.86], charcoal: [0.235, 0.24, 0.255], sand: [0.76, 0.59, 0.41], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], indigo: [0.2, 0.265, 0.36], ash: [0.52, 0.52, 0.56], chalk: [1, 1, 0.98], silver: [0.87, 0.87, 0.9], blush: [0.82, 0.75, 0.69], sedum: [0.44, 0.44, 0.26], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
       ink: [0.075, 0.075, 0.082], steel: [0.42, 0.44, 0.46], trimWhite: [0.92, 0.91, 0.87], trimCream: [0.86, 0.79, 0.63], gold: [0.83, 0.62, 0.22], teal: [0.16, 0.5, 0.52], blue: [0.13, 0.38, 0.7], navy: [0.08, 0.17, 0.36],
-      awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
+      awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], moss: [0.25, 0.3, 0.18], tar: [0.24, 0.28, 0.335], rooftile: [0.75, 0.35, 0.22], azure: [0.35, 0.6, 0.84], fireRed: [0.86, 0.2, 0.17], verdigris: [0.42, 0.66, 0.63], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27], sage: [0.47, 0.58, 0.51],
     } as Readonly<Record<string, readonly [number, number, number]>>,
     brickLane: { px: 1024, repeat: 3.2, cols: 16, rows: 32, gap: 1.6, lift: 0.085, joint: "#6b5a50", color: [158, 82, 66] as const }, // 20 by 10 cm pavers
@@ -2246,6 +2262,13 @@ export const CONFIG = {
     // sidewalks moved out to the curb (src/props/curbside.ts), m: gap from the road to the walk, the most one moves, how near a road is looked for, points this
     // close. along: how much the two run the same way (cosine). middle: nearer the middle than this share of the width it is a crossing, not a sidewalk.
     curbside: { gap: 0.15, most: 3.2, reach: 4, step: 4, along: 0.94, middle: 0.25 },
+    // paved street corners (src/props/cornerPads.ts), m: how far beside a street a corner reaches, how far past the curb a crosswalk's landing does, how much of each arm is looked at, the widest strip of
+    // grass that is filled, and the thinnest and smallest piece kept. pitM: side of the open square round a tree. Arms that turn less or more than this (rad) make no corner.
+    // sidewalks beside a street that the GIS outlines leave out (tools/build/walkGaps.ts), m: step along them, how near counts as drawn, how far from a street,
+    // and the shortest stretch put back
+    walkGaps: { step: 1, near: 1, beside: 7, least: 4 },
+    joint: { most: 0.6, lap: 0.15 }, // pieces of a street that meet at a bend up to this (rad) reach on to each other, with this much overlap (m)
+    corners: { zoneM: 6.5, landM: 4, pitM: 1.6, armM: 34, gapM: 6.5, sliverM: 0.2, lapM: 0.12, leastM2: 1.2, minTurn: 0.5, maxTurn: 2.7 },
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
     marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
     stopBar: { depth: 0.5, clear: 2.4, arrowBack: 6, arrow: 2.6 }, // clear: from the middle of a crosswalk; arrowBack: turn arrow behind the bar; arrow: its length
@@ -2824,6 +2847,13 @@ export const CONFIG = {
     thief: { build: 1, scale: 1.7, noticeM: 7, speed: 13, restSec: 0.1, stealSec: 1.6, grabM: 1.7, besideM: 0.75, hop: { at: 0.3, sec: 0.5, h: 0.75 } }, // it stops besideM from you and hops for the card
     outro: { sec: 16, stareSec: 6, hang: -0.36, hangRate: 8 }, // hang: how the lanyard swings clear of the chest when it sits up
   },
+  // Tours (src/tour, src/systems/tour.ts). Meters, seconds. The guide keeps leadM ahead at up to `speed`, stops once the player is waitM away
+  // and goes on when they are back within backM. arriveM: this near the stop counts as there. Skipping a walk lands the player landM short
+  // of the guide. paceMps: the walking speed the minutes on the card are worked out with.
+  tour: {
+    showM: 140, hideM: 20, leadM: 4.5, waitM: 18, backM: 8, speed: 6.5, arriveM: 5, landM: 2.4, paceMps: 1.4, beamOffM: 16, solidR: 0.35,
+    look: { female: true, hair: 4, hairStyle: 3, top: 1, cloth: 2, bottom: 1, bottomColor: 2, bag: 1, hat: 0 },
+  },
   // Dashes on the track (shared/track.ts, src/systems/trackDash.ts). Meters, seconds.
   dash: {
     ring: { color: [1, 0.36, 0.45], height: 0.9, radius: 2, farWidth: 0, sink: 0.2 }, showM: 250, // the start rings, this wide and drawn this near
@@ -3352,13 +3382,42 @@ export const CONFIG = {
   // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
   // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
   lotCars: { far: [60, Infinity] }, // storefront lots (src/world/lotCars.ts): full cars this close, plain ones past that
-  parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.1, clearWall: 0.5, clearRoad: 0.4 },
+  parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.14, clearWall: 0.5, clearRoad: 0.4 },
   // Cars standing in the bookstore lot (src/world/shopLotCars.ts). share is how many of the marked bays are taken, jitter (m) and skewDeg
   // keep the row from looking stamped, axle is how far from its middle a car touches the ground and carries a collider.
   parkedCars: {
     grid: 58.7, share: 0.62, jitter: 0.3, skewDeg: 5, axle: 1.35, lift: 0.1, colliderR: 0.95, colliderH: 1.5, viewDistance: 260,
     kinds: ["sedan", "suv", "hatch", "suv", "sedan", "pickup"] as const,
     colors: [[0.9, 0.9, 0.89], [0.12, 0.12, 0.14], [0.55, 0.57, 0.6], [0.8, 0.81, 0.83], [0.16, 0.24, 0.4], [0.5, 0.1, 0.1], [0.3, 0.32, 0.34]] as readonly (readonly [number, number, number])[],
+  },
+  // Campus Grand Prix, a single flying tour from the Formula SAE car. All distances in meters, speeds in m/s.
+  grandPrix: {
+    startM: 9, pitM: 4, countdownSec: 3, dial: { maxMph: 160, labelMph: 20 },
+    // Temporary decks rise over the garden rail and the Divinity courtyard, then meet the ground again.
+    decks: [
+      { z: -231, halfM: 14, west: 122, east: 130, top: 5.85, climb: 0.13, descent: 0.17 },
+      { z: -233, halfM: 14, west: 188, east: 202, top: 2.18, climb: 0.11, descent: 0.19 },
+    ], deckEaseM: 3,
+    relay: { gates: 12, reachM: 45, slackSec: 4, maxAvgMps: 70 },
+    // The braking envelope looks ahead through each bend. An inside line preserves more speed.
+    maxSpeed: 68, minCorner: 26, accel: 22, coast: 7, brake: 34, autoBrake: 29, lateralG: 4.1,
+    bendM: 12, cueM: 24, minCueM: 14, cueRad: 0.18, cornerLoss: 0.24, edgeLoss: 0.10,
+    sideM: 1.5, steerRate: 6, centreRate: 2.88, understeer: 0.55, sweepSpeed: 16, recoverySpeed: 12,
+    // Medium and Hard steer across the lane. Hard holds the line the player picks on a straight.
+    manual: {
+      Medium: { steerRate: 8, lateralMps: 4.8, centreRate: 1.05, drift: 0.58, curbLoss: 0.11 },
+      Hard: { steerRate: 11, lateralMps: 6.1, centreRate: 0, drift: 0.82, curbLoss: 0.22 },
+    },
+    curbStart: 0.86, mapStepM: 5, mapHz: 30, streamBudgetMs: 2,
+    previewM: 320, previewStepM: 32, prepareChunks: 3,
+    camRate: 10, camLeadSec: 0.115, camPitchDeg: -12,
+    // Temporary paint on the existing paving. Clear the course locally for the time trial.
+    halfM: 2.65, edgeM: 0.14, kerbM: 0.42, kerbLengthM: 2, paintLift: 0.035, matLift: 0.15, matGrade: 0.035, matStrips: 5, reflectivity: 0.28, trafficM: 5, crowdM: 3.1,
+    stadiumApron: { x: -574, z: -355, radiusM: 6, lift: 0.21 }, // raised concrete at the FirstBank entrance
+    sectionM: 96, ahead: 3, behind: 1,
+    lineHalfM: 0.19, apexM: 0.72, lineSmoothingM: 6, lineColor: [0.06, 1, 0.83], lineLift: 0.045,
+    arrowEveryM: 9, arrowHalfM: 0.78, arrowDepthM: 1.05, arrowStrokeM: 0.56, gridRows: 3, gridCols: 14,
+    gold: [1, 0.66, 0.12], white: [1, 0.97, 0.87], black: [0.055, 0.055, 0.07],
   },
   // A drivable Formula SAE car after the Vanderbilt Motorsports photos, parked on the lawn south of Featheringill (src/world/fsaeMesh.ts).
   // Wheelbase 1.55 m and track 1.24 m like a typical student car. park: building grid frame (grid bearing, u, w) and yawDeg off the +w
@@ -3516,7 +3575,7 @@ export const CONFIG = {
     lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
     // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
     steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
-    tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
+    tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, markColors: { real: "#7dffa0", bot: "#ffb35c" }, teleportM: 30 },
   // tools/build/roads.ts. Meters and radians. signalMerge: signal nodes this close are one light; cityMatch: how far the city's point may be from
   // the map's; signalReach: junction nodes a light controls; merge: street nodes this close are one junction; armLook: how far out an arm's heading is
   // read; armMin: shorter is a stub; legAngle: roads leaving within this are one leg; minHalf and setback: the stop line is setback behind the crossing road's edge,
@@ -3597,7 +3656,7 @@ export const CONFIG = {
     blast: { radius: 3.8, power: 4600, along: 0.55, lift: 0.4, maxSpeed: 17, core: 2.4, cracks: 1.7, hurt: 0.45 }, // core: pieces this close come apart, and rubble there burns up. cracks: what stands this many times
     // further than the blast reaches is weaker after it, by hurt at the most
     tip: 0.42, // radians a second a part that goes over starts with
-    step: 1 / 90, maxSteps: 3, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, chunks: 800, // creak: seconds a piece hangs on before it lets go
+    effort: { chunks: 800, step: 1 / 90, maxSteps: 3, budgetMs: 7 }, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, // creak: seconds a piece hangs on before it lets go
     solver: { gravity: 9.8, bounce: 0.12, friction: 0.62, spinDrag: 0.5, sleepSpeed: 0.42, sleepSec: 0.35, wake: 1.1, calm: 1.2, settle: 5, tired: 5, air: 0.1, cell: 1.6, maxSpeed: 30, push: 0.35, slop: 0.012 },
     // density in kg per cubic meter, cracks: a landing this fast (m/s) breaks it in four, and so does the middle of a blast; tough: how hard a knock breaks it loose (rubble.ts), slack: extra meters of strain it takes, strong: times its everyday load it can carry (supportGraph.ts), reach: its share of the blast's radius
     matter: {
@@ -3609,6 +3668,8 @@ export const CONFIG = {
     },
     slab: { rise: 0.14, margin: 0.9, skirt: 1.2, tone: [0.4, 0.4, 0.39] as const }, dust: { most: 90, thick: 0.62, sec: 2.6, size: 1.5, minSpeed: 3.2, dust: [0.74, 0.68, 0.6] as const, smoke: [0.13, 0.115, 0.105] as const, fire: [1, 0.42, 0.08] as const },
     burst: { size: 4.4, count: 7, flashSec: 0.28, fireSec: 0.55, smokeSec: 2.8, climb: 3.2, thick: 0.75 },
+    solidSec: 0.25, // how often the mesh players walk into may be made anew
+    lite: { effort: { chunks: 160, step: 1 / 50, maxSteps: 2, budgetMs: 5 }, clouds: 26, burst: 4, texture: 256, solidSec: 0.7 }, // on phones: fewer bits, clouds and steps
     solidFrom: 0.16, rebuildSec: 1.3, far: 330, soot: 0.8, creakSec: 0.22, tileM: 2, texture: 512, thudGapSec: 0.13, thudRange: 70, // solidFrom: half size of the smallest rubble that stops a player
   },
   meteor: {
@@ -3689,7 +3750,7 @@ export const CONFIG = {
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c", beerPong: "#2ee6c5", football: "#c6f432" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { grandPrix: "#ffbd39", fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c", beerPong: "#2ee6c5", football: "#c6f432" }, // sport rings on the maps; speed runs use race.color
     shuttleColor: "#ffd36b", // the shuttle stops on the maps: the gold of their signs
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
@@ -3722,7 +3783,7 @@ export const CONFIG = {
     defaultPathWidth: 1.5,
     laneWidth: 3.2, // used when OSM gives lanes but no width
     // Adjacent paving shares one height. Only raised details need extra clearance.
-    heights: { lawn: 0, plaza: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
+    heights: { lawn: 0, plaza: 0.02, slab: 0.02, pool: 0.02, court: 0.02, courtBlue: 0.02, courtSky: 0.02, courtDark: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
     surfaceTile: 8,
     bevel: 0.18,
@@ -3746,7 +3807,7 @@ export const CONFIG = {
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
       pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
-      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72], rail: [0.57, 0.53, 0.47] } as Record<string, readonly [number, number, number]>,
+      lawn: [0.49, 0.66, 0.29], court: [0.38, 0.57, 0.44], courtBlue: [0.24, 0.42, 0.7], courtSky: [0.37, 0.64, 0.81], courtDark: [0.25, 0.36, 0.52], plaza: [0.8, 0.7, 0.52], slab: [0.84, 0.79, 0.68], pool: [0.45, 0.87, 0.95], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72], rail: [0.57, 0.53, 0.47] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.

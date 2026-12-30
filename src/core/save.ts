@@ -6,6 +6,7 @@ import type { Look } from "../player/character";
 import type { SocialSave } from "../npc/regulars";
 import type { TeamId } from "../sim/footballTypes";
 import type { QuestFacts } from "../quests/questMath";
+import type { TourState } from "../tour/tourMath";
 
 export type FunToy = "swing" | "doubleJump" | "glider" | "ledgeGrab" | "dive";
 export interface FunSettings { toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
@@ -52,6 +53,7 @@ export function readFootball(raw: unknown): FootballRecords {
 }
 
 export interface SaveData {
+  guestName?: string; // Only a nickname explicitly chosen while signed out.
   version: 1;
   position?: { x: number; y: number; z: number }; // where the player last stood on foot (a doorstep when indoors); older saves hold 0,0,0 for none
   mode: string;
@@ -69,6 +71,7 @@ export interface SaveData {
   bestRunSec?: number;
   bestSnowScore?: number;
   dashBest?: Partial<Record<100 | 200 | 400 | 800, number>>; // your best track dash for each distance, seconds
+  grandPrixLaps?: number[]; // this computer's fastest completed laps, seconds
   bestBasketball?: number; // most points in a row without a miss
   longestKickYd?: number; // longest field goal made at FirstBank Stadium
   discTop25?: { pts: number; sec: number }; // your best round of disc golf since targets came within 25 m
@@ -77,6 +80,7 @@ export interface SaveData {
   kickWeek?: { week: string; pts: number }; // the most in one visit in that race week, kept here for playing alone
   football?: FootballRecords; // finished football games against each SEC team; checked by readFootball
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
+  tours?: Record<string, TourState>; // how far each tour got, by tour id; checked by readTour
   quests?: Record<string, QuestFacts>; // how far each quest got, by quest id; checked by readFacts
   social?: SocialSave; // which regulars the player has met, and who among them became friends; checked by readSocial
   cash?: number; // Commodore Cash balance, kept on this computer only
