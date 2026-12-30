@@ -281,12 +281,79 @@ function nudiesBlade(b: Brush): void {
   b.line([[0.02, 0.02], [0.98, 0.02], [0.98, 0.84], [0.8, 0.9], [0.98, 0.92], [0.98, 0.995], [0.02, 0.995], [0.02, 0.92], [0.2, 0.9], [0.02, 0.84]], true); b.fill("#15161a", 0.6); b.line(rope, true, true); b.tube("#f2c230", 0.03); b.line(rope, true, true); b.tube("#8a6414", 0.008);
   ["N", "U", "D", "I", "E", "S"].forEach((c, i) => b.text(c, 0.5, 0.115 + i * 0.128, 0.14, 0.6, "slab", "#f3f0e6", { glow: "#ffffff" })); b.text("HONKY TONK", 0.5, 0.957, 0.055, 0.86, "tall", "#f2c230", { glow: "#ffd24a" });
 }
-/** Betty Boots: a blue and cream boot as tall as a person with a guitar leaning on it, over red outlined letters. */
+/** Betty Boots. The cowgirl straddles a white electric guitar above the pointed toe. */
 function bettyBoots(b: Brush): void {
-  boot(b, 0.1, 0.01, 0.88, 0.66, "#2b66b0", "#f0dcae", "#4aa3ff"); for (const [x, y] of [[0.68, 0.2], [0.82, 0.28], [0.72, 0.33]] as const) { b.line([[x - 0.05, y], [x, y - 0.035], [x + 0.05, y], [x, y + 0.035]], true, true); b.fill("#c8281c", 0.8); }
-  guitar(b, 0.31, 0.42, 0.42, -0.32, "#e2a23a", "#f6efe0", "#ffd24a");
-  b.line([[0.04, 0.68], [0.5, 0.72], [0.97, 0.66], [0.95, 0.97], [0.5, 0.995], [0.07, 0.96]], true, true); b.fill("#14181f", 0.7); b.tube("#ff3b30", 0.012);
-  b.text("BETTY", 0.5, 0.775, 0.11, 0.74, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" }); b.text("BOOTS", 0.5, 0.895, 0.11, 0.78, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" });
+  const { g, w, h, night } = b;
+  const blue = "#2564b2", ice = "#96dcff", gold = "#ffbf36", red = "#ff2145", white = "#e8fcff", black = "#13141c";
+  // Draw in a 340 by 650 box. The tubing follows the edges of the individual painted cutouts.
+  const part = (d: string, paint: string | null, light?: string, width = 3): void => {
+    const path = new Path2D(d);
+    g.save();
+    if (paint) {
+      g.fillStyle = paint; g.fill(path);
+      if (night) { g.fillStyle = "rgba(0,0,0,0.77)"; g.fill(path); }
+    }
+    if (light) {
+      g.lineWidth = width + 3; g.strokeStyle = "rgba(15,10,20,0.65)"; g.stroke(path);
+      if (night) { g.shadowBlur = w * 0.032; g.shadowColor = light; }
+      g.strokeStyle = light; g.lineWidth = width; g.stroke(path);
+      if (night) { g.strokeStyle = "#fff8ea"; g.lineWidth = width * 0.38; g.stroke(path); }
+    }
+    g.restore();
+  };
+  g.save();
+  if (b.flip) g.translate(w, 0);
+  g.scale((b.flip ? -w : w) / 340, h / 650);
+  part("M31 441 H328 V641 Q106 641 58 612 Q31 597 31 560 Z", black, gold, 2);
+  // Scalloped cuff, rose, paired leaf inlays and the long gold seam.
+  part("M142 63 Q232 -53 323 61 L318 320 Q300 380 187 351 L144 247 Z", "#f4e7c5", gold);
+  part("M142 63 Q232 -53 323 61 L321 115 L301 91 Q273 95 286 74 Q286 51 267 63 Q241 51 251 83 L219 83 Q228 54 207 61 Q181 48 180 80 L144 92 Z", blue, ice);
+  part("M150 76 L162 54 L174 56 L186 43 L217 38 M246 38 L275 43 L285 54 L296 53 L316 79", null, red);
+  part("M285 134 C285 115 314 119 307 143 C331 154 305 178 292 162 C281 185 259 167 270 151 C248 139 270 116 285 134 Z", "#c7193e", red);
+  part("M285 134 L289 148 L307 143 M270 151 L289 148 L292 162", null, "#ff6585", 2);
+  for (const side of [-1, 1]) {
+    g.save(); g.translate(233, 0); g.scale(side, 1);
+    part("M14 213 Q53 198 43 177 L77 202 L66 205 Q86 225 48 259 L56 224 L39 214 Z", blue, ice, 2);
+    part("M25 293 Q8 250 42 226 Q18 266 25 293 M38 275 Q36 255 53 249 Q56 268 38 275 M19 242 Q6 233 13 220 Q25 227 19 242", black, white, 2);
+    g.restore();
+  }
+  // Vamp, blue toe cap, heel and contrasting sole.
+  part("M190 293 Q174 372 318 320 Q356 410 316 449 L117 474 L9 450 Q14 424 49 424 Q128 418 159 298 Z", "#c08c46", gold);
+  part("M232 9 Q237 192 243 453", null, gold);
+  part("M10 449 Q13 417 45 424 L74 419 L71 429 L111 421 Q83 447 132 440 L154 426 L168 436 L183 430 L216 458 L125 481 Z M276 441 Q315 423 292 388 L305 395 L308 358 Q349 417 276 441", blue, ice);
+  part("M53 436 l12 -5 l12 6 l-12 4 Z M90 442 l24 9 M153 443 l22 7 M185 441 l14 7 M311 379 l5 20 M309 411 l-7 12", null, red);
+  part("M8 447 Q92 482 145 470 Q199 439 233 450 Q291 457 330 430 L315 480 Q293 492 234 489 L235 466 Q210 463 157 493 Q83 497 6 458 Z", black, white);
+  // Far leg and red boot behind the guitar.
+  const skin = "#ffca94", peach = "#ffdb98";
+  part("M145 271 Q46 247 33 350 L66 357 L90 310 L162 307 Z", skin, peach);
+  part("M31 348 L67 342 L37 397 L37 408 L29 407 Q2 438 4 419 L19 391 Z", "#b9284b", red);
+  part("M65 296 C33 262 90 245 120 271 Q145 295 124 316 C114 346 182 356 163 391 C135 449 43 426 57 370 Q80 322 65 296 Z", "#e1e7e3", white);
+  part("M33 85 L54 79 L62 117 L59 126 L111 306 L88 313 L47 128 L39 123 Z", "#262935", ice);
+  part("M82 312 L117 302 L120 314 L85 324 Z M98 345 L128 337 L131 346 L101 354 Z", "#737989", white, 2);
+  for (let i = 0; i < 11; i++) {
+    const x = 51 + 3.9 * i, y = 147 + 14 * i;
+    part(`M${x} ${y} l14 -4`, null, "#a3b3b7", 1);
+  }
+  // Bent near knee, skirt, pink blouse and hand draped over the headstock.
+  part("M132 283 Q100 329 135 357 L165 381 L177 348 L158 337 L175 305 Z", skin, peach);
+  part("M155 358 L173 341 Q190 359 205 387 L217 393 L215 400 Q238 444 218 433 L197 404 Z", "#c21e46", red);
+  part("M123 224 L165 226 C168 259 211 261 167 323 L147 341 L153 300 L136 303 L112 275 Q130 251 123 224 Z", "#6294d3", "#4194ff");
+  part("M156 164 Q111 155 62 140 Q51 139 39 163 L52 157 L54 167 L63 150 Q99 171 132 180 Z", skin, peach);
+  part("M176 150 Q159 161 132 167 Q96 190 116 206 L125 225 L166 229 Q173 208 192 183 L198 158 Z", "#ed8db6", "#ff70a0");
+  part("M170 141 L198 155 L176 176 L166 160 Z", "#449c6b", "#85ee90", 2);
+  part("M132 121 Q141 149 157 158 L168 153 L177 163 L185 122 L164 105 Z", skin, peach);
+  part("M124 121 Q132 87 170 101 Q197 67 200 123 L199 164 L184 156 L179 120 L165 126 L149 111 L133 128 Z", "#e6af46", gold);
+  part("M142 131 l7 -2 M153 145 l6 -2", null, "#542c28", 2);
+  g.restore();
+
+  // Follow the panel's curve with upright letters on both faces.
+  for (const [row, word] of ["BETTY", "BOOTS"].entries()) {
+    for (const [i, letter] of [...word].entries()) {
+      const x = 0.19 + i * 0.17, rise = (1 - x) ** 2;
+      b.text(letter, b.flip ? 1 - x : x, 0.816 + row * 0.104 - 0.048 * rise, 0.122, 0.154, "slab", "#dc242c",
+        { edge: "#ffe1bf", glow: "#ff2826", slant: (b.flip ? -1 : 1) * rise * 0.24 });
+    }
+  }
 }
 /** Nashville Gifts has a white cabinet and a wider foot with two red rules. */
 function nashvilleGiftsBlade(b: Brush): void {

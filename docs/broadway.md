@@ -112,7 +112,7 @@ Code: `shared/broadway/fifthBack.ts` (layout, shops, signs) and `src/world/fifth
 | South | Schermerhorn Symphony Center | Landmark | 84 m wide, 14.5 m high | open |
 | South | Nashville Gifts | Shop | 7 m wide, 13.2 m high | 325 Broadway, in-game side entry to Honky Tonk Central |
 | South | Music City Showcase | Shop | 6 m wide, 8.6 m high | 323 Broadway |
-| South | Betty Boots | Shop | 6 m wide, 11.4 m high | open |
+| South | Betty Boots | Shop | 6 m wide, 11.7 m high | 321 Broadway |
 | South | Broadway Brewhouse & Mojo Grill | Bar and live music | 8 m wide, 11.4 m high | open |
 | South | Broadway Brewhouse | Bar and live music | 8 m wide, 11.4 m high | open |
 | South | Jason Aldean's Kitchen + Rooftop Bar | Bar and live music | 16 m wide, 13.8 m high | open |

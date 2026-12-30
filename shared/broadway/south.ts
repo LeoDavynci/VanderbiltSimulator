@@ -504,11 +504,42 @@ const showcase: Lot = {
     { x: 2.02, y: 1.87, w: 0.76, h: 0.34, lines: ["OPEN"], shape: "oval", out: 0.08, bg: "#211a22", ink: "#ff6650", tube: "#fb3b36", neon: 1.2 },
   ],
 };
-const scWin = row(0.6, 5.5, 2, 6.0, 1.2, 2.2, { cols: 1, panes: "sash", frame: "iron" }), scDoors = [{ x: 3.05, w: 1.5, h: 2.4, name: "Betty Boots" }];
+// 321 Broadway. The sign hangs beside Music City Showcase, leaving the
+// painted brick over the central entry clear.
+const bootDisplays = [1.08, 5.02];
 const bettyBoots: Lot = {
-  id: "way/464661809", name: "Betty Boots", side: "S", u: [39.5, 45.6], front: 15.7, depth: 33, height: 11.4, wall: "brown",
-  ...join(shopfront(6.1, 3.6, "tan", 3, scDoors, { base: 0.5 }), { windows: scWin, ops: [...sills(scWin, "tan"), ...hoods(scWin, "tan", 0.18), box(3.05, 3.6, 6.1, 0.8, 0.24, "ink"), awning(3.05, 2.7, 5.6, "ink", 1.1, 0.8), cornice(10.7, "brown", 0.7, 0.3, 9), plant(3, 11.4, 9)] }),
-  doors: scDoors, signs: [{ x: 3.05, y: 3.66, w: 4.6, h: 0.66, lines: ["BETTY BOOTS"], font: "west", bg: "#152544", ink: "#ffe5a8", tube: "#ff4e6a", out: 0.28, neon: 1 }, ...bothWays({ x: 2.2, y: 4.5, w: 2.9, h: 5.0, lines: ["BETTY", "BOOTS"], art: "bettyBoots", blade: 0.35, body: [0.1, 0.9, 0.04, 0.29], bg: "#14181f", ink: "#e8302a", tube: "#ff4b5e", neon: 1.3 })],
+  id: "way/464661809", name: "Betty Boots", side: "S", u: [39.5, 45.6], front: 15.7, depth: 33, height: 11.7,
+  wall: "pink", paintedBrick: true,
+  notch: { x: [1.99, 4.11], back: 1.08, h: 3.47 },
+  doors: [{ x: 3.05, w: 1.62, h: 2.52, back: 1.08, name: "Betty Boots" }],
+  windows: [
+    ...bootDisplays.flatMap((x): Win[] => [
+      { x, y: 0.49, w: 1.46, h: 2.14, panes: "pane", frame: "limestone", trim: 0.065 },
+      { x, y: 2.81, w: 1.46, h: 0.59, panes: "pane", frame: "limestone", trim: 0.065 },
+    ]),
+    { x: 3.05, y: 2.82, w: 1.76, h: 0.57, deep: -1.08, panes: "pane", frame: "limestone", trim: 0.06 },
+  ],
+  ops: [
+    ...bootDisplays.flatMap(x => [
+      box(x, 0, 1.72, 0.43, 0.1, "tan"), box(x, 0.09, 1.34, 0.27, 0.13, "trimCream"),
+      box(x, 0.13, 1.26, 0.19, 0.15, "tan"), box(x, 2.67, 1.72, 0.1, 0.15, "trimCream"),
+    ]),
+    ...[0.17, 1.98, 4.12, 5.93].flatMap(x => [
+      box(x, 0, 0.24, 3.52, 0.17, "tan"),
+      ...[0.14, 2.8].flatMap(y => {
+        const h = y < 1 ? 2.44 : 0.61;
+        return [box(x, y, 0.16, h, 0.19, "trimCream"), box(x, y + 0.04, 0.1, h - 0.08, 0.2, "tan")];
+      }),
+    ]),
+    box(3.05, 3.47, 5.99, 0.11, 0.2, "tan", 1.08),
+    box(3.05, 3.58, 6.08, 0.05, 0.23, "dark"),
+    ...[2.56, 3.54].map(x => box(x, 3.43, 0.24, 0.04, -0.35, "trimWhite", 0.54)),
+    box(3.05, 6.28, 0.84, 1.48, 0.045, "dark"), box(3.05, 6.17, 0.97, 0.11, 0.1, "pink"),
+    ...Array.from({ length: 11 }, (_, i) => box(3.05, 6.38 + i * 0.12, 0.74, 0.044, 0.073, "steel")),
+    box(3.05, 11.58, 6.1, 0.14, 0.15, "dark"), plant(3, 11.7, 9),
+  ],
+  signs: bothWays({ x: 5.61, y: 3.82, w: 2.35, h: 4.5, lines: ["BETTY", "BOOTS"], art: "bettyBoots",
+    blade: 0.24, body: [0.1, 0.91, 0.04, 0.27], bg: "#14181f", ink: "#e8302a", tube: "#ff4b5e", neon: 1.3, px: 86 }),
 };
 const bhWin = [4.9, 8.2].flatMap((y) => [...row(0.7, 7.3, 6, y, 0.75, 2.1, { cols: 1, panes: "sash", frame: "iron" }).slice(0, 3), ...row(0.7, 7.3, 6, y, 0.75, 2.1, { cols: 1, panes: "sash", frame: "iron" }).slice(3)]);
 const bhDoorsA = [{ x: 3.95, w: 1.8, h: 2.5, name: "Broadway Brewhouse" }], bhDoorsB = [{ x: 3.95, w: 1.6, h: 2.4, name: "Mojo Grill" }];

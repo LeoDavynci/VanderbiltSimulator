@@ -1,3 +1,4 @@
+import { lotPoint } from "../../shared/broadway/lots";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 // Lower Broadway as somebody out for the night and as an architect: every place has a door you can walk up to, nothing covers a door or a
 // window, signs hang clear of heads, the sidewalks are open from end to end and the shuttle runs both ways.
@@ -126,6 +127,15 @@ describe("Lower Broadway on the map", () => {
     expect(lot.doors[0]!.x).toBeLessThan(lot.blocks![0]!.x[0]);
     expect(lot.windows.filter(w => w.y > 4)).toHaveLength(3);
     expect(lot.signs.some(s => s.art === "musicCityShowcase")).toBe(true);
+  });
+  it("keeps the Betty Boots entrance recessed and its two-sided blade next to Showcase", () => {
+    const lot = LOTS.find(l => l.id === "way/464661809")!;
+    expect(lot.doors[0]!.back).toBeGreaterThan(0.5);
+    expect(lot.doors[0]!.back).toBe(lot.notch?.back);
+    expect(lot.windows.filter(w => w.y > 2.7)).toHaveLength(3);
+    expect(lot.ops.some(op => op.k === "awning")).toBe(false);
+    expect(lot.signs.map(s => s.only).sort()).toEqual([-1, 1]);
+    expect(lot.signs.every(s => s.art === "bettyBoots" && lotPoint(lot, s.x)[0] - lot.u[0] < 1)).toBe(true);
   });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;

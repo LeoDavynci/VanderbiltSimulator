@@ -814,3 +814,21 @@ Independent rubric-only result **54 to 94/100**.
 | Visible defects | 5 | 5 |
 
 The apron blends into the sidewalk, the display lacks merchandise and the green trim is dark. Only the roof silhouette could be checked. Roof equipment, finish and rear remain unverified.
+
+## Betty Boots, 321 Broadway
+
+2026-12-29. The [street photograph](https://www.pexels.com/photo/a-sing-on-a-building-17714693/) shows the recessed shop and transoms. [Downtown Nashville](https://nashvilledowntown.com/go/betty-boots) and [additional views](https://www.loc8nearme.com/tennessee/nashville/betty-boots/5033616/) show the illuminated boot and guitar beside Music City Showcase. The new model retains the 6.1 × 33 m footprint and uses the local survey height of 11.7 m.
+
+Independent rubric-only result **74.4 to 95.6/100**. The reviewer excluded the roof in both passes because no overhead reference was available. The raw totals were 67 and 86 out of 90.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | Excluded | Excluded |
+| Facade | 4 | 13 |
+| Site | 19 | 25 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 5 |
+
+Display glass remains opaque and neon outlines are subdued. The exact entrance depth, full parapet, rear and roof equipment remain unverified.

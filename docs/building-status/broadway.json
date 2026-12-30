@@ -572,10 +572,12 @@
       "buildings": [
         "way/464661809"
       ],
-      "score": null,
+      "score": 95.6,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Rebuild the Betty Boots storefront and two-sided neon sign. Independent review 74.4 to 95.6, roof excluded."
+      ],
+      "done": true
     },
     {
       "name": "Broadway Brewhouse & Mojo Grill",
