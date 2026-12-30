@@ -293,6 +293,19 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
     }
 
     if (plan.slug === "featheringill-hall") {
+      it("keeps both room 138 doorways clear of wall trim", () => {
+        const floor = plan.floors.find(f => f.id === "1")!;
+        const wall = floor.walls.find(w => w.openings?.some(o => o.name === "138"))!;
+        const face = wall.at - wall.t / 2;
+        const doors = wall.openings!.filter(o => o.name === "138");
+        expect(doors).toHaveLength(2);
+        for (const door of doors) {
+          expect(floor.fixtures!.filter(({ rect: [left, right, start, end], y, h }) =>
+            left < face && right > face - 1 && start < door.b && end > door.a && y < 2 && y + h > 0.1
+          )).toEqual([]);
+        }
+      });
+
       it("pairs all nine entrances with distinct exterior doors within 1.25 m", () => {
         const outside = fittedInteriorDoors(plan)!;
         expect(outside).toHaveLength(9);

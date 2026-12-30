@@ -806,9 +806,10 @@ function fittings(level: number): PlanFixture[] {
     block([podium, podium + 9, b + 6, b + 12], 0, 1.06, oak, "solid");
     block([podium - 0.5, podium + 9.5, b + 5.5, b + 12.5], 1.06, 0.055, graphite);
     block([podium + 1, podium + 6, b + 9, b + 10], 1.115, 0.38, metal);
-    for (const side of [a + 0.1, frontEnd - 0.8]) {
+    for (const [side, rail] of [[a + 0.1, a + 0.5], [frontEnd - 0.8, frontEnd - 1]] as const) {
       const stop = tablet ? (side > a + 1 ? 618 : d) : d - 18;
       if (a === 328 && side < a + 1) continue;
+      block([rail, rail + 0.5, b, stop], 0.94, 0.08, oak);
       block([side, side + 0.7, b, stop], 0, 0.92, tablet ? zinc : sage);
       block([side, side + 0.7, b, stop], 1.02, 2.1, tablet ? zinc : silver);
       for (let k = b + 14; k < stop; k += 14) block([side - 0.05, side + 0.75, k, k + 0.19], 1.02, 2.1, ash);
@@ -834,10 +835,6 @@ function fittings(level: number): PlanFixture[] {
     }
     block([centre - 23, centre + 23, b + 1, b + 2], 1.08, 2.12, metal);
     block([centre - 22, centre + 22, b + 2, b + 2.3], 1.16, 1.96, projection, "glow");
-    for (const line of [a + 0.5, c - 1]) {
-      if (a === 328 && line < a + 1) continue;
-      block([line, line + 0.5, b, d - 18], 0.94, 0.08, oak);
-    }
     if (tablet) {
       // The smaller teaching room has individual blue-grey tablet chairs.
       for (let row = b + 26; row < d - 15; row += 13)

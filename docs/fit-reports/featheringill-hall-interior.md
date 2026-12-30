@@ -67,6 +67,10 @@ Photographed: atrium, 134, 110, 138, student lounge (its front), tower lobby, no
 16. Basement: extend the service hall 6.6 m west. Floor 4: shut the stair at floor 3, or build the drawn roof walkway in place of the closed room.
 17. Defects: lamp slab floating in the West hall, fascia ends in the air on the bridges, chair rail across a door in 138, brick strip above the panel in 136, dotted light along the stair walls.
 
+### December 30 follow-up on issue 17
+
+Room 138's chair rail now follows the wall panels around the inset and stops before the doors. The first-floor plan passed checks. Both room 138 views showed the corrected trim, and the four comparison views of 136 and the West hall were unchanged. A regression test checks both working doorways for protruding fixtures. The remaining defects in issue 17 are open. Interior score retained from December 26.
+
 ## Playability
 
 Not scored. The helper did not walk the building. The automated route and stair checks belong to the builder and run with the unit tests. Elevator rides, the walk through the changed rooms and the frame rate on a laptop are untested here.
