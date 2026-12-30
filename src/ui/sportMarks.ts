@@ -12,8 +12,7 @@ const F = CONFIG.stadium.field, [midX, midZ] = gridPoint(CONFIG.fieldGoal.grid, 
 /** The football ring: midfield of FirstBank Stadium. */
 export const FOOTBALL_RING: { readonly x: number; readonly z: number } = { x: midX, z: midZ };
 
-/** Where the sports are, for the maps: one ring per spot to walk to. The hoops of one place share a ring. */
-export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basketball" | "Track dash" | "Volleyball" | "Frisbee catch" | "Spikeball" | "Beer pong" | "Campus Grand Prix" | "Go karts" | "Football"; x: number; z: number; color: string }[] = [
+const marks: { name: "Field goals" | "Disc golf" | "Basketball" | "Track dash" | "Volleyball" | "Frisbee catch" | "Spikeball" | "Beer pong" | "Campus Grand Prix" | "Go karts" | "Football"; x: number; z: number; color: string }[] = [
   { name: "Go karts" as const, x: CONFIG.rideHail.spot.x, z: CONFIG.rideHail.spot.z, color: CONFIG.ui.sportColors.karts }, // the ride there. First, so its name wins over the frisbee ring beside it
   { name: "Football" as const, ...FOOTBALL_RING, color: CONFIG.ui.sportColors.football }, // before the field goals on the same field, so its name wins
   { name: "Campus Grand Prix" as const, ...fsaeParkSpot(), color: CONFIG.ui.sportColors.grandPrix },
@@ -29,3 +28,7 @@ export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basket
   ...CONFIG.sportSpots.spikeball.spots.map(({ x, z }) => ({ name: "Spikeball" as const, x, z, color: CONFIG.ui.sportColors.spikeball })),
   ...PONG_TABLES.map((t) => { const { x, z } = pongPlace(t); return { name: "Beer pong" as const, x, z, color: CONFIG.ui.sportColors.beerPong }; }),
 ];
+/** Where the sports are, for the maps: one ring per spot to walk to. The hoops of one place share a ring. */
+export const SPORT_MARKS: readonly (typeof marks)[number][] = marks;
+/** A tour has no games to walk to. */
+export const hideSportMarks = (): void => { marks.length = 0; };
