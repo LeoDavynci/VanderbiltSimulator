@@ -34,11 +34,18 @@ export interface PlanInteriorBuild extends InteriorBuild {
 }
 
 /** A door leaf from its hinge at x 0, `side` 1 running toward +x: panel, kick plate, handle and edge strip on both faces. `unit` shrinks the same leaf to one meter square, to be scaled to each doorway. */
-function doorLeaf(side: number, width: number, height: number, colors: Record<"door" | "stair" | "rail", readonly number[]>, unit = false): MeshData {
+function doorLeaf(side: number, width: number, height: number, colors: Record<"door" | "stair" | "rail", readonly number[]>, unit = false, divided = false): MeshData {
   const m = emptyMesh(), x = unit ? 1 / width : 1, y = unit ? 1 / height : 1;
   const box = (cx: number, y0: number, z: number, sx: number, sy: number, sz: number, c: readonly number[]): void => addBox(m, cx * x, y0 * y, z, sx * x, sy * y, sz, 0, c);
   const cx = side * width / 2;
-  box(cx, 0, 0, width, height, P.leafDepth, colors.door);
+  if (divided) {
+    // Clear lights in a moving leaf share its collision and need no separate glass mesh.
+    const stile = P.casing * 2;
+    for (const edge of [stile / 2, width - stile / 2])
+      box(side * edge, 0, 0, stile, height, P.leafDepth, colors.door);
+    for (const bottom of [0, P.handle - stile / 2, height - stile])
+      box(cx, bottom, 0, width - 2 * stile, stile, P.leafDepth, colors.door);
+  } else box(cx, 0, 0, width, height, P.leafDepth, colors.door);
   for (const face of [-1, 1]) {
     const z = face * P.leafDepth / 2;
     // Inset the kick plate from the edge strip and give it enough relief
@@ -277,6 +284,14 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         }
         part(m.detail, all, across, floor.y + p.y + p.h - d, d, colors.rail);
         if (p.kind === "door") {
+          if (plan.dividedDoorGlass) {
+            // Fixed office doors have no modeled room behind their dark glazing.
+            for (let i = 0; i < panels; i++) {
+              const span: Uw = [length * i / panels + 2 * d, length * (i + 1) / panels - 2 * d];
+              for (const [bottom, top] of [[2 * d, P.handle - d], [P.handle + d, p.h - 2 * d]] as const)
+                part(m.detail, span, [-d / 4, depth + d / 4], floor.y + bottom, top - bottom, colors.rail);
+            }
+          }
           if (plan.leverColor) {
             const lock = length - 2 * d;
             part(m.detail, [lock - d / 2, lock + d / 2], across, floor.y + P.handle, d, plan.leverColor);
@@ -387,7 +402,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const [tx, tz] = gridPoint(grid, along[0], along[1]);
       const sides = width >= P.doubleDoor ? [1, -1] : [1];
       const span = width / sides.length;
-      const leaves = sides.map((side) => ({ data: doorLeaf(side, span, height, colors), side }));
+      const leaves = sides.map((side) => ({ data: doorLeaf(side, span, height, colors, false, plan.dividedDoorGlass), side }));
       return { ...world(centre), y: floor.y + elevation, tx, tz, width, height, name, leaves };
     })),
     isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),

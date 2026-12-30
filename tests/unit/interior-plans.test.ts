@@ -293,6 +293,21 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
     }
 
     if (plan.slug === "featheringill-hall") {
+      it("keeps the 134 aisle and wall trim out of room 138 doorways", () => {
+        const floor = plan.floors.find(f => f.id === "1")!;
+        const ramps = floor.fixtures!.filter(f => f.uphill);
+        expect(ramps.some(({ rect: [a, c, b, d] }) => a < 731 && c > 610 && b < 648 && d > 548)).toBe(false);
+        const wall = floor.walls.find(w => w.openings?.some(o => o.name === "138"))!;
+        const face = wall.at - wall.t / 2;
+        const doors = wall.openings!.filter(o => o.name === "138");
+        expect(doors).toHaveLength(2);
+        for (const door of doors) {
+          expect(floor.fixtures!.filter(({ rect: [left, right, start, end], y, h }) =>
+            left < face && right > face - 1 && start < door.b && end > door.a && y < 2 && y + h > 0.1
+          )).toEqual([]);
+        }
+      });
+
       it("pairs all nine entrances with distinct exterior doors within 1.25 m", () => {
         const outside = fittedInteriorDoors(plan)!;
         expect(outside).toHaveLength(9);
@@ -313,13 +328,13 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
         expect(paneAt("1", 480, 918)).toBe("exteriorWindow");
         expect(paneAt("1", 958, 485)).toBe("exteriorWindow");
         expect(paneAt("1", 480, 837)).toBe("glass");
-        for (const [x, y] of [[428, 745], [380, 850], [393, 745], [357, 850]] as const) {
+        for (const [x, y] of [[428, 735], [380, 850], [393, 735], [357, 850]] as const) {
           expect(paneAt("2", x, y, 0.1)).toBe("glass");
           expect(paneAt("2", x, y, 4)).toBe("glass");
         }
-        expect(paneAt("3", 428, 745, 0.1)).toBe("sill");
+        expect(paneAt("3", 428, 772, 0.1)).toBe("sill");
         for (const id of ["2", "3"]) {
-          expect(paneAt(id, 428, 745)).toBe("glass");
+          expect(paneAt(id, 428, id === "3" ? 772 : 735)).toBe("glass");
           expect(paneAt(id, 808, 282)).toBe("exteriorWindow");
         }
       });
@@ -356,7 +371,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
 
       it("fits the player through the teaching rooms and leaves each door approach clear", () => {
         const built = buildOnce(plan);
-        const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129", "172"].includes(d.name));
+        const doors = built.roomDoors!.filter((d) => ["134", "136", "138", "110", "132", "129", "172", "131"].includes(d.name));
         const scene = world(plan);
         try {
           // Ready shows paired side entrances to 132 and 136 around the recessed auditorium.
@@ -369,6 +384,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
             ["134", 484.5, 727, 2], ["134", 578.5, 727, 2],
             ["138", 732, 625, 1], ["138", 732, 643, 1], ["110", 427, 837, 1], ["110", 327, 847, 1],
             ["129", 371, 632, 1], ["129", 444, 625, 1],
+            ["131", 288, 776, 1],
             ["172", 867, 74, 2], ["172", 867, 160, 2], ["172", 873, 184, 1],
           ].sort());
           for (const door of doors) {
@@ -383,11 +399,54 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
         }
       });
 
+      it("walks from E3 through the Motorsports door and along the bench aisle", () => {
+        const scene = world(plan);
+        try {
+          const route = [324, 302, 288, 274, 240, 204].map(x => toUw(plan.frame, [x, 776]));
+          expect(scene.walk(0, route).stuck).toBeUndefined();
+          expect(scene.walk(0, route.reverse()).stuck).toBeUndefined();
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("ends both the west stair and E3 at floor 3", () => {
+        expect(plan.floors.map(f => f.id)).toEqual(["B", "1", "2", "3"]);
+        const stops = buildOnce(plan).elevators!.filter(e => e.car === "E3");
+        expect(stops.map(e => e.floor)).toEqual(["1", "2", "3"]);
+        expect(stops[0]!.nx).toBeCloseTo(-stops[1]!.nx);
+        expect(stops[0]!.nz).toBeCloseTo(-stops[1]!.nz);
+        expect(plan.stairs!.some(s => s.to === "4")).toBe(false);
+      });
+
+      it("keeps the bridge room separate from the bowed walkway", () => {
+        const scene = world(plan);
+        try {
+          for (const y of [4.25, 8.5]) {
+            const path = (a: number, b: number) => [a, b].map(x => toUw(plan.frame, [x, 805]));
+            expect(scene.walk(y, path(385, 403)).stuck).toBeUndefined();
+            expect(scene.walk(y, path(448, 435)).stuck).toBeDefined();
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("fits a pair of divided leaves in the atrium entry beside 110", () => {
+        const entry = buildOnce(plan).roomDoors!.find(d => d.name === "Atrium")!;
+        expect(entry.leaves).toHaveLength(2);
+        for (const { data } of entry.leaves) {
+          const heights = new Set(data.positions.filter((_, i) => i % 3 === 1).map(h => h.toFixed(2)));
+          expect(heights.has((CONFIG.planInterior.handle - CONFIG.planInterior.casing).toFixed(2))).toBe(true);
+          expect(heights.has((CONFIG.planInterior.handle + CONFIG.planInterior.casing).toFixed(2))).toBe(true);
+        }
+      });
+
       it("keeps the curved balcony walkable up to the rail on both gallery levels", () => {
         const scene = world(plan);
         try {
           for (const y of [4.25, 8.5]) {
-            const route = [439, 462, 481].map((x) => toUw(plan.frame, [x, 802]));
+            const route = [447, 462, 481].map((x) => toUw(plan.frame, [x, 802]));
             const end = scene.walk(y, route);
             expect(end.stuck).toBeUndefined();
             expect(end.y).toBeCloseTo(y, 1);
@@ -865,6 +924,15 @@ describe("plan frames and checks", () => {
       floors: plan.floors.map((f) => (f.id !== "2" ? f : { ...f, walls: f.walls.map((w) => (w.at === 90 && w.dir === "x" ? { ...w, openings: w.openings!.slice(1) } : w)) })),
     });
     expect(problems(sealed)).toContainEqual(expect.stringContaining("room \"bedroom\" on floor 2 cannot be reached"));
+  });
+
+  it("links separate landings of one elevator and rejects duplicate stops", () => {
+    const split = (upper: string[]) => problems(plan => ({
+      ...plan, stairs: [],
+      elevators: [ ["B", "1"], upper ].map(floors => ({ ...plan.elevators![0]!, floors })),
+    }));
+    expect(split(["2"])).toEqual([]);
+    expect(split(["1", "2"])).toContain("elevator T1: duplicate floor stops");
   });
 
   it("reports a floor left without stairs or elevator, and a stair that is too steep", () => {
