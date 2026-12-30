@@ -541,13 +541,7 @@ const bettyBoots: Lot = {
   signs: bothWays({ x: 5.61, y: 3.82, w: 2.35, h: 4.5, lines: ["BETTY", "BOOTS"], art: "bettyBoots",
     blade: 0.24, body: [0.1, 0.91, 0.04, 0.27], bg: "#14181f", ink: "#e8302a", tube: "#ff4b5e", neon: 1.3, px: 86 }),
 };
-const bhWin = [4.9, 8.2].flatMap((y) => [...row(0.7, 7.3, 6, y, 0.75, 2.1, { cols: 1, panes: "sash", frame: "iron" }).slice(0, 3), ...row(0.7, 7.3, 6, y, 0.75, 2.1, { cols: 1, panes: "sash", frame: "iron" }).slice(3)]);
-const bhDoorsA = [{ x: 3.95, w: 1.8, h: 2.5, name: "Broadway Brewhouse" }];
-const brew = (id: string, name: string, u: [number, number], depth: number, doors: typeof bhDoorsA, signs: Lot["signs"]): Lot => ({
-  id, name, side: "S", u, front: 15.9, depth, height: 11.4, wall: "cream",
-  ...join(shopfront(7.9, 3.9, "ink", 3, doors, { base: 0.7 }), { windows: bhWin.map((w) => ({ ...w, x: Math.min(7.3, w.x) })), ops: [box(3.95, 3.9, 7.9, 0.7, 0.24, "ink"), ...sills(bhWin, "trimCream", 0.12, 0.14), ...[0.3, 7.6].map((x) => box(x, 9.9, 0.7, 1.5, 0.26, "maroon")), box(3.95, 10.9, 7.9, 0.5, 0.2, "cream"), plant(4, 11.2, 18, 2.4)] }), doors, signs,
-});
-const brewhouse = brew("way/464661774", "Broadway Brewhouse", [53.5, 61.4], 46, bhDoorsA, [{ x: 3.95, y: 3.96, w: 6.4, h: 0.6, lines: ["BROADWAY BREWHOUSE"], font: "slab", bg: "#15191f", ink: "#eef4ff", tube: "#5aa9ff", out: 0.28, neon: 1 }]);
+
 // The two 317 Broadway parcels share a blade at the seam. On the south
 // side local x increases toward Betty Boots, away from the river.
 const brewUpper = (top: number) => {
@@ -560,6 +554,31 @@ const brewUpper = (top: number) => {
     box(3.95, top - 0.64, 7.55, 0.28, 0.14, "copperRed"),
     ...[0.36, 7.54].map(x => box(x, top - 1.09, 0.38, 0.47, 0.14, "copperRed")),
   ] };
+};
+// The river half stands 7 cm lower on the grade. Keep the cornice, fascia
+// and awnings level across the two doors at the parcel line.
+const brewhouse: Lot = {
+  id: "way/464661774", name: "Broadway Brewhouse", side: "S", u: [53.5, 61.4], front: 15.9, depth: 46,
+  height: 11.57, wall: "cream", brickFinish: "brick_house_buff",
+  notch: { x: [5.95, 7.35], back: 0.61, h: 2.94 },
+  doors: [{ x: 6.65, w: 1.14, h: 2.5, back: 0.61, name: "Broadway Brewhouse" }],
+  ...join(brewUpper(11.57), {
+    windows: row(0.28, 5.88, 4, 0.79, 1.22, 1.97, { cols: 1, panes: "pane", frame: "iron", trim: 0.06 }),
+    ops: [
+      box(3.95, 2.94, 7.9, 1.56, 0.12, "ink"), box(3.95, 4.46, 7.9, 0.08, 0.18, "black"),
+      box(2.975, 0, 5.95, 2.96, 0.08, "dark"), box(7.625, 0, 0.55, 2.96, 0.15, "ink"),
+      ...[0.28, 1.68, 3.08, 4.48, 5.88].map(x => box(x, 0, 0.13, 2.96, 0.15, "ink")),
+      box(3.08, 0.65, 5.73, 0.085, 0.2, "ink"), box(3.08, 1.31, 5.73, 0.055, 0.22, "ink", -0.2),
+      ...Array.from({ length: 31 }, (_, i) => box(0.28 + (i + 1) * 0.175, 0.73, 0.03, 0.58, 0.19, "ink", -0.21)),
+      awning(3.87, 2.71, 7.48, "ink", 1.27, 0.61),
+      plant(4, 11.57, 18, 2.4),
+    ],
+  }),
+  signs: [
+    { x: 5.18, y: 2.03, w: 0.83, h: 0.34, lines: ["OPEN"], shape: "oval", bg: "#151420", ink: "#ffc8ed", tube: "#ec79c9", out: 0.16, neon: 1 },
+    { x: 3.95, y: 5.04, w: 0.86, h: 0.35, lines: ["PACIFICO"], font: "tall", bg: "#16171b", ink: "#ffeab6", tube: "#ff922f", out: 0.12, neon: 0.8 },
+    { x: 6.14, y: 5.12, w: 0.83, h: 0.54, lines: ["BUD", "LIGHT"], font: "sans", bg: "#101c38", ink: "#eef7ff", tube: "#4576ff", out: 0.12, neon: 0.9 },
+  ],
 };
 const mojo: Lot = {
   id: "way/464661783", name: "Broadway Brewhouse & Mojo Grill", side: "S", u: [45.6, 53.5], front: 15.9, depth: 36,

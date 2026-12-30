@@ -596,10 +596,12 @@
       "buildings": [
         "way/464661774"
       ],
-      "score": null,
+      "score": 95,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Broadway Brewhouse, 317 Broadway east. Independent review 67.5 to 95."
+      ],
+      "done": true
     },
     {
       "name": "Jason Aldean's Kitchen + Rooftop Bar",

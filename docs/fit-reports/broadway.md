@@ -850,3 +850,21 @@ Independent rubric-only result **66.7 to 92.2/100**. No overhead reference, so t
 | Visible defects | 4 | 5 |
 
 The sign is dimmer than the night photograph. The glazing is opaque and the game has extra bollards and brick paving.
+
+## Broadway Brewhouse, 317 Broadway east
+
+2026-12-29. The [street views](https://www.restaurantji.com/tn/nashville/broadway-brewhouse-downtown-/photos/) show a single business across both parcels. Three upper sashes on each level, dark awning, low rail and recessed entrance use the same trim as the west half. The 11.57 m wall aligns the street-facing cornice with the west half and falls within 6 percent of the 12.3 m laser survey.
+
+Independent rubric-only result **67.5 to 95/100**. The roof score covers the street-facing cap. The rear and roof surface could not be verified.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 5 | 10 |
+| Facade | 5 | 12 |
+| Site | 12.5 | 25 |
+| Materials | 5 | 8 |
+| Visible defects | 5 | 5 |
+
+The exact doorway depth and rail details are estimates. The pink light reads OPEN in game as its lettering was unclear. The shared neon is subdued, the upper wall reads slightly brown and the black fascia lacks brick texture.

@@ -146,6 +146,16 @@ describe("Lower Broadway on the map", () => {
     expect(lot.signs.map(s => s.only).sort()).toEqual([-1, 1]);
     expect(lot.signs.every(s => s.art === "brewBlade" && lot.u[1] - lotPoint(lot, s.x)[0] < 0.5)).toBe(true);
   });
+  it("aligns the Brewhouse eaves across the sloped parcels and shares one blade", () => {
+    const east = LOTS.find(l => l.id === "way/464661774")!;
+    const west = LOTS.find(l => l.id === "way/464661783")!;
+    const eave = (id: string) => Math.max(...site(id).meshes[0]!.positions.filter((_, i) => i % 3 === 1));
+    expect(Math.abs(eave(east.id) - eave(west.id))).toBeLessThan(0.05);
+    expect(east.windows.filter(w => w.y > 4)).toHaveLength(6);
+    expect(east.doors[0]!.x).toBeGreaterThan(5.4);
+    expect(east.doors[0]!.back).toBe(east.notch?.back);
+    expect(east.signs.some(s => s.blade !== undefined)).toBe(false);
+  });
   it("keeps the Cane’s corner entrance under the blade and the microphone on Third", () => {
     const lot = LOTS.find(l => l.id === "way/464661046")!;
     expect(lot.extra?.doors?.[0]?.face).toBe("W");

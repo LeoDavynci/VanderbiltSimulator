@@ -114,7 +114,7 @@ Code: `shared/broadway/fifthBack.ts` (layout, shops, signs) and `src/world/fifth
 | South | Music City Showcase | Shop | 6 m wide, 8.6 m high | 323 Broadway |
 | South | Betty Boots | Shop | 6 m wide, 11.7 m high | 321 Broadway |
 | South | Broadway Brewhouse & Mojo Grill | Bar and live music | 8 m wide, 11.5 m high | 317 Broadway, west half |
-| South | Broadway Brewhouse | Bar and live music | 8 m wide, 11.4 m high | open |
+| South | Broadway Brewhouse | Bar and live music | 8 m wide, 11.57 m high | 317 Broadway, east half |
 | South | Jason Aldean's Kitchen + Rooftop Bar | Bar and live music | 16 m wide, 13.8 m high | open |
 | South | Posty's | Bar and live music | 13 m wide, 15.8 m high | open since July 2025 |
 | South | Luke's 32 Bridge | Bar and live music | 12 m wide, 8.6 m high | open |
