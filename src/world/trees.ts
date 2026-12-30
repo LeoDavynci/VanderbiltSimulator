@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
+import { circuitLap } from "../modes/grandPrixDrive";
 import { onShopLot } from "../props/shopLot";
 import { propLevels } from "./sitePropModels";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
@@ -532,12 +533,21 @@ type TreeRecord = TreesJson["trees"][number];
 type Buildings = readonly { id: string; footprint: [number, number][] }[];
 type TreeRoads = readonly (Road & { kind: string; area?: boolean })[];
 const carRoads = (roads: TreeRoads) => roadTest(roads.filter((q) => q.kind === "road" && !q.area));
+let cachedGrandPrixTrack: ((x: number, z: number, margin?: number) => boolean) | undefined;
+const onGrandPrixTrack = (x: number, z: number, margin: number): boolean => {
+  cachedGrandPrixTrack ??= roadTest([{
+    points: [...circuitLap.samples, circuitLap.samples[0]!].map(({ x: px, z: pz }) => [px, pz] as const),
+    width: 2 * CONFIG.grandPrix.halfM,
+  }]);
+  return cachedGrandPrixTrack(x, z, margin);
+};
 
 /** Pure: whether the game draws a surveyed or lidar tree at its spot. Conifers are omitted unless their genus is known, and always in Hyper. The tree build checks crown clearance against the fitted walls. */
 export function treeTest(buildings: Buildings, roads: TreeRoads, hyper = false): (t: TreeRecord) => boolean {
   const footprints = buildings.map((b) => b.footprint), onWalk = greekWalkTest(roads), onRoad = carRoads(roads), planted = plantedTrees(), gap = CONFIG.trees.replantGap;
   const drawn = (t: TreeRecord): boolean => treeSpecies(t) === "broad" || (!hyper && !!treeKind(t) && !planted.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < gap));
   return (t) => inPlayZone(t.x, t.z) && drawn(t) && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !inCornerClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+    && !onGrandPrixTrack(t.x, t.z, CONFIG.colliders.trunkMax)
     && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
     && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac);
 }
