@@ -22,6 +22,9 @@ test("fresh database, sessions and reports", async () => {
     await db.exec(
       readFileSync(new URL("../../supabase/migrations/20261225000000_ops_console.sql", import.meta.url), "utf8"),
     );
+    await db.exec(
+      readFileSync(new URL("../../supabase/migrations/20261225000001_hourly_week.sql", import.meta.url), "utf8"),
+    );
     await db.exec("set role authenticated");
     await assert.rejects(db.query("select public.ops_chat(1)"), /permission denied/);
     await assert.rejects(db.query("select public.ops_line('x','y')"), /permission denied/);
@@ -31,6 +34,14 @@ test("fresh database, sessions and reports", async () => {
     await db.exec("set role service_role");
     const get = async () => (await db.query<{ r: Report }>("select public.ops_report(7,'') r")).rows[0].r;
     assert.equal((await get()).players.length, 1);
+    await db.exec(`insert into operations.peaks
+      select ((now() at time zone 'America/Chicago')::date - 6 + h) at time zone 'America/Chicago', '', n
+      from (values (time '14:00', 3), (time '09:00', 8)) v(h,n)`);
+    const week = (await get()).trend;
+    assert.deepEqual(week.map(([label, n]) => [label.slice(8), n]), [["9 AM", 8], ["2 PM", 3]]);
+    assert.match(week[0][0], /^[A-Z][a-z]{2} [0-9]{2}, /);
+    const month = (await db.query<{ r: Report }>("select public.ops_report(30,'') r")).rows[0].r;
+    assert.deepEqual(month.trend, [[week[0][0].slice(0, 6), 8]]);
     await db.exec(`select ops_beat('${uid}','${uid}','lobby',0,'[]',false);
  update operations.sessions set started=now()-interval '100 seconds',seen=now()-interval '55 seconds';
  select ops_beat('${uid}','${uid}','lobby',1,'[[45000,90000,"active"]]',true);
