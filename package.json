@@ -54,6 +54,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "clipper-lib": "6.4.2",
     "earcut": "3.2.4",
+    "obscenity": "^0.4.6",
     "pdfjs-dist": "6.5.438",
     "proj4": "2.23.0"
   },
