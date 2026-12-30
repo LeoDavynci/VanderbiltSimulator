@@ -832,3 +832,21 @@ Independent rubric-only result **74.4 to 95.6/100**. The reviewer excluded the r
 | Visible defects | 5 | 5 |
 
 Display glass remains opaque and neon outlines are subdued. The exact entrance depth, full parapet, rear and roof equipment remain unverified.
+
+## Broadway Brewhouse & Mojo Grill, 317 Broadway west
+
+2026-12-29. The [street photographs](https://www.restaurantji.com/tn/nashville/broadway-brewhouse-downtown-/photos/) show three upper sashes on each floor, buff brick and a broad black awning. The two-sided blade at the shared entrance uses the [daytime sign](https://nashvilledowntown.com/go/broadway-brewhouse-and-mojo-grill) and [night view](https://www.welcometonashville.com/food/broadway-brewhouse-downtown).
+
+Independent rubric-only result **66.7 to 92.2/100**. No overhead reference, so the raw scores were 60 and 83 out of 90.
+
+| Criterion | Before | After |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | Excluded | Excluded |
+| Facade | 4 | 13 |
+| Site | 12 | 22 |
+| Materials | 5 | 8 |
+| Visible defects | 4 | 5 |
+
+The sign is dimmer than the night photograph. The glazing is opaque and the game has extra bollards and brick paving.

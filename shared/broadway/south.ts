@@ -542,14 +542,43 @@ const bettyBoots: Lot = {
     blade: 0.24, body: [0.1, 0.91, 0.04, 0.27], bg: "#14181f", ink: "#e8302a", tube: "#ff4b5e", neon: 1.3, px: 86 }),
 };
 const bhWin = [4.9, 8.2].flatMap((y) => [...row(0.7, 7.3, 6, y, 0.75, 2.1, { cols: 1, panes: "sash", frame: "iron" }).slice(0, 3), ...row(0.7, 7.3, 6, y, 0.75, 2.1, { cols: 1, panes: "sash", frame: "iron" }).slice(3)]);
-const bhDoorsA = [{ x: 3.95, w: 1.8, h: 2.5, name: "Broadway Brewhouse" }], bhDoorsB = [{ x: 3.95, w: 1.6, h: 2.4, name: "Mojo Grill" }];
+const bhDoorsA = [{ x: 3.95, w: 1.8, h: 2.5, name: "Broadway Brewhouse" }];
 const brew = (id: string, name: string, u: [number, number], depth: number, doors: typeof bhDoorsA, signs: Lot["signs"]): Lot => ({
   id, name, side: "S", u, front: 15.9, depth, height: 11.4, wall: "cream",
   ...join(shopfront(7.9, 3.9, "ink", 3, doors, { base: 0.7 }), { windows: bhWin.map((w) => ({ ...w, x: Math.min(7.3, w.x) })), ops: [box(3.95, 3.9, 7.9, 0.7, 0.24, "ink"), ...sills(bhWin, "trimCream", 0.12, 0.14), ...[0.3, 7.6].map((x) => box(x, 9.9, 0.7, 1.5, 0.26, "maroon")), box(3.95, 10.9, 7.9, 0.5, 0.2, "cream"), plant(4, 11.2, 18, 2.4)] }), doors, signs,
 });
 const brewhouse = brew("way/464661774", "Broadway Brewhouse", [53.5, 61.4], 46, bhDoorsA, [{ x: 3.95, y: 3.96, w: 6.4, h: 0.6, lines: ["BROADWAY BREWHOUSE"], font: "slab", bg: "#15191f", ink: "#eef4ff", tube: "#5aa9ff", out: 0.28, neon: 1 }]);
-const mojo = brew("way/464661783", "Broadway Brewhouse & Mojo Grill", [45.6, 53.5], 36, bhDoorsB, [{ x: 3.95, y: 3.96, w: 5.4, h: 0.6, lines: ["MOJO GRILL"], font: "west", bg: "#15191f", ink: "#ffd95c", tube: "#ffbf2e", out: 0.28, neon: 1 }, { x: 1.4, y: 4.7, w: 2.0, h: 2.8, lines: ["BROADWAY", "BREWHOUSE", "& MOJO"], font: "slab", blade: 0.4, bg: "#16233a", ink: "#9fd0ff", tube: "#4aa3ff", neon: 1.3 }]);
-
+// The two 317 Broadway parcels share a blade at the seam. On the south
+// side local x increases toward Betty Boots, away from the river.
+const brewUpper = (top: number) => {
+  const windows = [top - 6.92, top - 3.72].flatMap(y =>
+    row(0.66, 7.24, 3, y, 1.13, 2.45, { cols: 1, panes: "sash", frame: "iron", trim: 0.07 }));
+  return { windows, ops: [
+    ...sills(windows, "ink", 0.075, 0.09),
+    box(3.95, top - 0.27, 7.9, 0.27, 0.23, "ink"),
+    box(3.95, top - 0.36, 7.9, 0.09, 0.3, "dark"),
+    box(3.95, top - 0.64, 7.55, 0.28, 0.14, "copperRed"),
+    ...[0.36, 7.54].map(x => box(x, top - 1.09, 0.38, 0.47, 0.14, "copperRed")),
+  ] };
+};
+const mojo: Lot = {
+  id: "way/464661783", name: "Broadway Brewhouse & Mojo Grill", side: "S", u: [45.6, 53.5], front: 15.9, depth: 36,
+  height: 11.5, wall: "cream", brickFinish: "brick_house_buff",
+  notch: { x: [0.09, 1.49], back: 0.61, h: 2.87 },
+  doors: [{ x: 0.79, w: 1.14, h: 2.5, back: 0.61, name: "Broadway Brewhouse & Mojo Grill" }],
+  ...join(brewUpper(11.5), {
+    windows: row(1.56, 7.66, 4, 0.72, 1.34, 1.97, { cols: 1, panes: "pane", frame: "iron", trim: 0.06 }),
+    ops: [
+      box(3.95, 2.87, 7.9, 1.56, 0.12, "ink"), box(3.95, 4.39, 7.9, 0.08, 0.18, "black"),
+      box(4.69, 0, 6.42, 2.89, 0.08, "dark"), box(4.62, 0.58, 6.27, 0.085, 0.17, "ink"),
+      ...[0.085, 1.55, 3.08, 4.61, 6.14, 7.68].map(x => box(x, 0, 0.13, 2.9, 0.15, "ink")),
+      awning(4.03, 2.64, 7.48, "ink", 1.27, 0.61),
+      plant(4, 11.5, 18, 2.4),
+    ],
+  }),
+  signs: bothWays({ x: 0.16, y: 4.48, w: 3.55, h: 1.87, lines: ["BROADWAY", "BREWHOUSE", "& MOJO"],
+    art: "brewBlade", body: [0, 0.84, 0, 1], blade: 0.12, bg: "#13161d", ink: "#cfe6ff", tube: "#397aff", neon: 1.1, px: 72 }),
+};
 // Two banks of double sash windows above a bowed red marquee at 307 Broadway.
 const alWin = [4.95, 9.1].flatMap(y => [1.92, 4.13, 6.34, 9.67, 11.98, 14.29].map((x): Win => ({
   x, y, w: x < 8 ? 1.48 : 1.88, h: 2.85, cols: 2, panes: "pane", frame: "teal", trim: 0.105, bar: 0.56,

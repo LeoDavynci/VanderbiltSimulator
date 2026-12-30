@@ -650,6 +650,39 @@ function oleRed(b: Brush): void {
 /** The big red guitar that turns in front of the Hard Rock. */
 function redGuitar(b: Brush): void { guitar(b, 0.5, 0.7, 0.92, 0, "#c8201c", "#e8dcc0", "#ff3a2e"); b.text("HARD ROCK", 0.5, 0.845, 0.05, 0.42, "slab", "#ffe9b0", { glow: "#ffd35a" }); }
 
+/** Broadway Brewhouse & Mojo. The street end steps up, and only the feet of BREWHOUSE follow the arch. */
+function brewBlade(b: Brush): void {
+  const { g, w, h, night } = b;
+  b.line([[0, 0], [1, 0], [1, 1], [0.16, 1], [0.16, 0.7], [0, 0.7]], true);
+  b.fill("#141c22");
+  // Fit each raised metal letter to its own box, with blue tubing tracing the edge.
+  g.textAlign = "left"; g.textBaseline = "alphabetic";
+  const letter = (ch: string, x: number, top: number, width: number, height: number, font: SignFont = "slab"): void => {
+    g.save();
+    g.font = FAMILY[font].replace("PX", "100");
+    const m = g.measureText(ch);
+    g.translate(x * w, top * h);
+    g.scale(width * w / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight), height * h / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+    g.translate(m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
+    g.fillStyle = night ? "#175bc9" : "#a7b9ce";
+    g.shadowColor = night ? "#006cff" : "#000a12";
+    if (night) g.shadowBlur = h * 0.035;
+    else g.shadowOffsetY = h * 0.018;
+    g.fillText(ch, 0, 0);
+    g.shadowOffsetY = 0;
+    g.strokeStyle = night ? "#48aeff" : "#357adb"; g.lineWidth = 3;
+    g.strokeText(ch, 0, 0);
+    g.shadowBlur = 0; g.strokeStyle = night ? "#e1fcff" : "#bce5ff"; g.lineWidth = 1.2;
+    g.strokeText(ch, 0, 0);
+    g.restore();
+  };
+  [..."BROADWAY"].forEach((ch, i) => letter(ch, 0.085 + i * 0.105, 0.04, 0.093, 0.108));
+  [..."BREWHOUSE"].forEach((ch, i) => letter(ch, 0.073 + i * 0.095, 0.178, 0.087, 0.16 + 0.011 * (i - 4) ** 2));
+  letter("&", 0.447, 0.435, 0.092, 0.165, "west");
+  const start = b.x(0.43) / w - 0.178;
+  [..."MOJO"].forEach((ch, i) => letter(ch, start + i * 0.092, 0.635, 0.08, ch === "J" ? 0.3 : 0.194, "west"));
+}
+
 /** Luke's corner blade. The raised guitar crosses a fan of music lines above the vertical name. */
 function lukeBlade(face: Brush): void {
   // The lettering runs up the wall edge when viewed from Third Avenue.
@@ -1361,5 +1394,5 @@ function rivieraMural(b: Brush): void {
   }
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, nashvilleGiftsBlade, musicCityShowcase, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { brewBlade, margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, nashvilleGiftsBlade, musicCityShowcase, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

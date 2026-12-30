@@ -584,10 +584,12 @@
       "buildings": [
         "way/464661783"
       ],
-      "score": null,
+      "score": 92.2,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Broadway Brewhouse & Mojo Grill, 317 Broadway west. Independent review 66.7 to 92.2, roof excluded."
+      ],
+      "done": true
     },
     {
       "name": "Broadway Brewhouse",
