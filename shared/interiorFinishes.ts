@@ -8,7 +8,7 @@ type Color = readonly [number, number, number, number];
 export interface FloorFinish {
   /** Height of a supporting platform above the floor in meters. */
   rise?: number;
-  kind: "carpet" | "carpetTile" | "tile" | "wood" | "concrete" | "terrazzo" | "scallop";
+  kind: "carpet" | "carpetTile" | "carpetFleck" | "tile" | "wood" | "concrete" | "terrazzo" | "scallop";
   color?: Color;
   /** Tile only: side of one tile, meters. Default 0.3. */
   size?: number;

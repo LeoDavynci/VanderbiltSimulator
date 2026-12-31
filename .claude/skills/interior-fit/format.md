@@ -137,7 +137,7 @@ Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g,
 
 On a floor, `finish` and `areas` ask for ready-made surfaces, and `columns` for columns. When to use which, with sizes: [finishes.md](finishes.md). Types: `shared/interiorFinishes.ts`.
 - `finish: { floor, ceiling, wall, base, bands }`, every field optional. What is left out looks as it did before.
-  - `floor: { kind, color, size }`. Kinds: `carpet`, `carpetTile`, `tile`, `wood`, `concrete`, `terrazzo`, `scallop`. `size` is the side of a `tile` in meters.
+  - `floor: { kind, color, size }`. Kinds: `carpet`, `carpetTile`, `carpetFleck`, `tile`, `wood`, `concrete`, `terrazzo`, `scallop`. `size` is the side of a `tile` in meters.
   - `ceiling: { kind, height, color, long, lights }`. Kinds: `tile`, `plain`. `height` is meters above the floor. `lights: { kind: "can" | "panel", every: [across, down] }` in meters.
   - `wall: { kind, color, size }`. Kinds: `paint`, `brick`, `block`, `tile`, `subway`.
   - `base: { color, height }` and `bands: [{ color, from, to }]`, in meters above the floor.

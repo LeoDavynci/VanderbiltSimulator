@@ -32,6 +32,7 @@ columns: [{ at: [120, 60], size: 0.45, round: true, color: CREAM, base: OAK }],
 | Seen | Use |
 |---|---|
 | Carpet in squares with a woven pattern, or one plain carpet | floor `carpetTile`, `carpet` |
+| Charcoal carpet with gold threads (Student Life Center ballroom) | floor `carpetFleck` |
 | Tiles with joints, vinyl squares | floor `tile` with `size` |
 | Boards, polished concrete, speckled stone | floor `wood`, `concrete`, `terrazzo` |
 | Fish scale tiles of fired clay | floor `scallop` |

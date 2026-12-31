@@ -14,6 +14,7 @@ const LOOKS: Omit<FinishArea, "rect">[] = [
   { floor: { kind: "concrete" }, base: { color: DARK } },
   { floor: { kind: "carpet", color: [0.2, 0.25, 0.35, 1] }, wall: { kind: "paint", color: [0.35, 0.42, 0.5, 1] }, base: { color: WHITE } },
   { floor: { kind: "scallop" }, wall: { kind: "subway" }, bands: [{ color: WHITE, from: 1.95, to: 2.07 }] },
+  { floor: { kind: "carpetFleck" }, wall: { kind: "paint" } },
 ];
 const PX = 50, BAY = 5 * PX, DEPTH = 6 * PX, HALL = 3 * PX, width = LOOKS.length * BAY, depth = DEPTH + HALL;
 
