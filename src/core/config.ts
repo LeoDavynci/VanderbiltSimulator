@@ -4496,7 +4496,7 @@ export const CONFIG = {
     // Level 2 heights measured in the Matterport tour.
     second: {
       sill: 1.25, head: 3.95, panelHeight: 3.3, u: -57.1,
-      chandeliers: [-7, -0.7, 5.6], fireplaces: [-10.05, 8.72],
+      chandeliers: [-7.4, -0.8, 5.8], fireplaces: [-10.05, 8.72],
       // Estimated from photos 5673, 5675 and 5677. Each table has a center and chair count.
       tableRadius: 0.83,
       tables: [
@@ -4505,8 +4505,36 @@ export const CONFIG = {
         [-61.42, 17.48, 7], [-61.42, 21.72, 7], [-57.21, 17.48, 7], [-57.21, 21.72, 7],
         [-53.15, 17.48, 7], [-53.15, 21.72, 0],
       ],
-      buffets: [[-58.36, 7.5], [-55.17, 7.5], [-48.99, 19.6], [-50.7, 19.6]],
+      buffets: [[-58.36, 7.3], [-55.17, 7.3], [-48.99, 19.6], [-50.7, 19.6]],
       vault: { u: [-66.24, -48.47], w: [14.84, 24.35], rise: 1.46, lights: [-61.8, -53] },
+      // Great Hall 202, estimated from the YouVisit panorama. Meters; heights are above the floor, `out` is off the wall or the center line.
+      hall: {
+        w: [-10.27, 8.94], halfWidth: 4.36,
+        // Plaster squares in a checkerboard: a four petal cluster in every other one, a star over each chandelier.
+        ceiling: {
+          square: 1.65, middle: [-9.05, -5.75, -2.45, 0.85, 4.15, 7.45], sides: [-7.4, -4.1, -0.8, 2.5, 5.8],
+          arm: 0.5, fork: 0.3, rib: { width: 0.078, drop: 0.088 }, boss: { radius: 0.11, hole: 0.05, drop: 0.1 },
+          beam: { out: 2.45, steps: [{ width: 0.12, drop: 0.13 }, { width: 0.26, drop: 0.07 }] },
+          batten: { width: 0.06, drop: 0.035 }, downlight: { radius: 0.085, rim: 0.115, drop: 0.02 },
+        },
+        chandelier: { lamps: 8, sides: 24 },
+        // post: how far a stone post runs along the glass, before its own thickness is added at both ends.
+        window: { lights: 3, post: 0.06, stone: 0.13, bands: [1.25, 2.6], band: 0.1, lead: 0.014, leadOut: 0.037, leadColumns: 4, leadRow: 0.24 },
+        arch: { spring: 3.3, crown: 3.65, steps: 14, width: 0.26, depth: 0.1 },
+        ledge: {
+          height: 0.7, top: 0.06, lip: 0.04, plinth: 0.1, seatIn: 0.22,
+          grille: { out: 0.42, width: 0.72, base: 0.22, height: 0.24, cells: 6, bar: 0.012 },
+        },
+        wainscot: { rails: [0.13, 1.14, 1.93, 2.71], rail: 0.08, railDepth: 0.13, stile: 0.32, stileWidth: 0.06, stileDepth: 0.09, frieze: 3, cornice: 0.17, notch: 0.16, tooth: 0.09, toothHeight: 0.08 },
+        sconce: { out: 2.1, center: 2.3, height: 0.5, radius: 0.08, strap: 0.026, cap: 0.025 },
+        hearth: {
+          width: 2.85, depth: 0.42, firebox: { width: 1.45, base: 0.12, height: 1.01, out: 0.03 },
+          brick: { columns: 10, course: 0.1, joint: 0.01 },
+          mantel: [{ width: 1.98, base: 1.22, height: 0.26, out: 0.2 }, { width: 2.1, base: 1.48, height: 0.14, out: 0.28 }],
+          corbels: { out: 0.86, width: 0.2, steps: [{ base: 1.04, height: 0.18, out: 0.17 }, { base: 0.92, height: 0.12, out: 0.09 }] },
+          hood: { base: 1.62, top: 3.7, width: [1.9, 1.55], out: [0.2, 0.01] },
+        },
+      },
     },
     lecture: { u: -57.2, w: -17.0, radii: [2.6, 3.8, 5.0, 6.2], sweep: 0.95, pitch: 0.62 },
     pointLightColor: [1.0, 0.9, 0.74] as const,
