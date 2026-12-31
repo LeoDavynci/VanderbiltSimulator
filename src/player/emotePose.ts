@@ -61,32 +61,77 @@ const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> =
     return face({ ...low, armL: lerp(p.armL, c.arm + Math.sin(t * c.rate) * c.swing, up), armR: lerp(p.armR, c.arm + Math.sin(t * c.rate - c.stagger) * c.swing, up),
       elbowL: c.elbow, elbowR: c.elbow, armOut: c.out, outR: 0, shrugL: c.shrug * up, shrugR: c.shrug * up, chestX: c.chest * up, mouthOpen: c.mouth * up }, "happy");
   },
-  // Weight on one foot while the other taps out, shoulders a beat behind, wrists a beat behind those.
-  // A low kick-through, switching the supporting arm and sweeping the straight leg across.
   breakdance: (p, t) => {
-    const k = span(t, 0, E.duration.breakdance, 0.55), s = Math.sin(t * 5), left = (1 + s) / 2;
-    return face(blend(p, { ...p, drop: -0.59, stance: 1.55 * s, lean: -0.39, roll: 0.26 * s,
-      armL: -0.65 + 2.4 * left, armR: 1.75 - 2.4 * left, armOut: 0.48, outR: 0,
-      elbowL: 0.12, elbowR: 0.12, legIn: -0.48, legL: 2.25 - 0.73 * left, legR: 1.52 + 0.73 * left,
-      kneeL: 2.12 * (1 - left), kneeR: 2.12 * left, chestY: -0.44 * s }, k), "happy");
+    const w = E.windmill, duration = E.duration.breakdance;
+    const entry = Math.min(t, duration - t) / w.entry;
+    // Keep one full turn per beat through the middle, easing into the first and out of the last.
+    const run = Math.max(0, Math.min(1, (t - w.entry) / (duration - 2 * w.entry)));
+    const ramp = 1 / (2 * w.turns);
+    const progress = run < ramp ? run * run / (2 * ramp)
+      : run > 1 - ramp ? 1 - ramp - (1 - run) ** 2 / (2 * ramp) : run - ramp / 2;
+    const angle = 2 * Math.PI * w.turns * progress / (1 - ramp);
+    const x = Math.sin(angle), z = Math.cos(angle);
+    // Roll across the shoulder blades. On each side one heel cuts low while the other kicks skyward.
+    const rock = Math.cos(angle), rise = rock * rock;
+    const floor = { ...p, hipX: w.pivot * x, shiftZ: w.pivot * z, pitch: -w.tilt,
+      drop: w.hipHeight - CONFIG.riderBody.hipY + w.lift * rise,
+      stance: Math.atan2(x, z), twist: w.rock * rock, lean: 0, chestY: 0.14 * rock, nod: 0.86, neckX: 0.4,
+      legIn: -lerp(w.spread, w.split, rise), legL: w.scissor * rock, legR: -w.scissor * rock,
+      kneeL: 0.06, kneeR: 0.06, footL: 0.22, footR: 0.22,
+      armOut: 1.16 - 0.78 * rise, outR: 0, armL: 0.34 + 0.08 * rock, armR: 0.34 - 0.08 * rock,
+      elbowL: 1.45 + 1.05 * rock, elbowR: 1.45 - 1.05 * rock };
+    if (entry >= 1) return face(floor, "happy");
+
+    // Crouch, plant the right hand, kick the left leg up, then fold onto the right shoulder.
+    const down = smooth(entry / 0.42), kick = smooth((entry - 0.4) / 0.32), roll = smooth((entry - 0.62) / 0.38);
+    const height = lerp(CONFIG.riderBody.hipY, 0.51, down) + 0.17 * kick;
+    const foot = legTo(0, 0, height - CONFIG.riderBody.ankle);
+    const crouch = { ...p, drop: height - CONFIG.riderBody.hipY, flat: 1, footL: 0, footR: 0,
+      roll: -1.43 * down, lean: 0.35 * down, nod: 0.36 * down,
+      legL: lerp(foot.angle, 1.43, kick), kneeL: lerp(foot.bend, 0.43, kick * kick) + 0.33 * Math.sin(Math.PI * kick),
+      legR: foot.angle + 0.17 * kick + 0.8 * roll, kneeR: foot.bend, legIn: -0.1 * down,
+      armL: 1.54 * down, armR: 0.2, armOut: 0.86 * down, outR: 0.46 * down, elbowL: 0.32, elbowR: 0.28 };
+    return face({ ...blend(crouch, floor, roll), plantR: span(entry, 0.06, 0.94, 0.23, 0.12) }, "happy");
   },
   floss: (p, t) => {
-    const swing = Math.sin(9 * t), side = Math.cos(4.5 * t), hipX = -0.14 * swing;
-    return face({ ...p, hipX, sway: -Math.asin(hipX / CONFIG.riderBody.hipY), drop: -0.035,
-      armOut: -0.91 * swing, outR: 1.82 * swing, armL: 0.22 + 0.67 * side, armR: 0.22 - 0.67 * side,
-      elbowL: 0.07, elbowR: 0.07, twist: -0.32 * side, roll: 0.14 * swing }, "happy");
+    const f = E.floss, beat = (t / f.cycle % 1) * 6, side = beat < 3 ? 1 : -1, phase = beat % 3;
+    // Out, thread one arm behind the hips, return, then cross in front and mirror.
+    const swing = side * Math.cos(Math.PI * phase), thread = span(phase, 0, 2, 0.48);
+    const depth = lerp(f.forward, -f.behind, thread), hipX = -f.hip * swing;
+    const sway = -Math.asin(hipX / (CONFIG.riderBody.hipY - CONFIG.riderBody.ankle));
+    return face({ ...p, hipX, sway, drop: -0.016 - 0.016 * swing * swing,
+      armOut: -f.swing * swing, outR: 2 * f.swing * swing, armL: side < 0 ? depth : f.forward,
+      armR: side > 0 ? depth : f.forward, elbowL: 0.04, elbowR: 0.04,
+      kneeL: 0.32, kneeR: 0.32, legL: 0.14, legR: 0.14, twist: 0, roll: -0.13 * swing }, "happy");
   },
   fratFlick: (p, t) => {
-    const beat = Math.sin(7 * t), snap = Math.max(0, Math.sin(7 * t - 0.6)) ** 3;
-    return face({ ...p, armR: 1.25 + 0.38 * beat, elbowR: 1.2 - snap, wristR: 0.55 - 1.65 * snap,
-      twistR: -0.8 * snap, armL: 0.24, elbowL: 1.45, armOut: 0.35, outR: 0.3,
-      chestY: 0.34 * beat, nod: 0.22 * beat, drop: -0.055 * (1 - beat), kneeL: 0.34, kneeR: 0.34 }, "happy");
+    const f = E.fratFlick, phase = (t / f.cycle) % 1;
+    // Cock the wrist, snap down quickly, then let the fingers trail on the slower recovery.
+    const snap = span(phase, f.windup, 1, f.strike - f.windup, 1 - f.strike);
+    const bounce = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+    return face({ ...p, look: 0, nod: 0, neckX: 0, neckY: 0, chestX: 0, chestY: 0, twist: 0, lean: 0, roll: 0,
+      armR: f.arm - f.dip * snap, elbowR: f.elbow - f.extend * snap, armOut: 0.15, outR: -0.07, shrugR: 0.14,
+      twistR: -Math.PI / 2, wristR: lerp(f.wristUp, f.wristDown, snap), pairR: 1, indexR: f.curl * snap, curlR: 1, thumbR: 1,
+      armL: 0.14, elbowL: 0.55, drop: -f.bounce * bounce, kneeL: f.knee * bounce, kneeR: f.knee * bounce,
+      legL: f.knee * bounce / 2, legR: f.knee * bounce / 2 }, "happy");
   },
-  shuffle: (p, t) => {
-    const s = Math.sin(t * 9), l = Math.max(s, 0), r = Math.max(-s, 0);
-    return face({ ...p, legL: l - 0.26 * r, legR: r - 0.26 * l, kneeL: l, kneeR: r,
-      toeL: 0.5 * r, toeR: 0.5 * l, armL: -s * 0.65, armR: s * 0.65, elbowL: 1, elbowR: 1,
-      drop: 0.065 * Math.abs(s), stance: 0.28 * Math.cos(t * 9), lean: 0.14 }, "happy");
+  griddy: (p, t) => {
+    const g = E.griddy, step = t / g.step, beat = Math.PI * step, swing = Math.cos(beat);
+    const hop = Math.sin(beat) ** 2, drop = -g.dip * (1 - hop) - 0.012;
+    const foot = (lead: number, rising: number) => {
+      const tap = Math.max(0, lead), lift = hop * g.lift * (1 + rising) / 2;
+      return legTo(0, g.tap * tap, CONFIG.riderBody.hipY - CONFIG.riderBody.ankle + drop - lift - 0.035 * tap);
+    };
+    const l = foot(swing, -Math.sin(beat)), r = foot(-swing, Math.sin(beat));
+    // Both hands sweep back together, then frame the eyes for two beats.
+    const goggles = span(step % g.gogglesEvery, g.gogglesEvery - 3, g.gogglesEvery, 0.84);
+    const arm = lerp(0.04 + g.swing * Math.cos(2 * beat - 0.5), 1.46, goggles);
+    const elbow = lerp(0.32, 2.22, goggles), turn = -0.98 * goggles;
+    return face({ ...p, drop, lean: g.lean, nod: 0.06, twist: 0.12 * swing * (1 - goggles), hipX: 0.055 * swing,
+      legL: l.angle, legR: r.angle, kneeL: l.bend, kneeR: r.bend, flat: 1,
+      footL: 0.48 * Math.max(0, swing), footR: 0.48 * Math.max(0, -swing),
+      armL: arm, armR: arm, elbowL: elbow, elbowR: elbow, turnL: turn, turnR: turn, armOut: 0.17 - 0.34 * goggles, outR: 0,
+      goggles, thumbL: goggles, thumbR: goggles, indexL: goggles, indexR: goggles, curlL: 0, curlR: 0 }, "happy");
   },
   dance: (p, t) => {
     const d = E.dance, s = Math.sin(t * d.rate), lag = Math.sin(t * d.rate - d.lag);

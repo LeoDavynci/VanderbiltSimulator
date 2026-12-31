@@ -77,6 +77,79 @@ describe.each([true, "player"] as const)("emotes on the body (%s)", (model) => {
       facing: (i: 0 | 1) => Vector3.TransformNormal(new Vector3(i ? -1 : 1, 0, 0), wrists[i]!.getWorldMatrix()).normalize() };
   };
 
+  it("threads alternating hands behind the hips and passes both in front between sides", () => {
+    const pass = (beat: number) => body("floss", CONFIG.emotes.floss.cycle * (1 + beat / 6));
+    const right = pass(1);
+    expect(right.palm(1).z).toBeLessThan(-0.14);
+    expect(right.palm(0).z).toBeGreaterThan(0.14);
+    const front = pass(2.5);
+    for (const side of [0, 1] as const) expect(front.palm(side).z).toBeGreaterThan(0.2);
+    const left = pass(4);
+    expect(left.palm(0).z).toBeLessThan(-0.14);
+    expect(left.palm(1).z).toBeGreaterThan(0.14);
+  });
+
+  it("pivots the windmill on the upper back with wide, alternating kicks", () => {
+    const nodes = a.root.getChildTransformNodes();
+    const feet = nodes.filter(n => n.name === "avatarFoot");
+    const shoulders = nodes.filter(n => n.name === "avatarArm");
+    const w = CONFIG.emotes.windmill;
+    body("breakdance", w.entry * 0.55);
+    const hands = nodes.filter(n => n.name === "avatarHand");
+    expect(hands[1]!.getAbsolutePosition().y).toBeLessThan(0.065);
+    expect(hands[0]!.getAbsolutePosition().y).toBeGreaterThan(0.9);
+    let min = Infinity, max = -Infinity, turns = 0, previous = 0;
+    for (let i = 0; i <= 120; i++) {
+      body("breakdance", w.entry + (CONFIG.emotes.duration.breakdance - 2 * w.entry) * i / 120);
+      const [l, r] = feet.map(n => n.getAbsolutePosition()) as [Vector3, Vector3];
+      const yaw = Math.atan2(l.z - r.z, r.x - l.x);
+      if (i) turns += Math.atan2(Math.sin(yaw - previous), Math.cos(yaw - previous));
+      previous = yaw;
+      min = Math.min(min, l.y - r.y);
+      max = Math.max(max, l.y - r.y);
+      expect(Vector3.Distance(l, r)).toBeGreaterThan(1.3);
+      expect(Math.min(...shoulders.map(n => n.getAbsolutePosition().y))).toBeLessThan(0.16);
+    }
+    expect(turns / (Math.PI * 2)).toBeCloseTo(w.turns);
+    expect(min).toBeLessThan(-0.85);
+    expect(max).toBeGreaterThan(0.85);
+  });
+
+  it("alternates Griddy heel taps and brings both palms up to the face", () => {
+    const step = CONFIG.emotes.griddy.step;
+    const feet = a.root.getChildTransformNodes().filter(n => n.name === "avatarFoot");
+    for (const beat of [2, 3]) {
+      body("griddy", step * beat);
+      expect(feet[beat % 2]!.getAbsolutePosition().z).toBeGreaterThan(0.25);
+      expect(feet[1 - beat % 2]!.getAbsolutePosition().z).toBeLessThan(0.05);
+    }
+    const hands = body("griddy", step * 6.5);
+    const head = a.root.getChildTransformNodes().find(n => n.name === "avatarHead")!.getAbsolutePosition();
+    for (const side of [0, 1] as const) {
+      const offset = hands.palm(side).subtract(head);
+      expect(Math.abs(offset.x)).toBeLessThan(0.15);
+      expect(offset.y).toBeGreaterThan(0.08);
+      expect(offset.z).toBeGreaterThan(0.05);
+    }
+  });
+
+  it("touches thumb to index and fans the other three fingers above each eye", () => {
+    body("griddy", CONFIG.emotes.griddy.step * 6.5);
+    const nodes = a.root.getChildTransformNodes();
+    for (const side of [0, 1] as const) {
+      const eye = nodes.filter(n => n.name === "avatar_eye")[side]!.getAbsolutePosition();
+      const tip = (name: string, length: number) => Vector3.TransformCoordinates(new Vector3(0, -length, 0),
+        nodes.filter(n => n.name === "avatar_" + name + "Tip")[side]!.getWorldMatrix());
+      const index = tip("index", 0.032);
+      expect(Vector3.Distance(index, tip("thumb", 0.028))).toBeLessThan(0.015);
+      expect(Math.abs(index.y - eye.y)).toBeLessThan(0.04);
+      expect(index.z).toBeGreaterThan(eye.z);
+      const fingers = [tip("middle", 0.035), tip("ring", 0.031), tip("pinky", 0.024)];
+      for (const finger of fingers) expect(finger.y).toBeGreaterThan(eye.y + 0.035);
+      expect(Math.abs(fingers[0]!.x - fingers[2]!.x)).toBeGreaterThan(0.05);
+    }
+  });
+
   it("claps palm on palm in front of the chest", () => {
     let gap = Infinity, facing = 0;
     const thickness = a.player ? 0.029 * CONFIG.avatar.player.handScale[0] : 0.028;

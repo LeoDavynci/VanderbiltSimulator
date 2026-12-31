@@ -46,6 +46,19 @@ function jump(holdSec: number): number {
 }
 
 describe("walker on foot", () => {
+  it("travels at Griddy pace until sprinting", () => {
+    const w = world();
+    try {
+      const start = w.walker.pose.z;
+      w.walker.playEmote("griddy");
+      w.key("keydown", "KeyW"); w.run(1);
+      expect(w.walker.emoteKind).toBe("griddy");
+      expect(w.walker.pose.z - start).toBeCloseTo(CONFIG.emotes.griddy.pace, 1);
+      w.key("keydown", "ShiftLeft"); w.run(0.2);
+      expect(w.walker.emoteKind).toBeUndefined();
+    } finally { w.end(); }
+  });
+
   it("pushes away from a club slap, stops, and respects walls", () => {
     const w = world();
     try {

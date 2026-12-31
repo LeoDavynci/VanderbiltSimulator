@@ -18,7 +18,7 @@ export function bullRing(kit: Kit, floor: FloorId, x: number, b: number, r: numb
   const [wx, wy, wz] = s.at, ride = CONFIG.luckyClub.show.ride;
   (kit.floors[floor].seats ??= []).push({
     x: wx, y: wy, z: wz, yaw: s.yaw + 0.7, height: ride.seat, kind: "chair", playerOnly: true,
-    ride: { name: "Kevin", prompt: "Ride Kevin", reach: ride.reach },
+    ride: { name: "Kevin", prompt: "Ride Kevin", reach: ride.reach, mountHeight: ride.mountHeight },
   });
   const panel = kit.at(floor, x + r + 0.32, b - r + 0.35, "left"); panel.taper(0, 0, 0, [0.4, 0.3], [0.46, 0.4], 1.0, T.ink); kit.neon(panel).box(-0.1, 1.0, 0.02, 0.07, 0.03, 0.07, T.hot); kit.neon(panel).box(0.02, 1.0, 0.02, 0.05, 0.02, 0.05, T.amber); panel.lathe(0.13, 1.0, 0.02, [[0.02, 0], [0.02, 0.09], [0.035, 0.1], [0.035, 0.14], [0, 0.15]], 8, T.red); kit.block(panel, [-0.23, 0.23], [-0.2, 0.2], 0, 1.05); // go, stop, and the other one
 }

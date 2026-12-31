@@ -2100,7 +2100,7 @@ export const CONFIG = {
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
     chase: { sec: 5, speedMin: 3.5, speedMax: 5.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 7 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
-    // Hand shapes: how far the thumb, index and three finger mitten are curled, 0 straight to 1 closed (bend radians per segment).
+    // Hand shapes: how far the thumb, index and remaining fingers are curled, 0 straight to 1 closed (bend radians per segment).
     hands: { open: { thumb: 0, index: 0, mitten: 0 }, relaxed: { thumb: 0.2, index: 0.15, mitten: 0.3 }, fist: { thumb: 0.8, index: 1, mitten: 1 },
       grip: { thumb: 0.6, index: 0.7, mitten: 0.75 }, point: { thumb: 0.8, index: 0, mitten: 1 } },
     fingerBend: 1.35, thumbBend: 0.6, thumbOppose: 0.4,
@@ -3458,8 +3458,15 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, breakdance: 6, floss: 8, fratFlick: 8, shuffle: 8, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1, scuba: 5, tongue: 3.8, aura: Infinity }, // feedHand is cut short when the squirrel is done, aura holds until the player moves
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, breakdance: 6, floss: 8, fratFlick: 8, griddy: 8, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1, scuba: 5, tongue: 3.8, aura: Infinity }, // feedHand is cut short when the squirrel is done, aura holds until the player moves
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
+    windmill: { entry: 1.05, turns: 5, pivot: 0.39, hipHeight: 0.36, tilt: 2.1, spread: 1.14,
+      split: 0.48, scissor: 1.02, rock: 0.98, lift: 0.13, handX: 0.49, handY: 0.044 },
+    floss: { cycle: 1.6, swing: 0.98, hip: 0.145, forward: 0.58, behind: 0.63 },
+    goggles: { x: 0.09, below: 0.06, ahead: 0.065, fan: 0.19, thumb: -0.72, thumbTip: 0.75, index: -1.16, indexTip: -1.76 },
+    griddy: { step: 0.34, pace: 1.15, tap: 0.32, lift: 0.16, dip: 0.085, swing: 0.93, lean: 0.22, gogglesEvery: 8 },
+    fratFlick: { cycle: 0.5, windup: 0.23, strike: 0.43, arm: 2.57, dip: 0.22, elbow: 0.25, extend: 0.15,
+      wristUp: -0.22, wristDown: 1.2, curl: 0.21, bounce: 0.032, knee: 0.32 },
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
     clap: { arm: 0.8, elbow: 0.9, out: 0.2, turn: -0.55, open: 0.4, rate: 15, uneven: 0.6, unevenRate: 3.1 },
@@ -4598,7 +4605,7 @@ export const CONFIG = {
       floor: { px: 512, cells: 22, fps: 12 }, wall: { size: [768, 536] as const, fps: 20 }, tunnel: { size: [512, 128] as const, fps: 15 },
       ball: { radius: 0.95, y: 7.0, turn: 0.22 }, // radians a second
       beams: { count: 14, r: 5.3, y: 10.35, length: 13, foot: 0.62, alpha: 0.06 }, lasers: { count: 16, length: 17, width: 0.018, alpha: 0.5 },
-      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, ready: 2,
+      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, mountHeight: 1.8, seat: 0.5, ready: 2,
         tilt: 0.82, riderTilt: 0.32, armLift: 1.55, legSpread: 0.68,
         fall: { flight: 0.63, settle: 0.44, sideM: 1.03, matHip: 0.35, gravity: 9.81, rebound: 0.09, roll: 1.39 },
         // eight seconds: fists up while the bull turns once (seat), a flip off him (flight), then a cheer on the mat with this many hops. stand: hips over the mat's foot

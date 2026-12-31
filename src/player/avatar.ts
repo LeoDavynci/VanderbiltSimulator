@@ -470,6 +470,22 @@ export class Avatar {
       this.elbows[i]!.rotation.x = -elbow;
     });
     this.applyJoints(p);
+    if (p.goggles > 0 && !this.headless) {
+      const g = CONFIG.emotes.goggles, head = this.head.computeWorldMatrix(true);
+      for (const i of [0, 1] as const) {
+        const sign = i ? 1 : -1;
+        const wrist = this.eyes.add(new Vector3(sign * g.x, -g.below, g.ahead));
+        this.reach(i, Vector3.TransformCoordinates(wrist, head), Vector3.TransformNormal(Vector3.Forward(), head),
+          Vector3.TransformNormal(Vector3.Up(), head), Vector3.TransformNormal(new Vector3(sign, -1, 0), head), p.goggles);
+      }
+    }
+    if (p.plantR > 0) {
+      // Anchor the supporting palm in the dancer's floor space while the hips swing past.
+      const w = CONFIG.emotes.windmill, world = this.root.computeWorldMatrix(true);
+      this.reach(1, Vector3.TransformCoordinates(new Vector3(w.handX, w.handY, 0), world),
+        Vector3.TransformNormal(Vector3.Down(), world), Vector3.TransformNormal(Vector3.Forward(), world),
+        Vector3.TransformNormal(new Vector3(1, 0, -1), world), p.plantR);
+    }
     if (p.cape > 0 && !this.cape && this.meshes.length) {
       this.cape = new Cape(this.chest);
       this.meshes = [...this.meshes, this.cape.mesh];
@@ -491,21 +507,27 @@ export class Avatar {
       this.wrists[i]!.rotation.y = side * clamp(twist, L.twist); // about the forearm: turns the palm
       this.wrists[i]!.rotation.z = -side * clamp(wrist, L.wrist); // the palm faces the body, so bending toward it turns inward
       const t = this.toes[i], h = this.fingers[i];
+      const g = CONFIG.emotes.goggles, weight = p.goggles;
+      const middle = i === 1 ? mitten + (index - mitten) * p.pairR : mitten;
       if (t) t.rotation.x = -clamp(toe, L.toe);
       if (this.real) {
         this.real.twists[i]!.rotation.y = this.wrists[i]!.rotation.y / 2; // the forearm turns along its length
         for (const k of this.real.knuckles[i]!) {
-          const a = -side * k.share * (k.thumb ? clamp(thumb, L.curl) * A.thumbBend : clamp(k.finger === "index" ? index : mitten, L.curl) * A.fingerBend);
+          const a = -side * k.share * (k.thumb ? clamp(thumb, L.curl) * A.thumbBend : clamp(k.finger === "index" ? index : k.finger === "middle" ? middle : mitten, L.curl) * A.fingerBend);
           k.node.rotation.z = a;
+          k.node.rotation.x = weight * k.share * (k.finger === "middle" ? -g.fan : k.finger === "pinky" ? g.fan : 0);
         }
       }
       if (!h) return;
-      for (const [f, curl, bend] of [["thumb", thumb, A.thumbBend], ["index", index, A.fingerBend], ["mitten", mitten, A.fingerBend]] as const) {
+      for (const [f, curl, bend] of [["thumb", thumb, A.thumbBend], ["index", index, A.fingerBend], ["middle", middle, A.fingerBend], ["ring", mitten, A.fingerBend], ["pinky", mitten, A.fingerBend]] as const) {
         const a = -side * clamp(curl, L.curl) * bend;
-        h[f][0].rotation.z = a;
-        h[f][1].rotation.z = a;
+        // Close the thumb and index in the palm plane, leaving an opening over each eye.
+        const base = f === "thumb" ? g.thumb : f === "index" ? g.index : f === "middle" ? -g.fan : f === "pinky" ? g.fan : 0;
+        const tip = f === "thumb" ? g.thumbTip : f === "index" ? g.indexTip : 0;
+        h[f][0].rotation.set(weight * base, 0, a * (1 - weight));
+        h[f][1].rotation.set(weight * tip, 0, a * (1 - weight));
       }
-      h.thumb[0].rotation.x = clamp(thumb, L.curl) * A.thumbOppose; // across the palm toward the index
+      h.thumb[0].rotation.x += (1 - weight) * clamp(thumb, L.curl) * A.thumbOppose; // across the palm toward the index
     });
   }
 }

@@ -517,7 +517,8 @@ export class Walker implements System {
     this.updateMountedStrike(dt);
     if (this.emote) {
       this.emote.elapsed += dt;
-      if (!this.canSit || this.punchT > 0 || (!this.drive && Math.hypot(this.vx, this.vz) > A.idleBelow)
+      if (!this.canSit || this.punchT > 0 || (!this.drive && Math.hypot(this.vx, this.vz) > A.idleBelow
+        && (this.emote.kind !== "griddy" || this.sprinting || this.slideT > 0))
         || this.emote.elapsed >= CONFIG.emotes.duration[this.emote.kind]) this.emote = undefined;
     }
     if (this.ride && !this.firstPerson && !this.seatFollow && !this.fixedView) {
@@ -880,7 +881,8 @@ export class Walker implements System {
     this.diving = fun && !this.grounded && !this.gliding && this.funKey("dive", true) && this.mode === "walk";
     const sprint = i.held("ShiftLeft");
     this.sprinting = sprint && this.grounded && !this.ride;
-    const speed = Math.min(paceSpeed(sprint) * this.boost.speed, this.load?.maxSpeed ?? Infinity);
+    const pace = this.emote?.kind === "griddy" && !sprint ? CONFIG.emotes.griddy.pace : paceSpeed(sprint) * this.boost.speed;
+    const speed = Math.min(pace, this.load?.maxSpeed ?? Infinity);
     const hs = Math.hypot(this.vx, this.vz);
     if (!this.load && canStartSlide(this.grounded, this.slideT, this.slideCool, hs) && i.pressed("KeyX")) {
       const k = Math.min(M.slideMaxSpeed, slideSpeed(hs)) / hs;

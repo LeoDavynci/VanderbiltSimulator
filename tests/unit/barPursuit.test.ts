@@ -6,7 +6,7 @@ const origin = { x: 0, y: 0, z: 0 };
 const homes = [{ x: 3, y: 0, z: 0 }, { x: -3, y: 0, z: 0 }];
 it("keeps the Broadway wheel compatible with all ten digit shortcuts", () => {
   expect(new Set(BROADWAY_EMOTES).size).toBe(WHEEL_EMOTES.length);
-  expect(BROADWAY_EMOTES.filter(isDance)).toEqual(["breakdance", "floss", "fratFlick", "dance", "shuffle"]);
+  expect(BROADWAY_EMOTES.filter(isDance)).toEqual(["breakdance", "floss", "fratFlick", "dance", "griddy"]);
 });
 
 it("lets each dancer land one hit and return, even in a packed pit", () => {

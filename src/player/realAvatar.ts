@@ -41,7 +41,7 @@ export function realJoints(scene: Scene, root: TransformNode, nodes: Map<string,
     make(`twist${s}`, `elbow${s}`, restOf(nodes.get(`elbow${s}`)!).add(new Vector3(0, -0.13, 0)));
     for (const f of [1, 2, 3, 4, 5]) for (const k of [1, 2, 3]) {
       make(`finger${f}${k}${s}`, k === 1 ? `wrist${s}` : `finger${f}${k - 1}${s}`, V(`finger${f}${k}${s}`));
-      knuckles[i]!.push({ node: nodes.get(`finger${f}${k}${s}`)!, finger: f === 1 ? "thumb" : f === 2 ? "index" : "mitten", share: (f === 1 ? P.thumbShare : P.fingerShare)[k - 1]!, thumb: f === 1 });
+      knuckles[i]!.push({ node: nodes.get(`finger${f}${k}${s}`)!, finger: f === 1 ? "thumb" : f === 2 ? "index" : f === 3 ? "middle" : f === 4 ? "ring" : "pinky", share: (f === 1 ? P.thumbShare : P.fingerShare)[k - 1]!, thumb: f === 1 });
     }
     make(`toe${s}`, `foot${s}`, restOf(nodes.get(`foot${s}`)!).add(new Vector3(0, -0.06, 0.12)));
     for (const n of ["eye", "lid", "lidLow"]) make(`${n}${s}`, "head", V(`eye${s}`));

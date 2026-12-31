@@ -42,8 +42,11 @@ export class Furniture implements System {
     const p = this.walker.pose, pointer = this.walker.pointer;
     let best: { seat: FurnitureSeat; far: number } | undefined;
     for (const seat of this.seats()) {
+      // A rider may stand on the padded rim or bull platform above the room floor.
+      const elevation = p.y - seat.y;
+      if (elevation < -F.floorTolerance || elevation > (seat.ride?.mountHeight ?? F.floorTolerance)) continue;
       const dist = Math.hypot(seat.x - p.x, seat.z - p.z);
-      if (dist >= (seat.ride?.reach ?? F.reach) || Math.abs(seat.y - p.y) > F.floorTolerance) continue;
+      if (dist >= (seat.ride?.reach ?? F.reach)) continue;
       const far = seat.ride ? dist : pointedAt(pointer, spot(seat, ...CONFIG.pointing.seat));
       if (far >= (best?.far ?? Infinity) || this.occupied(seat.x, seat.y, seat.z)) continue;
       if (dist > 0 && !seat.ride) {
