@@ -21,7 +21,7 @@ const count = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 // Shell
 const SOUTH = -1008.7, NORTH = -869.9, WEST = -412, EAST = -332.4;
 const RIDGE = 22.4, EAVE = 10.8, PITCH = (RIDGE - EAVE) / (RIDGE_W - WEST);
-export const roofAt = (w: number): number => RIDGE - Math.abs(w - RIDGE_W) * PITCH;
+const roofAt = (w: number): number => RIDGE - Math.abs(w - RIDGE_W) * PITCH;
 const BAY = 11.62, BAYS = 12;
 /** The eleven lines between the end walls that carry a roof truss. */
 const FRAMES = count(BAYS - 1).map((i) => MID_U + (i - 5) * BAY);
@@ -30,7 +30,7 @@ const T = 4, FACE = T / 2 / SCALE; // wall thickness in pixels, and from its mid
 const COLUMN_W = -336.7, STORE_W = -337, STORES: readonly Span[] = [[SOUTH, FRAMES[2]!], [FRAMES[8]!, NORTH]];
 /** Top of the wall under the gable glass, stepping down from west to east in whole panes: [starts at w, height]. */
 const PANE = 2.45, ROW = 1.55;
-export const SILLS: readonly Span[] = [[WEST, 10.3], [RIDGE_W - 7 * PANE, 9.3], [RIDGE_W - 3 * PANE, 8.8], [RIDGE_W + 5 * PANE, 7.6], [RIDGE_W + 7 * PANE, 7.1]];
+const SILLS: readonly Span[] = [[WEST, 10.3], [RIDGE_W - 7 * PANE, 9.3], [RIDGE_W - 3 * PANE, 8.8], [RIDGE_W + 5 * PANE, 7.6], [RIDGE_W + 7 * PANE, 7.1]];
 const sillAt = (w: number): number => SILLS.filter(([from]) => from <= w + 1e-6).at(-1)![1];
 const DECK = 6.6, GALLERY: Span = [-939.8, -888], BOOTH: Span = [-888, -876], GALLERY_BACK = -417.2, SOFFIT = 9.6;
 
