@@ -65,7 +65,7 @@ export class Tipsy implements System {
     this.shade.style.opacity = (this.level * T.shade).toFixed(3);
     this.time += dt * T.trip.rate;
     this.trip(this.level > 0 && !this.calm());
-    this.blinking(dt);
+    if (this.calm()) { this.blinkT = -1; this.wait = Infinity; } else this.blinking(dt); // no blinks with reduced motion
     this.lids(blinkShut(this.blinkT, this.depth));
   }
 
