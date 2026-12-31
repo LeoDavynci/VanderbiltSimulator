@@ -4347,8 +4347,8 @@ export const CONFIG = {
       colors: {
         ceiling: [1.22, 1.23, 1.26, 1] as const, rim: [0.8, 0.79, 0.77, 1] as const, lamp: [1, 0.97, 0.88, 1] as const,
         carpet: [0.33, 0.34, 0.36, 1] as const, carpetTile: [0.3, 0.3, 0.32, 1] as const, tile: [0.72, 0.69, 0.63, 1] as const, wood: [0.62, 0.42, 0.25, 1] as const,
-        concrete: [0.62, 0.61, 0.59, 1] as const, terrazzo: [0.74, 0.71, 0.66, 1] as const,
-        paintWall: [0.88, 0.86, 0.8, 1] as const, brickWall: [0.529, 0.354, 0.286, 1] as const, blockWall: [0.88, 0.87, 0.83, 1] as const, tileWall: [0.86, 0.87, 0.86, 1] as const,
+        concrete: [0.62, 0.61, 0.59, 1] as const, terrazzo: [0.74, 0.71, 0.66, 1] as const, scallop: [0.5, 0.3, 0.22, 1] as const,
+        paintWall: [0.88, 0.86, 0.8, 1] as const, brickWall: [0.529, 0.354, 0.286, 1] as const, blockWall: [0.88, 0.87, 0.83, 1] as const, tileWall: [0.86, 0.87, 0.86, 1] as const, subwayWall: [0.88, 0.87, 0.83, 1] as const,
       },
     },
     // roomLight: least light in a room, where 1 is right under a lamp and 0 is out of its range

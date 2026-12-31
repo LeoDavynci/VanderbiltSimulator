@@ -44,7 +44,7 @@ function bond(x: number, y: number, across: number, rows: number, size: Rgb): { 
   const [w, h, joint] = size, row = Math.floor(y * rows), a = x * across + (row % 2) / 2, b = y * rows;
   return { mortar: Math.max(line(a, joint / w / 2, across / F.cell), line(b, joint / h / 2, rows / F.cell)), id: hash(Math.floor(a) % across, row, 21) };
 }
-const BRICK = [0.2133, 0.0677, 0.01] as const, BLOCK = [0.4064, 0.2032, 0.01] as const;
+const BRICK = [0.2133, 0.0677, 0.01] as const, BLOCK = [0.4064, 0.2032, 0.01] as const, SUBWAY = [0.2, 0.1, 0.005] as const;
 
 const PATTERNS = {
   ceiling: { repeat: [4 * F.ceilingTile, 4 * F.ceilingTile], mean: [0.927, 0.927, 0.927], scan: "plaster", paint: ceiling(4) },
@@ -101,6 +101,21 @@ const PATTERNS = {
   block: { repeat: [2 * BLOCK[0], 4 * BLOCK[1]], mean: [0.918, 0.918, 0.918], scan: "plaster", paint: (x, y) => {
     const { mortar, id } = bond(x, y, 2, 4, BLOCK);
     return grey((0.93 + 0.02 * id - (hash(Math.floor(x * 150), Math.floor(y * 150), 23) > 0.86 ? 0.06 : 0)) * (1 - 0.18 * mortar));
+  } },
+  // Fish scales of fired clay, 0.2 m wide with pale joints, and a dark one here and there.
+  scallop: { repeat: [1.6, 1.6], mean: [0.546, 0.319, 0.232], scan: "tile", paint: (x, y) => {
+    const n = 8, a = x * n, b = y * n * 2;
+    for (let row = Math.floor(b) - 1; ; row++) {
+      const shift = (((row % 2) + 2) % 2) / 2, column = Math.round(a - shift), gap = 0.5 - Math.hypot(a - shift - column, (b - row) / 2);
+      if (gap < 0) continue;
+      const id = hash((column + n) % n, (row + 2 * n) % (2 * n), 51), k = id > 0.98 ? 0.42 : 0.86 + 0.24 * id, joint = 1 - Math.min(1, gap / 0.035);
+      return [0.56 * k * (1 - joint) + 0.66 * joint, 0.32 * k * (1 - joint) + 0.5 * joint, 0.23 * k * (1 - joint) + 0.4 * joint];
+    }
+  } },
+  // Glazed white tile in running bond with thin dark joints.
+  subway: { repeat: [4 * SUBWAY[0], 8 * SUBWAY[1]], mean: [0.907, 0.907, 0.907], scan: "tile", paint: (x, y) => {
+    const { mortar, id } = bond(x, y, 4, 8, SUBWAY);
+    return grey((0.93 + 0.05 * id) * (1 - 0.5 * mortar));
   } },
   // Flat color. Bare paint, and trim, which may be wood.
   paint: { repeat: [1, 1], mean: [1, 1, 1], scan: "plaster", paint: () => [1, 1, 1] },

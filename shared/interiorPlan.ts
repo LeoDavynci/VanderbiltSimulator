@@ -137,6 +137,8 @@ export interface PlanBackdrop {
   sun: PlanPoint3;
   shade: number;
 }
+/** A flat convex polygon at any slope: vaults, arch heads and other plaster. Seen from both sides, and it stops the camera. */
+export interface PlanPanel { points: readonly PlanPoint3[]; color: Color }
 export interface PlanGuard extends GuardFinish {
   points: readonly PlanPoint[];
   y: number;
@@ -158,6 +160,7 @@ export interface PlanFloor {
   prisms?: readonly PlanPrism[];
   beams?: readonly PlanBeam[];
   tubes?: readonly PlanTube[];
+  panels?: readonly PlanPanel[];
   guards?: readonly PlanGuard[];
   /** Omit automatic ceilings here. Upper galleries still need their own slab outlines. */
   openAbove?: readonly PlanRect[];
