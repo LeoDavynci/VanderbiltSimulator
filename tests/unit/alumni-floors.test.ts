@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALUMNI_INTERIOR_PLAN } from "../../shared/alumniInteriorPlan";
+import { ALUMNI_FLOORS } from "../../shared/alumniFloorsPlan";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { snapWalls } from "../../shared/snapWalls";
 import { CONFIG } from "../../src/core/config";
@@ -81,6 +82,28 @@ describe("Alumni Hall floors, stairs and elevators", () => {
       }
     }
     expect(Math.max(...floor.solid.positions.filter((_, i) => i % 3 === 1))).toBeGreaterThan(A.levels["3"]);
+  });
+
+  it("fits Great Hall 202 with trimmed hearth walls, stone posts in every bay and no extra lights", () => {
+    const floor = built.storeys!.find(s => s.id === "2")!, H = A.second.hall, y = A.levels["2"];
+    const at = (mesh: typeof floor.detail, test: (u: number, w: number, h: number) => boolean): boolean => {
+      const p = mesh.positions;
+      for (let i = 0; i < p.length; i += 3) if (test(...toGrid(A.grid, p[i]!, p[i + 2]!) as [number, number], p[i + 1]! - y)) return true;
+      return false;
+    };
+    // The notched cornice runs along both hearth walls, beside the chimney breast.
+    for (const w of H.w) expect(at(floor.detail, (u, b, h) => Math.abs(b - w) < 0.1 && Math.abs(u - A.second.u) > 1.6 && Math.abs(u - A.second.u) < 2 && h > A.second.panelHeight + 0.05 && h < 3.5), `cornice at ${w}`).toBe(true);
+    const fronts = ALUMNI_FLOORS["2"].bays.filter(({ a, b }) => a[0] === b[0] && a[1] > H.w[0] && a[1] < H.w[1]);
+    expect(fronts).toHaveLength(6);
+    for (const { a, b } of fronts) {
+      for (const t of [1 / 3, 2 / 3]) {
+        const w = a[1] + (b[1] - a[1]) * t;
+        expect(at(floor.detail, (u, v, h) => Math.abs(u - a[0]) < 0.08 && Math.abs(v - w) > 0.05 && Math.abs(v - w) < 0.11 && Math.abs(h - A.second.head) < 0.01), `post at ${a[0]}, ${w}`).toBe(true);
+      }
+      const mid = (a[1] + b[1]) / 2;
+      expect(floor.seats!.filter(s => s.kind === "bench" && s.height === H.ledge.height && Math.hypot(toGrid(A.grid, s.x, s.z)[0]! - a[0], toGrid(A.grid, s.x, s.z)[1]! - mid) < 1.1)).toHaveLength(1);
+    }
+    expect(floor.lights).toHaveLength(A.storeys.find(s => s.id === "2")!.lights.length);
   });
 
   it("keeps every flight shallow enough to walk", () => {
