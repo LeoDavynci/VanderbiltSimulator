@@ -9,6 +9,7 @@ import { ESB_INTERIOR } from "./esb";
 import { FEATHERINGILL_INTERIOR } from "./featheringill";
 import { FURMAN_INTERIOR } from "./furman";
 import { GARLAND_INTERIOR } from "./garland";
+import { LAW_SCHOOL_INTERIOR } from "./lawSchool";
 import { MEMORIAL_INTERIOR } from "./memorial";
 import { STEVENSON_INTERIOR } from "./stevenson";
 import { SUTHERLAND_INTERIOR } from "./sutherland";
@@ -16,4 +17,5 @@ import { SUTHERLAND_INTERIOR } from "./sutherland";
 export const INTERIOR_PLANS: readonly InteriorPlan[] = [
   ...CHAFFIN_FLATS, ...CHAFFIN_TOWNHOUSES, COOK_OUT_INTERIOR, FEATHERINGILL_INTERIOR,
   GARLAND_INTERIOR, CALHOUN_INTERIOR, FURMAN_INTERIOR, MEMORIAL_INTERIOR, STEVENSON_INTERIOR, ESB_INTERIOR, EBI_RESIDENCE, SUTHERLAND_INTERIOR,
+  LAW_SCHOOL_INTERIOR,
 ];
