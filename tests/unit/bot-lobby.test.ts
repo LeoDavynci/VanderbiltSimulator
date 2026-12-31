@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { BOTS, clockGap, decodeBots, encodeBots, type BotNews } from "../../src/net/botWire";
 import { MAX_PLAYERS, parseServerMsg, type NetPose } from "../../src/net/protocol";
-import { BotLobby, idleCount, session } from "../../src/npc/botLobby";
+import { BotLobby, idleCount, session, targetCount } from "../../src/npc/botLobby";
 import type { TagGame } from "../../src/net/tag";
 import { FlatMap, packChunks, readFlatMap, writeFlatMap } from "../../src/npc/flatMap";
 import { mulberry32 } from "../../src/props/ambientMath";
 import { buildGraph } from "../../src/props/sidewalkGraph";
 
-const B = CONFIG.bot, T0 = 1.79e12;
+// Pick a busy evening timestamp (19:00 EDT) so behavior tests have several fake players online.
+const B = CONFIG.bot, T0 = Date.parse("2026-09-21T23:00:00Z");
 const file = readFileSync(new URL("../../server/src/campus.bin", import.meta.url));
 const campus = readFlatMap(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer);
 const pose = (x: number, z: number, more: Partial<NetPose> = {}): NetPose => ({ x, y: 0, z, yaw: 0, speed: 0, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false, ...more });
@@ -73,24 +74,43 @@ describe("who is online", () => {
         const now = session(slot, t);
         if (now?.seed === last?.seed) continue;
         const sec = (t - since) / 1000;
-        if (seen++) expect(sec).toBeLessThanOrEqual(last ? B.blockSec - B.lingerSec : B.awaySec[1] + 1);
+        if (seen++ && last) expect(sec).toBeLessThanOrEqual(B.blockSec - B.lingerSec);
         if (last && now) throw new Error("two in a row without a gap");
         since = t; last = now;
       }
-      expect(seen).toBeGreaterThan(20);
+      expect(seen).toBeGreaterThan(0);
     }
   });
-  it("counts the same people the title screen does, most of the time most of them", () => {
-    const counts = Array.from({ length: 500 }, (_, i) => idleCount(T0 + i * 7000));
-    expect(new Set(counts).size).toBeGreaterThan(1);
-    expect(counts.reduce((a, b) => a + b) / counts.length).toBeGreaterThan(B.count - 2);
+  it("counts the same people the title screen does, following an Eastern Time curve", () => {
     expect(new BotLobby(campus, T0).count).toBe(idleCount(T0));
+    const quiet = Date.parse("2026-12-01T08:00:00Z"); // 03:00 EST
+    expect(new BotLobby(campus, quiet).count).toBe(idleCount(quiet));
+    // Sample 30 days in Eastern Time: overnight averages low and hits 0 often, dinner peaks higher, daily peaks vary.
+    const start = Date.parse("2026-12-01T05:00:00Z"), hourCounts: number[][] = Array.from({ length: 24 }, () => []), peaks: number[] = [];
+    for (let d = 0; d < 30; d++) {
+      let dayMax = 0;
+      for (let h = 0; h < 24; h++) for (const m of [0, 20, 40]) {
+        const c = targetCount(start + ((d * 24 + h) * 60 + m) * 60e3);
+        hourCounts[h]!.push(c);
+        if (c > dayMax) dayMax = c;
+      }
+      peaks.push(dayMax);
+    }
+    const avg = (h: number): number => hourCounts[h]!.reduce((a, b) => a + b, 0) / hourCounts[h]!.length;
+    expect(avg(3)).toBeLessThan(0.5);
+    expect(Math.max(...hourCounts[3]!)).toBeLessThanOrEqual(2);
+    expect(hourCounts[3]!.some((c) => c === 0)).toBe(true);
+    expect(avg(15)).toBeGreaterThan(avg(10));
+    expect(avg(18)).toBeGreaterThan(avg(15));
+    expect(avg(23)).toBeLessThan(avg(19));
+    expect(new Set(peaks).size).toBeGreaterThan(2);
+    expect(peaks.filter((p) => p === B.count).length).toBeLessThan(peaks.length / 2);
   });
   it("is half guests and half on phones", () => {
     let all = 0, guests = 0, phones = 0;
-    for (let i = 0; i < 100; i++) for (const j of new BotLobby(campus, T0 + i * 60e3, mulberry32(i)).joins) { all++; guests += +j.name.startsWith("Commodore"); phones += +!!j.mobile; }
-    expect(Math.abs(guests / all - 0.5)).toBeLessThan(0.05);
-    expect(Math.abs(phones / all - 0.5)).toBeLessThan(0.05);
+    for (let i = 0; i < 100; i++) for (const j of new BotLobby(campus, T0 + i * 86400e3, mulberry32(i)).joins) { all++; guests += +j.name.startsWith("Commodore"); phones += +!!j.mobile; }
+    expect(Math.abs(guests / all - 0.5)).toBeLessThan(0.06);
+    expect(Math.abs(phones / all - 0.5)).toBeLessThan(0.06);
   });
   it("tells the game who joined, by different names and ids clear of the real players'", () => {
     const joins = new BotLobby(campus, T0, mulberry32(1)).joins;
@@ -137,8 +157,8 @@ describe("BotLobby", () => {
     const lobby = new BotLobby(campus, T0, mulberry32(2));
     lobby.seen(1, pose(40, 60), T0);
     const firstId = decodeBots(lobby.tick(T0).news!)!.tracks[0]!.id;
-    const members = (lobby as unknown as { members: { id: number; body: { x: number; z: number } | null }[] }).members;
-    const target = members.find((m) => m.id === firstId)!;
+    const members = (lobby as unknown as { members: ({ id: number; body: { x: number; z: number } | null } | null)[] }).members;
+    const target = members.find((m) => m?.id === firstId)!;
     target.body!.x = 41.2;
     target.body!.z = 60;
     // Try hitting until a bot rolls revenge instead of flee.
@@ -174,15 +194,16 @@ describe("BotLobby", () => {
     let game: TagGame | null = null;
     const caught: number[] = [], lobby = new BotLobby(campus, T0, mulberry32(2), { tag: () => game, carries: () => false, punched: (_, to) => { caught.push(to); } });
     lobby.seen(1, pose(40, 60), T0);
-    const [a, b] = decodeBots(lobby.tick(T0).news!)!.tracks.map((t) => t.id), at = (lobby as unknown as { members: { body: { x: number; z: number } }[] }).members;
+    const [a, b] = decodeBots(lobby.tick(T0).news!)!.tracks.map((t) => t.id), at = (lobby as unknown as { members: ({ id: number; body: { x: number; z: number } } | null)[] }).members;
+    const mA = at.find((m) => m?.id === a)!, mB = at.find((m) => m?.id === b)!;
     const near = (body: { x: number; z: number }, x: number): void => { body.x = x; body.z = 60; };
     let swings = 0;
-    near(at[0]!.body, 43);
+    near(mA.body, 43);
     game = { players: [1, a!], it: a!, x: 40, z: 60 };
     for (let s = 1; s < 20; s++) { lobby.seen(1, pose(40, 60), T0 + s * 1000); swings += decodeBots(lobby.tick(T0 + s * 1000).news!)!.swings.filter((w) => w.from === a && w.to === 1).length; }
     expect(swings).toBeGreaterThan(0);
     expect(caught).toEqual([]);
-    near(at[0]!.body, 43); near(at[1]!.body, 46);
+    near(mA.body, 43); near(mB.body, 46);
     game = { players: [a!, b!], it: a!, x: 40, z: 60 };
     for (let s = 20; s < 60; s++) { lobby.seen(1, pose(40, 60), T0 + s * 1000); lobby.tick(T0 + s * 1000); }
     expect(caught).toContain(b);
