@@ -15,6 +15,7 @@ import { FURMAN_INTERIOR } from "./furman";
 import { GARLAND_INTERIOR } from "./garland";
 import { INGRAM_HALL_INTERIOR } from "./ingramHall";
 import { KC_POTTER_INTERIOR } from "./kcPotter";
+import { LAW_SCHOOL_INTERIOR } from "./lawSchool";
 import { MEMORIAL_INTERIOR } from "./memorial";
 import { NEELY_INTERIOR } from "./neely";
 import { OWEN_INTERIOR } from "./owen";
@@ -32,4 +33,5 @@ export const INTERIOR_PLANS: readonly InteriorPlan[] = [
   SUTHERLAND_INTERIOR, RAND_SARRATT_INTERIOR, NEELY_INTERIOR, BENTON_CHAPEL_INTERIOR,
   COMMONS_CENTER_INTERIOR, CENTRAL_LIBRARY_INTERIOR, WYATT_INTERIOR, INGRAM_HALL_INTERIOR,
   KC_POTTER_INTERIOR, COHEN_INTERIOR, OWEN_INTERIOR, REC_FIELD_HOUSE,
+  LAW_SCHOOL_INTERIOR,
 ];
