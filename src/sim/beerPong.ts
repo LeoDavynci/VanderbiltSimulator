@@ -13,6 +13,7 @@ export type PongEvent =
   | { kind: "miss"; by: Side; close: boolean } // close: it touched a cup
   | { kind: "ballsBack"; by: Side } | { kind: "turn"; side: Side } | { kind: "rerack" } | { kind: "over"; winner: Side };
 /** ready: whoever's turn it is has the ball. release: it is leaving the hand. settle: it missed. drink: whose cup it was drinks. */
+export type PongLevel = keyof typeof A.levels;
 export type Phase = "ready" | "release" | "flight" | "settle" | "drink" | "rerack" | "over";
 
 const ROWS: Readonly<Record<number, readonly number[]>> = { 10: [1, 2, 3, 4], 6: [1, 2, 3], 5: [2, 3], 4: [1, 2, 1], 3: [1, 2], 2: [1, 1], 1: [1] };
@@ -66,6 +67,8 @@ export class BeerPong {
   sunk: { cup: Cup; side: Side } | null = null; // the cup being drunk, and whose it was
   /** True when a real player controls side 1 instead of the computer. */
   manualSide1 = false;
+  /** How well the computer throws. */
+  level: PongLevel = "easy";
   private remoteWind = 0;
   private hits = 0; // of this turn's throws
   private missed: [number, number] = [0, 0]; // in a row
@@ -117,7 +120,7 @@ export class BeerPong {
   /** The computer picks a cup, and misses it the way people do: mostly long or short, worse when sober, well ahead or on fire, better after a miss. */
   private computer(): void {
     const cups = this.standing(0), c = cups[Math.floor(this.rnd() * cups.length)]!, lead = Math.max(0, this.standing(1).length - cups.length - 2);
-    const off = (byDrunk(A.drunk, this.drunk[1]) / streakEase(this.streak[1])) * (1 + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1);
+    const off = (byDrunk(A.drunk, this.drunk[1]) / streakEase(this.streak[1])) * (1 + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1) * A.levels[this.level];
     this.release({ x: c.x + gauss(this.rnd) * A.wide * off, z: c.z + gauss(this.rnd) * A.long * off });
   }
 
