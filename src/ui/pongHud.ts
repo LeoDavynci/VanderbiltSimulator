@@ -35,6 +35,7 @@ export function addPongHud(events: EventBus, calm: () => boolean): void {
   pick.hidden = true;
   events.on("pongPick", ({ level }) => {
     pick.hidden = !level;
+    document.body.classList.toggle("is-pong-pick", !!level); // the menus ignore the mouse coming free
     picks.forEach((b, i) => { const on = LEVELS[i]![0] === level; b.classList.toggle("primary", on); if (on) b.focus(); });
   });
   events.on("pongCard", ({ card: c }) => {

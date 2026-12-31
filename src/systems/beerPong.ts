@@ -210,7 +210,6 @@ export class BeerPong implements System {
   private pick(open: boolean, at: V3 | null = null): void {
     if (!open && !this.picking) return;
     this.picking = open ? at : null;
-    document.body.classList.toggle("is-pong-pick", open); // the menus ignore the mouse coming free
     this.events.emit("pongPick", { level: open ? this.level : null });
     if (open) this.host.pointer?.release(); // Never mind leaves it free: a click on the game takes it back
   }
