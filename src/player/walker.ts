@@ -37,9 +37,10 @@ import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
 import { BIKES, hillPitch, isBike, isScooter, kindOf, type RideKind, type RideModel, SCOOTERS } from "./rideFit";
 import { climbPull, gradeAlong, hillPull, wheelY } from "../vehicles/slope";
-import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
+import { blendedDistance, blendedFov, lerp, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
-import { CameraFollow, ease, recenterYaw, shoulderAt } from "./cameraRig";
+import { CameraFollow, ease, eyeTarget, recenterYaw, shoulderAt } from "./cameraRig";
+import type { Pointer } from "./pointing";
 import { FixedStep, lerpAngle } from "./fixedStep";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
 import { type Body, SolidTris } from "./freeSpot";
@@ -68,6 +69,8 @@ export class Walker implements System {
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
   private carS: CarState | null = null; // the car's physics state while driving it
+  /** A closed-course drive supplies the car pose each fixed step. Normal driving resumes on release. */
+  circuitDrive: { step(dt: number): { x: number; y: number; z: number; car: CarState }; surface(x: number, z: number): number } | null = null;
   private carScrape = 0;
   private kartNo: number | null = null; // the plate of the go-kart we are in: the car ride with the kart's numbers
   private kartView: KartView | null = null;
@@ -207,6 +210,8 @@ export class Walker implements System {
   }
   /** True while a sport is being played: nobody can knock us down, startle us, or push us about with their body or car. */
   shielded: () => boolean = () => false;
+  /** True during any game, sport or race. Everything that offers E out in the world (feed, talk, sit, ride, board, enter, start another game) asks this first. */
+  inGame: () => boolean = () => false;
   mouseSwingBlocked = false; // set by the snowball fight and the lawn games, which own left click while they run
   /** Set while playing a lawn game: the hit being made (k is 0..1) and the way to face for it. */
   sport: { kind: PlayKind; k: number; yaw: number; volley?: VolleyAct } | null = null; // volley: posed by volleyPose instead
@@ -233,6 +238,7 @@ export class Walker implements System {
   dolly = 1; // third person distance multiplier for door transitions
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
+  private firstEye: number = S.eyeHeight; // eased height of the first person view over the feet
   /** A scene's own shot of us standing still: where to put the camera, given it where the player has it. */
   shot: ((camera: UniversalCamera) => void) | null = null;
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
@@ -259,6 +265,7 @@ export class Walker implements System {
   private lastHeading = 0;
   private readonly solids: MeshList;
   private readonly pavement: MeshList;
+  private paving: { x: number; z: number; from: readonly AbstractMesh[]; tris: SolidTris } | null = null; // the drawn pavement around the feet
   private readonly from = new Vector3(); // where the collision step under way began
   private nearby: { x: number; y: number; z: number; tris: SolidTris } | null = null; // what is solid around the body, for this physics step only: gates and doors move
   private shownHeading = 0; // ride heading blended like the position, for drawing
@@ -516,7 +523,11 @@ export class Walker implements System {
     if (this.ride && !this.firstPerson && !this.seatFollow && !this.fixedView) {
       const targetYaw = this.carS ? carChaseYaw(this.heading, this.carS.vLong, this.carS.vLat, this.carS.yawRate, this.tuning) : this.heading;
       const K = CONFIG.kart;
-      if (this.kartNo === null) this.yaw = recenterYaw(this.yaw, targetYaw, Math.abs(this.rideV), this.mouseIdleT, dt);
+      if (this.circuitDrive) {
+        const g = CONFIG.grandPrix, k = 1 - Math.exp(-g.camRate * dt);
+        this.yaw = lerpAngle(this.yaw, this.drawnHeading + (this.carS?.yawRate ?? 0) * g.camLeadSec, k);
+        this.pitch += (g.camPitchDeg * DEG - this.pitch) * k;
+      } else if (this.kartNo === null) this.yaw = recenterYaw(this.yaw, targetYaw, Math.abs(this.rideV), this.mouseIdleT, dt);
       else if (this.mouseIdleT >= K.camRestSec) this.yaw = lerpAngle(this.yaw, targetYaw, 1 - Math.exp(-K.camRate * dt)); // racing is all keys: the camera stays on the tail, at any speed
     }
     this.updateAvatar(dt);
@@ -817,7 +828,7 @@ export class Walker implements System {
     } else if (this.ride) { // a kart's floor is flat: nothing to pitch to
       const car = this.ride === CONFIG.car, rm = CONFIG.rideModel[this.rideModel];
       const want = movingPitch(this.air.vy, this.rideV, this.air.airborne)
-        ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.rideHeightAt) + (this.ride.tip ?? 0) * (+this.input.held("KeyW") - +this.input.held("KeyS"));
+        ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.circuitDrive?.surface ?? this.rideHeightAt) + (this.ride.tip ?? 0) * (+this.input.held("KeyW") - +this.input.held("KeyS"));
       this.ridePitch += (want - this.ridePitch) * (1 - Math.exp(-CONFIG.airtime.pitchRate * dt));
     }
     this.avatar.root.rotation.x = this.ride && (!this.ride.seated || this.carRider) ? this.pitchOfRide : 0;
@@ -1320,6 +1331,9 @@ export class Walker implements System {
     p.set(feet.x, feet.y + S.height / 2, feet.z);
   }
 
+  /** The player's own body, for pictures it should not be in. */
+  isMe(mesh: AbstractMesh): boolean { return mesh === this.body || mesh.isDescendantOf(this.avatar.root); }
+
   /** Everything that can stop the player right now. */
   get solidMeshes(): AbstractMesh[] { return this.solids.meshes.filter(this.solid); }
 
@@ -1392,8 +1406,8 @@ export class Walker implements System {
   }
 
 
-  /** A moving barrier may have cleared a previously blocked push. */
-  clearWallStop(): void { this.wall.clear(); }
+  /** A moving barrier may have cleared a previously blocked push, or come between the player and the camera. */
+  clearWallStop(): void { this.wall.clear(); this.camWallMemo = null; }
 
   /** Something upright just ahead of the body, across its width, the way d pushes. */
   private wallAhead(d: Vector3): boolean {
@@ -1500,9 +1514,15 @@ export class Walker implements System {
   get aim(): { origin: Vector3; dir: Vector3 } {
     const cp = Math.cos(this.pitch);
     return {
-      origin: this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0)),
+      origin: this.body.position.add(new Vector3(0, lerp(S.eyeHeight, this.firstEye, this.blend) - S.height / 2, 0)),
       dir: new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp),
     };
+  }
+
+  /** The line through the dot in the middle of the screen, from the camera. */
+  get pointer(): Pointer {
+    const { x, y, z } = this.camera.position, d = this.aim.dir, b = this.body.position;
+    return { x, y, z, dx: d.x, dy: d.y, dz: d.z, skip: (b.x - x) * d.x + (b.z - z) * d.z };
   }
 
   setBullPose(yaw: number, pose: Partial<AvatarPose>): void {
@@ -1671,6 +1691,7 @@ export class Walker implements System {
   dismount(): void {
     this.mountedAction = undefined;
     this.leaveKart();
+    this.circuitDrive = null;
     this.carRider = null;
     const car = this.carS;
     this.ride = null;
@@ -1792,6 +1813,20 @@ export class Walker implements System {
 
   /** The car or go-kart: tire model step, then move with collisions, and a wall takes away only the motion into it. */
   private updateCar(dt: number): void {
+    if (this.circuitDrive) {
+      const { x, y, z, car } = this.circuitDrive.step(dt);
+      this.body.position.set(x, y + S.height / 2, z);
+      if (this.firstPerson) this.yaw += car.heading - this.heading;
+      this.carS = car;
+      this.heading = car.heading;
+      this.rideV = car.vLong;
+      this.steer = car.steer / this.tuning.maxSteer;
+      this.vx = Math.sin(car.heading) * car.vLong;
+      this.vz = Math.cos(car.heading) * car.vLong;
+      this.vy = this.lean = 0;
+      this.grounded = true;
+      return;
+    }
     const i = this.input, steerIn = +i.held("KeyD") - +i.held("KeyA"), kart = this.kartNo !== null, T = this.tuning;
     if (!this.carS) this.carS = carAt(this.heading, this.rideV, T);
     const before = this.carS.heading, p = this.body.position;
@@ -1965,14 +2000,23 @@ export class Walker implements System {
     return !hit?.hit || (hitNormal(hit)?.y ?? 1) >= 0.9; // no mesh under us means a prop or flat ground
   }
 
+  /** The drawn pavement around (x, z). A chunk's pavement is one mesh, and a ray would test every triangle of it on every frame. */
+  private pavingNear(x: number, z: number): SolidTris {
+    const from = this.pavement.meshes, near = CONFIG.unstick.solidsM; // a new list whenever a mesh comes or goes
+    let n = this.paving;
+    if (!n || n.from !== from || Math.max(Math.abs(x - n.x), Math.abs(z - n.z)) > near)
+      n = this.paving = { x, z, from, tris: new SolidTris(trianglesIn(from, new Vector3(x - near, -Infinity, z - near), new Vector3(x + near, Infinity, z + near))) };
+    return n.tris;
+  }
+
   /** Where to draw the feet: on the pavement when standing on it, since only the ground below it collides. */
   private shownFeetY(): number {
     if (this.ride) return this.rideFeetY();
     const feet = this.feetY(), p = this.body.position, nominal = this.paved(p.x, p.z);
     if (!this.grounded || nominal === -Infinity) return feet;
     // ribbons run straight between their points and can ride above the nominal height, so measure the drawn one
-    const hit = this.pavement.pick(new Ray(new Vector3(p.x, feet + S.stepHeight, p.z), Vector3.Down(), S.stepHeight * 2));
-    const top = hit?.pickedPoint?.y ?? nominal;
+    const drawn = this.pavingNear(p.x, p.z).column(p.x, p.z).filter((c) => Math.abs(c.y - feet) <= S.stepHeight).pop();
+    const top = drawn?.y ?? nominal;
     return top > feet && top - feet < S.stepHeight ? top : feet; // a bigger gap means we are under it, as on a bridge
   }
 
@@ -1992,7 +2036,7 @@ export class Walker implements System {
   /** The bottom of the wheels, for drawing and for other players. */
   private rideFeetY(): number {
     const p = this.body.position;
-    if (this.air.airborne || this.kartNo !== null) return this.feetY();
+    if (this.circuitDrive || this.air.airborne || this.kartNo !== null) return this.feetY();
     return wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y) - this.ford * CONFIG.centennialPark.lake.ford.sink[this.ride === CONFIG.car ? "car" : "bike"];
   }
 
@@ -2169,8 +2213,24 @@ export class Walker implements System {
   }
 
   /** Pin the camera to a fixed view (screenshot harness). Pass null to hand control back to the player. */
+  /** Whether the camera stands at a spot of its own instead of following the player. */
+  get viewFixed(): boolean { return !!this.fixedView; }
+
   setFixedView(view: { pos: [number, number, number]; target: [number, number, number] } | null): void {
     this.fixedView = view && { pos: new Vector3(...view.pos), target: new Vector3(...view.target) };
+  }
+
+  /** Moves the first person view toward the avatar's eyes, for the body and the pose it has now. */
+  private easeFirstEye(): void {
+    const a = this.avatar, k = this.ride ? 1 : a.restScale, standing = a.eyeRest * k;
+    const steady = !!this.furniture || (!!this.ride && !this.ride.seated), low = this.grounded && this.rollT === 0 && !this.swimDepth; // a flip or a stroke does not throw the view about
+    let to = this.ride?.seated ? S.eyeHeight : steady || low ? eyeTarget(standing, a.eyePosed * k, steady) : standing;
+    if (this.blend > 0 && to > S.height - C.nearM) { // eyes above the collider: keep them under a low ceiling
+      const hit = this.solids.pick(new Ray(this.body.position, Vector3.Up(), to - S.height / 2 + C.nearM), this.solid);
+      if (hit?.hit) to = Math.min(to, S.height / 2 + hit.distance - C.nearM);
+      this.firstEye = Math.min(this.firstEye, to); // at once, never a frame through it
+    }
+    this.firstEye = ease(this.firstEye, to, C.firstEye.rate, this.camDt);
   }
 
   private placeCamera(): void {
@@ -2185,7 +2245,9 @@ export class Walker implements System {
     }
     const seat = this.furniture?.seat;
     const kart = this.kartNo === null ? null : CONFIG.kart;
-    const eye = kart ? kart.camHeight + (kart.eye - kart.camHeight) * this.blend : seat ? seat.height + CONFIG.furniture.seatedEyeLift : this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight - this.swimDepth * (S.eyeHeight - CONFIG.swim.eye);
+    this.easeFirstEye();
+    const standing = lerp(S.eyeHeight, this.firstEye, this.blend);
+    const eye = kart ? lerp(kart.camHeight, kart.eye, this.blend) : seat ? lerp(seat.height + CONFIG.furniture.seatedEyeLift, this.firstEye, this.blend) : this.squirrel ? Q.eyeHeight + Q.camLift : standing - this.swimDepth * (standing - CONFIG.swim.eye);
     const head = this.body.position.add(new Vector3(0, eye - S.height / 2, 0));
     if (kart) { // first person: at the driver's eyes, behind the point the physics drives
       const back = CONFIG.kartModel.rider.back * this.blend, h = this.drawnHeading;

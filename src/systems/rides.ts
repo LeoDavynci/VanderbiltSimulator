@@ -8,6 +8,7 @@ import type { Input } from "../core/input";
 import { buildRide, type RideRig, turnPedals } from "../world/vehicleMeshes";
 import { BIKES, hillPitch, isBike, kindOf, type RideKind as Kind, type RideModel, SCOOTERS, SPECS } from "../player/rideFit";
 import { wheelSpin } from "../player/avatarAnim";
+import { pointedOf, spot } from "../player/pointing";
 import type { Walker } from "../player/walker";
 import type { Car, Traffic } from "./traffic";
 import type { Rack } from "../world/streetProps";
@@ -241,6 +242,14 @@ export class Rides implements System {
     if (r && r !== this.current) { r.root.scaling.setAll(1); this.hide(r); }
   }
 
+  /** At the race sign the team can bring back an unattended car, even one parked elsewhere on campus. */
+  enterFsae(car: Car): boolean {
+    if (this.drivingFsae) return true;
+    if (car.driven || car.special !== "fsae" || this.driving || this.stagedRide || this.stagedCar) return false;
+    this.hijack(car);
+    return true;
+  }
+
   get drivingFsae(): boolean { return this.car?.special === "fsae"; }
 
   /** Take the bike or scooter from the nearest rider in reach: they fall off, and you ride it from where they were. */
@@ -290,26 +299,37 @@ export class Rides implements System {
     w.body.moveWithCollisions(new Vector3(Math.cos(yaw) * T.exitSide * side, 0, -Math.sin(yaw) * T.exitSide * side));
   }
 
+  /** A speed run is on: bikes and scooters are still allowed, cars and other people's rides are not. */
+  speedRun: () => boolean = () => false;
+  /** No rides during a game. Getting off the back of someone else's always works. */
+  private get locked(): boolean { const w = this.walker; return !w.seated && w.inGame() && !this.speedRun(); }
+
   /** What E would do right now, shown like the door prompt. */
   private offer(): string {
     const w = this.walker, p = w.pose;
-    if (w.sitting?.tour) return "";
+    if (w.sitting?.tour || this.locked) return "";
     if (w.seated) return this.seats?.offer() ?? "";
     if (this.car || this.current || this.stagedRide || this.stagedCar || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
     if (ride) return `Ride ${NAMES[ride.model]}`;
     const rider = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (rider) return `Hijack ${NAMES[rider.model]}`;
+    if (w.inGame()) return "";
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
     return car ? (car.label ?? (car.spot ? "Hijack car" : "Drive car")) : this.seats?.offer() ?? "";
   }
 
+  /** The parked ride in reach that the dot is on, else the nearest. */
   private nearestRide(p: { x: number; y: number; z: number }): Ride | null {
+    const inReach = this.rides.filter((r) => Math.abs(r.y - p.y) <= R.verticalReach && Math.hypot(r.x - p.x, r.z - p.z) < R.mountRange && r.root.isEnabled() && r !== this.stagedRide);
+    if (inReach.length > 1) {
+      const on = pointedOf(this.walker.pointer, inReach, (r) => spot(r, ...CONFIG.pointing.ride));
+      if (on) return on.one;
+    }
     let best: Ride | null = null; let bestD: number = R.mountRange;
-    for (const r of this.rides) {
-      if (Math.abs(r.y - p.y) > R.verticalReach) continue;
+    for (const r of inReach) {
       const d = Math.hypot(r.x - p.x, r.z - p.z);
-      if (d < bestD && r.root.isEnabled() && r !== this.stagedRide) { best = r; bestD = d; }
+      if (d < bestD) { best = r; bestD = d; }
     }
     return best;
   }
@@ -338,12 +358,12 @@ export class Rides implements System {
     if (this.car) {
       const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed, scrape = w.consumeCarScrape();
       if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, y: p.y, z: p.z });
-      if (drop > A.minDrop && !landed) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
+      if (drop > A.minDrop && !landed && !w.circuitDrive) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
       else if (scrape > 0.08) this.events?.emit("scrape", { x: p.x, z: p.z, force: scrape });
       this.carSpeed = speed;
       const cs = w.carState;
       const ang = cs ? carBodyAngles(cs.ax, cs.ay) : { pitch: 0, roll: 0 };
-      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt, slope: w.pitchOfRide, squat: w.squat } : undefined); // the model's wheels on the physics axles
+      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt, slope: w.pitchOfRide, squat: w.squat, braking: Math.abs(cs.vLong) < CONFIG.carLights.stopped || cs.ax * Math.sign(cs.vLong) < -CONFIG.carLights.brakeAcc } : undefined); // the model's wheels on the physics axles
     } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;
@@ -355,8 +375,8 @@ export class Rides implements System {
       turnPedals(c.pedals, c.model, w.crank);
       if (c.model !== "onewheel") c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
-    if (this.input.pressed("KeyB") && !w.onFootOnly && !w.squirrel && !w.indoors && !this.current && !this.car && !this.stagedRide && !this.stagedCar && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || w.onFootOnly || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
+    if (this.input.pressed("KeyB") && !this.locked && !w.squirrel && !w.indoors && !this.current && !this.car && !this.stagedRide && !this.stagedCar && w.enabled) this.callBike();
+    if (!this.input.pressed("KeyE") || w.circuitDrive || this.locked || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
     if (w.seated) { this.seats?.action(); return; }
     if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {
@@ -372,7 +392,7 @@ export class Rides implements System {
       w.mount(SPECS[best.model], best.model);
       return;
     }
-    if (this.hijackRider()) return;
+    if (this.hijackRider() || w.inGame()) return;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
     if (car) this.hijack(car);
     else this.seats?.action();

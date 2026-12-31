@@ -1,9 +1,9 @@
-// Map data round the road to Lower Broadway (shared/broadwayRoad.ts), fetched once from Overpass: streets and buildings into data/osm/road.json,
+// Map data round the two roads to Lower Broadway (shared/broadwayRoad.ts), fetched once from Overpass: streets and buildings into data/osm/road.json,
 // the interstate, its ramps, the railroad, parking lots, lawns, traffic lights, stop signs, crossings and turn rules into data/osm/road-under.json.
 // Run: npx tsx tools/fetch/road.ts   (delete a file to refetch it). Then: npm run build:road
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 
-const b = "36.149,-86.799,36.163,-86.779";
+const b = "36.149,-86.8006,36.163,-86.779";
 const FILES = {
   "data/osm/road.json": `way["building"](${b});relation["building"](${b});way["highway"~"footway|path|pedestrian|steps|service|residential|tertiary|secondary|primary|cycleway|living_street"](${b});`,
   "data/osm/road-under.json": `way["highway"~"^motorway"](${b});way["railway"="rail"](${b});way["amenity"="parking"](${b});way["landuse"="grass"](${b});way["leisure"~"^(park|dog_park|garden)$"](${b});node["highway"~"^(traffic_signals|stop|crossing)$"](${b});relation["type"="restriction"](${b});`,

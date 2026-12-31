@@ -636,7 +636,7 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
     nx,
     nz: -nw,
     width: 1.95,
-    height: 2.7,
+    ...(x === 15.1 ? { height: 3.09, arch: 0.69, pointed: true } : { height: 2.7 }), // the foyer's outer door is arched
   }));
   return {
     solid,

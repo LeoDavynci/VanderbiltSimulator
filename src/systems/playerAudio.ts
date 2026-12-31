@@ -10,7 +10,7 @@ import { speechBeats, type Speech } from "./voiceMath";
 import { airGain, earGain, engineBlend, engineTone, rideTone, rustleGain, smooth, stepInterval, stepSurface, SurfaceMap, tireSqueal, type SurfaceBed } from "./playerAudioMath";
 import type { RideKind } from "../player/rideFit";
 import type { CarState } from "../vehicles/carPhysics";
-import { fetchSpecs } from "../world/buildings";
+import { fetchSpecSummaryMap } from "../world/buildings";
 import { fittedPaving } from "../world/fittedPaving";
 import { fittedTerracePaths, type PathJson } from "../world/paths";
 import { NO_WALKS, outlines, strips, type Walks } from "../world/walkShapes";
@@ -175,7 +175,7 @@ export class PlayerAudio implements System {
     const len = Math.ceil(ctx.sampleRate * 0.5), data = (this.noise = ctx.createBuffer(1, len, ctx.sampleRate)).getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     try { 
-      const [paths, walks, beds, specs] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<Walks>("walks.json").catch(() => NO_WALKS), worldJson<SurfaceBed[]>("ground.json").catch(() => []), fetchSpecs()]);
+      const [paths, walks, beds, specs] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<Walks>("walks.json").catch(() => NO_WALKS), worldJson<SurfaceBed[]>("ground.json").catch(() => []), fetchSpecSummaryMap()]);
       this.surface = new SurfaceMap([...strips(paths.flatMap(fittedTerracePaths), walks), ...outlines(walks), ...fittedPaving(specs.values())], K.step.hardEdge, beds);
      } catch { /* no paths: everything is grass */ }
     void loadBanks(ctx, FLOOR_FILES, this.banks);

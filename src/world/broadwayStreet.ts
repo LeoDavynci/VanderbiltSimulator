@@ -15,7 +15,7 @@ import { InstanceSet, propFar } from "../props/instanceSet";
 import { arenaMesh, fifthMesh, laneLamps } from "./broadwayLandmarks";
 import { fifthBackMesh } from "./fifthBackMesh";
 import { TUBS } from "../../shared/broadway/fifthBack";
-import { parkCars } from "./lotCars";
+import type { ParkedCar } from "./lotCars";
 import { loadBrickLane } from "./broadwayPaving";
 import { show } from "./broadwaySigns";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
@@ -255,6 +255,9 @@ export function bridgeMesh(groundAt: HeightAt): MeshData {
   return m;
 }
 
+/** The cars at the curb, which stand in one set with those of the other streets (stripYards.ts). */
+export const broadwayCars = (): ParkedCar[] => PARKED.map((c) => ({ ...place(c), kind: c.kind, paint: c.paint }));
+
 export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?: Colliders): System {
   const mat = new StandardMaterial("broadwayStreet", scene), lit = new StandardMaterial("broadwayLantern", scene);
   mat.specularColor = new Color3(0.14, 0.14, 0.14); lit.specularColor = Color3.Black(); lit.emissiveColor = Color3.Black(); lit.metadata = { glow: [...CONFIG.lamps.glow] };
@@ -271,7 +274,6 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   show(scene, "broadway_river", riverMesh(), water);
   show(scene, "broadway_east_bank", farBank(), mat);
   for (const [key, { data, x, z }] of byChunk(bridgeMesh(groundAt))) show(scene, `broadway_bridge_${key}`, data, mat, { x, z });
-  parkCars(scene, groundAt, PARKED.map((c) => ({ ...place(c), kind: c.kind, paint: c.paint })), "broadway", colliders);
   for (const p of PIECES) { const r = REACH[p.kind], at = place(p); if (r) colliders?.add({ x: at.x, z: at.z, r, y0: groundAt(at.x, at.z), h: 1.1 }); }
   for (const t of TUBS) for (const e of [-1, 0, 1]) { const d = Math.max(t.a, t.b) - 0.5, [x, z] = street(t.u + (t.a > t.b ? e * d : 0), t.w + (t.b > t.a ? e * d : 0)); colliders?.add({ x, z, r: 0.6, y0: groundAt(x, z), h: 1.1 }); }
   const P = CONFIG.props, opts = (far: readonly number[]) => ({ farDist: propFar(scene, far), nearRadius: P.nearRadius, cosHalf: P.cosHalf, refillSec: P.refillSec });

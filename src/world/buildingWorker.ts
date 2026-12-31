@@ -12,30 +12,55 @@ export interface BuildingWorkerData {
   stored: boolean;
   /** JSON text. Blobs are handed over without copying, and a worker that downloads the files itself can hang on a phone connection. */
   buildings: Blob;
-  specs: Blob;
+  /** Full specs blob (fallback when region manifest is absent). */
+  specs?: Blob;
+  /** Initial streamed spec region blobs (replaces sending the full 16.5 MB specs file to every worker). */
+  specRegions?: { key: string; blob: Blob }[];
 }
 
 /** `chunk` answers job `id`, without one the main thread builds it. `saved` follows once the job left nothing unfinished. `busy` only says the worker is alive. */
 export type BuildingWorkerReply = { id: number; chunk?: CachedBuildingChunk } | { saved: number; storeStuck: boolean } | { busy: true };
 
 let world: ReturnType<typeof openWorld>;
+let specQueue: Promise<void> = Promise.resolve();
 
 /** Parses the building files here: sending them as objects would clone 8 MB on the main thread for every worker. */
-async function openWorld({ version, grids, lite, stored, buildings, specs: specsFile }: BuildingWorkerData) {
-  const data = JSON.parse(await buildings.text()) as BuildingJson[], specList = JSON.parse(await specsFile.text()) as SpecJson[];
-  const specs = new Map(specList.map((spec) => [spec.id, spec]));
+async function openWorld({ version, grids, lite, stored, buildings, specs: specsFile, specRegions }: BuildingWorkerData) {
+  const data = JSON.parse(await buildings.text()) as BuildingJson[];
+  const specs = new Map<string, SpecJson>();
+  const loadedRegions = new Set<string>();
+  if (specsFile) {
+    for (const spec of JSON.parse(await specsFile.text()) as SpecJson[]) specs.set(spec.id, spec);
+  }
+  for (const r of specRegions ?? []) {
+    for (const spec of JSON.parse(await r.blob.text()) as SpecJson[]) specs.set(spec.id, spec);
+    loadedRegions.add(r.key);
+  }
   const heights = new TerrainHeights(grids);
   const heightAt = (x: number, z: number): number => {
     const height = heights.heightAt(x, z);
     return Number.isNaN(height) ? 0 : height;
   };
-  return { lite, cache: new BuildingChunkCache(version, 0, stored), groups: groupByChunk(data), specs, heightAt, neighborAt: entranceObstacles(data, specs, heightAt) };
+  return { data, lite, cache: new BuildingChunkCache(version, 0, stored), groups: groupByChunk(data), specs, loadedRegions, heightAt, neighborAt: entranceObstacles(data, specs, heightAt) };
+}
+
+async function addSpecRegion(key: string, blob: Blob): Promise<void> {
+  const opened = await world;
+  if (opened.loadedRegions.has(key)) return;
+  reply({ busy: true });
+  const list = JSON.parse(await blob.text()) as SpecJson[];
+  for (const spec of list) opened.specs.set(spec.id, spec);
+  opened.loadedRegions.add(key);
+  reply({ busy: true });
+  opened.neighborAt = entranceObstacles(opened.data, opened.specs, opened.heightAt);
 }
 
 const reply = (message: BuildingWorkerReply, transfer: ArrayBuffer[] = []): void => self.postMessage(message, { transfer });
 
-async function build(key: string): Promise<CachedBuildingChunk> {
-  const { lite, cache, groups, specs, heightAt, neighborAt } = await world;
+async function build(key: string, store = true): Promise<CachedBuildingChunk> {
+  const opened = await world;
+  await specQueue;
+  const { lite, cache, groups, specs, heightAt, neighborAt } = opened;
   const stored = await cache.read(key);
   if (stored) return stored;
   const steps = generateBuildingChunk(groups.get(key) ?? [], specs, heightAt, neighborAt, lite);
@@ -44,20 +69,29 @@ async function build(key: string): Promise<CachedBuildingChunk> {
     if (performance.now() - told > CONFIG.streaming.workerBusyMs) { reply({ busy: true }); told = performance.now(); }
     result = steps.next();
   }
-  await cache.persist(key, result.value);
+  if (store) await cache.persist(key, result.value);
   return result.value;
 }
 
-self.onmessage = async ({ data }: MessageEvent<BuildingWorkerData | { key: string; id: number }>) => {
+self.onmessage = async ({ data }: MessageEvent<BuildingWorkerData | { addSpecs: { key: string; blob: Blob } } | { key: string; id: number; store?: boolean }>) => {
   if ("grids" in data) {
     world = openWorld(data);
+    specQueue = Promise.resolve();
     return;
   }
-  const { key, id } = data;
+  if ("addSpecs" in data) {
+    const { key, blob } = data.addSpecs;
+    specQueue = specQueue.then(() => addSpecRegion(key, blob)).catch((err: unknown) => {
+      console.warn(`Building worker could not add spec region ${key}`, err);
+    });
+    await specQueue;
+    return;
+  }
+  const { key, id, store = true } = data;
   try {
-    const chunk = await build(key);
+    const chunk = await build(key, store);
     const meshes = [...chunk.walls.map(wall => wall.mesh), chunk.roofs, chunk.lamps,
-      chunk.glass, chunk.windows, chunk.roofDetail, chunk.solid, ...(chunk.tiles ?? []).flatMap(tile => [tile.near, tile.far]), chunk.roofAccent, chunk.casters, chunk.fields];
+      chunk.glass, chunk.windows, chunk.roofDetail, chunk.solid, ...(chunk.tiles ?? []).flatMap(tile => [tile.near, tile.far]), chunk.roofAccent, chunk.casters, chunk.fields, ...Object.values(chunk.distant ?? {}), ...Object.values(chunk.cuts ?? {}).flat().flatMap(({ near, far }) => [near, ...far.map(({ mesh }) => mesh)])];
     reply({ id, chunk }, meshes.flatMap(mesh => mesh ? Object.values(mesh).map(buffer => buffer.buffer as ArrayBuffer) : []));
   } catch (error) { // the page never hears of an error in here by itself, and would wait for the chunk
     console.warn(`Building worker could not make chunk ${key}`, error);

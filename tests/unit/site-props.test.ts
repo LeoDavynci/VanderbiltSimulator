@@ -1,20 +1,26 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { inPlayZone } from "../../shared/playZone";
-import { groundUse } from "../../src/props/placement";
 import { bedPlants, inArea, type GroundArea } from "../../src/world/groundCover";
-import { fittedTerracePaths, type PathJson } from "../../src/world/paths";
 import { along, rackHoops } from "../../src/world/siteProps";
 import type { SiteProps } from "../../src/world/sitePropsData";
+import { settleProps, worldSite } from "../../tools/build/settle";
 import { thin } from "../../tools/build/thin";
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(`public/world/${file}`, "utf8")) as T;
 
 describe("street furniture", () => {
   const { props, fences } = read<SiteProps>("props.json");
-  it("stands nothing in a building, road or water", () => {
-    const use = groundUse({ buildings: read("buildings.json"), fits: read("building-specs.json"), ways: read<PathJson[]>("paths.json").flatMap(fittedTerracePaths) });
-    expect(props.filter((p) => ["building", "road", "water", "wall"].includes(use(p.x, p.z) ?? "")).map((p) => `${p.kind} ${p.x}, ${p.z}`)).toEqual([]);
+  const site = worldSite();
+  it("keeps every prop, bike rack hoop, and fence off roads and paving", () => {
+    const badProps = props.filter((p) => p.kind !== "rack" && (site.use(p.x, p.z) !== null || site.use(p.x, p.z, 0.35) !== null));
+    expect(badProps.map((p) => `${p.kind} ${p.x}, ${p.z}`)).toEqual([]);
+    const badHoops = props.filter((p) => p.kind === "rack").flatMap(rackHoops).filter((h) => site.use(h.x, h.z) !== null || site.use(h.x, h.z, 0.35) !== null);
+    expect(badHoops.map((h) => `rack ${h.x.toFixed(2)}, ${h.z.toFixed(2)}`)).toEqual([]);
+    const roadFences = fences.flatMap((f) => along(f.points, 0.5)).filter((q) => site.use(q.x, q.z) === "road");
+    expect(roadFences).toEqual([]);
+    const { moved, dropped } = settleProps({ props, fences }, site);
+    expect([moved, dropped]).toEqual([0, 0]);
   });
   it("has the real racks and stays in the play zone", () => {
     expect(props.filter((p) => p.kind === "rack").length).toBeGreaterThan(110);

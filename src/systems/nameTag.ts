@@ -24,8 +24,8 @@ function drawDeviceIcon(ctx: CanvasRenderingContext2D, device: DeviceIcon, cx: n
   ctx.restore();
 }
 
-/** A name plate that always faces the camera: white text with a soft shadow, as big as fits. Starts disabled; see fadeTag. `key` keeps the engine names apart. `device` adds a small laptop or phone icon before the name. */
-export function makeNameTag(scene: Scene, key: string, text: string, device?: DeviceIcon): Mesh {
+/** A name plate that always faces the camera: white text with a soft shadow, as big as fits. Starts disabled; see fadeTag. `key` keeps the engine names apart. `device` adds a small laptop or phone icon before the name, `color` replaces the white of the text. */
+export function makeNameTag(scene: Scene, key: string, text: string, device?: DeviceIcon, color = "#fff"): Mesh {
   const w = N.tagWidth, h = w / 4;
   const tex = new DynamicTexture(`tag${key}`, { width: 512, height: 128 }, scene, true);
   tex.hasAlpha = true;
@@ -35,10 +35,10 @@ export function makeNameTag(scene: Scene, key: string, text: string, device?: De
   let size = N.tagFont; // as big as fits: long names shrink instead of running off the plate
   for (ctx.font = `bold ${size}px Barlow, sans-serif`; ctx.measureText(text).width > room && size > 24; ctx.font = `bold ${size}px Barlow, sans-serif`) size -= 4;
   ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; // a soft shadow behind white text, no outline
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = color;
   if (device) {
     const textW = ctx.measureText(text).width, left = 256 - (ICON_W + ICON_GAP + textW) / 2;
-    drawDeviceIcon(ctx, device, left + ICON_W / 2, 64);
+    drawDeviceIcon(ctx, device, left + ICON_W / 2, 64); // restores the fill
     ctx.textAlign = "left";
     ctx.fillText(text, left + ICON_W + ICON_GAP, 64 + size * 0.35);
   } else {

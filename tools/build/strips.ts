@@ -20,7 +20,7 @@ export function lotRing(l: Lot): P[] {
   const ring = l.outline ? l.outline.map(([u, v]): P => [u, v]) : [lotPoint(l, 0), lotPoint(l, w), lotPoint(l, w, D), lotPoint(l, 0, D)];
   return ccw(ring.map(([u, v]) => onFrame(l.frame, u, v).map((q) => +q.toFixed(2)) as P));
 }
-export const stripBuildings = (): BuildingOut[] => STRIPS.flatMap((s) => s.lots.map((l): BuildingOut => ({ id: l.id, name: l.name, footprint: lotRing(l), height: l.height })));
+export const stripBuildings = (): BuildingOut[] => STRIPS.flatMap((s) => s.lots.map((l): BuildingOut => ({ id: l.id, name: l.name, footprint: lotRing(l), height: l.tall ?? l.height })));
 export const stripReplaced = new Set(STRIPS.flatMap((s) => [...s.replaces, ...s.lots.map((l) => l.id)]));
 
 if (process.argv[1]?.endsWith("build/strips.ts")) {
@@ -34,7 +34,7 @@ if (process.argv[1]?.endsWith("build/strips.ts")) {
   gradeToPaths(h, paths.filter((p) => p.points[0]![0] < 1700), { ...CONFIG.terrain.pathGrade, skip: () => false });
   const ground = (x: number, z: number): number => terrainSurfaceAt((a, b) => h.heightAt(a, b), x, z), r = (v: number): number => +v.toFixed(2), step = 2;
   const rows = STRIPS.flatMap((s) => s.lots.map((l) => {
-    const at = (x: number, back: number): number => { const [u, w] = lotPoint(l, x, back); return ground(...onFrame(l.frame, u, w)); }, w = width(l), mid = at(w / 2, -0.7), base = Math.min(...lotRing(l).map(([x, z]) => ground(x, z)));
+    const at = (x: number, back: number): number => { const [u, w] = lotPoint(l, x, back); return ground(...onFrame(l.frame, u, w)); }, w = width(l), mid = at(w / 2, -0.7), base = Math.min(...lotRing(l).map(([x, z]) => ground(x, z)).filter(Number.isFinite)); // a corner on the seam of two terrain tiles has no height
     const line = (n: number, f: (d: number) => number): number[] => Array.from({ length: Math.ceil(n / step) + 1 }, (_, i) => r(f(i * step) - mid)).map((v, i, all) => (Number.isFinite(v) ? v : [...all.slice(0, i)].reverse().find(Number.isFinite) ?? all.find(Number.isFinite) ?? 0)), side = l.flank?.at;
     return `  ${JSON.stringify(l.id)}: ${JSON.stringify({ floor: r(mid - base), step, front: line(w, (d) => at(d, -0.7)), ...(side ? { [side]: line(l.depth, (d) => at(side === "left" ? -0.7 : w + 0.7, d)) } : {}) })},`;
   }));

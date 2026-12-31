@@ -30,6 +30,28 @@ function footprintBounds(footprints: readonly (readonly Pt[])[]): Float64Array {
   return b;
 }
 
+/** Collect the local rings once for a search that tries many nearby trunk positions. */
+export function nearbyFootprints(x: number, z: number, r: number, footprints: readonly (readonly Pt[])[]): (readonly Pt[])[] {
+  const b = footprintBounds(footprints), local: (readonly Pt[])[] = [];
+  for (let i = 0; i < footprints.length; i++) {
+    if (x < b[i * 4]! - r || x > b[i * 4 + 1]! + r || z < b[i * 4 + 2]! - r || z > b[i * 4 + 3]! + r) continue;
+    local.push(footprints[i]!);
+  }
+  return local;
+}
+
+/** Distance to the nearest wall, capped at limit. Zero inside a volume. */
+export function nearestFootprint(x: number, z: number, footprints: readonly (readonly Pt[])[], limit: number): number {
+  const b = footprintBounds(footprints);
+  let d = limit;
+  for (let i = 0; i < footprints.length; i++) {
+    if (x < b[i * 4]! - d || x > b[i * 4 + 1]! + d || z < b[i * 4 + 2]! - d || z > b[i * 4 + 3]! + d) continue;
+    d = Math.min(d, signedDistToFootprint(x, z, footprints[i]!));
+    if (d <= 0) return 0;
+  }
+  return d;
+}
+
 /** Pure: true when a tree's crown (radius scaled by crownFrac) would overlap any footprint. Boxes speed up the common miss. */
 export function treeHitsBuilding(x: number, z: number, crownRadius: number, footprints: readonly (readonly Pt[])[], crownFrac: number): boolean {
   const r = crownRadius * crownFrac, b = footprintBounds(footprints);

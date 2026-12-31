@@ -3,7 +3,7 @@
 import { CONFIG } from "../core/config";
 import type { V3 } from "../modes/snow";
 
-const P = CONFIG.beerPong, C = P.cup, B = P.ball, T = P.table, A = P.ai, W = P.throw;
+const P = CONFIG.beerPong, C = P.cup, B = P.ball, T = P.table, A = P.ai, W = P.throw, S = P.streak;
 export type Side = 0 | 1;
 export interface Spot { x: number; z: number }
 export interface Cup extends Spot { id: number; up: boolean; from: Spot; to: Spot; hitT: number } // from, to: sliding together. hitT: seconds since a ball hit it
@@ -13,6 +13,7 @@ export type PongEvent =
   | { kind: "miss"; by: Side; close: boolean } // close: it touched a cup
   | { kind: "ballsBack"; by: Side } | { kind: "turn"; side: Side } | { kind: "rerack" } | { kind: "over"; winner: Side };
 /** ready: whoever's turn it is has the ball. release: it is leaving the hand. settle: it missed. drink: whose cup it was drinks. */
+export type PongLevel = keyof typeof A.levels;
 export type Phase = "ready" | "release" | "flight" | "settle" | "drink" | "rerack" | "over";
 
 const ROWS: Readonly<Record<number, readonly number[]>> = { 10: [1, 2, 3, 4], 6: [1, 2, 3], 5: [2, 3], 4: [1, 2, 1], 3: [1, 2], 2: [1, 1], 1: [1] };
@@ -30,8 +31,14 @@ export function rackSpots(n: number, side: Side): Spot[] {
 /** How far a throw with the meter at p comes down, and the meter for a distance. */
 export const powerDist = (p: number): number => W.near + (W.far - W.near) * p;
 export const distPower = (d: number): number => (d - W.near) / (W.far - W.near);
-/** The green part of the meter for a throw at something so far away. */
-export const greenZone = (d: number): { from: number; to: number } => ({ from: clamp(distPower(d - W.okM), 0, 1), to: clamp(distPower(d + W.okM), 0, 1) });
+/** A knob of the throw for someone who has drunk this many cups: its sober value, moving to its last cup one, so the one behind gets an easier throw. */
+export const byDrunk = ([sober, last]: readonly [number, number], drunk: number): number => sober + (last - sober) * clamp(drunk / 9, 0, 1);
+/** A thrower this many in a row is on fire. */
+export const onFire = (streak: number): boolean => streak >= S.from;
+/** What a streak leaves of the throw's help: 1 until it is on fire, less with every cup after. */
+export const streakEase = (streak: number): number => (onFire(streak) ? Math.max(S.least, 1 - S.harder * (streak - S.from + 1)) : 1);
+/** The green part of the meter for a throw at something so far away, by someone who has drunk this many cups and made this many in a row. */
+export const greenZone = (d: number, drunk = 0, streak = 0): { from: number; to: number } => { const ok = byDrunk(W.okM, drunk) * streakEase(streak); return { from: clamp(distPower(d - ok), 0, 1), to: clamp(distPower(d + ok), 0, 1) }; };
 /** The meter after t seconds of holding: up to full, back to empty, and again. */
 export const meterAt = (t: number): number => { const k = (t / W.chargeSec) % 2; return k > 1 ? 2 - k : k; };
 
@@ -51,12 +58,18 @@ export class BeerPong {
   readonly drunk: [number, number] = [0, 0]; // cups each side has had to drink
   readonly throws: [number, number] = [0, 0];
   readonly made: [number, number] = [0, 0];
+  readonly streak: [number, number] = [0, 0]; // made in a row, across turns
   phase: Phase = "ready";
   t = 0; // seconds in this phase
   turn: Side = 0;
   shot = 0; // throws taken in this turn
   winner: Side | null = null;
   sunk: { cup: Cup; side: Side } | null = null; // the cup being drunk, and whose it was
+  /** True when a real player controls side 1 instead of the computer. */
+  manualSide1 = false;
+  /** How well the computer throws. */
+  level: PongLevel = "easy";
+  private remoteWind = 0;
   private hits = 0; // of this turn's throws
   private missed: [number, number] = [0, 0]; // in a row
   private think = 0;
@@ -78,20 +91,25 @@ export class BeerPong {
   get rimY(): number { return this.top + C.h; }
   /** Where a throw leaves the hand. */
   hand(side: Side): V3 { const [x, y, z] = W.from, s = ahead(side); return { x: x * s, y, z: z * s }; }
-  /** 0..1 of the computer drawing its arm back. */
-  get wind(): number { return this.turn === 1 && this.phase === "ready" ? smooth((this.t - this.think) / A.windSec) : 0; }
+  /** 0..1 of the computer (or remote player) drawing its arm back. */
+  get wind(): number {
+    if (this.turn !== 1 || this.phase !== "ready") return 0;
+    return this.manualSide1 ? this.remoteWind : smooth((this.t - this.think) / A.windSec);
+  }
+  setRemoteWind(w: number): void { this.remoteWind = clamp(w, 0, 1); }
 
-  /** The player lets go, aiming at a spot on their opponent's side with the meter at power. */
-  throwAt(mark: Spot, power: number): void {
-    if (this.phase !== "ready" || this.turn !== 0) return;
-    const from = this.hand(0), d = flat(from, mark) || 1, far = powerDist(power);
-    this.release(this.led({ x: from.x + ((mark.x - from.x) / d) * far, z: from.z + ((mark.z - from.z) / d) * far }));
+  /** A player lets go, aiming at a spot on their opponent's side with the meter at power. */
+  throwAt(mark: Spot, power: number, side: Side = 0): void {
+    if (this.phase !== "ready" || this.turn !== side) return;
+    const from = this.hand(side), d = flat(from, mark) || 1, far = powerDist(power);
+    this.remoteWind = 0;
+    this.release(this.led({ x: from.x + ((mark.x - from.x) / d) * far, z: from.z + ((mark.z - from.z) / d) * far }, (1 - side) as Side));
   }
 
   /** A ball that would come down close to a cup is helped a little of the way in. */
-  private led(p: Spot): Spot {
-    const near = this.standing(1).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null);
-    return near && flat(near, p) < W.pullM ? { x: p.x + (near.x - p.x) * W.pull, z: p.z + (near.z - p.z) * W.pull } : p;
+  private led(p: Spot, target: Side): Spot {
+    const near = this.standing(target).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null), thrower = 1 - target, drunk = this.drunk[thrower]!, ease = streakEase(this.streak[thrower]!), pull = byDrunk(W.pull, drunk) * ease;
+    return near && flat(near, p) < byDrunk(W.pullM, drunk) * ease ? { x: p.x + (near.x - p.x) * pull, z: p.z + (near.z - p.z) * pull } : p;
   }
 
   private release(at: Spot): void {
@@ -99,10 +117,10 @@ export class BeerPong {
     this.go("release");
   }
 
-  /** The computer picks a cup, and misses it the way people do: mostly long or short, worse when drunk or well ahead, better after a miss. */
+  /** The computer picks a cup, and misses it the way people do: mostly long or short, worse when sober, well ahead or on fire, better after a miss. */
   private computer(): void {
     const cups = this.standing(0), c = cups[Math.floor(this.rnd() * cups.length)]!, lead = Math.max(0, this.standing(1).length - cups.length - 2);
-    const off = (1 + A.drunk * this.drunk[1] + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1);
+    const off = (byDrunk(A.drunk, this.drunk[1]) / streakEase(this.streak[1])) * (1 + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1) * A.levels[this.level];
     this.release({ x: c.x + gauss(this.rnd) * A.wide * off, z: c.z + gauss(this.rnd) * A.long * off });
   }
 
@@ -113,7 +131,7 @@ export class BeerPong {
     this.t += dt;
     for (const side of this.cups) for (const c of side) c.hitT += dt;
     if (this.phase === "flight" || this.phase === "settle") this.fly(dt);
-    if (this.phase === "ready") { if (this.turn === 1 && this.t >= this.think + A.windSec) this.computer(); }
+    if (this.phase === "ready") { if (this.turn === 1 && !this.manualSide1 && this.t >= this.think + A.windSec) this.computer(); }
     else if (this.phase === "release") {
       if (this.t < W.releaseSec) return;
       const from = this.hand(this.turn), v = lobTo(from, this.aim!);
@@ -173,7 +191,7 @@ export class BeerPong {
   }
 
   private land(): void {
-    this.missed[this.turn]++;
+    this.missed[this.turn]++; this.streak[this.turn] = 0;
     this.go("settle");
     this.events.push({ kind: "miss", by: this.turn, close: this.touched });
   }
@@ -247,7 +265,7 @@ export class BeerPong {
     const by = this.turn, side = (1 - by) as Side;
     c.up = false;
     this.sunk = { cup: c, side };
-    this.hits++; this.made[by]++; this.missed[by] = 0; this.drunk[side]++;
+    this.hits++; this.made[by]++; this.streak[by]++; this.missed[by] = 0; this.drunk[side]++;
     this.go("drink");
     this.events.push({ kind: "sunk", by, cup: c, at: { x: c.x, y: this.top + C.h * C.fill, z: c.z } });
   }

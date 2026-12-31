@@ -6,7 +6,7 @@ import { openGame } from "./openGame";
 const PLACES: [string, number, number][] = [["Rand", -40, -235], ["Kirkland", 0, -45], ["Buttrick", 45, -240], ["Sarratt", -110, -200], ["Featheringill", -60, -350], ["Student Life", -255, -400], ["Library", 190, -260], ["Commons", 480, -700], ["Zeppos", -390, -170], ["Kissam", 60, 110], ["Rec Center", -600, -860], ["Greek Row", -330, -300]];
 const only = process.env.PLACE, out = process.argv[2];
 const t0 = Date.now(), log = (...a: unknown[]): void => console.log(((Date.now() - t0) / 1000).toFixed(0) + "s", ...a);
-const g = await openGame(undefined, { port: Number(process.env.FIT_PORT ?? 5199), width: 960, height: 540, args: [] });
+const g = await openGame(undefined, { width: 960, height: 540, args: [] });
 log("player loaded");
 try {
   const all: unknown[] = [];

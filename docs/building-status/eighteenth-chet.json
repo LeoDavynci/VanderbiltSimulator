@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "18th & Chet Offices",
+      "buildings": [
+        "way/771221833"
+      ],
+      "score": 90.7,
+      "pushes": [
+        "Dec 24: 18th Avenue South",
+        "Dec 26: rebuilt from the laser scan and Google Earth, 90.7"
+      ]
+    }
+  ]
+}

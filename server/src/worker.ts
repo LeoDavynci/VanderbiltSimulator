@@ -16,9 +16,12 @@ import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_S
 import buildings from "../../public/world/buildings.json";
 import { ROOMS } from "../../src/net/lobby";
 import { KartSession } from "../../src/net/kartSession";
+import { MATCH_SPECS, MatchHub, parseMatchOut, type MatchMsg, type MatchOut } from "../../src/net/matches";
 import { KART_TOP_SIZE, type KartMsg, type KartOut, type KartState, type KartTopMsg } from "../../src/net/kart";
 import { accountOf, isAdmin, logChat, logRace, logScore } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SPORT_BURST, SPORT_RATE, SWEEP_MS, type Budget } from "./limits";
+import { grandPrixCounts, seenGrandPrix, type GrandPrixLap } from "../../src/net/grandPrix";
+import { parseGrandPrixOut, type GrandPrixOut, type GrandPrixBoardMsg } from "../../src/net/protocol";
 import { DASHES, dashCounts, nearStart, noRecords, type Dash, type DashRecords } from "../../src/net/dashBoard";
 import { addScore, nearHoop, possiblePoints, type HoopScore } from "../../src/net/hoops";
 import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, raceWeek, type RaceGround, type RaceTime } from "../../src/net/race";
@@ -40,7 +43,7 @@ export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 let campus: FlatMap | null = null; // read once, when the first fake player is needed
-interface Player { production: boolean; guest: string; account?: string; pos?: { x: number; z: number } | null; pending: Promise<void>; rate: number; packets: number; bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number; hoopSince: number; discAt: number; sport: { event: SportEvent; at: number } | null; sportBudget: Budget; dash?: { dist: Dash; at: number } | null } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking. hoopSince: when they got to a basketball hoop on foot (ms), or 0. discAt: when their round of disc golf began (ms), or 0. sport: the last thing they told the room about their ball or disc, and when (ms), for those who join later
+interface Player { production: boolean; guest: string; account?: string; pos?: { x: number; z: number } | null; pending: Promise<void>; rate: number; packets: number; bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number; hoopSince: number; discAt: number; sport: { event: SportEvent; at: number } | null; sportBudget: Budget; grandPrix?: GrandPrixLap | null; dash?: { dist: Dash; at: number } | null } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking. hoopSince: when they got to a basketball hoop on foot (ms), or 0. discAt: when their round of disc golf began (ms), or 0. sport: the last thing they told the room about their ball or disc, and when (ms), for those who join later
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -137,7 +140,8 @@ export class Room implements DurableObject {
   private fsaeDriver = 0; // id of who is in it, or 0
   private wreckTimers: (ReturnType<typeof setTimeout> | null)[] = Array.from({ length: HELI_COUNT }, () => null);
 
-  private kart: KartSession | null = null; // the karting room's races, while anyone is in
+  private kart: KartSession | null = null;
+  private readonly matches = new MatchHub(); // the karting room's races, while anyone is in
   private tag: TagGame | null = null;
   private tagImmuneUntil = 0;
   private tagEndsAt = 0;
@@ -172,7 +176,7 @@ export class Room implements DurableObject {
     this.sweeper ??= setInterval(() => this.sweep(), SWEEP_MS);
     this.ids.add(player.id);
     if (production) this.presence();
-    server.send(JSON.stringify({ t: "hello", id: player.id, social: true, ping: true, sports: true } satisfies Hello));
+    server.send(JSON.stringify({ t: "hello", id: player.id, social: true, ping: true, sports: true, matches: true } satisfies Hello));
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}), ...(other.mobile ? { mobile: true as const } : {}) } satisfies Join));
     if (lobby) this.startBots();
     if (player.bots) for (const join of this.bots?.joins ?? []) server.send(JSON.stringify(join));
@@ -182,6 +186,7 @@ export class Room implements DurableObject {
     if (this.tag) server.send(JSON.stringify(this.tagState()));
     const kart = this.karting();
     if (kart) { server.send(JSON.stringify({ t: "kart", state: kart.state } satisfies KartMsg)); void this.kartTop(server); }
+    for (const m of this.matches.active()) server.send(JSON.stringify({ t: "match", ...m } satisfies MatchMsg));
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     for (const other of this.players.values()) if (other.hi && other.sport) server.send(sportMsg(other.id, other.sport));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
@@ -231,10 +236,14 @@ export class Room implements DurableObject {
       }
       const kart = parseKartOut(data);
       if (kart) { if (me.hi) this.onKart(me, kart); return; }
+      const match = parseMatchOut(data);
+      if (match) { if (me.hi) this.onMatch(from, me, match); return; }
       const tag = parseTagOut(data);
       if (tag) { if (me.hi) this.onTag(from, me, tag); return; }
       const race = parseRaceOut(data);
       if (race) { if (me.hi) void this.race(from, me, race); return; }
+      const gp = parseGrandPrixOut(data);
+      if (gp) { if (me.hi) void this.grandPrix(from, me, gp); return; }
       const dash = parseDashOut(data);
       if (dash) { if (me.hi) void this.dash(from, me, dash); return; }
       const hoops = parseHoopOut(data);
@@ -304,6 +313,7 @@ export class Room implements DurableObject {
     if (out) this.broadcast(out, from, legacyRelayedPose(out));
     if (pose && this.bots) this.bots.seen(me.id, pose, Date.now(), me.seat !== 0);
     if (pose && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, pose);
+    if (pose && me.grandPrix) me.grandPrix = seenGrandPrix(me.grandPrix, this.fsaeDriver === me.id ? pose : null, Date.now());
   }
 
   /** Close connections that never introduced themselves or went silent: each one holds a place in the room. */
@@ -370,6 +380,24 @@ export class Room implements DurableObject {
     else if (m.t === "kvote") kart.vote(me.id, m.mode);
     else if (m.t === "klap") kart.lap(me.id, m.lap, m.sec);
     else kart.quit(me.id);
+  }
+
+  private onMatch(from: WebSocket, me: Player, m: MatchOut): void {
+    if (m.t === "mjoin") {
+      const res = this.matches.join(me.id, m.game, m.spot);
+      for (const s of res.changes) this.tell({ t: "match", ...s } satisfies MatchMsg);
+      if (res.full) { try { from.send(JSON.stringify({ t: "mfull", game: m.game, spot: m.spot } satisfies MatchMsg)); } catch { /* closing */ } }
+      return;
+    }
+    if (m.t === "mleave") {
+      const next = this.matches.leave(me.id, m.game, m.spot);
+      if (next) this.tell({ t: "match", ...next } satisfies MatchMsg);
+      return;
+    }
+    if (!this.matches.has(me.id, m.game, m.spot)) return;
+    const text = JSON.stringify({ t: "mevt", game: m.game, spot: m.spot, id: me.id, ev: m.ev } satisfies MatchMsg);
+    if (!MATCH_SPECS[m.game].seatedOnly) { this.broadcast(text, from); return; }
+    for (const [s, p] of this.players) if (s !== from && this.matches.has(p.id, m.game, m.spot)) { try { s.send(text); } catch { /* closing */ } }
   }
 
   private onTag(from: WebSocket, me: Player, m: TagOut): void {
@@ -497,6 +525,25 @@ export class Room implements DurableObject {
     if (record) this.note(me, "", `${me.name} set a new basketball record: ${m.points} points`);
     const text = JSON.stringify({ t: "bboard", board, top, ...(record ? { record } : {}) } satisfies HoopBoardMsg);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
+  }
+
+  /** The room's all-time fastest campus laps. A finish consumes its start even if the car missed a gate. */
+  private async grandPrix(from: WebSocket, me: Player, m: GrandPrixOut): Promise<void> {
+    const now = Date.now();
+    if (m.t === "gpstart") { me.grandPrix = { startMs: now, next: 0, atLine: false }; return; }
+    if (m.t === "gpcancel") { me.grandPrix = null; return; }
+    const sec = m.t === "gptime" && me.grandPrix && grandPrixCounts(me.grandPrix, m.sec, now) ? m.sec : null;
+    if (m.t === "gptime") me.grandPrix = null;
+    const old = (await this.state.storage.get<RaceTime[]>("grandPrix")) ?? [];
+    if (sec !== null && sec < (old.find((e) => e.name === me.name)?.sec ?? Infinity)) {
+      const board = addTime(old, me.name, sec);
+      if (board.some((e) => e.name === me.name)) {
+        await this.state.storage.put("grandPrix", board);
+        this.tell({ t: "gpboard", board });
+        return;
+      }
+    }
+    try { from.send(JSON.stringify({ t: "gpboard", board: old } satisfies GrandPrixBoardMsg)); } catch { /* closing */ }
   }
 
   /** The best dash ever at each distance. The relay times the run too, and a new record is told to everyone. */
@@ -636,7 +683,7 @@ export class Room implements DurableObject {
     this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
-  private tell(msg: Seat | Heli | Fsae | Sky | TagState | KartMsg | KartTopMsg): void {
+  private tell(msg: Seat | Heli | Fsae | Sky | TagState | KartMsg | KartTopMsg | MatchMsg | GrandPrixBoardMsg): void {
     const text = JSON.stringify(msg);
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }
@@ -682,6 +729,8 @@ export class Room implements DurableObject {
     this.leaveGame(p.id);
     if (this.players.size) this.kart?.drop(p.id);
     else { this.kart?.dispose(); this.kart = null; }
+    const leftMatch = this.matches.drop(p.id);
+    if (leftMatch) this.tell({ t: "match", ...leftMatch } satisfies MatchMsg);
     const h = aboardAny(this.helis, p.id);
     if (h >= 0) this.heliOut(h, p, false, null); // dropped off the network: no pose, so it carries on from where it was last known
     if (p.hi) this.broadcast(JSON.stringify({ t: "leave", id: p.id } satisfies Leave), ws);

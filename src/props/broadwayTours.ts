@@ -1,10 +1,11 @@
-import { BROADWAY, CROSS, curbsAt, street, toStreet } from "../../shared/broadway/frame";
+import { BROADWAY, CROSS, curbsAt, downtown, street, toStreet } from "../../shared/broadway/frame";
 import { CONFIG } from "../core/config";
 
 import type { Road } from "./roadMath";
 
-/** Reserve the curb lanes for the tours, keeping the drawn street and the junctions intact. */
+/** Reserve the curb lanes for the tours, keeping the drawn street and the junctions intact. Downtown's side streets count as quiet, so its cars go to Broadway first. */
 export function tourTrafficRoad(road: Road): Road {
+  if (road.width < 18 && road.points.length && downtown(road.points[0]![0])) return { cars: CONFIG.traffic.busy * CONFIG.traffic.quiet, ...road };
   if (road.width < 18 || !road.points.length) return road;
   const [u, w] = toStreet(...road.points[0]!), [end, far] = toStreet(...road.points.at(-1)!);
   if (Math.max(Math.abs(w), Math.abs(far)) > 3 || Math.min(u, end) > 220 || Math.max(u, end) < -220) return road;

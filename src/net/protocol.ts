@@ -1,3 +1,4 @@
+import { blockedName } from "../../server/src/moderation";
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
 import { DASHES, isDash, type Dash, type DashRecords, type DashTime } from "./dashBoard";
@@ -5,7 +6,7 @@ import { HOOP_MAX_POINTS, type HoopScore } from "./hoops";
 import type { Kick, KickScore } from "./kickBoard";
 import { cleanThrows, type DiscScore } from "./discBoard";
 import { cleanAgo, cleanSport, type SportEvent } from "./sports";
-import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
+import { RACE_BOARD_SIZE, RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
 import { BIKES, SCOOTERS } from "../player/rideFit";
@@ -13,6 +14,7 @@ import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
 import { K1_GRID_SLOTS } from "../../shared/k1Track";
 import { KART_LAPS, KART_MIN_LAP_SEC, KART_RACE_MAX_SEC, type KartEntry, type KartMode, type KartMsg, type KartOut, type KartRacer, type KartState, type KartTopMsg } from "./kart";
+import { parseMatchMsg, type MatchMsg } from "./matches";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.
 
@@ -195,7 +197,7 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 
 // JSON messages
 export interface Hi { t: "hi"; name: string; look: unknown; social?: true; mobile?: true }
-export interface Hello { t: "hello"; id: number; social?: true; ping?: true; sports?: true } // ping: this relay answers PING with PONG. sports: it passes SportEvents on
+export interface Hello { t: "hello"; id: number; social?: true; ping?: true; sports?: true; matches?: true } // ping: this relay answers PING with PONG. sports: it passes SportEvents on. matches: it coordinates multiplayer sport matches
 /** Whole messages: a client that has heard nothing for a while checks that the connection still works. */
 export const PING = "ping", PONG = "pong";
 /** The random key a client reconnects with, or null. It takes over that client's old connection, which the relay may not know is dead. */
@@ -299,7 +301,17 @@ export function parseHoopOut(text: string): HoopOut | null {
   } catch { return null; }
 }
 
-/** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
+/** Campus Grand Prix. The relay follows the car's existing poses between lights out and the finish. */
+export type GrandPrixOut = { t: "gpask" | "gpstart" | "gpcancel" } | { t: "gptime"; sec: number };
+export interface GrandPrixBoardMsg { t: "gpboard"; board: RaceTime[] }
+export function parseGrandPrixOut(text: string): GrandPrixOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; sec?: unknown };
+    if (m.t === "gpask" || m.t === "gpstart" || m.t === "gpcancel") return { t: m.t };
+    return m.t === "gptime" && finite(m.sec) && m.sec > 0 && m.sec <= RACE_MAX_SEC ? { t: "gptime", sec: m.sec } : null;
+  } catch { return null; }
+}
+
 export type DashOut = { t: "tdask" } | { t: "tdstart"; dist: Dash } | { t: "tdtime"; dist: Dash; sec: number; token?: string };
 export interface DashBoardMsg { t: "tdboard"; board: DashRecords; record?: Dash } // board: the best ever at each distance. record: the one just set
 export function parseDashOut(text: string): DashOut | null {
@@ -312,6 +324,7 @@ export function parseDashOut(text: string): DashOut | null {
   } catch { return null; }
 }
 
+/** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
 export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
   ({ t: "kick"; token?: string } & Kick);
 export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
@@ -347,7 +360,7 @@ export function parseSportOut(text: string): { event: SportEvent; ago: number } 
   } catch { return null; }
 }
 
-export type ServerMsg = DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState | KartMsg | KartTopMsg;
+export type ServerMsg = GrandPrixBoardMsg | MatchMsg | DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState | KartMsg | KartTopMsg;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -453,7 +466,7 @@ export function parseSayOut(text: string): SayOut | null {
 
 export const NAME_MAX = 16, LOOK_MAX_CHARS = 1500;
 /** Players per room. Each remote player is a few draw calls (body, name plate, gear) against the 500 budget, so 16 is the ceiling. */
-export const MAX_PLAYERS = 16;
+export const MAX_PLAYERS = 50;
 
 /** What the server says about a room without joining it. */
 export interface Status { online: number; productionOnline?: number; max: number }
@@ -463,7 +476,12 @@ export function parseStatus(raw: unknown): Status | null {
 }
 
 /** A name the server will relay: printable characters only, trimmed, at most NAME_MAX. Empty when nothing usable is left. */
-export const tidyName = (raw: unknown): string => (typeof raw === "string" ? raw.replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, NAME_MAX) : "");
+export function tidyName(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const input = raw.slice(0, 128).normalize("NFKC");
+  const name = input.replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, NAME_MAX);
+  return !name || blockedName(name) || (input !== name && blockedName(input)) ? "" : name;
+}
 export function randomGuestName(random = Math.random): string {
   return `Commodore${Math.floor(random() * 10_000).toString().padStart(4, "0")}`;
 }
@@ -495,6 +513,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const rows = m.board as Partial<RaceTime>[];
       return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
         ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "gpboard") {
+      const rows = m.board as Partial<RaceTime>[];
+      return Array.isArray(rows) && rows.length <= RACE_BOARD_SIZE && rows.every((e) => typeof e?.name === "string" && finite(e.sec) && e.sec > 0 && e.sec <= RACE_MAX_SEC)
+        ? { t: "gpboard", board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })) } : null;
     }
     if (m.t === "ktop") {
       const rows = m.board as Partial<RaceTime>[];
@@ -531,6 +554,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
       return game && { t: "tag", game, ...(finite(m.left) ? { left: m.left } : {}) };
     }
     if (m.t === "kart") { const state = cleanKartState(m.state); return state && { t: "kart", state }; }
+    if (m.t === "match" || m.t === "mfull" || m.t === "mevt") return parseMatchMsg(m);
     if (m.t === "tinvited") return Number.isInteger(m.from) ? { t: "tinvited", from: m.from as number } : null;
     if (m.t === "sky") { const sky = cleanSky(m); return sky && { t: "sky", ...sky }; }
     if (typeof m.id !== "number") return null;
@@ -539,7 +563,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "trefused") return { t: "trefused", id: m.id, busy: m.busy === true };
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
-    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}), ...(m.sports === true ? { sports: true as const } : {}) };
+    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}), ...(m.sports === true ? { sports: true as const } : {}), ...(m.matches === true ? { matches: true as const } : {}) };
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") {
       const disguise = cleanDisguise(m.disguise);

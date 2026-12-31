@@ -35,6 +35,8 @@ export const CURBS: readonly (readonly [number, number, number, number])[] = [
   [-470, -262, -10.6, 11.6], [-262, -133, -9.6, 11.8], [-133, -8, -10.9, 12.1], [-8, 118, -9.7, 12.1], [118, 196, -9.6, 12.2], [196, 300, -9, 10],
 ];
 export const curbsAt = (u: number): readonly [number, number] => { const c = CURBS.find((q) => u < q[1]) ?? CURBS.at(-1)!; return [c[2], c[3]]; };
+/** Whether a point is on the asphalt of Broadway or a street that crosses it. */
+export const onAsphalt = (x: number, z: number): boolean => { const [u, w] = toStreet(x, z), [north, south] = curbsAt(u); return (w > north && w < south) || CROSS.some((c) => Math.abs(u - c.u) < c.half); };
 /** Cross streets: middle and half width of the roadway at Broadway. */
 export const CROSS = [
   { name: "7th Avenue", u: -383, half: 5 }, { name: "6th Avenue", u: -277, half: 6 }, { name: "Rep. John Lewis Way", u: -126.7, half: 5.4 }, { name: "4th Avenue", u: 0, half: 5 },

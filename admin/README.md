@@ -18,7 +18,7 @@ Only a production Vite build on a Vercel production deployment reports analytics
 
 The live dashboard is [/dashboard](https://vanderbiltsimulator.vercel.app/dashboard/). Vercel builds it with the game (`vercel.json`), and it asks for an Owner's game account sign-in before it shows anything.
 
-1. Apply `supabase/migrations/20261221000000_game_admin.sql` then `20261224000000_ops_sessions.sql` and `20261225000000_ops_console.sql` (the console of joins, leaves and chat). The first schedules an hourly cleanup with pg_cron; without pg_cron, schedule `select public.ops_cleanup()` yourself.
+1. Apply `supabase/migrations/20261221000000_game_admin.sql` then `20261224000000_ops_sessions.sql` and `20261225000000_ops_console.sql` (the console of joins, leaves and chat). Then apply `20261225000001_hourly_week.sql` for hourly peaks in the seven-day chart. The first schedules an hourly cleanup with pg_cron; without pg_cron, schedule `select public.ops_cleanup()` yourself.
 2. Set `app_metadata.dashboard_role` to `Owner` on each dashboard account through Supabase administration.
 3. Save the Supabase secret key as the `SUPABASE_SERVICE_ROLE_KEY` secret of the GitHub `production` environment, then run the relay deploy workflow. Never put the key in a frontend environment.
 

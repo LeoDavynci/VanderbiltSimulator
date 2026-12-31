@@ -114,7 +114,7 @@ export class FieldGoal implements System {
     const w = this.walker, free = this.host.allowed() && !this.host.talking();
     if (this.phase === "off") {
       const p = w.pose;
-      const end = free && w.canSit ? ENDS.find((e) => { const at = this.halo(e); return at && Math.hypot(p.x - at.x, p.z - at.z) <= K.halo.radius; }) : undefined;
+      const end = free && w.canSit && !w.inGame() ? ENDS.find((e) => { const at = this.halo(e); return at && Math.hypot(p.x - at.x, p.z - at.z) <= K.halo.radius; }) : undefined;
       this.prompt(end ? "Kick field goals" : "");
       if (!end || !this.input.pressed("KeyE")) return;
       this.events.emit("modeStarted", { kind: "kick" });

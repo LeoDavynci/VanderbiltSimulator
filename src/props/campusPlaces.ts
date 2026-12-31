@@ -36,6 +36,11 @@ export function placeWeight(kind: PlaceKind, name: string | undefined): number {
   return (name && WEIGHTS[kind][name]) || 0;
 }
 
+/** On Lower Broadway every named place is somewhere to go at any hour, but for the police post and those that say they are shut, like "Merchants (closed for now)". */
+export function stripKinds(name: string | undefined): { kind: PlaceKind; weight: number }[] {
+  return !name || /\(|police/i.test(name) ? [] : (["class", "dine", "home", "late"] as const).map((kind) => ({ kind, weight: 1 }));
+}
+
 /** Every kind a named building serves, with weights, so a door can be both a lunch spot and a classroom. */
 export function placeKinds(name: string | undefined): { kind: PlaceKind; weight: number }[] {
   return (["class", "dine", "home", "late"] as const).map((kind) => ({ kind, weight: placeWeight(kind, name) })).filter((k) => k.weight > 0);

@@ -133,7 +133,7 @@ export class DiscGolf implements System {
   update(dt: number): void {
     const w = this.walker, p = w.pose, free = this.host.allowed() && w.canPlayBall && !w.meteorAiming();
     if (!this.playing) {
-      const here = free && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(p, this.tee) <= K.halo.radius;
+      const here = free && !w.inGame() && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(p, this.tee) <= K.halo.radius;
       this.prompt(here ? "Play disc golf" : "");
       if (here && this.input.pressed("KeyE")) this.start();
       return;

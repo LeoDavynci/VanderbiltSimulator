@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-18",
+  "date": "2026-12-30",
   "places": [
     {
       "name": "Featheringill / Jacobs Hall",
@@ -7,6 +7,7 @@
         "way/178414029"
       ],
       "score": 93,
+      "interiorScore": 95,
       "pushes": [
         "Dec 5: PR #12 fit/main-campus-academic",
         "Dec 6: direct commit",
@@ -22,7 +23,11 @@
         "Dec 18: south lobby pillar and café 140A layout on fgh-north-entrance-refinements, fixes applied, not re-scored",
         "Dec 18: atrium approaches, study seating and fishbowl from owner video on fgh-north-entrance-refinements, fixes applied, not re-scored",
         "Dec 18: first-floor atrium, classroom outlines and doors from Vanderbilt Ready and SmartComp on fgh-north-entrance-refinements, fixes applied, not re-scored",
-        "Dec 25: Lecture Hall 134 plays a video on its screen while you sit, and a class is taught in 136, on fgh-134-lecture"
+        "Dec 25: Lecture Hall 134 plays a video on its screen while you sit, and a class is taught in 136, on fgh-134-lecture",
+        "Dec 26: first interior score 58/100 on improve/building-workflows, exterior not re-scored",
+        "Dec 30: room 138 chair rail cleared from the doorway on refine/fgh-interior, not re-scored",
+        "Dec 30: interior 95/100 after stair, gallery, classroom, door and finish refinements on refine/fgh-interior. West stair and E3 end at 3. Exterior not re-scored",
+        "Dec 30: Motorsports 131, south hall and two-sided elevator E3 from owner video on refine/fgh-interior, not re-scored"
       ]
     }
   ]

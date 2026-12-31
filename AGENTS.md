@@ -29,6 +29,15 @@ docs/PRD.md.
 - src/core/events.ts: typed event bus so systems do not import each other.
 - shared/: coordinates and world constants used by game and tools.
 
+## Code graph (graphify)
+- Use the `graphify` CLI to locate files, symbols, and call paths before broad grepping or reading whole files.
+- Do NOT read `graphify-out/graph.json` or the full `graphify-out/GRAPH_REPORT.md` directly into context (they are large and will waste tokens). Always use the terse CLI commands:
+  - `graphify def <NAME>`, `graphify callers <NAME>`, `graphify callees <NAME>`, `graphify importers <FILE>`, `graphify tests <NAME>`, `graphify outline <FILE>`
+  - `graphify query "<question>"`, `graphify path "<A>" "<B>"`, `graphify explain "<concept>"`, `graphify affected "<NAME>"`
+- Read the exact file/line ranges `graphify` points to before editing.
+- `graphify-out/` is local and gitignored. Build or refresh the AST graph locally with `graphify update .` (no LLM tokens needed, ~30s), or install automatic refresh with `graphify hook install`.
+- If `graphify` is not installed on the machine, fall back to targeted search and read only the needed line ranges.
+
 ## Working agreement
 - First step of every major change, before reading or editing anything: pull from
   `main` (`git fetch origin main`, then start the branch from `origin/main`, or
@@ -40,8 +49,8 @@ docs/PRD.md.
 - Frame rate cannot be judged in headless Chrome. Ask the user to run the
   perf check on the real laptop and report the numbers.
 - If data is missing or a decision is not in the PRD, stop and ask.
-- Tone is comedic. No weapons or injuries. The professor roster and player
-  opt-in NPCs are documented exceptions to the generic NPC rule
+- Tone is comedic. No weapons or injuries. The professor roster, player
+  opt-in NPCs and football starters are documented exceptions to the generic NPC rule
   (see docs/decisions.md and Accounts in docs/PRD.md).
 - Do not use em dashes in code comments, docs, or commit messages.
 

@@ -1,5 +1,3 @@
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import { describe, expect, it } from "vitest";
 import { onFrame } from "../../shared/broadway/frame";
 import { LOTS, lotPoint } from "../../shared/broadway/lots";
@@ -8,6 +6,7 @@ import { CONFIG } from "../../src/core/config";
 import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildFoodHall } from "../../src/world/foodHallInterior";
 import { ART, LOOKS, PAINTED, SHEET } from "../../src/world/foodHall/print";
+import { walkInterior } from "../support/walk";
 
 const S = CONFIG.student, built = buildFoodHall(), lot = LOTS.find((l) => l.id === HALL_LOT)!, CELL = 0.1, X = 80, B = 74, B0 = 20;
 /** The outside doors of the hall, in plan coordinates and in the world. */
@@ -74,15 +73,7 @@ describe("walking round the food hall", () => {
 });
 
 describe("the stairs of the food hall", () => {
-  const scene = new Scene(new NullEngine());
-  for (const data of [built.walk!, built.solid, ...built.storeys!.map((s) => s.solid)]) { const mesh = new Mesh("m", scene), v = new VertexData(); v.positions = data.positions; v.indices = data.indices; v.applyToMesh(mesh); mesh.checkCollisions = true; mesh.computeWorldMatrix(true); }
-  const body = new Mesh("body", scene); body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-  /** Walks a line of plan points with gravity and reports how high the feet end up. */
-  function walk(y: number, route: readonly (readonly [number, number])[]): number {
-    const [sx, sz] = toWorld(...route[0]!); body.position.set(sx, y + S.height / 2 + 0.05, sz); body.computeWorldMatrix(true); let vy = 0;
-    for (const [i, p] of route.entries()) { const [x, z] = toWorld(...p); let left = 2600; while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) { if (!left--) throw new Error(`stuck before point ${i}, feet at ${(body.position.y - S.height / 2).toFixed(2)}`); const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz); vy -= S.gravity / 60; const before = body.position.y; body.moveWithCollisions(new Vector3((dx / d) * 2.2 / 60, vy / 60, (dz / d) * 2.2 / 60)); if (body.position.y - before > vy / 60 + 1e-4) vy = 0; body.computeWorldMatrix(true); } }
-    return body.position.y - S.height / 2;
-  }
+  const walk = walkInterior(built, toWorld, 2600);
   for (const f of FLIGHTS) it(`climbs the ${f.id} stair and comes back down`, () => {
     const mid = (f.across[0] + f.across[1]) / 2, dir = Math.sign(f.head - f.foot), p = (a: number): [number, number] => (f.axis === "x" ? [a, mid] : [mid, a]), route = [p(f.foot - dir * 0.8), p(f.head + dir * 0.9)];
     expect(walk(0, route)).toBeCloseTo(LEVEL[2], 0); expect(walk(LEVEL[2], [...route].reverse())).toBeCloseTo(0, 0);

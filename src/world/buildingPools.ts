@@ -7,7 +7,7 @@ import type { PoolDeck } from "./lake";
 
 // Keep decorative blue roofs and sports courts dry. Only tagged pool shapes use the trim coordinates.
 const poolLots = new Map(STRIPS.flatMap(s => s.lots).filter(l =>
-  l.ops.some(o => (o.k === "unit" || o.k === "tank") && o.pool)).map(l => [l.id, l]));
+  l.ops.some(o => (o.k === "unit" || o.k === "tank") && (o.pool || o.tone === "water"))).map(l => [l.id, l]));
 
 export function buildingPools(mass: Massing | undefined, base: () => number): PoolDeck[] {
   if (!mass) return [];
@@ -17,7 +17,7 @@ export function buildingPools(mass: Massing | undefined, base: () => number): Po
   const [u0, w0] = frameOffset(lot.frame), grid = frameGrid(lot.frame);
   const floor = base() + (levelOf(lot.id)?.floor ?? 0);
   for (const op of lot.ops) {
-    if ((op.k !== "unit" && op.k !== "tank") || !op.pool) continue;
+    if ((op.k !== "unit" && op.k !== "tank") || (!op.pool && op.tone !== "water")) continue;
     const [a, b] = lotPoint(lot, op.x, op.back), u = u0 + a, w = w0 + b, level = floor + op.y + op.h;
     if (op.k === "tank") pools.push({ grid, level, u: [u], w: [w], radius: op.r });
     else pools.push({ grid, level, u: [u - op.w / 2, u + op.w / 2], w: [w - op.d / 2, w + op.d / 2] });

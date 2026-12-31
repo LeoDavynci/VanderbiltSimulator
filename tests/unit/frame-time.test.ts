@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { effectiveCap, paceFrame, smoothDt } from "../../src/core/frameTime";
+import { effectiveCap, frameDue, smoothDt } from "../../src/core/frameTime";
+import { mulberry32 } from "../../src/props/ambientMath";
 
 describe("smoothed time step", () => {
   it("averages out frame timing wobble but keeps the average rate", () => {
@@ -16,20 +17,32 @@ describe("smoothed time step", () => {
 });
 
 describe("frame cap pacing", () => {
-  const drawn = (hz: number, cap: number, sec = 2): number => {
-    let slot = 0, n = 0;
-    for (let t = 0; t < sec * 1000; t += 1000 / hz) { const s = paceFrame(t + (Math.random() - 0.5), slot, cap); if (s !== null) { slot = s; n++; } }
-    return n / sec;
+  /** Milliseconds between drawn frames on a screen of hz, when a frame keeps the browser busy for work() ms. */
+  const gaps = (hz: number, cap: number, work: () => number = () => 1): number[] => {
+    const out: number[] = [];
+    for (let k = 1, last = 0, busy = 0; k < hz * 4; k++) {
+      const t = (k * 1000) / hz;
+      if (t < busy || !frameDue(t - last, cap)) continue;
+      out.push(t - last); last = t; busy = t + work();
+    }
+    return out;
   };
-  it("a 120 Hz screen capped at 60 draws every second frame", () => expect(Math.round(drawn(120, 60))).toBe(60));
-  it("a 60 Hz screen capped at 60 draws every frame, and capped at 30 every other", () => {
-    expect(Math.round(drawn(60, 60))).toBe(60);
-    expect(Math.round(drawn(60, 30))).toBe(30);
+  const rate = (hz: number, cap: number): number => { const g = gaps(hz, cap); return Math.round((g.length * 1000) / g.reduce((a, b) => a + b, 0)); };
+  it("divides the screen's own rate evenly", () => {
+    expect([60, 75, 120, 144, 180, 240].map((hz) => rate(hz, 60))).toEqual([60, 75, 60, 72, 60, 60]);
+    expect([60, 120, 180].map((hz) => rate(hz, 30))).toEqual([30, 30, 36]);
+    expect(rate(144, 0)).toBe(144);
+    for (const hz of [60, 75, 100, 120, 144, 165, 180, 240]) { const g = gaps(hz, 60); expect(Math.max(...g) - Math.min(...g)).toBeLessThan(0.01); }
   });
-  it("uncapped draws everything, and a stall does not cause a burst", () => {
-    expect(Math.abs(drawn(144, 0) - 144)).toBeLessThanOrEqual(1);
-    expect(paceFrame(1000, 0, 60)).toBe(1000);
-    expect(paceFrame(1016, 1000, 60)).not.toBeNull();
+  it("does not show quick frames early, which is the stutter an uncapped 180 Hz screen has", () => {
+    const work = (): (() => number) => { const rnd = mulberry32(3); return () => 9 + rnd() * 7; }; // 9 to 16 ms, always inside the 16.7 there are
+    expect(Math.min(...gaps(180, 0, work()))).toBeLessThan(12);
+    expect(gaps(180, 60, work()).every((g) => Math.abs(g - 1000 / 60) < 0.01)).toBe(true);
+  });
+  it("does not catch up after a stall", () => {
+    let n = 0;
+    const g = gaps(180, 60, () => (++n === 5 ? 200 : 1));
+    expect(g.filter((ms) => Math.abs(ms - 1000 / 60) > 0.01).length).toBe(1);
   });
 });
 
@@ -42,8 +55,8 @@ describe("idle frame cap", () => {
     expect(effectiveCap(60, false)).toBe(60);
     expect(effectiveCap(0, false)).toBe(0);
   });
-  it("a 5 fps cap skips frames between its slots", () => {
-    expect(paceFrame(100, 0, 5)).toBeNull();
-    expect(paceFrame(205, 0, 5)).not.toBeNull();
+  it("a 5 fps cap skips the frames between", () => {
+    expect(frameDue(100, 5)).toBe(false);
+    expect(frameDue(205, 5)).toBe(true);
   });
 });

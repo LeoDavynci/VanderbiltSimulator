@@ -1,12 +1,11 @@
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { gridPoint } from "../../shared/grid";
 import { MAYFIELD_BLOCKS, MAYFIELD_LODGES } from "../../shared/mayfieldFit";
 import { BEDROOMS, LODGE, ROOMS, STAIR, VOID, lodgeToGrid } from "../../shared/mayfieldInteriorPlan";
 import { CONFIG } from "../../src/core/config";
-import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildMayfieldInterior, buildMayfieldLodge, type Blocker } from "../../src/world/mayfieldInterior";
+import { addSolid, bodyWalker } from "../support/walk";
 
 const M = CONFIG.mayfieldInterior;
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef }; // walk the routes at a typical pace
@@ -118,41 +117,7 @@ describe("Mayfield lodge interior", () => {
 
 // ---- stair walk, with the player's physics -----------------------------------------------------------------------------------------
 const scene = new Scene(new NullEngine());
-const colliders: Mesh[] = [];
-function collider(name: string, data: MeshData): void {
-  const mesh = new Mesh(name, scene);
-  colliders.push(mesh);
-  const v = new VertexData();
-  v.positions = data.positions;
-  v.indices = data.indices;
-  v.applyToMesh(mesh);
-  mesh.checkCollisions = true;
-  mesh.computeWorldMatrix(true);
-}
-const body = new Mesh("body", scene);
-body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-
-function walk(startY: number, route: ReadonlyArray<readonly [number, number]>): { y: number; stuck?: string } {
-  const [sx, sz] = gridPoint(M.grid, route[0]![0], route[0]![1]);
-  body.position.set(sx, startY + S.height / 2 + 0.05, sz);
-  body.computeWorldMatrix(true);
-  const dt = 1 / 60;
-  let vy = 0;
-  for (const [i, [u, w]] of route.entries()) {
-    const [x, z] = gridPoint(M.grid, u, w);
-    let left = 900;
-    while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) {
-      if (!left--) return { y: body.position.y - S.height / 2, stuck: `waypoint ${i} at ${body.position.x.toFixed(2)}, ${body.position.z.toFixed(2)}` };
-      const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz);
-      vy -= S.gravity * dt;
-      const before = body.position.y;
-      body.moveWithCollisions(new Vector3((dx / d) * S.walk * dt, vy * dt, (dz / d) * S.walk * dt));
-      if (body.position.y - before > vy * dt + 1e-4) vy = 0;
-      body.computeWorldMatrix(true);
-    }
-  }
-  return { y: body.position.y - S.height / 2 };
-}
+const walk = bodyWalker(scene, (u, w) => gridPoint(M.grid, u, w));
 
 describe("Mayfield stair", () => {
   for (const lodgeNo of [9, 8]) {
@@ -160,9 +125,7 @@ describe("Mayfield stair", () => {
     it(`${info.name} (${info.hand}) climbs to level 2 and back down`, () => {
       const lodge = buildMayfieldLodge(info);
       const mirrored = info.hand === "M";
-      collider("solid", lodge.build.solid);
-      collider("walk", lodge.build.walk!);
-      for (const s of lodge.build.storeys!) collider(s.id, s.solid);
+      const solids = [lodge.build.solid, lodge.build.walk, ...lodge.build.storeys!.map((s) => s.solid)].map((data) => addSolid(scene, data));
       const mid = (STAIR.across[0] + STAIR.across[1]) / 2;
       const p = (a: number): [number, number] => {
         const { u, w } = lodgeToGrid(a, mid, mirrored);
@@ -175,7 +138,7 @@ describe("Mayfield stair", () => {
       const down = walk(LODGE.storey, [...route].reverse());
       expect(down.stuck, `down, feet at ${down.y.toFixed(2)}`).toBeUndefined();
       expect(down.y).toBeCloseTo(0, 0);
-      for (const m of colliders.splice(0)) m.dispose();
+      for (const m of solids) m?.dispose();
     });
   }
 
@@ -184,9 +147,7 @@ describe("Mayfield stair", () => {
     it(`${info.name} (${info.hand}) lets you walk under the stair from the front door side to the hall side`, () => {
       const lodge = buildMayfieldLodge(info);
       const mirrored = info.hand === "M";
-      collider("solid", lodge.build.solid);
-      collider("walk", lodge.build.walk!);
-      for (const s of lodge.build.storeys!) collider(s.id, s.solid);
+      const solids = [lodge.build.solid, lodge.build.walk, ...lodge.build.storeys!.map((s) => s.solid)].map((data) => addSolid(scene, data));
       const p = (a: number, b: number): [number, number] => {
         const { u, w } = lodgeToGrid(a, b, mirrored);
         return [u, w];
@@ -197,7 +158,7 @@ describe("Mayfield stair", () => {
       expect(through.y).toBeCloseTo(0, 0);
       const back = walk(0, [p(1.85, lo - 0.6), p(1.85, (lo + hi) / 2), p(1.85, hi + 0.6)]);
       expect(back.stuck, "back under the stair").toBeUndefined();
-      for (const m of colliders.splice(0)) m.dispose();
+      for (const m of solids) m?.dispose();
     });
   }
 });

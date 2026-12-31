@@ -8,8 +8,10 @@ import { riverFit } from "../../src/world/broadwayRiverFit";
 
 it("stops movement at the west, side and river boundaries without moving campus players", () => {
   expect(stripCorrection(0, 0)).toBeNull();
+  for (let u = -610; u <= -400; u++) for (const w of [-13, 0, 13])
+    expect(stripCorrection(...street(u, w))).toBeNull();
   for (const p of stripOutline) expect(stripCorrection(...p)).toBeNull();
-  for (const [u, w, x, z] of [[-450, 0, STRIP.west, 0], [42, -124, 42, STRIP.north],
+  for (const [u, w, x, z] of [[-450, 65, STRIP.west, 65], [42, -124, 42, STRIP.north],
     [-81, 130, -81, STRIP.south], [357, 0, 325.5, 0], [330, -40, 306.5, -40]] as const) {
     const point = stripCorrection(...street(u, w))!;
     expect(stripCorrection(...point)).toBeNull();

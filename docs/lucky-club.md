@@ -29,7 +29,7 @@ Read 25 December 2026. No video could be watched here, and no picture is in the 
 ## The show
 
 One song of 128 beats at 124 a minute: groove, break, build, drop. Every light, the rings, the crowd and the screens follow that one clock, and
-the clock follows the music. The music is made in code, plays only inside, and uses the "Bell, dogs and music" slider.
+the clock follows the music. The music is made in code, plays only inside, and uses the "Crowds, bell, dogs and music" slider.
 
 - **Photosensitive players:** nothing flashes the whole view. The room's brightness swells by at most a fifth, colors fade into each other, and
   the quickest change is once a beat, about twice a second.

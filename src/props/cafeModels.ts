@@ -1,4 +1,4 @@
-// The cafe menu modeled in 3D, one builder per item in the order of DRINKS. The same models sit on the counter, are held by the
+// The menus of the cafe and Cook Out modeled in 3D, one builder per item in the order of DRINKS. The same models sit on the counter, are held by the
 // player and are rendered into the menu pictures (tools/cafe/render.mjs: run it again after changing a model).
 // Real size in meters, origin at the base. Everything is a colored, noise shaped grid of vertices, so there are no textures.
 import { Color3, Matrix, Mesh, type Scene, StandardMaterial, TransformNode, Vector3, VertexData } from "@babylonjs/core";
@@ -155,6 +155,27 @@ function straw(k: Kit, d: number, length: number, lean: number, paint: Paint): v
     (p, a, t) => t > 0.51 ? [0.12, 0.08, 0.08] : typeof paint === "function" ? paint(p, a, t) : paint, 12, typeof paint === "function" ? 24 : 2));
 }
 
+/** A swirl of whipped cream under the dome of a cup, with crumbs `size` times a grain of cinnamon on its upper side. */
+function whip(k: Kit, crumb: Rgb, size: number): void {
+  const turns = 3.4, path = (t: number): Vector3 => { const a = t * turns * TAU + 2, r = 0.025 * (1 - t) ** 0.85; return new Vector3(Math.cos(a) * r, CUP_H - 0.007 + 0.047 * t, Math.sin(a) * r); };
+  const girth = (t: number): number => 0.0125 * (1 - 0.72 * t);
+  k.sweep("extra", "matte", path, (t, a) => girth(t) * (1 + 0.13 * Math.cos(5 * a + t * 50)) * smooth(0, 0.03, t) * smooth(1.02, 0.93, t),
+    (_p, a, t) => dim(CREAM, 0.9 + 0.1 * Math.cos(5 * a + t * 50)), 90, 20);
+  k.turn("extra", "matte", [[0.033, CUP_H - 0.012], [0.02, CUP_H + 0.012], [0.004, CUP_H + 0.03]], dim(CREAM, 0.85), 24);
+  for (let i = 0; i < 45; i++) {
+    const t = spread(i, 9) ** 1.2 * 0.95, a = spread(i, 11) * TAU, p = path(t), out = 0.25 + spread(i, 12) * 0.75, g = girth(t) * 1.06, d = (0.0011 + spread(i, 10) * 0.0014) * size;
+    const l = Math.hypot(p.x, p.z) || 1;
+    k.blob("extra", "matte", [p.x + (p.x / l) * g * Math.sin(out) + Math.cos(a) * 0.001, p.y + g * Math.cos(out), p.z + (p.z / l) * g * Math.sin(out)], [d, d * 0.7, d], crumb, { seg: 4 });
+  }
+}
+
+/** A thick milkshake with bits mixed in, under whipped cream and crumbs of the same. */
+function shake(k: Kit, light: Rgb, dark: Rgb, bits: Rgb, tube: Rgb): void {
+  clearCup(k, 0.137, ([x, y, z]) => mix(mix(light, dark, fbm(x * 40, y * 24, z * 40, 101)), bits, smooth(0.7, 0.76, noise3(x * 170, y * 170, z * 170, 102))), "dome");
+  whip(k, bits, 1.9);
+  straw(k, 0.0115, 0.235, 0.13, tube);
+}
+
 /** Milk tea over tapioca pearls. `side` colors the drink where it shows through the cup. */
 function boba(k: Kit, side: Paint, tube: Rgb): void {
   clearCup(k, 0.128, side, "flat");
@@ -294,16 +315,7 @@ const BUILDERS: ReadonlyArray<(k: Kit) => void> = [
       const milk = fbm(x * 45, y * 26, z * 45, 71), cube = smooth(0.6, 0.72, noise3(x * 75, y * 75, z * 75, 72)) * smooth(0.05, 0.08, y);
       return mix(mix(mix([0.62, 0.33, 0.12], [0.84, 0.56, 0.29], smooth(0, 0.11, y) + (milk - 0.5) * 0.7), [0.95, 0.79, 0.57], cube * 0.55), CREAM, smooth(0.128, 0.135, y + (milk - 0.5) * 0.012));
     }, "dome");
-    const turns = 3.4, path = (t: number): Vector3 => { const a = t * turns * TAU + 2, r = 0.025 * (1 - t) ** 0.85; return new Vector3(Math.cos(a) * r, CUP_H - 0.007 + 0.047 * t, Math.sin(a) * r); };
-    const girth = (t: number): number => 0.0125 * (1 - 0.72 * t);
-    k.sweep("extra", "matte", path, (t, a) => girth(t) * (1 + 0.13 * Math.cos(5 * a + t * 50)) * smooth(0, 0.03, t) * smooth(1.02, 0.93, t),
-      (_p, a, t) => dim(CREAM, 0.9 + 0.1 * Math.cos(5 * a + t * 50)), 90, 20);
-    k.turn("extra", "matte", [[0.033, CUP_H - 0.012], [0.02, CUP_H + 0.012], [0.004, CUP_H + 0.03]], dim(CREAM, 0.85), 24);
-    for (let i = 0; i < 45; i++) { // cinnamon on the upper side of the swirl
-      const t = spread(i, 9) ** 1.2 * 0.95, a = spread(i, 11) * TAU, p = path(t), out = 0.25 + spread(i, 12) * 0.75, g = girth(t) * 1.06, d = 0.0011 + spread(i, 10) * 0.0014;
-      const l = Math.hypot(p.x, p.z) || 1;
-      k.blob("extra", "matte", [p.x + (p.x / l) * g * Math.sin(out) + Math.cos(a) * 0.001, p.y + g * Math.cos(out), p.z + (p.z / l) * g * Math.sin(out)], [d, d * 0.7, d], [0.55, 0.24, 0.07], { seg: 4 });
-    }
+    whip(k, [0.55, 0.24, 0.07], 1); // cinnamon
     straw(k, 0.008, 0.235, 0.13, [0.9, 0.42, 0.1]);
   },
   (k) => { // iced water, but fancy: lemon, mint and a paper straw
@@ -343,6 +355,10 @@ const BUILDERS: ReadonlyArray<(k: Kit) => void> = [
     k.placed([0.06, 0.033, 0.05], [0.33, -Math.PI / 2, 0], () => burritoHalf(k, 2));
   },
   (k) => { dish(k, "plate", 0.16, 0.115, CHINA, [0.8, 0.62, 0.28]); k.placed([0, 0.0055, 0], [0, 0, 0], () => cookie(k)); },
+  (k) => shake(k, [0.6, 0.38, 0.24], [0.38, 0.2, 0.11], CHOCOLATE, [0.82, 0.1, 0.1]), // chocolate
+  (k) => shake(k, [0.98, 0.74, 0.77], [0.93, 0.5, 0.56], [0.8, 0.12, 0.18], [0.97, 0.95, 0.9]), // strawberry
+  (k) => shake(k, [0.98, 0.93, 0.82], [0.9, 0.78, 0.58], [0.42, 0.22, 0.1], [0.82, 0.1, 0.1]), // cookie dough
+  (k) => shake(k, [1, 0.93, 0.66], [0.97, 0.83, 0.42], [0.76, 0.5, 0.22], [0.97, 0.95, 0.9]), // banana pudding, with wafer crumbs
 ];
 
 /** Menu item `index` as a node with one mesh per part and finish under it. Dispose with `dispose(false, true)` to free the materials too. */

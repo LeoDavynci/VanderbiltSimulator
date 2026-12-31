@@ -43,20 +43,23 @@ const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["g
 // What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
 export interface MenuHost {
   account: Account;
-  guestName: string;
+  readonly guestName: string;
+  setGuestName(name: string): void;
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   frame(x: number, y: number, h: number): void; // Walker.frameFront
   look(l: Look): void;
   preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
+  quiet?: boolean; // a tour: straight into the world, without the news
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
-  map(): { data: MapData; available: ReadonlySet<string>; hasShuttle?: boolean } | null; // null until the world has loaded
+  map(): { data: MapData; available: ReadonlySet<string>; open: ReadonlySet<string>; hasShuttle?: boolean } | null; // null until the world has loaded
   admin?: boolean;
+  markBots?: boolean; // development only: the player lists say who is real and who is a fake player
   /** Admins only: spawn a vehicle in front of you. */
   spawn?: (id: SpawnId) => void;
   pose(): MapPose;
@@ -68,6 +71,7 @@ export interface MenuHost {
   /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
   disguise?: { current(): Disguise; set(d: Disguise): void };
   race: NonNullable<Parameters<typeof buildWorldMap>[0]["race"]>;
+  grandPrix?: Parameters<typeof buildWorldMap>[0]["grandPrix"];
   quest?: Parameters<typeof buildWorldMap>[0]["quest"];
   kicks: NonNullable<Parameters<typeof buildWorldMap>[0]["kicks"]>;
   discs: NonNullable<Parameters<typeof buildWorldMap>[0]["discs"]>;
@@ -146,6 +150,7 @@ export class Menus implements System {
     host.account.onChange = () => {
       const name = tidyName(host.account.name);
       events.emit("accountChanged", { name: name || null });
+      if (this.ready && this.screen === "title") this.show("title");
     };
     // The title is up at once; Play and the character screen wait for the world, with the progress on the Play button.
     events.on("loadTask", ({ state }) => {
@@ -209,7 +214,7 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop, .is-cafe")) {
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop, .is-cafe, .is-football-game, .is-pong-pick")) {
         if (performance.now() - this.escapeAt < 100 || this.escapeHook?.()) { this.escapeAt = performance.now(); return; } // the Esc that freed the mouse landed the drone, not a pause
         this.lockOpenedAt = performance.now(); this.show("settings");
       }
@@ -291,7 +296,7 @@ export class Menus implements System {
 
   private enterWorld(): void {
     this.joiningFromTitle = false;
-    const view = this.inTitle ? newsView(this.save.newsSeen, this.save.newsCount, CONFIG.news.joins) : null; // PLAY from the in-game character screen is not a join
+    const view = this.inTitle && !this.host.quiet ? newsView(this.save.newsSeen, this.save.newsCount, CONFIG.news.joins) : null; // PLAY from the in-game character screen is not a join
     this.inTitle = false;
     this.host.backdrop(false);
     if (view) { // Esc or DONE hands the mouse back
@@ -351,8 +356,13 @@ export class Menus implements System {
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     if (isTouchDevice()) el("p", "u-mobile-notice", "Works best on a laptop", mid);
     const menu = el("div", "u-menu", "", mid);
+    const guest = this.ready && !this.host.account.email ? this.guestInput(menu, true) : null;
     const play = this.btn(menu, this.ready ? "PLAY" : this.loadingLabel(), () => { this.host.squirrel(null); this.play(); }, "primary");
     play.disabled = !this.ready;
+    if (guest) {
+      guest.addEventListener("input", () => { play.disabled = !guest.validity.valid; });
+      guest.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) play.click(); });
+    }
     if (!this.ready) {
       play.classList.add("u-loading-button");
       play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
@@ -526,7 +536,7 @@ export class Menus implements System {
       route: (a, b) => this.host.npcRoutes()?.route(a, b) ?? null,
       makeMap: (plan) => {
         const info = this.host.map();
-        return info ? buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => [], waypoint: this.host.waypoint, plan, close: leave }) : null;
+        return info ? buildWorldMap({ data: info.data, available: info.available, open: info.open, pose: () => this.host.pose(), others: () => [], waypoint: this.host.waypoint, plan, close: leave }) : null;
       },
     });
   }
@@ -536,6 +546,7 @@ export class Menus implements System {
     el("div", "u-lbl u-sect", "NAME", body);
     const who = el("div", "u-sub", email ? `Signed in as ${email}` : `Playing as ${this.host.guestName}`);
     if (email) this.nameInput(body, who);
+    else this.guestInput(body, false, who);
     body.appendChild(who);
     const actions = el("div", "u-foot", "", body);
     this.btn(actions, "EDIT CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
@@ -581,12 +592,47 @@ export class Menus implements System {
   /** In the world, not on the title screen: what counts as time played. */
   get playing(): boolean { return !this.inTitle; }
 
+  private guestInput(parent: HTMLElement, title: boolean, status?: HTMLElement): HTMLInputElement {
+    const label = el("label", title ? "u-guest-title" : "u-guest", "", parent);
+    if (title) el("span", "", "Guest name", label);
+    const input = el("input", "u-name", "", label);
+    input.setAttribute("aria-label", "Guest name");
+    input.setAttribute("autocomplete", "nickname");
+    input.spellcheck = false;
+    input.maxLength = NAME_MAX;
+    input.placeholder = this.host.guestName;
+    input.value = tidyName(this.save.guestName);
+    const hint = status ?? el("div", "u-guest-hint", "", parent);
+    hint.setAttribute("aria-live", "polite");
+    const update = () => {
+      const name = tidyName(input.value);
+      const invalid = !!input.value.trim() && !name;
+      input.setCustomValidity(invalid ? "Choose another name." : "");
+      input.setAttribute("aria-invalid", String(invalid));
+      hint.textContent = invalid ? "Choose another name." : title ? "No account required" : "Saved on this device";
+      hint.classList.toggle("u-name-error", invalid);
+    };
+    input.oninput = update;
+    input.onchange = () => {
+      if (!input.validity.valid) return;
+      this.host.setGuestName(input.value);
+      input.value = tidyName(this.save.guestName);
+      input.placeholder = this.host.guestName;
+    };
+    input.onkeydown = input.onkeyup = e => {
+      e.stopPropagation();
+      if (e.type === "keydown" && e.key === "Enter" && !e.isComposing) input.blur();
+    };
+    update();
+    return input;
+  }
+
   private nameInput(parent: HTMLElement, status: HTMLElement): void {
     const account = this.host.account;
     const name = el("input", "u-name", "", parent);
     name.maxLength = NAME_MAX; name.placeholder = "Your name"; name.value = account.name ?? ""; name.setAttribute("aria-label", "Name");
     name.onchange = () => {
-      if (!tidyName(name.value)) { name.value = account.name ?? ""; return; }
+      if (!tidyName(name.value)) { name.value = account.name ?? ""; status.textContent = "Choose another name."; return; }
       void account.rename(name.value).then((result) => {
         status.textContent = result.ok ? "Name saved to your account." : result.message;
       });
@@ -648,8 +694,9 @@ export class Menus implements System {
       setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, graphicsStyle(tier, s.style) !== "storybook"));
     });
     const style = graphicsStyle(resolveTier(s.quality), s.style);
-    this.choice(body, "Style", [["storybook", "Storybook"], ["hyper", "Realistic"]], style, (v) => {
+    if (this.host.admin) this.choice(body, "Style", [["storybook", "Storybook"], ["hyper", "Realistic"]], style, (v) => {
       s.style = STYLES.find((o) => o === v);
+      s.adminStyle = true;
       if (v === "hyper" && !tierSettings(resolveTier(s.quality)).post) s.quality = "medium"; // Realistic cannot run on Low
       applyStyle();
     });
@@ -660,7 +707,7 @@ export class Menus implements System {
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
     const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Turning Realistic on or off restarts the game and brings you back to where you stood. Realistic is heavy and raises Low quality to Medium. Reload for shadow, facade detail, surface texture and crowd changes. Mobile uses Storybook.", body);
+    el("div", "u-sub", `${this.host.admin ? "Turning Realistic on or off restarts the game and brings you back to where you stood. Realistic is heavy and raises Low quality to Medium. Mobile uses Storybook. " : ""}Reload for shadow, facade detail, surface texture and crowd changes.`, body);
     const spawn = this.host.spawn;
     if (spawn) {
       el("div", "u-lbl u-sect", "SPAWN (ADMIN)", body);
@@ -712,18 +759,18 @@ export class Menus implements System {
     const travel = info.hasShuttle && !this.inTitle ? this.host.travel : undefined;
     const view = buildWorldMap({
       rideShuttle: travel && ((to) => { travel(to); this.resume(); }),
-      data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+      data: info.data, available: info.available, open: info.open, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, grandPrix: this.host.grandPrix, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
-      const roster = buildRoster(you, this.host.others(), this.host.meId());
+      const roster = buildRoster(you, this.host.others(), this.host.meId(), this.host.markBots);
       const panels = view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view;
       panels.append(roster);
-      const bots = this.host.admin ? el("div", "u-online u-admin-players", "", view.querySelector<HTMLElement>(".u-map-left") ?? view) : null; // admins only, under the leaderboards: which names are real people
+      const bots = this.host.admin || this.host.markBots ? el("div", "u-online u-admin-players", "", view.querySelector<HTMLElement>(".u-map-left") ?? view) : null; // admins and development only, under the leaderboards: which names are real people
       if (bots) fillRealOrBot(bots, this.host.others());
       const live = setInterval(() => {
         const me = this.host.me();
         if (!roster.isConnected || !me) return clearInterval(live);
-        fillRoster(roster, me, this.host.others(), this.host.meId());
+        fillRoster(roster, me, this.host.others(), this.host.meId(), this.host.markBots);
         if (bots) fillRealOrBot(bots, this.host.others());
       }, 1000);
     }
@@ -749,7 +796,7 @@ export class Menus implements System {
     el("div", "u-lbl u-sect", "NAME", body);
     const saved = el("div", "u-sub");
     if (this.host.account.email) this.nameInput(body, saved);
-    else saved.textContent = this.host.guestName;
+    else this.guestInput(body, false, saved);
     body.appendChild(saved);
     const wear = (patch: Partial<Look>) => {
       this.look = { ...this.look, ...patch };

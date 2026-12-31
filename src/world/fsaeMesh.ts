@@ -1,5 +1,6 @@
 import type { Mesh, Scene, StandardMaterial } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import type { CarLamps } from "./carLightMath";
 import { Geo, type RGB, type V } from "./meshGeo";
 
 // The Vanderbilt Motorsports style Formula SAE car from the team photos: a short, tall, blunt black nose and flat black side panels around an
@@ -19,6 +20,9 @@ export const FSAE_TUB: readonly (readonly [number, number, number, number])[] = 
 ];
 /** Side panels (the black pods under the cockpit): z range, outer x, floor and top. */
 export const FSAE_POD = { z: [0.22, -0.58] as const, x: 0.43, yb: 0.07, yt: 0.43 };
+
+/** Race cars have no lamps of their own: small ones on either side of the nose, and two on the back of the frame. */
+export const FSAE_LAMPS: CarLamps = { head: { x: 0.13, y: 0.25, z: 1.53, w: 0.08, h: 0.06 }, tail: { x: 0.2, y: 0.44, z: -1.1, w: 0.08, h: 0.06 } };
 
 /** Half width of the tub side at z, for laying decals on it. */
 export function tubSide(z: number): { hw: number; yb: number; yt: number } {

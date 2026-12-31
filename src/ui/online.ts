@@ -1,6 +1,6 @@
 import "./ui.css";
 import { el } from "./dom";
-import { playerColor, realAndBots, type OtherPlayer } from "./mapMath";
+import { markedName, playerColor, realAndBots, type OtherPlayer } from "./mapMath";
 import { isTouchDevice } from "./touch";
 
 // Small outlines, the same two shapes as the name plate icons.
@@ -28,15 +28,15 @@ export function fillRealOrBot(box: HTMLElement, others: readonly OtherPlayer[]):
 }
 
 /** Who is in the room, shown beside the full map: you first, then the others with their map dot colour. */
-export function buildRoster(you: string, others: readonly OtherPlayer[], youId = 0): HTMLElement {
+export function buildRoster(you: string, others: readonly OtherPlayer[], youId = 0, marked = false): HTMLElement {
   const box = el("div", "u-online");
-  fillRoster(box, you, others, youId);
+  fillRoster(box, you, others, youId, marked);
   return box;
 }
 
 /** Refill a roster box in place, so the open map can keep it current as players join and leave. Rows are buttons: a click asks the map (a "map-goto" event) to slide to that player. */
-export function fillRoster(box: HTMLElement, you: string, others: readonly OtherPlayer[], youId = 0): void {
-  const key = JSON.stringify([you, youId, isTouchDevice(), others.map((o) => [o.id, o.name, o.mobile])]);
+export function fillRoster(box: HTMLElement, you: string, others: readonly OtherPlayer[], youId = 0, marked = false): void {
+  const key = JSON.stringify([you, youId, isTouchDevice(), others.map((o) => [o.id, o.name, o.mobile, o.bot]), marked]);
   if (box.dataset.key === key) return; // unchanged: keep the rows, so a click or keyboard focus is not swallowed by a refill
   box.dataset.key = key;
   const focused = box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.id : undefined;
@@ -53,5 +53,5 @@ export function fillRoster(box: HTMLElement, you: string, others: readonly Other
     if (focused === b.dataset.id) b.focus();
   };
   row(null, you, "you", youId ? playerColor(youId) : "#fff", isTouchDevice()); // the colour the others see you in
-  for (const o of others) row(o.id, o.name, "", playerColor(o.id), o.mobile);
+  for (const o of others) row(o.id, marked && o.bot !== undefined ? markedName(o.name, o.bot) : o.name, "", playerColor(o.id), o.mobile);
 }

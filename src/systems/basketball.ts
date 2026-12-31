@@ -143,7 +143,7 @@ export class Basketball implements System {
         if (this.state === "hold") this.shoot();
         else if (this.state === "catch") this.next = true;
       }
-    } else if (!this.busy.size && w.canPlayBall && !w.onFootOnly && !w.emoteKind && w.motion.grounded
+    } else if (!this.busy.size && w.canPlayBall && !w.inGame() && !w.emoteKind && w.motion.grounded
       && this.court.starts.some((s) => flat(s, p) < B.halo.radius && Math.abs(s.y - p.y) < B.promptUp)) {
       text = "Play basketball";
       if (i.pressed("KeyE")) { this.start(); text = ""; }
@@ -398,8 +398,8 @@ export class Basketball implements System {
   }
   private toWorld(l: V3): V3 { return toWorld(this.frame, l); }
   private toLocal(p: V3): V3 { return toLocal(this.frame, p); }
-  /** Spots are for a body of standard height; taller and shorter players hold the ball higher and lower. First person has one eye height for all. */
-  private get size(): number { return this.first ? 1 : this.walker.avatarView.restScale; }
+  /** Spots are for a body of standard height; taller and shorter players hold the ball higher and lower, and their first person view is as much higher and lower. */
+  private get size(): number { return this.walker.avatarView.restScale; }
   private scaled(l: V3): V3 { return scaleV(l, this.size); }
   private unscaled(l: V3): V3 { return scaleV(l, 1 / this.size); }
 

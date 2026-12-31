@@ -7,7 +7,7 @@ import { frontOf, lotPoint, LOTS, sideSign } from "./lots";
 import { drop, levelOf } from "./slope";
 import { STRIPS } from "../strips";
 
-export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : ["slate", "wood", "stone", "concrete", "glass", "black", "mural", "purple", "white", "pink", "cream", "redPaint", "sky"].includes(w) ? `plain_bw_${w}` : `brick_bw_${w}`);
+export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : ["slate", "wood", "stone", "concrete", "glass", "indigo", "ash", "chalk", "latte", "frost", "charcoal", "silver", "blush", "sedum", "black", "mural", "purple", "white", "pink", "cream", "redPaint", "sky"].includes(w) ? `plain_bw_${w}` : `brick_bw_${w}`);
 const round = (v: number): number => +v.toFixed(3);
 type P = [number, number];
 
@@ -27,7 +27,7 @@ export function compileLot(lot: Lot): Override {
   const flankFace = (side: "left" | "right"): { axis: "u"; flip?: boolean } => ({ axis: "u", ...((side === "right") === (lot.side === "S") ? { flip: true } : {}) });
   const glass = (w: Win, u: number, z: number, y: number, face: Pick<FeatureWindow, "axis" | "flip">): FeatureWindow => ({
     u, w: z, y: round(floor + y), width: w.w, height: w.h, ...face, columns: w.cols ?? 1, depth: w.deep !== undefined && w.deep > 0 ? w.deep : 0.1, trim: w.trim ?? 0.12, trimTone: w.frame ?? "white",
-    ...(w.panes ? { glazing: w.panes } : {}), ...(w.arch ? { arch: w.arch } : {}), ...(w.round ? { roundHead: true as const } : {}), ...(w.bar ? { transomFraction: w.bar } : {}),
+    ...(w.panes ? { glazing: w.panes } : {}), ...(w.glass ? { paneTone: w.glass } : {}), ...(w.arch ? { arch: w.arch } : {}), ...(w.round ? { roundHead: true as const } : {}), ...(w.bar ? { transomFraction: w.bar } : {}),
   });
   const windows = lot.windows.map((w) => { const [u, z] = at(w.x, w.deep !== undefined && w.deep < 0 ? -w.deep : 0); return glass(w, u, z, w.y, onFront); });
   const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, (d.back ?? 0) - 0.12); return { name: d.name ?? lot.name, ...(d.walkIn ? { walkIn: true as const } : {}), u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true, storefront: "slim", ...(d.unseen ? { visual: false as const } : {}) }; });
@@ -50,7 +50,7 @@ export function compileLot(lot: Lot): Override {
       return { u: span(u - 1.51, u + 1.51), w: span(w - 0.145, w + 0.145), turn: 45,
         y0: floor - 0.11, h: round(0.11 + (5 - i) * 0.15), tone: "shopPale" as const, facadeGrade: true };
     }) } : {}),
-    grid: frameGrid(lot.frame), baseH: 0, broadway: lot.id, modeledWindows: true, ...(lot.closed ? {} : { windowsLit: true as const }),
+    grid: frameGrid(lot.frame), baseH: 0, broadway: lot.id, ...(windows.length ? { modeledWindows: true as const } : {}), ...(lot.closed ? {} : { windowsLit: true as const }),
     volumes: [...main(), ...(lot.blocks ?? []).map((b) => block(b.x, b.back, b.y0 === undefined ? 0 : round(floor + b.y0), b.top, b.wall, b.roof))],
     featureWindows: windows, doors, groundPaint: paving(lot),
   };

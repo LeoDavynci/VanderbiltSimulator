@@ -43,6 +43,12 @@ export function barPhase(hour: number): Phase {
   return { target: a + ((b - a) * (hour - h0)) / (h1 - h0), rush: 0, meal: 0, lawn: 0 };
 }
 
+/** 0..1: how far Lower Broadway is into its nightly madness: nothing before nine, everything by a few minutes past, over when the bars close. */
+export function barRush(hour: number): number {
+  const { rise, fade } = CONFIG.broadway.night;
+  return hour < 12 ? 1 - smooth(fade[0], fade[1], hour) : smooth(rise[0], rise[1], hour);
+}
+
 /** Relative chance that a student heading somewhere is going to class, a meal, home to a residence or to hang out. */
 export function goalWeights(hour: number, weekday = TUESDAY): Record<GoalKind, number> {
   const p = dayPhase(hour, weekday), classTime = isWeekend(weekday) ? S.weekend.study : 1 - smooth(S.lawnFrom - 0.5, S.lawnFrom + 0.5, hour);

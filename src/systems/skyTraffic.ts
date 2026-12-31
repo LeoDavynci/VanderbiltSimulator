@@ -34,6 +34,7 @@ export class SkyTraffic implements System {
   private t = 0;
   private birdMesh: Mesh;
   private birdBuf = new Float32Array(16 * MAX_FLOCKS * MAX_BIRDS);
+  private prevBirdCount = 0;
   private heliNode: TransformNode;
   private rotor: TransformNode;
   private tailRotor: TransformNode;
@@ -128,7 +129,10 @@ export class SkyTraffic implements System {
       }
     }
     this.birdMesh.thinInstanceCount = k;
-    this.birdMesh.thinInstanceBufferUpdated("matrix");
+    if (k > 0 || this.prevBirdCount > 0) {
+      this.birdMesh.thinInstanceBufferUpdated("matrix");
+      this.prevBirdCount = k;
+    }
   }
 
   private updateHeli(dt: number, p: { x: number; z: number }): void {

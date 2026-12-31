@@ -20,7 +20,7 @@ import { covered, cut, tidyFace } from "../../shared/broadway/tidy";
 import { CONFIG } from "../../src/core/config";
 import { stopNear } from "../../src/systems/shuttle";
 import { isShuttleMark, mapShuttle, shuttleMarks } from "../../src/ui/shuttleMarks";
-import { allSigns, lotSigns, packSigns } from "../../src/world/broadwaySigns";
+import { allSigns, lotSigns, packSigns, sheetSize } from "../../src/world/broadwaySigns";
 import { bridgeMesh } from "../../src/world/broadwayStreet";
 import { WalkGrid, crossings, type Area } from "../../tools/validate/walkAudit";
 import { buildings, chunks, furniture, groundAt, lostWindows, lotAt, LOTS, paths, posts, site, specs } from "../support/broadwayScene";
@@ -681,9 +681,12 @@ describe("the shuttle", () => {
       expect(STOPS.find((q) => q.id === s.to)!.id).not.toBe(s.id);
       expect(downtown(s.at.x)).toBe(s.id === "broadway");
       expect(stopNear(s.at.x + 1, s.at.z)).toBe(s);
+      const { x, z, yaw } = s.bus!, door = [x + Math.cos(yaw) * 2 + Math.sin(yaw) * 2.2, z - Math.sin(yaw) * 2 + Math.cos(yaw) * 2.2] as const;
+      expect(stopNear(...door), "beside the waiting bus, at its door").toBe(s);
       expect(stopNear(s.arrive.x, s.arrive.z), "you step off clear of the prompt").toBeUndefined();
       expect(Math.hypot(s.arrive.x - s.at.x, s.arrive.z - s.at.z)).toBeLessThan(12);
     }
+    expect(Math.hypot(STOPS[0]!.at.x, STOPS[0]!.at.z), "on campus, by Kirkland Hall").toBeLessThan(100);
     const { x, z } = STOPS[1]!.arrive;
     expect(onGround([x, z])).toBe(true);
     expect(buildings.some((b) => pointInPolygon(x, z, b.footprint))).toBe(false);
@@ -698,6 +701,14 @@ describe("signs", () => {
       expect(a.x + a.w).toBeLessThanOrEqual(CONFIG.broadway.signs.atlas); expect(a.y + a.h).toBeLessThanOrEqual(CONFIG.broadway.signs.atlas);
       for (const b of slots.slice(i + 1)) expect(a.sheet !== b.sheet || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
     }
+  });
+  it("use a texture no bigger than the signs on it", () => {
+    for (const k of new Set(slots.map((s) => s.sheet))) {
+      const [w, h] = sheetSize(slots, k), on = slots.filter((s) => s.sheet === k);
+      expect(on.every((s) => s.x + s.w <= w && s.y + s.h <= h)).toBe(true);
+      expect(w - Math.max(...on.map((s) => s.x + s.w)) + h - Math.max(...on.map((s) => s.y + s.h))).toBeLessThan(4);
+    }
+    expect(sheetSize([{ x: 0, y: 0, w: 101, h: 33, sheet: 0 }], 0)).toEqual([102, 34]);
   });
   it("name every open place on its own front", () => {
     for (const l of LOTS) if (!l.closed && Math.abs(l.front ?? 16) < 24) expect(l.signs.length + (l.flank?.signs?.length ?? 0), l.name).toBeGreaterThan(0);

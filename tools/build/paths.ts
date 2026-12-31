@@ -50,11 +50,15 @@ export function classify(tags: Record<string, string>, closed: boolean): { kind:
 }
 
 const PATH_WIDTHS: Record<number, number> = {
+  19484163: 10.2, 19456341: 9.5, 633979624: 10.3, 1549319086: 11, 19471214: 10, // 18th, 19th, Edgehill, Horton and Garland, curb to curb on the city aerial of 2026
   750333729: 10.8, // Medical Center Drive runs three lanes between the two hospital fronts.
   // Centennial Park, measured on the satellite view. The promenades themselves are in shared/centennialPark.ts.
   544397748: 3.8, 957722220: 3.8, 957722221: 3.8,
   628209105: 3.2, 764080473: 3.2, 628234997: 3.2, 633809108: 4.8, 1442001874: 4.8, 1442001870: 4.8, 628221732: 4.8, 957699071: 1.8, // lake loop, Musicians Corner loop, the old lawn drive, garden path
 };
+
+/** The width of a way: measured where someone did, else from its tags. */
+export const measuredWidth = (id: number, tags: Record<string, string>): number => PATH_WIDTHS[id] ?? +widthFor(tags).toFixed(2);
 
 /** Puts the retraced Ingram Commons walks in place of the mapped ones, and adds the ones the map leaves out. */
 function retraceCommons(paths: PathOut[]): PathOut[] {
@@ -83,7 +87,7 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
     const c = classify(e.tags, closed);
     if (!c) continue;
     const points = correctPath(`way/${e.id}`, toPts(g));
-    const width = PATH_WIDTHS[e.id] ?? +widthFor(e.tags).toFixed(2);
+    const width = measuredWidth(e.id, e.tags);
     out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : width, points, ...(c.area ? { area: true as const } : {}) });
   }
   fitGreekRow(out);

@@ -18,7 +18,7 @@ function game() {
   vi.stubGlobal("window", keyboard);
   vi.stubGlobal("localStorage", { setItem: () => {} });
   const engine = new NullEngine(), scene = new Scene(engine), at = toWorld(1, { x: 0, z: -K.haloM });
-  const ground = MeshBuilder.CreateGround("ground", { width: 600, height: 600 }, scene);
+  const ground = MeshBuilder.CreateGround("ground", { width: 600, height: 600, subdivisions: 24 }, scene);
   ground.position.set(at.x, 0, at.z);
   ground.material = new StandardMaterial("surface", scene);
   ground.checkCollisions = true;

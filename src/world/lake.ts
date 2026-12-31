@@ -38,7 +38,7 @@ export function lakeOut(x: number, z: number): number {
 /** Levels the basin and slopes the banks. Walks along the shore keep their grade. Runs after the path grading and the terrain cuts. */
 export function carveLake(heights: TerrainHeights, paths: readonly WaterArea[]): void {
   field = null;
-  ponds = paths.filter(p => p.kind === "water" && p.id !== L.id && p.points.length >= 3).map(area => {
+  ponds = paths.filter(p => (p.kind === "water" || p.kind === "pool") && p.id !== L.id && p.points.length >= 3).map(area => {
     const xs = area.points.map(p => p[0]), zs = area.points.map(p => p[1]);
     return { area, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs),
       bed: (x: number, z: number) => Number.isFinite(heights.heightAt(x, z)) ? heights.meshHeightAt(x, z) : NaN };
@@ -98,7 +98,7 @@ export function swimSurface(x: number, feet: number, z: number): SwimSurface | n
     const bed = p.bed(x, z), level = p.level ?? bed + L.pondLift;
     if (!Number.isFinite(bed) || feet < bed - L.reach || feet > level + .12) continue;
     const edge = shoreDistance(p.area, x, z);
-    if (edge > 0) return { depth: Math.min(1, edge / .78), level, shader: true };
+    if (edge > 0) return { depth: Math.min(1, edge / .78), level, shader: p.area.kind !== "pool" };
   }
   return deckSurface(x, feet, z);
 }

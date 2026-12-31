@@ -6,7 +6,7 @@ import { keyLabel } from "../core/input";
 import { downtown } from "../../shared/broadway/frame";
 import { stripCorrection } from "../../shared/broadway/playArea";
 import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
-import type { MapContext } from "./mapContext";
+import { CACHE_PX_PER_M, type MapContext } from "./mapContext";
 import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
@@ -14,6 +14,8 @@ import { strokeRoute } from "./routeDraw";
 import { isShuttleMark, mapShuttle } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
+import type { GrandPrixBoard } from "../systems/grandPrixBoard";
+import { formatLap } from "../modes/kartRules";
 import { topScores, type HoopScore } from "../net/hoops";
 import { raceName, standings } from "../net/race";
 import type { DiscScore } from "../net/discBoard";
@@ -57,11 +59,14 @@ export interface WorldMapHost {
   plan?: MapPlan;
   data: MapData;
   available: ReadonlySet<string>;
+  /** Everywhere the player can go, the simple city past the detailed chunks too. */
+  open: ReadonlySet<string>;
   pose: () => MapPose;
   others: () => readonly OtherPlayer[];
   rideShuttle?: (to: { x: number; z: number; yaw: number }) => void;
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
+  grandPrix?: () => GrandPrixBoard;
   /** Field goals, under the races: the week's best. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Disc golf, under those: today's best rounds. */
@@ -81,7 +86,7 @@ const LEGEND: readonly (readonly [string, string])[] = [
 const hint = (parent: HTMLElement, keys: string, text: string): void => { const h = el("span", "u-map-hint", "", parent); el("kbd", "", keys, h); h.append(text); };
 
 /**
- * Full screen map (M). The live game shows through, blurred, around the land; the land is cut off where the playable area ends.
+ * Full screen map (M). The live game shows through, blurred, around the land; the land fades out at its edge.
  * The map pans and zooms under a reticle at the screen center. The reticle locks onto the building near it; the waypoint action
  * (Enter or the button) places or removes a waypoint there. Admins and development builds also get a teleport button and Shift-click travel.
  */
@@ -111,12 +116,14 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const key = el("div", "u-map-key u-panel", "", panels);
   el("div", "u-lbl u-map-title", destination.id === "campus" ? "Lower Broadway" : "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
+  const ends = !data.detailed; // no city past the detailed ground (phones): the map has to show where the game stops
   for (const [cls, label] of LEGEND) {
+    if (!ends && (cls === "play" || cls === "locked")) continue;
     const it = el("span", "u-lg", "", legend); const icon = el("i", `u-lg-i ${cls}`, "", it);
     if (cls === "interior") { icon.style.background = NIGHT.interior; icon.style.border = `2px solid ${NIGHT.interiorEdge}`; }
     it.append(label);
   }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"], [U.sportColors.karts, "Go karts"]] as const) {
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], ...new Map(SPORT_MARKS.map((m) => [m.name, [m.color, m.name] as const])).values()] as const) {
     const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
@@ -150,9 +157,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const open = (on: boolean): void => { list.hidden = !on; panel.classList.toggle("shut", !on); head.setAttribute("aria-expanded", String(on)); };
     open(raceOpen ?? !isTouchDevice());
     head.onclick = (e) => { open((raceOpen = !!list.hidden)); if (e.detail) head.blur(); }; // so Enter stays the waypoint key
+    const gp = host.grandPrix?.();
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), hoops = host.race!.hoops().board, me = host.race!.me(), kicks = host.kicks?.board(), discs = host.discs?.board() ?? [], text = JSON.stringify([r, hoops, me, kicks, discs]);
+      const r = host.race!.view(), hoops = host.race!.hoops().board, me = host.race!.me(), kicks = host.kicks?.board(), discs = host.discs?.board() ?? [];
+      const laps = gp && standings(gp.board, gp.me), text = JSON.stringify([r, hoops, me, kicks, discs, laps, gp?.online]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
@@ -175,6 +184,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         for (const e of standings(race.board, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
+      if (gp && laps) {
+        const prix = section("car", U.sportColors.grandPrix, "Campus Grand Prix", gp.online ? "All time" : "My laps");
+        for (const e of laps) line(prix, e.name === gp.me, `${e.rank}. ${e.name}`, formatLap(e.sec));
+        if (!laps.length) el("div", "u-sub", "No laps yet", prix);
+      }
       const hoopBox = section("basketball", U.sportColors.basketball, "Basketball", "Best of the week");
       for (const e of topScores(hoops, me)) line(hoopBox, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
       if (!hoops.length) el("div", "u-sub", "No scores yet", hoopBox);
@@ -188,6 +202,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       if (!discs.length) el("div", "u-sub", "No rounds yet", golf);
     };
     host.race.refresh();
+    gp?.refresh();
     host.kicks?.refresh();
     host.discs?.refresh();
     fill();
@@ -205,7 +220,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const ret = { x: 0, z: 0 }; // where the reticle is drawn (world): on the locked building, else at the view center
   let dragging = false, idle = 0, liveT = 0, noteT = 0, ready = false;
   const keys = new Set<string>();
-  const runs = chunkRuns(host.available), edges = downtown(b.minX + 1) ? [] : chunkEdges(host.available);
+  const runs = chunkRuns(host.available), districts = [{ data, runs }, ...data.others.map((o) => ({ data: o.data, runs: chunkRuns(o.available) }))], edges = ends && !downtown(b.minX + 1) ? chunkEdges(host.open) : [];
 
   const maxScale = () => fit * U.mapZoomMax;
   const clampView = () => { [view.cx, view.cz] = clampCenter(vb, view.cx, view.cz); };
@@ -229,7 +244,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   const say = (text: string): void => { note.textContent = text; noteT = 3; };
   const travel = (x: number, z: number): void => { // to the open ground nearest (x, z)
-    const available = (px: number, pz: number) => !stripCorrection(px, pz) && chunkAvailable(host.available, px, pz);
+    const available = (px: number, pz: number) => !stripCorrection(px, pz) && chunkAvailable(host.open, px, pz);
     if (!available(x, z)) return say("Outside the playable area");
     const spot = data.landing(x, z, available);
     if (!spot) return say("No open ground nearby");
@@ -264,7 +279,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     if (onWaypoint()) { wp.clear(); say("Waypoint removed"); return; }
     const t = aim();
-    if (stripCorrection(t.x, t.z) || !chunkAvailable(host.available, t.x, t.z)) { say("Outside the playable area"); return; }
+    if (stripCorrection(t.x, t.z) || !chunkAvailable(host.open, t.x, t.z)) { say("Outside the playable area"); return; }
     wp.set({ x: t.x, z: t.z, name: t.name, placeId: t.place?.id, footprint: t.place?.footprint.length ? t.place.footprint : undefined });
     say(`Waypoint set${t.name ? ` at ${t.name}` : ""} · ${formatDistance(Math.hypot(t.x - host.pose().x, t.z - host.pose().z))}`);
   };
@@ -444,25 +459,30 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const s = view.scale, p = host.pose();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, view.w, view.h);
-    wide?.render(g, at, s, view.w, view.h, NIGHT); // the wider area, drawn first and darkened outside the play area below
-    g.save(); // everything outside the play area is dimmed: it is not playable yet
-    g.beginPath(); g.rect(0, 0, view.w, view.h);
-    for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
-    g.clip("evenodd"); g.fillStyle = "rgba(6, 7, 10, 0.58)"; g.fillRect(0, 0, view.w, view.h);
-    g.restore();
-    g.save(); // the campus itself, in full detail, only where the game has ground
-    g.beginPath();
-    for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
-    g.clip();
-    const [ox, oy] = worldToMap(b, s, view.cx - view.w / 2 / s, view.cz + view.h / 2 / s);
-    data.render(g, s, ox, oy, view.w, view.h, NIGHT);
-    g.restore();
+    wide?.render(g, at, s, view.w, view.h, NIGHT); // the wider area, drawn first
+    if (ends) { // everything outside the play area is dimmed: it is not playable yet
+      g.save();
+      g.beginPath(); g.rect(0, 0, view.w, view.h);
+      for (const r of runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
+      g.clip("evenodd"); g.fillStyle = "rgba(6, 7, 10, 0.58)"; g.fillRect(0, 0, view.w, view.h);
+      g.restore();
+    }
     wide?.applyMask(g, at); // the land fades out toward its uneven edge
-    g.save(); // the play area's edge: a dotted line
-    g.beginPath();
-    for (const [x0, z0, x1, z1] of edges) { const [ax, ay] = at(x0, z0), [bx, by] = at(x1, z1); g.moveTo(ax, ay); g.lineTo(bx, by); }
-    g.setLineDash([0.1, 7]); g.lineCap = "round"; g.lineWidth = 3; g.strokeStyle = "rgba(255, 255, 255, 0.75)"; g.stroke();
-    g.restore();
+    for (const d of districts) { // the detailed ground, only where the game has it
+      g.save(); g.beginPath();
+      for (const r of d.runs) { const [x0, y0] = at(r.x0, r.z1), [x1, y1] = at(r.x1, r.z0); g.rect(x0, y0, x1 - x0, y1 - y0); }
+      g.clip();
+      const [ox, oy] = worldToMap(d.data.bounds, s, view.cx - view.w / 2 / s, view.cz + view.h / 2 / s);
+      d.data.render(g, s, ox, oy, view.w, view.h, ends ? NIGHT : { ...NIGHT, land: "transparent" }, !ends && !!wide && s <= CACHE_PX_PER_M); // far out, the finer lines would show as a brighter patch
+      g.restore();
+    }
+    if (edges.length) { // the play area's edge: a dotted line
+      g.save();
+      g.beginPath();
+      for (const [x0, z0, x1, z1] of edges) { const [ax, ay] = at(x0, z0), [bx, by] = at(x1, z1); g.moveTo(ax, ay); g.lineTo(bx, by); }
+      g.setLineDash([0.1, 7]); g.lineCap = "round"; g.lineWidth = 3; g.strokeStyle = "rgba(255, 255, 255, 0.75)"; g.stroke();
+      g.restore();
+    }
     if (lock) { // the locked building lit up
       g.beginPath(); traceFootprint(lock.footprint);
       g.fillStyle = "rgba(255,215,90,.38)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = GOLD; g.lineJoin = "round"; g.stroke();
@@ -497,7 +517,10 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     if (!host.plan) for (const m of localStops()) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); }
     if (!host.plan) for (const m of data.shuttles) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); if (lock?.id !== m.id) ringName(m.name, x, y); }
-    if (!host.plan) SPORT_MARKS.forEach((m, i) => { const [x, y] = at(m.x, m.z); ring(x, y, m.color); if (lock?.id !== `sport${i}`) ringName(m.name, x, y); });
+    if (!host.plan) { // names after all the rings, so no ring runs through one
+      for (const m of SPORT_MARKS) ring(...at(m.x, m.z), m.color);
+      SPORT_MARKS.forEach((m, i) => { if (lock?.id !== `sport${i}`) ringName(m.name, ...at(m.x, m.z)); });
+    }
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
     g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
@@ -552,7 +575,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = "";
     // overlay text
     const label = lock ? titleOf(lock) : "", p = host.pose();
-    const sub = host.plan ? "" : `${lock && data.interiors.has(lock.id) ? "Enterable · " : ""}${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
+    const tip = label === "Campus Grand Prix" ? " · R at Featheringill or in the FSAE car" : "";
+    const sub = host.plan ? "" : `${lock && data.interiors.has(lock.id) ? "Enterable · " : ""}${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you${tip}`;
     if (label + sub !== prevText) { prevText = label + sub; placeName.textContent = label.toUpperCase(); placeSub.textContent = sub; place.classList.toggle("on", !!lock); }
     const pick = host.plan?.pick() ?? null;
     if (host.plan) foot.hidden = !pick; // nothing to show in the corner unless a building is being picked

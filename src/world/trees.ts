@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
+import { circuitLap } from "../modes/grandPrixDrive";
 import { onShopLot } from "../props/shopLot";
 import { propLevels } from "./sitePropModels";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
@@ -32,6 +33,8 @@ import { pointInPolygon } from "../props/streetProps";
 
 export interface TreesJson {
   trees: { x: number; z: number; height: number; crownRadius: number; genus?: string }[];
+  /** Hand plantings after the same wall clearance pass as the surveyed trees. */
+  planted?: TreesJson["trees"];
   benches: { x: number; z: number; yaw: number; court?: boolean; lift?: number }[];
 }
 type HeightAt = (x: number, z: number) => number;
@@ -108,23 +111,15 @@ function leafCrown(scene: Scene, n: number, per: number, seed: number, leaf: Rgb
 
 type ClumpPoint = [number, number];
 
-function bundleCard(detailed: boolean) {
-  const A = CONFIG.trees.clumps.atlas;
-  const rim = detailed ? A.rim : A.midRim;
-  const outer = Array.from({ length: rim }, (_, i): ClumpPoint => {
-    const angle = i * 2 * Math.PI / rim;
-    return [Math.cos(angle), Math.sin(angle)];
-  });
-  const vertices: ClumpPoint[] = [[0, 0]];
-  if (detailed) {
-    for (const [x, y] of outer) vertices.push([x * A.innerRing, y * A.innerRing]);
-  }
-  vertices.push(...outer);
-  const indices: number[] = [];
+/** The card of one leaf clump. Up close a fan round its middle, which the shader domes toward the camera. From the middle distance a flat
+ * square: the leaves are in the picture, so there is nothing to see in more triangles. */
+function bundleCard(domed: boolean): { vertices: ClumpPoint[]; indices: number[] } {
+  if (!domed) return { vertices: [[-1, -1], [1, -1], [1, 1], [-1, 1]], indices: [0, 1, 2, 0, 2, 3] };
+  const { rim } = CONFIG.trees.clumps.atlas, vertices: ClumpPoint[] = [[0, 0]], indices: number[] = [];
   for (let i = 0; i < rim; i++) {
-    const a = 1 + i, b = 1 + (i + 1) % rim;
-    indices.push(0, a, b);
-    if (detailed) indices.push(a, a + rim, b + rim, a, b + rim, b);
+    const angle = i * 2 * Math.PI / rim;
+    vertices.push([Math.cos(angle), Math.sin(angle)]);
+    indices.push(0, 1 + i, 1 + (i + 1) % rim);
   }
   return { vertices, indices };
 }
@@ -160,7 +155,7 @@ function billboardCrown(scene: Scene, seed: number, leaf: Rgb, shape: TreeShape,
   const n = clumps ?? (detailed ? K.near : K.mid);
   const { uvTilePadding } = K.atlas;
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [], uv: number[] = [];
-  const { vertices, indices } = bundleCard(detailed);
+  const { vertices, indices } = bundleCard(detailed || clumps !== undefined); // a bush, with its own number of clumps, is seen from close by
   const total = shape.lobes.reduce((a, l) => a + l[3] * l[3] * l[4], 0);
   shape.lobes.forEach(([lx, ly, lz, rx, ry], j) => {
     const share = rx * rx * ry / total, lobeSeed = seed + j * 101;
@@ -538,19 +533,31 @@ type TreeRecord = TreesJson["trees"][number];
 type Buildings = readonly { id: string; footprint: [number, number][] }[];
 type TreeRoads = readonly (Road & { kind: string; area?: boolean })[];
 const carRoads = (roads: TreeRoads) => roadTest(roads.filter((q) => q.kind === "road" && !q.area));
+let cachedGrandPrixTrack: ((x: number, z: number, margin?: number) => boolean) | undefined;
+const onGrandPrixTrack = (x: number, z: number, margin: number): boolean => {
+  cachedGrandPrixTrack ??= roadTest([{
+    points: [...circuitLap.samples, circuitLap.samples[0]!].map(({ x: px, z: pz }) => [px, pz] as const),
+    width: 2 * CONFIG.grandPrix.halfM,
+  }]);
+  return cachedGrandPrixTrack(x, z, margin);
+};
 
-/** Pure: whether the game draws a surveyed or lidar tree at its spot. Conifers are omitted unless their genus is known, and always in Hyper. A surveyed crown can overhang walls if its trunk is outside the footprint. */
+/** Pure: whether the game draws a surveyed or lidar tree at its spot. Conifers are omitted unless their genus is known, and always in Hyper. The tree build checks crown clearance against the fitted walls. */
 export function treeTest(buildings: Buildings, roads: TreeRoads, hyper = false): (t: TreeRecord) => boolean {
   const footprints = buildings.map((b) => b.footprint), onWalk = greekWalkTest(roads), onRoad = carRoads(roads), planted = plantedTrees(), gap = CONFIG.trees.replantGap;
   const drawn = (t: TreeRecord): boolean => treeSpecies(t) === "broad" || (!hyper && !!treeKind(t) && !planted.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < gap));
   return (t) => inPlayZone(t.x, t.z) && drawn(t) && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !inCornerClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+    && !onGrandPrixTrack(t.x, t.z, CONFIG.colliders.trunkMax)
     && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
     && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac);
 }
 
 /** Pure: the trees that get planted, sized to stay out of the walls. */
-export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, roads: TreeRoads, hyper = false): TreeRecord[] {
-  const kept = trees.filter(treeTest(buildings, roads, hyper)).concat(plantedTrees());
+export function drawnTrees({ trees, planted }: Pick<TreesJson, "trees" | "planted">, buildings: Buildings, roads: TreeRoads, hyper = false): TreeRecord[] {
+  const kept = trees.filter(treeTest(buildings, roads, hyper));
+  if (planted) return kept.concat(planted);
+  // Older world files only applied the medical center exclusions at load time.
+  kept.push(...plantedTrees());
   return fitCrowns(kept, keepOutWalls([...buildings]), (t) => treeShape(t, hyper), (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
 }
 
@@ -560,16 +567,20 @@ export function drawnBenches(benches: TreesJson["benches"], roads: TreeRoads): T
   return benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !inCornerClearing(b.x, b.z) && !onShopLot(b.x, b.z) && !onRoad(b.x, b.z, R)).concat(plantedBenches()).filter((b) => !onWalk(b.x, b.z, R) && !onCommonsPaving(b.x, b.z));
 }
 
-/** Pure: trees by the mesh that draws them: one per kind for surveyed trees and one per crown shape for the rest, whose green the instances tint. Hyper has one per shape and autumn color. A tree's place in its list picks its turn, tilt and tint. */
+/** Pure: trees by the mesh that draws them: one per kind for surveyed trees and one per crown shape for the rest, whose green the instances tint. Hyper groups by shape and puts autumn color in each instance. A tree's place in its list picks its turn, tilt and tint. */
 export function treeGroups<T extends TreeRecord>(trees: readonly T[], hyper = false): { list: T[]; variant: Variant; shape: number; tag: string; kind?: TreeKind; green?: Rgb }[] {
   const kindOf = (t: T): string | undefined => (hyper ? undefined : treeKind(t));
   const kinds = Object.entries(CONFIG.trees.kinds).map(([tag, kind]) => ({ list: trees.filter((t) => kindOf(t) === tag), variant: "green" as const, shape: kind.shape, tag, kind }));
   const broad = trees.filter((t) => !kindOf(t) && treeSpecies(t) === "broad");
   if (!hyper) return [...kinds, ...CONFIG.trees.shapes.map((_, shape) => (
     { list: broad.filter((t) => treeShape(t) === shape), variant: "green" as const, shape, tag: "g" + shape, green: plainGreen(treeSeed("g" + shape, shape)) }))].filter((g) => g.list.length > 0);
-  return (["green", "yellow", "gold", "orange", "red"] as const).flatMap((variant) => CONFIG.trees.shapes.map((_, shape) => (
-    { list: broad.filter((t) => treeVariant(t) === variant && treeShape(t, hyper) === shape), variant, shape, tag: variant === "green" ? "g" + shape : variant + "_" + shape })))
-    .filter((g) => g.list.length > 0);
+  // Hyper geometry depends only on shape; autumn color travels per instance, avoiding 5x duplicate buffers and draw calls.
+  return CONFIG.trees.shapes.map((_, shape) => ({
+    list: broad.filter((t) => treeShape(t, true) === shape),
+    variant: "green" as const,
+    shape,
+    tag: "h" + shape,
+  })).filter((g) => g.list.length > 0);
 }
 
 /** Pure: the bark of every tree of a drawnTrees list as its detailed mesh draws it, for things that climb. */
@@ -585,7 +596,7 @@ export function treeTrunks<T extends TreeRecord>(trees: readonly T[], heightAt?:
 }
 
 /** Pure: how wide and high a crown shape reaches in unit-tree space, so a real tree fills the same place. */
-function shapeSize(shape: number): { wide: number; high: number } {
+export function shapeSize(shape: number): { wide: number; high: number } {
   const T = CONFIG.trees, { lobes } = T.shapes[shape]!;
   return { wide: Math.max(...lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)) * T.crownWide, high: Math.max(...lobes.map(([, y, , , hh]) => y + hh * (2 * T.crownTall - 1))) };
 }
@@ -615,7 +626,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   try { buildings = await worldJson("buildings.json"); } catch { /* optional, trees then ignore buildings */ }
   let roads: (Road & { kind: string; area?: boolean })[] = [];
   try { roads = await worldJson("paths.json"); } catch { /* optional, trees then ignore roads */ }
-  data = { trees: drawnTrees(data.trees, buildings, roads, isHyper(scene)), benches: drawnBenches(data.benches, roads) };
+  data = { trees: drawnTrees(data, buildings, roads, isHyper(scene)), benches: drawnBenches(data.benches, roads) };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;
@@ -638,7 +649,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
       const trunk = [modelTrunk(real[1], shape)], F = CONFIG.alumniFairyLights.realBunch;
       const bunches = model.leaves[2]!.map(({ at: [x, y, z] }) => [x * wide, y * high, -z * wide, F, F] as const); // about one bulb each, the same number as on a drawn crown
       list.forEach(({ x, z }, index) => { if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs: trunk, lobes: bunches }); });
-      sets.push(new InstanceSet(scene, shapes.map((g, k) => treeMesh(scene, `treeL${k}_${tag}_${uid++}`, mat, g)), matrices, leafColors(list, variant, treeLeafiness),
+      sets.push(new InstanceSet(scene, shapes.map((g, k) => treeMesh(scene, `treeL${k}_${tag}_${uid++}`, mat, g)), matrices, leafColors(list, (t) => treeVariant(t), treeLeafiness),
         { ...opts, farDist: treeFar.slice(0, shapes.length), breakup: { level: 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } },
         shadowsOn ? shapes.slice(0, 2).map((g, k) => treeCaster(scene, `treeShadow_treeL${k}_${tag}_${uid++}`, casterMat, g)) : []));
       continue;

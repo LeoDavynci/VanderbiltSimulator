@@ -30,6 +30,33 @@ describe("building status", () => {
     expect(scoreText(rows[0]!)).toBe("92/100");
   });
 
+  it("carries optional findings into the generated row and clears them when the latest entry omits them", () => {
+    const place = { name: "Hall", buildings: ["way/1"], score: null };
+    const findings = { evidenceCoverage: "Exterior reviewed", playability: "Lobby accessible" };
+    const reviewed = parseStatusFile("a", { date: "2026-12-08", places: [{ ...place, ...findings }] });
+    const later = parseStatusFile("b", { date: "2026-12-09", places: [place] });
+
+    expect(mergeStatus([reviewed])[0]).toMatchObject(findings);
+    expect(mergeStatus([reviewed, later])[0]).not.toHaveProperty("evidenceCoverage");
+    expect(mergeStatus([reviewed, later])[0]).not.toHaveProperty("playability");
+  });
+
+  it.each(["evidenceCoverage", "playability"])("requires nonblank text for %s when present", (field) => {
+    for (const value of [null, 42, " "]) {
+      const place = { name: "Hall", buildings: ["way/1"], score: null, [field]: value };
+      expect(() => parseStatusFile("x", { date: "2026-12-09", places: [place] })).toThrow(`${field}: expected text`);
+    }
+  });
+
+  it("keeps the interior score apart from the exterior one, and until a later review replaces it", () => {
+    const file = (slug: string, date: string, score: number | null, interiorScore?: number) =>
+      parseStatusFile(slug, { date, places: [{ name: "Hall", buildings: ["way/1"], score, interiorScore }] });
+    const first = file("a", "2026-12-08", 93, 71);
+    expect(mergeStatus([first, file("b", "2026-12-09", 95)])[0]).toMatchObject({ score: 95, interiorScore: 71 });
+    expect(mergeStatus([first, file("b", "2026-12-09", null, 84)])[0]).toMatchObject({ score: 93, interiorScore: 84 });
+    expect(() => file("a", "2026-12-08", null, 101)).toThrow("interiorScore");
+  });
+
   it("rejects a bad file with the reason", () => {
     expect(() => parseStatusFile("x", { date: "Dec 9", places: [] })).toThrow("YYYY-MM-DD");
     expect(() => parseStatusFile("x", { date: "2026-12-09", places: [{ name: "Hall", buildings: ["Hall"], score: null }] }))
@@ -57,7 +84,13 @@ describe("building status", () => {
 
   it("has a status file for every fit report", () => {
     const have = new Set(files.map((f) => f.slug));
-    expect(slugs("docs/fit-reports", ".md").filter((s) => !have.has(s)), HOW).toEqual([]);
+    expect(slugs("docs/fit-reports", ".md").filter((s) => !have.has(s.replace(/-interior$/, ""))), HOW).toEqual([]);
+  });
+
+  it("records the score of every interior report", () => {
+    const scored = new Set(files.filter((f) => f.places.some((p) => p.interiorScore !== undefined)).map((f) => `${f.slug}-interior`));
+    const reports = slugs("docs/fit-reports", ".md").filter((s) => s.endsWith("-interior"));
+    expect(reports.filter((s) => !scored.has(s)), "Set interiorScore in docs/building-status/<slug>.json.").toEqual([]);
   });
 
   it("records every building with hand-written massing", () => {

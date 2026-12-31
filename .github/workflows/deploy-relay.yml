@@ -7,6 +7,8 @@ on:
     paths:
       - 'server/**'
       - 'src/net/**'
+      - '!src/net/footballLink.ts' # only the game reads it
+      - 'src/modes/grandPrixCourse.ts'
       - 'src/player/emotes.ts'
       - 'src/player/mountedStrike.ts'
       - 'src/world/weatherKinds.ts'

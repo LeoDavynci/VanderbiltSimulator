@@ -7,14 +7,15 @@ import type { WeatherKind } from "../world/weatherKinds";
 import { ACTIVITY_LINES, DEPARTMENT_LINES, HOUR_LINES, LIFE_TOPICS, PERSONAS, SALTY_LINES, SCHOOL_TOPICS, WEATHER_LINES } from "./dialogue";
 import { EVENT_REPLIES, HEADLINE_REPLIES } from "./dialogue/small";
 import type { Activity, Reply, Turn } from "./dialogue/types";
+import { toLine, type Line } from "./toLine";
+
+export { toLine, type Line };
 
 const D = CONFIG.npc.dialog;
 
 /** Who you are talking to: label goes on the caption. A student has a persona (index into PERSONAS), a professor a department. */
 export type Speaker = { label: string } & ({ persona: number; swears: boolean } | { department: string });
 export interface Talk { hour: number; weather: WeatherKind; activity: Activity | null; now: number; turn: number; digest: Digest }
-/** A credited line comes from a campus feed. An empty replies list ends the topic. */
-export interface Line { text: string; replies: readonly Reply[]; credit?: string }
 
 const ZONE = "America/Chicago";
 const day = (t: number): string => new Date(t).toLocaleDateString("en-US", { timeZone: ZONE });
@@ -26,8 +27,6 @@ export function studentSpeaker(i: number): Speaker {
   const r = mulberry32(i + 1), persona = Math.floor(r() * PERSONAS.length);
   return { label: PERSONAS[persona]!.label, persona, swears: r() < D.swearShare };
 }
-
-export const toLine = (t: string | Turn): Line => (typeof t === "string" ? { text: t, replies: [] } : { text: t[0], replies: [t[1], t[2]] });
 
 function pickTwo(list: readonly Reply[], rng: () => number): readonly Reply[] {
   const one = pick(list, rng);

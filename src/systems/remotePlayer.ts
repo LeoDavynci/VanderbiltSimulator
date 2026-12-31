@@ -5,6 +5,7 @@ import { EmoteRelease, type PlayingEmote } from "../player/emotes";
 import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { speechBeats } from "./voiceMath";
+import type { LightCar } from "../world/carLightMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
@@ -19,10 +20,11 @@ import { movingPitch } from "../vehicles/airtime";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { kartLead } from "../vehicles/kartContact";
-import { buildCarMesh, buildRide, turnPedals } from "../world/vehicleMeshes";
+import { buildCarMesh, buildRide, CAR_LAMPS, turnPedals } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
+import { markedName } from "../ui/mapMath";
 import { DroneKit, RemotePilot } from "./remoteDrone";
 import { KartView } from "./kartView";
 import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
@@ -51,6 +53,7 @@ export class RemotePlayer {
   private mountedAction: MountedAction | undefined;
   private avatar: Avatar;
   private buf: Snap[] = [];
+  private smoothedDelayMs: number | null = null;
   get tourSeat(): number | undefined { return this.buf.at(-1)?.pose.tourSeat; }
   private koT = -1; private punchT = -1; // seconds into a knockdown / a swing, -1 when not
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
@@ -67,7 +70,7 @@ export class RemotePlayer {
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number, y?: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false, readonly bot = false) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number, y?: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false, readonly bot = false, private marked = false) { // marked: the plate says whether they are real
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
@@ -81,7 +84,8 @@ export class RemotePlayer {
 
   private makeTag(npc = false): Mesh {
     const shown = this.disguise ? disguiseName(this.disguise) : this.name;
-    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop"); // a disguise or an NPC shows no device
+    const who = this.marked && !npc && !this.disguise ? this.bot ? "bot" : "real" : null;
+    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : who ? markedName(shown, this.bot) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop", who ? CONFIG.net.markColors[who] : undefined); // a disguise or an NPC shows no device
   }
 
   /** Mouths a chat line. */
@@ -115,6 +119,13 @@ export class RemotePlayer {
     this.ride = { what, ...rig };
   }
 
+  /** The lamps of the car they drive. The FSAE car is lit by Traffic. */
+  lights(light: LightCar): void {
+    if (this.ride?.what !== "car") return;
+    const { position: p, rotation: { x: pitch, y: yaw } } = this.ride.root, back = BODY_BACK * Math.cos(pitch), L = CONFIG.carLights;
+    light(CAR_LAMPS.sedan, p.x - Math.sin(yaw) * back, p.y + Math.sin(pitch) * BODY_BACK, p.z - Math.cos(yaw) * back, yaw, pitch, this.gait.accel < -L.brakeAcc || this.gait.speed < L.stopped);
+  }
+
   /** Inside the shared helicopter: not drawn, no name tag. */
   hidden = false;
 
@@ -130,7 +141,10 @@ export class RemotePlayer {
   get upright(): boolean { const s = this.shown; return !!s && !s.ride && !s.down && !s.squirrel && !s.seatHeight && !this.hidden && !this.anchor; }
 
   update(dt: number, now: number, delayMs: number, tourSeat?: (id: number) => FurnitureSeat | undefined): void {
-    const late = this.buf[this.buf.length - 1]?.pose.kart === undefined ? delayMs : Math.min(delayMs, CONFIG.kart.delayMs); // karts send often enough to be drawn nearer now
+    const targetLate = this.buf[this.buf.length - 1]?.pose.kart === undefined ? delayMs : Math.min(delayMs, CONFIG.kart.delayMs); // karts send often enough to be drawn nearer now
+    if (this.smoothedDelayMs === null || this.buf[this.buf.length - 1]?.pose.kart !== undefined) this.smoothedDelayMs = targetLate;
+    else this.smoothedDelayMs += (targetLate - this.smoothedDelayMs) * (1 - Math.exp(-Math.max(0, dt) * N.delayEaseRate));
+    const late = this.smoothedDelayMs;
     let s = sample(this.buf, now - late, N.teleportM, N.stallMs);
     if (!s) return;
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them

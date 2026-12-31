@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Bars at Broadway and Division",
+      "buildings": [
+        "way/450607582"
+      ],
+      "score": 80.5,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 29: rebuilt from the aerial, the laser scan and Google Earth, first check 74.5, now 80.5"
+      ]
+    }
+  ]
+}

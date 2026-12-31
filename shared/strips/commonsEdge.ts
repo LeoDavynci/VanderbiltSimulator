@@ -191,14 +191,14 @@ function whiteCourt(): Lot {
 function awning2(x: number, tone: Tone): Op { return { k: "awning", x, y: 2.4, w: 2.0, h: 0.5, out: 1.1, tone, stripe: "trimWhite" }; }
 
 // ---- Houses, most of them offices of songwriters, publishers and the university now. Written from their mapped outline, roof and color.
-export interface House {
+export interface House { /** The front wall gets no windows of its own. */ ownFront?: true; /** No attic vents in the end gables. */ plainGables?: true;
   id: string; name: string; /** What the plate says: the street number where the tenant is not known. */ plate: string | readonly string[]; side: Side; u: P2; /** Street edge and back edge, meters from the middle of the street. */ w: P2;
   eave: number; rise: number; roof: "hip" | "side" | "front" | "flat"; wall: Wall; tone: Tone; trim?: Tone; porch?: Tone; dormers?: number; dormerTone?: Tone; door?: number; chimney?: number; rear?: { x: P2; depth: number; top: number; roof?: Tone }; more?: readonly Op[]; note?: string;
 }
 export function house(h: House): Lot {
   const W = h.u[1] - h.u[0], P = h.porch ? 2.2 : 0, D = h.w[1] - h.w[0] - P, s = h.side === "S" ? 1 : -1, front = s * (h.w[0] + P), k = shell(h.side, h.u, front), trim: Tone = h.trim ?? "trimWhite", E = h.eave, floors = Math.max(1, Math.round(E / 3)), F = E / floors;
   const sash: Partial<Win> = { panes: "sash", frame: "white", trim: 0.11, cols: 1 }, dx = +(W * (h.door ?? 0.5)).toFixed(2), sill = Math.min(1.0, F - 2.0), n = Math.max(2, Math.round((W - 1) / 2.9)), base = h.porch ? 0.3 : 0;
-  const rows = Array.from({ length: floors }, (_, f) => row(0.5, W - 0.5, n, f * F + sill, Math.min(1.15, W / n - 0.7), Math.min(1.6, F - sill - 0.45), sash)), up = rows.slice(1).flat(), low = rows[0]!;
+  const rows = Array.from({ length: floors }, (_, f) => row(0.5, W - 0.5, n, f * F + sill, Math.min(1.15, W / n - 0.7), Math.min(1.6, F - sill - 0.45), sash)), up = h.ownFront ? [] : rows.slice(1).flat(), low = h.ownFront ? [] : rows[0]!;
   const sides = Math.max(2, Math.round(D / 4.2));
   for (const w of [k.left(), k.right(W)]) for (let f = 0; f < floors; f++) for (let i = 0; i < sides; i++) w.win(+(((i + 0.5) * D) / sides).toFixed(2), f * F + sill, 1.0, Math.min(1.5, F - sill - 0.45), sash);
   for (let f = 0; f < floors; f++) for (const p of [W * 0.25, W * 0.72]) k.back(D).win(+p.toFixed(2), f * F + sill, 1.0, 1.4, sash);
@@ -206,7 +206,7 @@ export function house(h: House): Lot {
   if (h.roof === "side") {
     roof.push({ k: "ridge", x0: -0.4, x1: W + 0.4, y: E + 0.12, from: -0.55, to: D + 0.55, h: R, tone: h.tone });
     const tri = (o: number): Op => ({ k: "poly", pts: [[0, E - 0.05], [D, E - 0.05], [D / 2, E + R - 0.3]], out: o, thick: 0.2, tone: h.wall });
-    ends.push(tri(0.02), tri(0.18 - W), ...vent(0, D / 2, E + 0.4));
+    ends.push(tri(0.02), tri(0.18 - W), ...(h.plainGables ? [] : vent(0, D / 2, E + 0.4)));
   } else if (h.roof === "front") {
     roof.push(noRoofKit, { k: "poly", pts: [[-0.5, E - 0.2], [W + 0.5, E - 0.2], [W / 2, E + R]], out: 0.45, thick: D + 0.9, tone: h.tone }, { k: "poly", pts: [[0.1, E - 0.06], [W - 0.1, E - 0.06], [W / 2, E + R - 0.42]], out: 0.5, thick: 0.1, tone: h.wall }, box(W / 2, E - 0.24, W + 0.9, 0.2, 0.54, trim), ...vent(0.5, W / 2, E + 0.35));
   } else if (h.roof === "hip") roof.push(noRoofKit, { k: "unit", x: W / 2, y: E - 0.1, back: D / 2, w: W + 1.0, h: 0.22, d: D + 1.0, tone: trim }, { k: "gable", x: W / 2, y: E + 0.12, back: -0.3, w: W + 1.0, h: R, depth: D + 1.0, tone: h.tone });

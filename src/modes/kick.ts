@@ -177,4 +177,5 @@ export interface KickView {
   title: string; hint: string; // the distance or the call, and a line under it
   score: number; best: number; text: string; // this visit, your best visit, and the greens in a row
   tone: "" | "bad" | Ring;
+  stopLabel?: string; // overrides "Stop" on the L button (e.g. "Leave" during a football game)
 }

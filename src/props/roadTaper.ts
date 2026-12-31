@@ -52,3 +52,19 @@ export function taperRoads<R extends Piece>(roads: readonly R[]): (R & { tapers?
     return { ...r, points, tapers };
   });
 }
+
+/** Two pieces that meet at a slight bend are both cut square there, which leaves a wedge of grass on the outside. Each goes on until their outer edges meet. */
+export function closeJoints<R extends Piece>(roads: readonly R[]): R[] {
+  const J = CONFIG.pathStyle.joint, key = (p: Pt): string => `${p[0].toFixed(1)},${p[1].toFixed(1)}`, ends = new Map<string, { road: number; out: number }[]>();
+  const street = (r: Piece): boolean => !r.area && (r.kind === undefined || r.kind === "road") && r.points.length > 1, tips = (r: Piece): (readonly [Pt, Pt])[] => [[r.points[0]!, r.points[1]!], [r.points.at(-1)!, r.points.at(-2)!]], away = ([a, b]: readonly [Pt, Pt]): number => Math.atan2(a[1] - b[1], a[0] - b[0]);
+  roads.forEach((r, road) => { if (street(r)) for (const tip of tips(r)) { const k = key(tip[0]), end = { road, out: away(tip) }; ends.set(k, [...ends.get(k) ?? [], end]); } });
+  return roads.map((r, road) => {
+    if (!street(r)) return r;
+    const more = tips(r).map((tip): Pt | null => {
+      const out = away(tip), meet = ends.get(key(tip[0]))!.filter((e) => e.road !== road).map((e) => ({ half: roads[e.road]!.width / 2, turn: Math.abs(Math.atan2(Math.sin(out - e.out + Math.PI), Math.cos(out - e.out + Math.PI))) })).sort((a, b) => a.turn - b.turn)[0];
+      if (!meet || meet.turn > J.most) return null;
+      const by = Math.min(r.width / 2, meet.half) * Math.tan(meet.turn / 2) + J.lap; return [tip[0][0] + Math.cos(out) * by, tip[0][1] + Math.sin(out) * by];
+    });
+    return more[0] || more[1] ? { ...r, points: [...(more[0] ? [more[0]] : []), ...r.points, ...(more[1] ? [more[1]] : [])] } : r;
+  });
+}

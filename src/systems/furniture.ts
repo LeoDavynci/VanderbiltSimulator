@@ -4,7 +4,8 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
-import { seatScore, type FurnitureSeat } from "../props/furnitureSeats";
+import { pointedAt, spot } from "../player/pointing";
+import type { FurnitureSeat } from "../props/furnitureSeats";
 
 const F = CONFIG.furniture;
 
@@ -30,30 +31,30 @@ export class Furniture implements System {
       this.show(this.walker.sitting && !this.walker.sitting.ride ? "Stand up" : "");
       return;
     }
-    const seat = this.walker.canSit ? this.nearest(seats) : undefined;
+    const seat = this.pointed()?.seat;
     if (seat && this.input.pressed(CONFIG.entrances.interaction.key)) this.walker.sit(seat);
     this.show(this.walker.sitting ? (seat?.ride ? "" : "Stand up") : seat ? seat.ride?.prompt ?? `Sit on ${seat.kind}` : "");
   }
 
-  private nearest(seats: readonly FurnitureSeat[]): FurnitureSeat | undefined {
-    const p = this.walker.pose;
-    let best = Infinity;
-    let nearest: FurnitureSeat | undefined;
-    for (const seat of seats) {
+  /** The free seat in reach that the dot is on, and how far along the pointer. A ride (the bull, a tour) only has to be near. */
+  pointed(): { seat: FurnitureSeat; far: number } | undefined {
+    if (this.walker.sitting || !this.walker.canSit || this.walker.inGame()) return undefined;
+    const p = this.walker.pose, pointer = this.walker.pointer;
+    let best: { seat: FurnitureSeat; far: number } | undefined;
+    for (const seat of this.seats()) {
       const dist = Math.hypot(seat.x - p.x, seat.z - p.z);
-      // Score from the accessible edge of a ride so a stool behind you cannot steal E.
-      const score = seatScore(seat, p) - (seat.ride ? seat.ride.reach - F.reach : 0);
-      if (dist >= (seat.ride?.reach ?? F.reach) || score >= best || Math.abs(seat.y - p.y) > F.floorTolerance || this.occupied(seat.x, seat.y, seat.z)) continue;
+      if (dist >= (seat.ride?.reach ?? F.reach) || Math.abs(seat.y - p.y) > F.floorTolerance) continue;
+      const far = seat.ride ? dist : pointedAt(pointer, spot(seat, ...CONFIG.pointing.seat));
+      if (far >= (best?.far ?? Infinity) || this.occupied(seat.x, seat.y, seat.z)) continue;
       if (dist > 0 && !seat.ride) {
         const start = new Vector3(p.x, p.y + F.sightHeight, p.z);
         const end = new Vector3(seat.x, seat.y + F.sightHeight, seat.z);
         const ray = Ray.CreateNewFromTo(start, end);
         if (this.scene.pickWithRay(ray, (mesh) => mesh !== this.walker.body && mesh.isEnabled() && mesh.isPickable && mesh.checkCollisions, true)?.hit) continue;
       }
-      nearest = seat;
-      best = score;
+      best = { seat, far };
     }
-    return nearest;
+    return best;
   }
 
   private show(text: string): void {

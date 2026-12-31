@@ -4,7 +4,9 @@ import type { Style } from "../systems/realismMath";
 import type { Mix } from "./mixer";
 import type { Look } from "../player/character";
 import type { SocialSave } from "../npc/regulars";
+import type { TeamId } from "../sim/footballTypes";
 import type { QuestFacts } from "../quests/questMath";
+import type { TourState } from "../tour/tourMath";
 
 export type FunToy = "swing" | "doubleJump" | "glider" | "ledgeGrab" | "dive";
 export interface FunSettings { toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
@@ -35,7 +37,23 @@ export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
   return d;
 }
 
+export interface FootballRecord { wins: number; losses: number }
+export type FootballRecords = Partial<Record<TeamId, FootballRecord>>;
+const FOOTBALL_TEAMS: readonly TeamId[] = ["alabama", "arkansas", "auburn", "florida", "georgia", "kentucky", "lsu", "mississippi-state", "missouri", "oklahoma", "ole-miss", "south-carolina", "tennessee", "texas", "texas-am"];
+/** Only real opponents with whole numbers of games survive, whatever the stored text holds. */
+export function readFootball(raw: unknown): FootballRecords {
+  const out: FootballRecords = {}, from = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const games = (n: unknown): number => (typeof n === "number" && Number.isFinite(n) ? Math.min(1e6, Math.max(0, Math.floor(n))) : 0);
+  for (const id of FOOTBALL_TEAMS) {
+    if (!Object.hasOwn(from, id)) continue;
+    const r = from[id] as Partial<FootballRecord> | null, record = { wins: games(r?.wins), losses: games(r?.losses) };
+    if (record.wins + record.losses) out[id] = record;
+  }
+  return out;
+}
+
 export interface SaveData {
+  guestName?: string; // Only a nickname explicitly chosen while signed out.
   version: 1;
   position?: { x: number; y: number; z: number }; // where the player last stood on foot (a doorstep when indoors); older saves hold 0,0,0 for none
   mode: string;
@@ -53,13 +71,16 @@ export interface SaveData {
   bestRunSec?: number;
   bestSnowScore?: number;
   dashBest?: Partial<Record<100 | 200 | 400 | 800, number>>; // your best track dash for each distance, seconds
+  grandPrixLaps?: number[]; // this computer's fastest completed laps, seconds
   bestBasketball?: number; // most points in a row without a miss
   longestKickYd?: number; // longest field goal made at FirstBank Stadium
   discTop25?: { pts: number; sec: number }; // your best round of disc golf since targets came within 25 m
   discDay?: { day: string; pts: number; sec: number }; // your best round of disc golf on that race day
   bestKickScore?: number; // most field goal points in one visit
   kickWeek?: { week: string; pts: number }; // the most in one visit in that race week, kept here for playing alone
+  football?: FootballRecords; // finished football games against each SEC team; checked by readFootball
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
+  tours?: Record<string, TourState>; // how far each tour got, by tour id; checked by readTour
   quests?: Record<string, QuestFacts>; // how far each quest got, by quest id; checked by readFacts
   social?: SocialSave; // which regulars the player has met, and who among them became friends; checked by readSocial
   cash?: number; // Commodore Cash balance, kept on this computer only
@@ -69,7 +90,7 @@ export interface SaveData {
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
   sportGuidesSeen?: string[]; // ids of sports whose first-time popup has been shown
   look?: Look; // character screen choice, normalized on load
-  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; style?: Style; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware
+  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; style?: Style; adminStyle?: boolean; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware, adminStyle: an admin chose the style
 }
 
 export const defaultSave = (): SaveData => ({
@@ -87,6 +108,7 @@ export function loadSave(store: Pick<Storage, "getItem"> & Partial<Pick<Storage,
     const data = raw ? (JSON.parse(raw) as SaveData & { name?: unknown }) : null;
     const d = defaultSave();
     if (data?.version !== 1) return d;
+    if (data.football !== undefined) data.football = readFootball(data.football);
     const hadName = "name" in data;
     delete data.name;
     const save: SaveData = { ...d, ...data, settings: { ...d.settings, ...data.settings } };

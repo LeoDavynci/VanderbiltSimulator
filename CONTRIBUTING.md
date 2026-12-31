@@ -34,7 +34,7 @@ Only the maintainers can merge.
   you do not spend your tokens on something we cannot take.
 - **One thing per pull request.** One building or one feature.
 - **Look at it yourself.** Run the game and add before and after screenshots.
-- **No real people**, weapons or injuries. The tone is comedic.
+- **No real people** (except football starters, see [docs/decisions.md](docs/decisions.md)), weapons or injuries. The tone is comedic.
 - **Nothing copied.** Google imagery is for looking at only. List any new asset in
   `CREDITS.md` with its source and license.
 - **Leave these alone** unless your issue is about them: `.github/`, `.claude/`,
@@ -42,6 +42,19 @@ Only the maintainers can merge.
 - Never put a password, key or token in the code, an issue or a pull request.
 
 The code conventions are in [CLAUDE.md](CLAUDE.md), which your AI tool reads by itself.
+
+## Optional: lower token usage with graphify
+
+This repo is large (~1,700 TypeScript files). To let Claude Code, Codex, or other
+agents look up definitions, callers, and imports cheaply instead of grepping and
+reading whole files, you can build a local AST code graph (no LLM tokens needed,
+kept out of git):
+
+```bash
+uv tool install graphifyy
+graphify update .
+graphify hook install   # optional: refreshes on commit/checkout/merge
+```
 
 ## Multiplayer and accounts
 

@@ -6,7 +6,8 @@ import { downtown, EXTENT, toStreet } from "../../shared/broadway/frame";
 import { centroid } from "../../shared/centroid";
 import { chunkOf, toLocal } from "../../shared/coords";
 import { CONFIG } from "../../src/core/config";
-import { ROAD_LOOKS, ROAD_NEW } from "../../shared/roadBuildings";
+import { WEST_END_LINE } from "../../shared/broadwayRoad";
+import { ROAD_EDGE, ROAD_GONE, ROAD_LOOKS, ROAD_NEW, ROAD_OUTLINES } from "../../shared/roadBuildings";
 import { bridgeOver, DECK_PIECE } from "../../shared/roadBridges";
 import type { Junction, RoadsJson } from "../../shared/roads";
 import { buildRoads, type OsmEl } from "./roads";
@@ -125,9 +126,9 @@ const freeway = (e: OsmEl): OsmEl => { const ramp = e.tags!.highway !== "motorwa
 /** Every mapped building whose middle is on road ground. Heights: the lidar flight, or a guess for what was built after it. */
 export function roadBuildings(onRoad: OnRoad = roadGround()): BuildingOut[] {
   const lidar = read<Record<string, { mid: number }>>("data/lidar/out/road-heights.json");
-  return osmToBuildings(read<{ elements: Parameters<typeof osmToBuildings>[0] }>("data/osm/road.json").elements).flatMap((b): BuildingOut[] => {
-    const { x, z } = centroid(b.footprint), look = ROAD_LOOKS[b.id];
-    if (!onRoad(x, z)) return [];
+  return osmToBuildings(read<{ elements: Parameters<typeof osmToBuildings>[0] }>("data/osm/road.json").elements).flatMap((mapped): BuildingOut[] => {
+    const b = { ...mapped, footprint: ROAD_OUTLINES[mapped.id] ?? mapped.footprint }, { x, z } = centroid(b.footprint), look = ROAD_LOOKS[b.id];
+    if (!(onRoad(x, z) || ROAD_EDGE.has(b.id)) || ROAD_GONE.has(b.id)) return [];
     const name = look?.name ?? b.name, tops = look?.blocks.map((k) => k.top) ?? [];
     return [{ ...b, id: `road/${b.id}`, ...(name ? { name } : {}), height: look ? look.height ?? Math.max(...tops) : ROAD_NEW[b.id] ?? Math.max(3, lidar[b.id]?.mid ?? b.height) }];
   });
@@ -136,19 +137,22 @@ export function roadBuildings(onRoad: OnRoad = roadGround()): BuildingOut[] {
 if (process.argv[1]?.endsWith("build/road.ts")) {
   const onRoad = roadGround(), mine = (id: string): boolean => id.startsWith("road/");
   const paths = read<PathOut[]>(W + "paths.json").filter((p) => !mine(p.id)), have = new Map(paths.map((p) => [p.id, p.points]));
-  const els = onRoadGround(read<{ elements: OsmEl[] }>("data/osm/road.json").elements, onRoad).flatMap((e) => { const drawn = have.get(`way/${e.id}`), at = toLocal(e.geometry![0]!); return !drawn ? [e] : downtown(at.x) ? [] : restOfWay(e, drawn); });
+  const mapped = onRoadGround(read<{ elements: OsmEl[] }>("data/osm/road.json").elements.filter((e) => !ROAD_GONE.has(`way/${e.id}`)), onRoad);
+  const els = mapped.flatMap((e) => { const drawn = have.get(`way/${e.id}`), at = toLocal(e.geometry![0]!); return !drawn ? [e] : downtown(at.x) ? [] : restOfWay(e, drawn); });
   const added = osmToPaths(els as Parameters<typeof osmToPaths>[0]).filter((p) => p.points.length > 1);
   const wide = read<{ elements: OsmEl[] }>("data/osm/road-under.json").elements, under = onRoadGround(wide, onRoad).filter((e) => !have.has(`way/${e.id}`)), empty = { features: [] };
   const freeways = under.filter((e) => e.tags!.highway && e.tags!.bridge !== "yes").map(freeway), fast = osmToPaths(freeways as Parameters<typeof osmToPaths>[0]); // shortcut: ramps on bridges of their own are left out, until the ground can have more decks
   const lots = osmToPaths(wide.filter((e) => !e.tags?.highway && !e.tags?.railway) as Parameters<typeof osmToPaths>[0]).filter((p) => p.area && !have.has(p.id) && p.points.every(([x, z]) => onRoad(x, z)));
-  const names = new Map(els.map((e) => [`way/${e.id}`, e.tags?.name]));
+  const names = new Map(read<{ elements: OsmEl[] }>("data/osm/road.json").elements.map((e) => [`way/${e.id}`, e.tags?.name])), seam = WEST_END_LINE[0]!;
+  const campusEnd = paths.filter((p) => names.get(p.id) === "West End Avenue" && p.points.some(([x, z]) => Math.hypot(x - seam[0], z - seam[1]) < 1)); // the campus pieces that meet there differ in width
   const rails = under.filter((e) => e.tags!.railway).map((e): PathOut => ({ id: `way/${e.id}`, kind: "rail", width: CONFIG.railYard.ballast, points: e.geometry!.map((g) => { const { x, z } = toLocal(g); return [+x.toFixed(2), +z.toFixed(2)]; }) }));
-  write("paths.json", [...paths, ...[...added.flatMap(deckPieces), ...fast, ...rails, ...lots, ...tapers(added.filter((p) => p.kind === "road" && !p.area).map((p) => ({ ...p, name: names.get(p.id) })))].map((p) => ({ ...p, id: `road/${p.id}` }))]);
+  write("paths.json", [...paths, ...[...added.flatMap(deckPieces), ...fast, ...rails, ...lots, ...tapers([...added.filter((p) => p.kind === "road" && !p.area), ...campusEnd].map((p) => ({ ...p, name: names.get(p.id) })))].map((p) => ({ ...p, id: `road/${p.id}` }))]);
   const streets = els.filter((e) => !FOOT.test(e.tags!.highway!)); // a footway through a corner would count as two more lanes
-  const built = buildRoads([...streets, ...wide.filter((e) => e.type !== "way")], empty, empty, new Set(added.map((p) => p.id)), []);
+  const whole = mapped.filter((e) => !downtown(toLocal(e.geometry![0]!).x) && !FOOT.test(e.tags!.highway!) && !els.some((q) => q.id === e.id)); // campus streets that end on road ground: still an arm of the corner there
+  const built = buildRoads([...streets, ...whole, ...wide.filter((e) => e.type !== "way")], empty, empty, new Set([...streets, ...whole].map((e) => `way/${e.id}`)), []);
   built.junctions = built.junctions.filter((j) => j.control === "signal" || j.arms.some((a) => a.name && a.half >= 3)); // as downtown: two alleys meeting have no stop lines
   splitWestEnd(built.junctions);
-  stopBehind(built.junctions.filter((j) => !downtown(j.x)), zebras(streets, wide));
+  stopBehind(built.junctions.filter((j) => !downtown(j.x)), zebras([...streets, ...whole], wide));
   fitJunctions(built.junctions.filter((j) => downtown(j.x)), [...paths, ...added]);
   const old = read<RoadsJson>(W + "roads.json");
   // Junction lists carry no ids, so a rerun drops what it added last time by place: everything on road ground.

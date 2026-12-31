@@ -1,7 +1,5 @@
 // The bars you can walk into besides Casa Rosa: doors and windows line up with the outside, every room can be reached, the walls are closed, the
 // stairs can be climbed with the player's own physics, and it all stays inside the budget of a room.
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
 import { describe, expect, it } from "vitest";
 import type { BarPlan, FloorId } from "../../shared/barPlan";
 import { planToWorld } from "../../shared/barPlan";
@@ -18,6 +16,7 @@ import { ROBERTS } from "../../shared/robertsPlan";
 import { ROBERTS_SHEET } from "../../src/world/bars/robertsArt";
 import { buildRoberts, ROBERTS_DOORS } from "../../src/world/robertsInterior";
 import { buildTootsies, TOOTSIES, TOOTSIES_DOORS } from "../../src/world/tootsiesInterior";
+import { walkInterior } from "../support/walk";
 
 const S = CONFIG.student, CELL = 0.1, PAD = 2;
 interface Bar { name: string; plan: BarPlan; built: PlanInteriorBuild & { blockers: Kit["blockers"] }; doors: readonly string[]; sheet: Sheet; /** Where to start on each floor. */ start: Partial<Record<FloorId, readonly [number, number]>>; /** Which street windows of the lot belong to which floor. */ windows: (y: number) => FloorId | null }
@@ -71,15 +70,7 @@ for (const { name, plan, built, doors, sheet, start, windows } of BARS) describe
     for (const m of [...meshes, built.walk!]) expect(m!.positions.every(Number.isFinite)).toBe(true);
   });
   describe("stairs", () => {
-    const scene = new Scene(new NullEngine());
-    for (const data of [built.walk!, built.solid, ...built.storeys!.map((s) => s.solid)]) { const mesh = new Mesh("m", scene), v = new VertexData(); v.positions = data.positions; v.indices = data.indices; v.applyToMesh(mesh); mesh.checkCollisions = true; mesh.computeWorldMatrix(true); }
-    const body = new Mesh("body", scene); body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
-    /** Walks a line of plan points with gravity and reports how high the feet end up. */
-    const walk = (y: number, route: readonly (readonly [number, number])[]): number => {
-      const [sx, sz] = toWorld(...route[0]!); body.position.set(sx, y + S.height / 2 + 0.05, sz); body.computeWorldMatrix(true); let vy = 0;
-      for (const [i, p] of route.entries()) { const [x, z] = toWorld(...p); let left = 900; while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) { if (!left--) throw new Error(`stuck before point ${i}, feet at ${(body.position.y - S.height / 2).toFixed(2)}`); const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz), before = body.position.y; vy -= S.gravity / 60; body.moveWithCollisions(new Vector3((dx / d) * (2.2 / 60), vy / 60, (dz / d) * (2.2 / 60))); if (body.position.y - before > vy / 60 + 1e-4) vy = 0; body.computeWorldMatrix(true); } }
-      return body.position.y - S.height / 2;
-    };
+    const walk = walkInterior(built, toWorld);
     for (const f of plan.flights) it(`climbs the ${f.id} stair and comes back down`, () => {
       const m = (f.x[0] + f.x[1]) / 2, route: [number, number][] = [[m, f.foot - 0.8], [m, f.foot], [m, f.head], [m, f.head + 0.7]]; expect(f.x[1] - f.x[0]).toBeGreaterThanOrEqual(1.2);
       expect(walk(f.from, route)).toBeCloseTo(f.to, 0); expect(walk(f.to, [...route].reverse())).toBeCloseTo(f.from, 0);

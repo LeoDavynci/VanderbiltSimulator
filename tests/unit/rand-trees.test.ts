@@ -24,7 +24,7 @@ it("drops the false lidar peaks and keeps the surveyed elm and magnolias", () =>
     const [x, z] = gridPoint(GRID, at[0], at[1]);
     expect(inTreeClearing(x, z), at.join()).toBe(true);
   }
-  for (const at of [[-105.4, 85.2], [-121.5, 90.3], [-130.6, 90.6]] as const) expect(surveyed.some((t) => near(t, at)), at.join()).toBe(true);
+  for (const at of [[-101.7, 83.7], [-121.5, 90.3], [-130.6, 90.6]] as const) expect(surveyed.some((t) => near(t, at)), at.join()).toBe(true);
 });
 
 it("keeps trunks off the ramps, the stairs and the east walkway", () => {

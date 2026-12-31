@@ -1,4 +1,4 @@
-// The buildings along the road to Lower Broadway (shared/broadwayRoad.ts). Outlines come from the map and heights from the 2022 lidar
+// The buildings along the two roads to Lower Broadway (shared/broadwayRoad.ts). Outlines come from the map and heights from the 2022 lidar
 // (data/lidar/out/road-heights.json); this file gives the ones that are more than one plain block their shape, walls and signs.
 // Shapes were read off the lidar and the 2026 Metro aerial. Wall materials are from memory of the street or guessed, not photo fitted.
 import type { FeatureWindow, FittedSign, Massing, RoofTone, Slab, Volume, WallBand } from "./buildingSpecs";
@@ -26,6 +26,28 @@ const round = (a: number, b: number, r: number, from: number, to: number): Span[
 
 /** By OpenStreetMap id. Cook Out has its own fit (shared/fitCookOut.ts). A building that is not here is one block with a wall picked from its id, as elsewhere in the city. */
 export const ROAD_LOOKS: Readonly<Record<string, Look>> = {
+  // West End Avenue from 20th to 18th, and Hayes Street behind it.
+  "way/544658960": shop(58.7, BRICK, 8.4, undefined, sign("b+", 14, 25, 5.8, 9, 1.5, "AMERIGO", "#3a1f1a", "#f4e6c8")),
+  "way/661155598": { grid: 60, wall: BUFF, ground: SHOP, blocks: [{ top: 6.2 }, { a: [17.5, 27.5], b: [21.5, 32.5], from: 6.2, top: 6.4, ridge: 3.8, along: "w", hip: true, roof: "shingleGray", solid: "stripBrick" }], signs: [sign("b+", 5.5, 37, 4.1, 6.5, 1.3, "SALTINE", "#1d3440", "#f3efe4")] },
+  "way/575898132": shop(59.1, BRICK, 4.8, undefined, sign("b+", 4, 37, 3.4, 5.5, 1, "Pizza Hut", "#b5121b", "#ffffff")),
+  "way/453786624": { grid: 58.5, wall: BRICK, blocks: [{ a: [0.2, 15.8], b: [0.2, 20.4], top: 10.4, floors: 2 }, { a: [0.6, 15], b: [20.4, 40.4], top: 9, floors: 2, ridge: 4.4, along: "w", hip: true, roof: "shingleBrown" }] },
+  "way/574106122": shop(59.1, WHITE, 6.6, undefined, sign("b+", 13, 20, 4.7, 5.5, 1.3, "AT&T", "#ffffff", "#0a7fb5")),
+  "way/574106121": { grid: 58.6, wall: GREY, ground: SHOP, blocks: [{ top: 16, floors: 4 }, plant([17, 23], [6, 25], 16, 18.4)], signs: [sign("b+", 13, 36, 13.4, 11, 1.6, "RENASANT BANK", "#ffffff", "#17375e")] },
+  "way/683936792": { grid: 58.5, wall: BUFF, ground: SHOP, blocks: [{ top: 21.2, floors: 7 }], signs: [sign("b-", 7.5, 0, 18, 10, 1.7, "COURTYARD", "#1f2a2c", "#f3efe4")] },
+  "way/817961051": { grid: 59.1, wall: BRICK, blocks: [{ a: [0.4, 12], b: [0.2, 26.4], top: 9, floors: 2, ridge: 4.5, along: "w", hip: true, roof: "shingleGray" }] },
+  "way/817961060": { grid: 58.3, wall: BRICK, blocks: [{ a: [0.4, 12.4], b: [0.2, 26.6], top: 8.4, floors: 2, ridge: 3.8, along: "w", hip: true, roof: "shingleGray" }] },
+  "way/779558416": { name: "Graduate by Hilton Nashville", grid: 59, wall: BUFF, ground: SHOP, blocks: [{ top: 47, floors: 13 }, plant([8, 24], [10, 28], 47, 50)], signs: [sign("a+", 14, 36.7, 41, 13, 2.2, "GRADUATE", "#24382f", "#f3e6c4")] },
+  "way/683936793": { grid: 58.5, wall: BRICK, ground: SHOP, blocks: [{ top: 24, floors: 7 }] },
+  "way/592153814": { grid: 58.5, wall: BRICK, ground: SHOP, blocks: [{ top: 19.8, floors: 7 }], signs: [sign("b-", 19.5, 0, 16.8, 16, 1.7, "HAYES STREET HOTEL", "#23282d", "#f3efe4")] },
+  "way/770635717": { name: "Parking garage", grid: 58.6, wall: GARAGE, blocks: [{ top: 6.8, floors: 2 }] },
+  "way/617443147": shop(58.1, BUFF, 5, undefined, sign("b-", 7.5, 0, 3.5, 8, 1.2, "LAS PALMAS", "#8d2a1c", "#ffe2a0")),
+  "way/770635729": { grid: 58.6, wall: DARK, ground: SHOP, blocks: [{ top: 17, floors: 5 }] },
+  "way/1390777179": { grid: 58.6, wall: GREIGE, ground: SHOP, blocks: [{ top: 24, floors: 7 }] },
+  "way/683962484": { grid: 58.6, wall: GREY, ground: SHOP, blocks: [{ a: [0.2, 40.8], b: [5.2, 54.8], top: 28.4, floors: 7 }, { a: [6, 34.2], b: [5, 9], from: 28.4, top: 30, solid: "medSilver" }] },
+  "way/778520467": { grid: 59.2, wall: BRICK, blocks: [{ a: [0.6, 13], b: [0.2, 17.8], top: 8, floors: 2, ridge: 4, along: "w", hip: true, roof: "shingleGray" }] },
+  "way/778520471": { grid: 58.7, wall: BRICK, blocks: [{ a: [0.6, 13], b: [0.2, 17.8], top: 6.2, floors: 2, ridge: 3, along: "w", hip: true, roof: "shingleBrown" }] },
+  "way/817961049": { grid: 58.3, wall: BRICK, blocks: [{ a: [1, 13], b: [0.4, 29], top: 8, floors: 2, ridge: 4, along: "w", hip: true, roof: "shingleGray" }] },
+  "way/817961048": { grid: 58.7, wall: WHITE, blocks: [{ a: [1, 13.4], b: [6, 30.6], top: 7, floors: 2, ridge: 3.6, along: "w", hip: true, roof: "shingleGray" }] },
   // Midtown: West End Avenue and Broadway up to 16th.
   "way/592153796": { grid: 58.8, wall: BUFF, ground: SHOP, blocks: [{ a: [15.2, 45.5], b: [0.6, 48.4], top: 12, floors: 3 }, { a: [0, 15.2], b: [14.2, 23.2], top: 6.5, floors: 1 }, { a: [19, 41], b: [0.8, 48.2], from: 12, top: 50, floors: 11 }, plant([26, 36], [20, 42], 50, 54)],
     signs: [sign("b-", 30, 0.8, 45.5, 11, 2.2, "HUTTON HOTEL", "#2b2521", "#f3e9d6")] },
@@ -102,6 +124,18 @@ export const ROAD_LOOKS: Readonly<Record<string, Look>> = {
 
 /** Gas station roofs: open underneath, on posts. Height of the underside. */
 export const ROAD_CANOPIES: Readonly<Record<string, { under: number; grid: number }>> = { "way/1133279365": { under: 5, grid: 59.5 }, "way/830604517": { under: 5.4, grid: 61.9 }, "way/651209260": { under: 3, grid: 62.8 } };
+/** Mapped, but gone on the 2026 aerial: three buildings, one more on a lot now dug up, and a lane under a newer building. */
+export const ROAD_GONE: ReadonlySet<string> = new Set(["way/770635727", "way/770635728", "way/778520460", "way/683970318", "way/661155596"]);
+/** Stand half on the road's ground with their middle on the campus ground, whose own map left them out. */
+export const ROAD_EDGE: ReadonlySet<string> = new Set(["way/779558416", "way/683936793"]);
+/** Outlines that are not the mapped ones, world meters: a building that replaced the mapped one (read off the 2026 aerial), and three cut off where the
+ *  ground ends north of Hayes Street, because a building whose middle has no ground under it is never loaded. */
+export const ROAD_OUTLINES: Readonly<Record<string, [number, number][]>> = {
+  "way/770635729": [[258.1, 462.1], [281.7, 476.5], [306.1, 436.4], [282.5, 422]],
+  "way/817961052": [[494, 636], [492, 640], [470.8, 640], [479, 626]],
+  "way/817962487": [[512, 640.3], [518, 644], [512, 654]],
+  "way/817965619": [[577, 753], [568, 768], [558, 768], [560, 764], [549, 757], [543, 768], [514, 768], [537, 730]],
+};
 /** Buildings newer than the lidar flight. Heights are guesses. */
 export const ROAD_NEW: Readonly<Record<string, number>> = { "way/1507813038": 3, "way/1507813039": 3, "way/1507813040": 3, "way/1507813030": 3.8, "way/1507813041": 3.5 };
 

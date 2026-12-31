@@ -62,7 +62,7 @@ describe("Lake Watauga", () => {
 describe("other water", () => {
   it("uses every mapped creek and pond on playable terrain, without swimming on overhead paths", () => {
     const swimmable: string[] = [];
-    for (const area of paths.filter(a => a.kind === "water" && a.id !== L.id)) {
+    for (const area of paths.filter(a => (a.kind === "water" || a.kind === "pool") && a.id !== L.id)) {
       const xs = area.points.map(q => q[0]), zs = area.points.map(q => q[1]);
       let max = 0;
       for (let x = Math.min(...xs); x <= Math.max(...xs); x += .4) {
@@ -78,18 +78,20 @@ describe("other water", () => {
       }
       if (max === 1) swimmable.push(area.id);
     }
-    expect(swimmable.sort()).toEqual(["way/628235001", "way/633809093", "way/778415508", "way/778416305"]);
+    expect(swimmable.sort()).toEqual(["strip/UniversitySquare-square-pool", "way/628235001", "way/633809093", "way/778415508", "way/778416305"]);
   });
 
-  it("tracks the eight building pools at their deck heights, excluding vertical glass and floors below", () => {
+  it("tracks the building pools at their deck heights, excluding vertical glass and floors below", () => {
     const specs = JSON.parse(readFileSync("public/world/building-specs.json", "utf8")) as { id: string; massing?: Massing }[];
     const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as { id: string; footprint: [number, number][] }[];
     const pools = specs.flatMap(({ id, massing }) => buildingPools(massing, () =>
       buildingBase(buildings.find(b => b.id === id)!.footprint, (x, z) => heights.heightAt(x, z)).baseY));
-    expect(pools).toHaveLength(9); // two overlapping circles form the Hampton pool
-    setPoolDecks(pools);
+    expect(pools).toHaveLength(15); // nine buildings, including multi-part pools
+    // Check each component in isolation. A point outside one may be inside its neighbour.
     try {
-      for (const { grid, u, w, level, radius } of pools) {
+      for (const deck of pools) {
+        const { grid, u, w, level, radius } = deck;
+        setPoolDecks([deck]);
         const [x, z] = gridPoint(grid, radius ? u[0]! : (u[0]! + u[1]!) / 2, radius ? w[0]! : (w[0]! + w[1]!) / 2);
         expect(swimAt(x, level, z)).toBe(1);
         expect(swimAt(x, level - 3, z)).toBe(0);

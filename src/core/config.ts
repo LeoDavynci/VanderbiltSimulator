@@ -52,7 +52,7 @@ export const CONFIG = {
     // They come and go. Every blockSec a place in the lobby is held by one player until somewhere in cutSec and then by another, each turning up
     // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight, a game of tag or a passenger may keep them. hueChange: least degrees
     // between a newcomer's map color and that of the one it replaces. ids: theirs in the room, clear of the real players' low ones.
-    blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [17, 254] as const,
+    blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [51, 254] as const,
     // Not everyone plays the same way: each bot takes one of these over the numbers above.
     personas: [
       {}, // ordinary
@@ -110,19 +110,6 @@ export const CONFIG = {
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
     realBunch: 0.03, // Hyper trees: bulbs hang this near a bunch of leaves, in crown radii
   },
-  // The big spruce on the south half of Alumni Lawn (src/world/christmasTree.ts), after the one at Rockefeller Center. Clear of the volleyball court, the disc golf
-  // targets and the walks, checked by tests/unit/christmas-tree.test.ts. Meters. skirt: height of the lowest tips. tier, spacing: between rows of boughs, and along a row.
-  // reach: how far each bough goes, as a share of the cone. inner: where it leaves the dark core. droop: drop from root to tip. spray: half width of a full bough. solid: how much of the cone stops people.
-  christmasTree: {
-    x: -95, z: -120, height: 28, radius: 7, clearM: 9, seed: 1225,
-    skirt: 1.1, tier: 0.42, spacing: 0.46, reach: [0.84, 1.06] as const, inner: 0.5, droop: 0.5, spray: 0.62, segments: 7, core: 0.74, trunkR: 0.55, solid: 0.82, solidSteps: 6,
-    needles: { inner: [0.14, 0.36, 0.18], outer: [0.34, 0.66, 0.32], vary: 0.35, core: [0.15, 0.38, 0.19], bark: [0.3, 0.2, 0.13] } as const,
-    // Bulbs hang at the tip of a bough and halfway in, with these odds. They read as ornaments by day and light up with the lamps.
-    bulbs: { size: 0.25, odds: [0.85, 0.65] as const, at: [1, 0.68] as const, lift: 0.06, colors: [[1, 0.2, 0.14], [0.25, 1, 0.3], [0.28, 0.5, 1], [1, 0.8, 0.25], [1, 0.35, 0.75], [0.3, 0.95, 1]] as const },
-    glow: [1, 1, 1] as const, needleGlow: [0.34, 0.34, 0.3] as const, // needles catch some of the light of the bulbs
-    star: { points: 5, radius: 1.5, waist: 0.42, depth: 0.32, color: [1, 0.86, 0.42] as const },
-    pool: { radius: 18, rings: 14, sides: 72, lift: 0.05, strength: 0.6, turns: 2, twist: 0.22, blend: 0.45 }, // colored light on the grass around it. turns: how many times the colors go around, twist: how far they lean per ring, blend: how much they run together
-  },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
@@ -147,6 +134,12 @@ export const CONFIG = {
       // opt-in Lower Broadway (shared/broadway): painted and bare brick, then smooth stone, metal, boards and glass
       brick_bw_red: { base: [0.6, 0.27, 0.2], line: [0.75, 0.338, 0.25] },
       brick_bw_orange: { base: [0.7, 0.38, 0.25], line: [0.875, 0.475, 0.312] },
+      brick_bw_sand: { base: [0.76, 0.59, 0.41], line: [0.66, 0.51, 0.36] }, // warm sandstone brick of the West End shops
+      brick_bw_ivory: { base: [0.85, 0.78, 0.66], line: [0.75, 0.68, 0.57] }, // the cathedral
+      brick_bw_sandstone: { base: [0.74, 0.645, 0.55], line: [0.65, 0.56, 0.47] }, // West End United Methodist
+      brick_bw_umber: { base: [0.55, 0.33, 0.27], line: [0.47, 0.28, 0.23] }, // 2222 Elliston
+      brick_bw_buff: { base: [0.9, 0.755, 0.57], line: [0.8, 0.67, 0.5] }, // the cathedral's school and rectory
+      brick_bw_clay: { base: [0.9, 0.545, 0.44], line: [0.8, 0.49, 0.41] }, // the Broadview, lighter and pinker
       brick_bw_brown: { base: [0.43, 0.28, 0.22], line: [0.537, 0.35, 0.275] },
       brick_bw_dark: { base: [0.25, 0.2, 0.19], line: [0.312, 0.25, 0.237] },
       brick_bw_gray: { base: [0.44, 0.44, 0.45], line: [0.55, 0.55, 0.562] },
@@ -156,8 +149,17 @@ export const CONFIG = {
       plain_bw_pink: { base: [0.85, 0.64, 0.61], line: [0.799, 0.602, 0.573] },
       plain_bw_cream: { base: [0.87, 0.8, 0.62], line: [0.818, 0.752, 0.583] },
       plain_bw_redPaint: { base: [0.63, 0.17, 0.15], line: [0.592, 0.160, 0.141] },
+      plain_bw_charcoal: { base: [0.235, 0.24, 0.255], line: [0.2, 0.205, 0.22] }, // dark gray brick of the hotel on Louise Avenue
       plain_bw_black: { base: [0.13, 0.13, 0.14], line: [0.114, 0.114, 0.123] },
       plain_bw_sky: { base: [0.44, 0.57, 0.64], line: [0.35, 0.47, 0.54] }, // ribbed blue metal and paint
+      plain_bw_ash: { base: [0.52, 0.52, 0.56], line: [0.45, 0.45, 0.49] }, // gray panels of a garage
+      plain_bw_chalk: { base: [1, 1, 0.98], line: [0.92, 0.92, 0.9] }, // bright white panels
+      plain_bw_silver: { base: [0.87, 0.87, 0.9], line: [0.77, 0.77, 0.8] },
+      plain_bw_sedum: { base: [0.44, 0.44, 0.26], line: [0.4, 0.4, 0.23] }, // planted roof
+      plain_bw_blush: { base: [0.82, 0.75, 0.69], line: [0.75, 0.67, 0.61] }, // warm pinkish concrete
+      plain_bw_frost: { base: [0.65, 0.8, 0.86], line: [0.56, 0.71, 0.78] }, // pale blue siding of the Sportsplex tennis halls
+      plain_bw_latte: { base: [0.87, 0.76, 0.62], line: [0.78, 0.68, 0.55] }, // smooth tan stucco of the Hampton on West End
+      plain_bw_indigo: { base: [0.2, 0.265, 0.36], line: [0.17, 0.226, 0.31] }, // dark blue metal panels
       plain_bw_slate: { base: [0.33, 0.39, 0.43], line: [0.29, 0.343, 0.378] },
       plain_bw_wood: { base: [0.55, 0.45, 0.35], line: [0.484, 0.396, 0.308] },
       plain_bw_stone: { base: [0.79, 0.76, 0.7], line: [0.695, 0.669, 0.616] },
@@ -528,6 +530,7 @@ export const CONFIG = {
       zerfossPrecast: [0.82, 0.68, 0.51, 1] as const, zerfossPrecastDeep: [0.54, 0.45, 0.34, 1] as const, zerfossBronze: [0.19, 0.14, 0.1, 1] as const, zerfossGlass: [0.36, 0.28, 0.22, 1] as const, zerfossGlassSky: [0.45, 0.47, 0.53, 1] as const, zerfossSail: [0.93, 0.91, 0.86, 1] as const, zerfossRust: [0.4, 0.19, 0.15, 1] as const, zerfossStone: [0.44, 0.4, 0.33, 1] as const, zerfossUnit: [0.56, 0.57, 0.58, 1] as const, /* zerfoss*: opt-in Zerfoss Health Center */ mcnCream: [0.98, 0.93, 0.81, 1] as const, mcnMint: [0.72, 0.9, 0.79, 1] as const, /* opt-in Stevenson Center (shared/fitStevenson.ts): tan ashlar, pale precast, exposed aggregate, dark glazing, lowered blinds, grey green arcade panels */ stvAshlar: [0.80, 0.71, 0.55, 1] as const, stvPrecast: [0.83, 0.77, 0.66, 1] as const, stvAggregate: [0.74, 0.65, 0.52, 1] as const, stvGlass: [0.2, 0.25, 0.28, 1] as const, stvBlind: [0.84, 0.85, 0.83, 1] as const, stvSage: [0.45, 0.57, 0.53, 1] as const, /* opt-in Medical Center North Round Wing */ ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
       // opt-in Vanderbilt Bookstore and 2525 West End: cream and terracotta shop fronts, their tan window film and dark soffit (visitor
       // photos, May 2026; those and the soffit go over 1 because they are always in the canopy's shade), cool pale precast and the lot's asphalt (Google Earth, October 2025)
+      stripGlassBlue: [0.68, 1.14, 1.56, 1] as const, stripGlassTeal: [0.95, 1.5, 1.85, 1] as const, stripGlassGreen: [0.92, 1.36, 1.8, 1] as const, stripGlassDark: [0.68, 1.0, 1.34, 1] as const, // tints for the lit panes of the towers round campus: blue glass, and pale teal
       shopCream: [1.22, 1.07, 0.82, 1] as const, shopTerra: [0.98, 0.49, 0.36, 1] as const, shopPale: [0.86, 0.86, 0.83, 1] as const, shopTan: [0.8, 0.7, 0.5, 1] as const,
       towerRose: [0.7, 0.38, 0.32, 1] as const, shopSoffit: [1.15, 1.13, 1.12, 1] as const, lotAsphalt: [0.25, 0.25, 0.27, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
@@ -810,14 +813,20 @@ export const CONFIG = {
     },
   },
   sky: { domeRadius: 4800, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
-  // Everything past the streamed campus (src/world/skyline.ts). Meters. reachM: half width of its ground, the hills start there.
-  // levelM: how far the campus edge's height takes to flatten out. cells: ground squares per chunk side near campus. campus: where the
-  // game has its own buildings. fog: replaces the close fog while this is drawn, so it can be seen.
+  // The open city past the game's own buildings (src/world/skyline.ts, cityTiles.ts, cityGround.ts). Meters. reachM: half width of its
+  // ground, the hills start there. easeM: how far the real ground's edge is eased into the coarse one. campus: where the game has its own
+  // buildings. fog: replaces the close fog while this is drawn, so it can be seen.
   skyline: {
-    reachM: 3600, levelM: 500, skirtM: 8, hillM: 170, treeM: 34, cells: 8, roadPieceM: 12, roadM: [8, 10, 14, 24] as const, fog: { start: 300, end: 5600 },
-    smallM: 20, smallBeyondM: 2000, // narrower mapped buildings farther than this from the origin are left out
+    reachM: 3584, easeM: 96, skirtM: 8, hillM: 170, treeM: 34, streetPieceM: 32, roadM: [8, 10, 14, 24] as const, walkM: 2.4, fog: { start: 300, end: 5600 },
+    // What an unloaded chunk draws, by its distance from the player in chunks: `to` is where the level ends. cells: ground squares a side.
+    // Buildings stay from wideM across or tallM high, streets from class `road`, and that share of the trees, drawn bigger. region: chunks
+    // a side of one mesh, the least that is drawn or skipped as a whole.
+    levels: [{ to: 7, cells: 4, wideM: 0, tallM: 0, road: 0, trees: 1 }, { to: 14, cells: 2, wideM: 18, tallM: 14, road: 1, trees: 0.35 }, { to: Infinity, cells: 1, wideM: 40, tallM: 18, road: 2, trees: 0.1 }] as const,
+    region: 7, farLiftM: 0.8,
+    pavedCellM: 128, pavedByM: 28, pavedFrom: 0.05, pavedTo: 0.17, // share of the land under buildings at least pavedByM across where lawn starts to give way to pavement, and where it is gone
+    windows: { bayM: 3.4, floorM: 3.6, bays: 4, px: 32 }, plainUv: 0.02, // the painted windows repeat every `bays` bays and floors; plainUv is a spot of bare wall
     campus: { minX: -1454, maxX: 790, minZ: -1689, maxZ: 756 },
-    water: [0.3, 0.45, 0.55] as const, road: [0.33, 0.33, 0.34] as const, hill: [0.22, 0.34, 0.24] as const, tree: [0.2, 0.33, 0.16] as const,
+    water: [0.3, 0.45, 0.55] as const, road: [0.33, 0.33, 0.34] as const, walk: [0.66, 0.65, 0.62] as const, hill: [0.22, 0.34, 0.24] as const, tree: [0.27, 0.42, 0.2] as const, bark: [0.3, 0.23, 0.17] as const, trunk: 0.07, // trunk: its radius as a share of the crown's
     walls: [[0.62, 0.36, 0.27], [0.72, 0.66, 0.56], [0.55, 0.55, 0.57], [0.78, 0.76, 0.72]] as const,
     glass: [[0.42, 0.52, 0.64], [0.55, 0.6, 0.66], [0.7, 0.66, 0.6], [0.35, 0.42, 0.5]] as const,
   },
@@ -1009,9 +1018,9 @@ export const CONFIG = {
     },
     outfits: { chapter: 0.24, nightOut: 0.36, western: 0.32, tank: 0.7, match: 0.5, boots: 0.35 }, // chapter share among men, other chances conditional on outfit
     tones: {
-      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
+      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], clay: [0.9, 0.545, 0.44], buff: [0.9, 0.755, 0.57], ivory: [0.85, 0.78, 0.66], latte: [0.87, 0.76, 0.62], sandstone: [0.74, 0.645, 0.55], ochre: [0.78, 0.54, 0.34], umber: [0.55, 0.33, 0.27], rust: [0.56, 0.36, 0.23], water: [0.42, 0.83, 0.92], frost: [0.65, 0.8, 0.86], charcoal: [0.235, 0.24, 0.255], sand: [0.76, 0.59, 0.41], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], indigo: [0.2, 0.265, 0.36], ash: [0.52, 0.52, 0.56], chalk: [1, 1, 0.98], silver: [0.87, 0.87, 0.9], blush: [0.82, 0.75, 0.69], sedum: [0.44, 0.44, 0.26], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
       ink: [0.075, 0.075, 0.082], steel: [0.42, 0.44, 0.46], trimWhite: [0.92, 0.91, 0.87], trimCream: [0.86, 0.79, 0.63], gold: [0.83, 0.62, 0.22], teal: [0.16, 0.5, 0.52], blue: [0.13, 0.38, 0.7], navy: [0.08, 0.17, 0.36],
-      awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
+      awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], moss: [0.25, 0.3, 0.18], tar: [0.24, 0.28, 0.335], rooftile: [0.75, 0.35, 0.22], azure: [0.35, 0.6, 0.84], fireRed: [0.86, 0.2, 0.17], verdigris: [0.42, 0.66, 0.63], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27], sage: [0.47, 0.58, 0.51],
     } as Readonly<Record<string, readonly [number, number, number]>>,
     brickLane: { px: 1024, repeat: 3.2, cols: 16, rows: 32, gap: 1.6, lift: 0.085, joint: "#6b5a50", color: [158, 82, 66] as const }, // 20 by 10 cm pavers
@@ -1022,7 +1031,7 @@ export const CONFIG = {
     roofs: [[0.78, 0.77, 0.74], [0.27, 0.28, 0.3], [0.5, 0.47, 0.43], [0.72, 0.71, 0.69], [0.36, 0.33, 0.31]] as const, // white sheet, tar, gravel
     campusRoofs: [0, 0, 3, 0, 2, 0, 1], // which of them round campus, where most are white
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
-    pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2,
+    pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2, busReach: 5,
       shuttleHeight: 3, stopMapScale: 1.4,
       // Endpoints and outward unit vectors from paths.json. Start before terrain cuts off at z=384 or x=-1024.
       exits: [
@@ -1032,6 +1041,22 @@ export const CONFIG = {
       ],
     },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
+    // From nine until the bars close the strip is packed (src/props/barLines.ts), however many players are in the room. rise and fade: hours it fills up and empties. pool: people kept
+    // for it, walkers: how many of them stroll near the player (the rest stand in line), both times the graphics tier's crowdMul. spawnEvery: seconds between arrivals (at most tries looks for a spot a frame), which may be as near as spawnMin meters where the camera is not looking, and in sight for the first arriveSec after the player turns up. aside: share of the places to arrive that are kept on the side streets, so most are on Broadway.
+    // goers: share of the walkers on their way into some bar or shop, mostly within about goM meters. So the sidewalks keep moving: chat, the share of
+    // the usual chance that two people stop to talk, and circles, the most people standing around in groups. gap: meters between arrivals. temper: how long a stuck driver waits to honk, as a share of the usual. crawl: how fast traffic moves, as a share of its usual speed. cars: how many cruise there, times trafficMul.
+    night: {
+      rise: [20.95, 21.15] as const, fade: [2, 3] as const, pool: 860, walkers: 540, spawnEvery: 0.006, spawnMin: 7, arriveSec: 6, chat: 0.15, circles: 50, gap: 1, tries: 6, cars: 160, crawl: 0.2, temper: 0.8, aside: 0.25, goers: 0.35, goM: 15,
+      // Lines outside the bars, busiest first, since the first to claim a stretch of wall keeps it: how many people each door draws. Meters: spacing along the wall, off the wall, jitter, clear of the door,
+      // of cross streets and of the next line, how near the player a line forms, and how far off a passer by joins one. admit: seconds between two people let in.
+      line: { spacing: 0.8, off: 0.75, jitter: 0.12, door: 0.6, corner: 2.5, apart: 1.6, range: 75, joinM: 12, admit: [5, 14] as const },
+      lines: {
+        "Tootsies Orchid Lounge": 18, "Honky Tonk Central": 18, "Miranda Lambert's Casa Rosa": 16, "Kid Rock's Big Honky Tonk & Steakhouse": 18, "Jason Aldean's Kitchen + Rooftop Bar": 18, "Luke's 32 Bridge": 16,
+        "Friends in Low Places": 16, "Ole Red": 16, "Jelly Roll's Goodnight Nashville": 16, "Posty's": 14, "Robert's Western World": 14, "Dierks Bentley's Whiskey Row": 14, "Lucky Bastard Saloon": 12, "The Stage on Broadway": 14,
+        "JBJ's Nashville": 12, "Kane Brown's on Broadway": 14, "AJ's Good Time Bar": 12, "Nudie's Honky Tonk": 10, "Whiskey Bent Saloon": 10, "Tin Roof": 10, "Legends Corner": 12, "Layla's Honky Tonk": 8, "Rippy's Honky Tonk": 12,
+        "Chief's on Broadway": 14, "Redneck Riviera": 10, "Broadway Brewhouse": 10, "Whiskey River Saloon": 14, "Margaritaville": 10, "Raising Cane's": 12, "Fifth + Broadway": 10, "Acme Feed & Seed": 12,
+      } as Readonly<Record<string, number>>,
+    },
     signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, spinLayers: 9, proud: 0.05, glow: 1.8, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
   // 21st and Grand (src/world/midtownBuildings.ts, src/world/parkedCars.ts). Heights are meters above the part's building base, positions are
@@ -1813,7 +1838,7 @@ export const CONFIG = {
       leafRelief: 0.16,
       lightingBlend: [0.52, 1.13], shadeFilter: [0.79, 0.92, 1.45], sunFilter: [1.28, 1.0, 0.87],
       atlas: {
-        tileSize: 128, variants: 4, seed: 31, rim: 12, midRim: 10, innerRing: 0.54,
+        tileSize: 128, variants: 4, seed: 31, rim: 10, // corners of a leaf clump's card up close: the fewest that cut no leaf off
         spokes: 8, leavesPerSpoke: 7, coreLeaves: 24, coreReach: 0.36,
         spokeStart: 0.10, spokeReach: [0.54, 0.72], spokeJitter: 0.86, sideSpread: 0.28,
         rimLeaves: 24, rimReach: [0.56, 0.79],
@@ -1841,9 +1866,14 @@ export const CONFIG = {
       closeSubdivisions: 4, midSubdivisions: 3, farSubdivisions: 2, midTrunkSides: 5, farTrunkSides: 3,
     },
     leaves: { perNear: 8, len: 0.14, roll: 1.4, squash: 0.4 }, // fallback leaf cards
-    // Buildings whose walls no tree crown may poke into (src/props/treeWalls.ts): gap m left clear, and a tree that would need to
-    // shrink below minScale of its size is left out.
-    crownKeepOut: { ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4 },
+    // The tree build fits all crowns to the campus walls. For the two medical buildings
+    // below also keep the original footprint, canopies and sails clear.
+    crownKeepOut: {
+      ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4,
+      // Only try a wider search where no smaller tree fits near the original planting.
+      replantMax: 48, replantStep: 0.75,
+      moveCost: 0.09, // fraction of tree size worth keeping for each metre moved
+    },
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
   // Modeled windows (src/world/windowModels.ts). The glass, frame, panes, blinds and night light of every window are painted once into an
   // atlas: one row per glazing, one column per room light and shade position. Out distances are meters from the wall face (or from the front of an oriel).
@@ -2126,11 +2156,12 @@ export const CONFIG = {
         skeptical: { browL: -0.3, browR: 1, smile: -0.25, gazeX: 0.5, eyeClose: 0.2 },
       },
     },
-    // Local player only. Keep the wearable sockets and planted legs at the original rig dimensions.
+    // Local player only. Keep the wearable sockets and the length of the legs at the original rig dimensions.
     player: {
-      headScale: [1.27, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
+      trim: { torso: [0.94, 0.95], armIn: 0.02, legIn: 0.015 }, // makes the player about as wide as the other students: width and depth of the trunk, and meters the arms (standing and on the move, not in an emote or on a ride) and legs sit closer in
+      headScale: [1.1, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
       female: {
-        headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
+        headScale: [1.07, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
         shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
       },
       fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
@@ -2138,7 +2169,7 @@ export const CONFIG = {
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
       pelvis: [0.075, 0.1], shoulders: [0.26, 0.4], roll: [0.0375, 0.0575], bounce: [0.028, 0.049],
-      armBack: 0.13, armOut: 0.16, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
+      armBack: 0.13, armOut: 0.05, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
       idleShift: 0.034, idleSec: 5.6, idleRoll: 0.0425, idleTurn: 0.13, breathe: 0.012,
       glanceAfter: 0.8, glanceSec: 2.1, glanceYaw: 0.9, glancePitch: 0.14, relaxArm: 0.16,
     } as const,
@@ -2231,6 +2262,13 @@ export const CONFIG = {
     // sidewalks moved out to the curb (src/props/curbside.ts), m: gap from the road to the walk, the most one moves, how near a road is looked for, points this
     // close. along: how much the two run the same way (cosine). middle: nearer the middle than this share of the width it is a crossing, not a sidewalk.
     curbside: { gap: 0.15, most: 3.2, reach: 4, step: 4, along: 0.94, middle: 0.25 },
+    // paved street corners (src/props/cornerPads.ts), m: how far beside a street a corner reaches, how far past the curb a crosswalk's landing does, how much of each arm is looked at, the widest strip of
+    // grass that is filled, and the thinnest and smallest piece kept. pitM: side of the open square round a tree. Arms that turn less or more than this (rad) make no corner.
+    // sidewalks beside a street that the GIS outlines leave out (tools/build/walkGaps.ts), m: step along them, how near counts as drawn, how far from a street,
+    // and the shortest stretch put back
+    walkGaps: { step: 1, near: 1, beside: 7, least: 4 },
+    joint: { most: 0.6, lap: 0.15 }, // pieces of a street that meet at a bend up to this (rad) reach on to each other, with this much overlap (m)
+    corners: { zoneM: 6.5, landM: 4, pitM: 1.6, armM: 34, gapM: 6.5, sliverM: 0.2, lapM: 0.12, leastM2: 1.2, minTurn: 0.5, maxTurn: 2.7 },
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
     marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
     stopBar: { depth: 0.5, clear: 2.4, arrowBack: 6, arrow: 2.6 }, // clear: from the middle of a crosswalk; arrowBack: turn arrow behind the bar; arrow: its length
@@ -2291,6 +2329,7 @@ export const CONFIG = {
   shadowFx: {
     recenterM: 10, lightStepDeg: 0.5, cacheSec: 5, settleSec: 0.75, minRefreshSec: 0.25, maxWidenM: 120,
     feet: { radius: 0.55, strength: 0.45, fadeHeight: 3 },
+    fewHalfExtent: 58, fewAheadM: 26, // during a football game, when only the stadium and the players cast: half the map, and how far ahead of the camera its middle is
   },
   crowd: {
     // Distance levels (player/bodyLod.ts): the nearer shapes up to near meters from the camera, band meters of slack either way.
@@ -2316,6 +2355,7 @@ export const CONFIG = {
     protest: { chance: 0.05, from: 10, to: 17.5, min: 5, max: 9, minSec: 120, maxSec: 300, maxGroups: 2, back: 4.5, spacing: 1.1, rowGap: 1.2, chantEvery: [6, 16] as const,
       at: ["Kirkland Hall", "Rand Hall", "Sarratt Student Center", "Buttrick Hall", "Wilson Hall"] as readonly string[] },
     avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
+    queue: { turn: 1.1, phone: 0.3 }, // people in a line: how much (rad) they face every which way, and the share on a phone (the rest chat)
     phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
     // Walls and raised floors as people see them (world/footing.ts): cells and tiles in meters, height steps, how far below a tile's ground they start, how near a surface must be to level,
     // what a leg steps over, headroom, the tallest thing people may stand on and how far it must go on around them, body radius, how far around the player it is kept, the share of a frame spent on it while there is something to fill in (at most maxMs milliseconds), and how long someone may take to step out of furniture. aside: how far those who follow a line on the map step around what it clips, and how fast (1/s).
@@ -2336,7 +2376,15 @@ export const CONFIG = {
       notice: { phone: 0.25, alone: 0.51, music: 0.61, group: 0.71 }, // share who noticed a clown on a unicycle
       // A player who stands still looking up (pitch, rad) for after seconds draws a crowd: share of passers by who look and who stop when 1 person is staring, and when full are.
       sky: { pitch: 0.35, after: 2, range: 14, full: 15, look: [0.42, 0.86] as const, stop: [0.04, 0.4] as const, sec: [5, 11] as const, maxSec: 60, bark: 0.3 },
-      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7 }, // holding a door: meters to a follower, chance at the far end, seconds
+      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7, // holding a door: meters to a follower, chance at the far end, seconds
+        // Going through one (src/systems/doorways.ts draws it open). Meters: step, the spot outside from the wall; square, where they line up with it; deep, how far behind the wall they come and go unseen;
+        // lane, right of the middle in a door at least wide across, where both ways go at once. pace: m/s at most. Seconds: swing, to open; open, kept open after someone starts through; every, between two people; queue, the longest wait for a turn.
+        step: 1.3, square: 0.6, deep: 0.6, lane: 0.32, wide: 1.7, pace: 1.5, swing: 0.35, open: 2.4, every: 0.8, queue: 2.5,
+        // The look (src/world/doorLeaves.ts cuts the leaves out of the building's own door): how far they turn (rad), and in meters the width from which a plain door is a pair, how thick a leaf is,
+        // probe, how far in from the hinge its edge gets its color, reach, how far in front of and behind the wall a door is drawn, behindM, the same behind the spot inside a room that lets the player out, and overM, how far past the opening a detail added to a door may stick out and still be part of it. sillM: anything lower is the doorstep. proud: how far things stand off a leaf before they are squashed. blue: how much bluer than red a color must be to be glass. film: how much of itself glass shows and how bright, by day and at night. near: glass doors this close (m), so many at most, looked for this often (s), are see-through while shut too. always: from this width a way out has two leaves whatever is drawn, narrow: and up to this one always one. samples: straight pieces in an arch. day, night, bar: the doorway behind, by day, on campus at night, and downtown at night.
+        look: { max: 24, turn: 1.45, pair: 1.3, thick: 0.045, probe: 0.03, samples: 10, reach: 0.4, behindM: 1.8, overM: 0.06, sillM: 0.16, proud: 0.04, blue: 0.2, film: { alpha: 0.28, day: 0.8, night: 0.2 }, near: { m: 28, max: 14, everySec: 0.5 }, always: 1.6, narrow: 1.05, day: [0.17, 0.14, 0.115] as const, night: [0.62, 0.5, 0.33] as const, bar: [0.85, 0.42, 0.2] as const },
+        // Pictures of what is through a door (src/systems/doorPictures.ts): taken from backM behind it, from clearM past it on, each px square, in a sheet cols by rows whose first place stays white.
+        pictures: { px: 256, backM: 3, clearM: 0.35, street: { cols: 4, rows: 3 }, rooms: { cols: 12 } } },
       gossip: { range: 4.5, odds: 0.8 }, // people who stopped for the same thing turn to each other after
       overheard: { range: 13, lineSec: 2.4, gap: [2, 6] as const, recent: 8, laugh: 0.3 }, // meters to hear friends talk, seconds a line, pause between exchanges, and how often one ends in a laugh
     },
@@ -2408,7 +2456,7 @@ export const CONFIG = {
     late: { rise: [21, 22.5] as const, fade: [1.5, 3] as const, quiet: 0.12, party: 0.3 }, // hours the night crowd comes and goes, and its share of the pool on an ordinary night and a party night
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
-  goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
+  goldenSquirrels: { showM: 250, count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
   weather: {
     seed: 7, blockHours: 6, rainChance: 0.14, fogChance: 0.08, snowChance: 0.07, cloudyChance: 0.2, startHour: 0, // one weather roll per block of game hours
     transitionSec: 25, // real seconds to blend between kinds
@@ -2425,18 +2473,67 @@ export const CONFIG = {
   },
   // Frame loop (core/frameTime.ts). capFps: default frame cap, 0 uncapped (players pick 30, 60 or uncapped in settings). maxDt: longest
   // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
-  // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
+  // this share of the step is taken at once. paceEarliest: a frame is due from this share of the cap's interval, which lets
+  // 72 and 75 fps pass under a cap of 60 but not 80.
   screenshot: { key: "KeyI" }, // copies the view without the HUD to the clipboard
   contextLoss: { retryAfterMs: 60000 }, // a second lost graphics context this soon after a reload is not reloaded again
-  frame: { capFps: 0, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
+  frame: { capFps: 60, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceEarliest: 0.77 },
   quality: {
     tiers: {
-      mobile: { brightness: 1.2, shadowMapMul: 0.5, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.3, weatherMul: 0.4, lampLights: false, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 1, scaling: 1.5, renderDistance: 1, textureScale: 0.5, gpuOnly: true, buildingCache: 2, chunksPerWorker: 2, lite: true }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius, half size drawn textures, no spare copies of meshes in memory, and the shortcuts in `lite` below
-      low: { brightness: 1, shadowMapMul: 0.5, shadows: true, lodMul: 0.6, post: false, simpleGlass: true, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3, textureScale: 0.5, gpuOnly: false, buildingCache: 8, chunksPerWorker: 8, lite: false },
+      mobile: { brightness: 1.2, shadowMapMul: 0.5, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.3, weatherMul: 0.4, lampLights: false, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 1.5, scaling: 1.5, renderDistance: 1, textureScale: 0.5, gpuOnly: true, buildingCache: 2, chunksPerWorker: 2, lite: true }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius, half size drawn textures, no spare copies of meshes in memory, and the shortcuts in `lite` below
+      low: { brightness: 1, shadowMapMul: 0.5, shadows: true, lodMul: 0.6, post: false, simpleGlass: true, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 512, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3, textureScale: 0.5, gpuOnly: true, buildingCache: 4, chunksPerWorker: 8, lite: false },
       medium: { brightness: 1, shadowMapMul: 1, shadows: true, lodMul: 0.85, post: true, simpleGlass: false, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3, textureScale: 1, gpuOnly: false, buildingCache: 8, chunksPerWorker: Infinity, lite: false },
       high: { brightness: 1, shadowMapMul: 1, shadows: true, lodMul: 1, post: true, simpleGlass: false, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3, textureScale: 1, gpuOnly: false, buildingCache: 8, chunksPerWorker: Infinity, lite: false },
     },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
+    // Runtime frame-time governor (src/systems/qualityGovernorMath.ts, adapted from flyaroundbkk's govern.js, MIT).
+    // Rung 0 is the player's chosen tier/resolution baseline; higher rungs step resolution down and disable post-process only when slow.
+    governor: {
+      enabled: true,
+      goalMs: 1000 / 54, // just under what a 165 Hz screen gives at a cap of 60
+      windowMs: 1000,
+      minSamples: 8,
+      maxSamples: 400,
+      trimFrac: 0.1,
+      stallMs: 180,
+      maxHitches: 6,
+      hitchPauseMs: 200,
+      startBlindMs: 600,
+      settleMs: 700,
+      slowWarnFactor: 1.2,
+      dropTwoFactor: 1.5,
+      dropThreeFactor: 2.2,
+      backoffBaseMs: 15000,
+      backoffExp: 4,
+      plateauRungs: 3,
+      plateauGainRatio: 0.96,
+      plateauSpreadMs: 3,
+      plateauMaxMs: 45,
+      plateauGoalFactor: 1.12,
+      holdQuietMs: 6000,
+      fastPaceMs: 12.5,
+      fastQuietMs: 3000,
+      quietMs: 9000,
+      scalingMultipliers: [1, 1.15, 1.3, 1.5, 1.75, 2.0] as const,
+      maxScaling: 2.5,
+      disablePostFromRung: 4,
+    },
+  },
+  // Vertex-clustering LOD simplifier (src/world/meshCoarse.ts, adapted from flyaroundbkk's coarse.js, MIT).
+  meshCoarse: {
+    // Drawn from corners merged within sizeM once the player is fromM from the chunk, where a pixel covers more than such a corner can move.
+    paving: { fromM: 80, sizeM: 0.3 }, buildings: { fromM: 60, sizeM: 0.15 }, // buildings: roofs, trim and tiles, not the walls
+    yOffset: 0.31,
+    fineDivisor: 4,
+    minKeepRatio: 0.75,
+    farLevel1SizeM: 1.5,
+    farLevel2SizeM: 3.0,
+  },
+  // Block texture compression (src/world/compressedTexels.ts, adapted from flyaroundbkk's texels.js, MIT).
+  textures: {
+    compressOpaque: true,
+    etcThreshold: 0.92,
+    dxtEndTrim: 24,
   },
   night: {
     moonIntensity: 0.21, ambientIntensity: 0.40, cloudBrightness: 0.07,
@@ -2499,7 +2596,9 @@ export const CONFIG = {
   // What phones leave out (quality tier `lite`). Trees start at their middle version (treeFar: middle, solid crown, blob, meters) and
   // nothing small is drawn past the fog or outside a cone around the view (cosHalf, all around within nearRadius). propFar scales how far
   // lamps and street props reach. One rack in rackEvery (odd, so both kinds stay) has a ride. One fairy bulb in fairyEvery is hung, fairySize times as big.
-  lite: { treeFar: [45, 140, 300], nearRadius: 30, cosHalf: 0.3, propFar: 0.45, buildingLod: 0.5, rackEvery: 5, fairyEvery: 8, fairySize: 2, workerIdleMs: 1000 },
+  lite: { treeFar: [45, 140, 300], nearRadius: 30, cosHalf: 0.3, propFar: 0.45, buildingLod: 0.5, rackEvery: 5, fairyEvery: 8, fairySize: 2, workerIdleMs: 1000,
+    // Roofs, trim and pavement are cut into tiles of tileM, drawn from corners merged within sizeM once a tile is fromM away: a phone draws about 260 lines, so that is a pixel or two.
+    cut: { tileM: 64, levels: [{ fromM: 25, sizeM: 0.15 }, { fromM: 60, sizeM: 0.4 }] } },
   siteLod: { tileM: 18, nearM: 20, hysteresisM: 3,
     paveScale: 2.5, // how much bigger the blocks of its paved fields are, so the bond still reads
     matScale: 2.2, // how much bigger the facets of its straw and mulch mats are
@@ -2588,21 +2687,27 @@ export const CONFIG = {
     ball: { r: 0.02, gravity: 9.81, hz: 240, maxSec: 3.2, floorBounce: 0.55, floorSec: 0.4 }, // floorSec: watched this long once it is on the floor
     // rimR, baseR: inside radius at the top and the foot. rim: how round the lip is. gap, row: between cups side by side and row to row. mid: from the middle of the table to the middle of a rack. fill: of the drink
     cup: { h: 0.12, rimR: 0.047, baseR: 0.031, rim: 0.003, gap: 0.104, row: 0.097, mid: 0.92, bounce: 0.42, fill: 0.4, wobbleSec: 0.35, wobble: 0.16 },
+    // Cups made in a row, across turns, until a miss. From `from` on the ball burns (src/world/ballFire.ts) and every throw is harder: the green, the pull and the computer's aim times 1 - harder for each cup past from - 1, down to least.
+    streak: { from: 2, harder: 0.2, least: 0.4, fire: { rate: 160, max: 90, lifeSec: 0.4, size: [0.05, 0.01] as const, up: 0.2, spread: 0.12, hot: [1, 0.62, 0.1] as const, cool: [0.85, 0.12, 0.02] as const, glow: [0.55, 0.16, 0.02] as const } },
     perTurn: 2, rerackAt: [6, 3], // throws in a turn, both in gives them back. Racks close up once so few cups are left
-    // A throw leaves from here, at this angle. near, far: how far an empty and a full meter reach. chargeSec: to fill it, then it empties again. okM: how much too far or too short the green covers. pullM, pull: a ball coming down this near a cup is led this share of the way to it
-    throw: { from: [0.13, 1.62, -1.2] as const, angle: 0.88, near: 1.5, far: 2.9, chargeSec: 1.35, okM: 0.045, pullM: 0.075, pull: 0.6, releaseSec: 0.13, settleSec: 0.75 },
+    // A throw leaves from here, at this angle. near, far: how far an empty and a full meter reach. chargeSec: to fill it, then it empties again. okM: how much too far or too short the green covers. pullM, pull: a ball coming down this near a cup is led this share of the way to it. Each of those three goes from sober to the last cup drunk, so whoever falls behind can come back
+    throw: { from: [0.13, 1.62, -1.2] as const, angle: 0.88, near: 1.5, far: 2.9, chargeSec: 1.35, okM: [0.035, 0.07] as const, pullM: [0.06, 0.11] as const, pull: [0.5, 0.75] as const, releaseSec: 0.13, settleSec: 0.75 },
     aim: { x: 0.36, z: [0.6, 1.2] as const, sway: 0.075, swayRate: [1.7, 2.3] as const, ringR: 0.045 }, // how far from the middle a throw can be aimed. sway: how far the mark drifts with everything drunk
-    // The one across the table. long, wide: usual miss along and across. wild: odds of an awful one, that many times worse. drunk: worse by this share a cup. learn: a miss makes the next one this much better. ahead: worse by this share for every cup they lead by past two
-    ai: { thinkSec: [0.7, 1.5] as const, windSec: 0.75, long: 0.058, wide: 0.034, wild: { odds: 0.08, by: 3 }, drunk: 0.05, learn: 0.2, ahead: 0.12 },
-    sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6, finish: 2.7 }, // over: cheering before the card comes up. finish: the winner downs what is left before Cook Out
+    // The one across the table. long, wide: usual miss along and across. wild: odds of an awful one, that many times worse. drunk: their misses times this, sober to the last cup drunk. learn: a miss makes the next one this much better. ahead: worse by this share for every cup they lead by past two. levels: all of that times this, by the difficulty picked at the table
+    ai: { thinkSec: [0.7, 1.5] as const, windSec: 0.75, long: 0.058, wide: 0.034, wild: { odds: 0.08, by: 3 }, drunk: [1.3, 0.9] as const, learn: 0.2, ahead: 0.12, levels: { easy: 1, medium: 0.65, hard: 0.4 } },
+    sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6 }, // over: from the end of the game until the loser passes out
     standM: 1.62, stepSpeed: 1.6, // where the players stand, from the middle, and the walk there
     fans: [[1.45, -0.55], [1.5, 0.5]] as const, // where those watching stand: out from the middle, along the table
     cam: { at: [0.64, 2.15, -2.5] as const, easeSec: 0.35, zoom: 0.88, aimZoom: 0.72, rate: 3.2, watchRate: 2.2 }, // at: where the third person camera stands, in the table frame: over the right shoulder. zoom, aimZoom: share of the field of view, and while we throw
     // Bodies (src/player/pongPose.ts), from the feet: x right, y up, z ahead. The ball at rest and drawn back, the cup in front of the chest.
     pose: { hold: [0.2, 1.18, 0.4] as const, wound: [0.22, 1.5, 0.12] as const, over: [0.1, 1.5, 0.66] as const, inHand: [0.12, 1.22, 0.36] as const, windDrop: 0.05, windLean: 0.1, throwRise: 0.03, throwLean: 0.12, drinkLean: -0.14, headBack: 0.42, tip: 1.75, fist: 0.075, palm: 0.052, pinch: 0.105,
       reach: [0, 0.16] as const, lift: [0.2, 0.36] as const, pour: [0.36, 0.52, 0.72, 0.8] as const, tossAt: 0.88, tossV: [-0.7, 2.6, -2.3] as const, sway: 0.11, swayRate: 1.5 },
-    tipsy: { easeSec: 1.6, leaveSec: 45, homeSec: 25, roll: 0.05, rate: 0.9, bob: 0.03, body: 0.09, shade: 0.75 }, // leaveSec, homeSec: to sober up after walking off, and after Cook Out. roll: of the camera. body: of our own walk. shade: how dark the edges get
-    // The winner passes out (src/systems/passOut.ts). down, wake: moves of the eyelids, seconds and how far shut. fallAt: seconds in, when the body starts to go. calm: with motion reduced.
+    tipsy: { easeSec: 1.6, leaveSec: 45, homeSec: 25, roll: 0.05, rate: 0.9, bob: 0.03, body: 0.09, shade: 0.75, // leaveSec, homeSec: to sober up after walking off, and after Cook Out. roll: of the camera. body: of our own walk. shade: how dark the edges get
+      // The screen effect (src/systems/tipsyMath.ts): each part starts at level from and is at max when fully tipsy. fringe, warp: of the screen's width. hue: turns of the colour wheel it drifts through. ghost: how strong the double image is. vignette: how far the dark ring closes in, 1 leaving a window at the middle. pop: added saturation and contrast. rate: how fast it all moves, kept slow so nothing flashes.
+      trip: { fringe: { from: 0, max: 0.008 }, warp: { from: 0.3, max: 0.008 }, hue: { from: 0.55, max: 0.12 }, ghost: { from: 0.7, max: 0.22 }, vignette: { from: 0, max: 1 }, pop: { from: 0.15, max: 0.45 }, rate: 0.6 },
+      // Heavy blinks at random from 7 cups of 10, with three left. from: the level they start at. everySec, shut: on average how far apart and how far the lids close, at from and when fully tipsy. sec: one blink, down and up. twice: the chance one comes right after another.
+      blink: { from: 0.65, everySec: [6, 2.5], shut: [0.55, 1], sec: 0.8, twice: 0.25 } },
+    // The loser passes out (src/systems/passOut.ts). down, wake: moves of the eyelids, seconds and how far shut. fallAt: seconds in, when the body starts to go. calm: with motion reduced.
     passOut: {
       blink: { down: [[0.35, 0], [0.34, 1], [0.12, 1], [0.45, 0.1], [0.38, 1], [0.16, 1], [0.6, 0.1], [1.3, 0.2], [0.45, 1]], fallAt: 2.2, wake: [[0.6, 0.35], [0.15, 0.35], [0.34, 1], [0.2, 1], [0.8, 0]] },
       calm: { down: [[1.5, 0], [0.9, 1]], fallAt: 0.3, wake: [[1.2, 0]] },
@@ -2682,6 +2787,13 @@ export const CONFIG = {
     // In from West End on the drive (way/259811262), round the turnaround and back out. The car pulls up at point stopAt.
     path: [[-158.23, 69.07], [-151.65, 58.58], [-145.44, 47.49], [-130.53, 22.4], [-122.69, 9.45], [-122.69, 6.32], [-123.48, 3.98], [-124.95, 1.97], [-126.92, 0.49], [-129.23, -0.54], [-131.55, -0.77], [-133.93, -0.22], [-136.01, 0.82], [-137.6, 2.76], [-138.49, 4.91], [-138.76, 7.28], [-137.93, 10.44], [-135.58, 14.93], [-130.53, 22.4], [-145.44, 47.49], [-151.65, 58.58], [-158.23, 69.07]],
     stopAt: 13,
+    // The ride home from Cook Out, by the steps to its door. In from West End on the drive (way/707460507), round the back past the window and out again.
+    home: {
+      spot: { x: 555.89, z: 471.26 }, inM: 1.6, radius: 1.4, // between the bollards and the wall
+      path: [[486.36, 453.07], [512.2, 468.31], [533.76, 480.97], [539.16, 483.63], [542.94, 484.14], [546.07, 482.98], [547.96, 480.62], [549.67, 476.98], [550.87, 473.03], [552.68, 469.22], [559.51, 457.23], [564.04, 449.45], [566.78, 445.85], [569.72, 443.87], [572.94, 443.36], [576.73, 444.23], [581.88, 447.31], [584.8, 450.22], [586.24, 453.65], [586.18, 457.46], [584.98, 460.82], [569.57, 486.56], [566.75, 491.86], [565.73, 495.33], [565.97, 498.62], [567.82, 501.36], [572.22, 504.34], [606.49, 524.97]],
+      stopAt: 9,
+      to: { x: -146, z: 0.8, yaw: Math.PI / 2 }, // EBI Circle, beside the ring for the ride out
+    },
     speed: 17, brake: 6, creep: 0.6, // m/s, m/s^2, and the least it rolls while braking to the stop
     lookM: 3.5, clearM: 2.4, // it waits while the player is this near the spot that far ahead of it
     solidR: 1.1, color: [0.72, 0.7, 0.62],
@@ -2705,6 +2817,15 @@ export const CONFIG = {
         "No bumping. Yes, we know what you're thinking.",
       ] as const,
     },
+  },
+  // Ordering a milkshake at the counter of Cook Out (src/systems/cafe.ts), in the terms of alumniInterior.cafeOrder, which has the timing and speeds.
+  // counter: the steel top (shared/interiors/cookOut.ts). Registers on the left as you face it, shake station and pickup on the right.
+  cookOutOrder: {
+    counter: { u: [727.6, 733.38], w: [-112.07, -111.26] },
+    orderAt: [731.6, -112.7], pickup: [729.88, -111.97], serveAt: [729.88, -110.95], side: 1.5, sill: 0.96, // the pickup is a clear bit of the top, by the lids
+    till: { at: [731.6, -110.95], face: [0, -1] }, machine: { at: [728.4, -110.95], face: [0, -1] }, window: { at: [731, -110.1], face: [0, 1] },
+    line: [[729.6, -114.4], [729.6, -115.4]], // between the rails
+    staff: [], corner: [0, 0], outside: [0, 0], // the counter has no way in, so nobody is thrown out
   },
   // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
   quest: {
@@ -2732,12 +2853,284 @@ export const CONFIG = {
     thief: { build: 1, scale: 1.7, noticeM: 7, speed: 13, restSec: 0.1, stealSec: 1.6, grabM: 1.7, besideM: 0.75, hop: { at: 0.3, sec: 0.5, h: 0.75 } }, // it stops besideM from you and hops for the card
     outro: { sec: 16, stareSec: 6, hang: -0.36, hangRate: 8 }, // hang: how the lanyard swings clear of the chest when it sits up
   },
+  // Tours (src/tour, src/systems/tour.ts). Meters, seconds. The guide keeps leadM ahead at up to `speed`, stops once the player is waitM away
+  // and goes on when they are back within backM. arriveM: this near the stop counts as there. Skipping a walk lands the player landM short
+  // of the guide. paceMps: the walking speed the minutes on the card are worked out with.
+  tour: {
+    showM: 140, hideM: 20, leadM: 4.5, waitM: 18, backM: 8, speed: 6.5, arriveM: 5, landM: 2.4, paceMps: 1.4, beamOffM: 16, solidR: 0.35,
+    look: { female: true, hair: 4, hairStyle: 3, top: 1, cloth: 2, bottom: 1, bottomColor: 2, bag: 1, hat: 0 },
+  },
   // Dashes on the track (shared/track.ts, src/systems/trackDash.ts). Meters, seconds.
   dash: {
     ring: { color: [1, 0.36, 0.45], height: 0.9, radius: 2, farWidth: 0, sink: 0.2 }, showM: 250, // the start rings, this wide and drawn this near
     ringLane: 4, // the lane the start rings are in
     countSec: 3, backM: 0.3, stepSpeed: 6, steerRate: 6, gazeRate: 5, // the walk to the line during the count
     maxAvgMps: 13, slackSec: 3, relayReachM: 30, // what the relay counts: fastest average, clock difference, and how near the line the runner must be
+  },
+  // Football against the SEC at FirstBank Stadium (docs/plans/football.md). One block for each file, each with one owner.
+  football: {
+    // src/modes/footballRules.ts. on: yards from the offense's own goal line. twoPointFrom, onlyTriesFrom: which overtime the one point kick is gone from, and the drives.
+    rules: { quarterSec: 120, timeouts: 3, driveOn: 25, touchbackOn: 20, tryOn: 97, overtimeOn: 75, twoPointFrom: 2, onlyTriesFrom: 3, kickBack: 7, endZone: 10 },
+    // src/sim/footballMatch.ts, and the play calls in src/sim/footballCalls.ts. Seconds.
+    match: {
+      stepSec: 1 / 60, skipSteps: 900, // steps of a skipped drive done in one frame at most
+      playClock: 25, defenseSec: 8, setSec: 5, // to call and snap, for the defense once the offense has called, and always left to look over the lineup
+      callSec: 1.5, snapSec: { hurry: 0.8, milk: 8, short: 2.5, long: 2.5, normal: 2.5 }, // how long the AI takes to call and to snap
+      kick: { clockSec: 12, aiSec: 2.8, flightSec: 3.2 }, // to stop the needle, how long the AI takes (time to line up, then the run up), and from the kick to the call
+      resultSec: 3, resultMinSec: 0.5,
+      // The AI's kicks: how far off its timing is (seconds, one standard deviation) for a kicker rated 0 and 99, and by difficulty. The needle is faster from far out.
+      aim: { sec: [0.17, 0.09] as const, by: { easy: 1.35, normal: 1, hard: 0.8 } },
+      punt: { yards: [32, 46] as const, spread: 5, min: 15, sec: 5 }, // after the return, for a kicker rated 0 and 99
+      calls: {
+        cards: 6, puntTo: 70, kickYards: 62, lastKickSec: 12, // punt from no closer than this, the longest field goal offered, and on any down with this little left in a half
+        lateSec: 45, halfSec: 25, shortYards: 2, longYards: 7, nearYards: 12, // what the AI calls late in the game and in the half, short, long, and near the goal
+        slots: ["run", "short", "deep", "short", "run", "trick"] as const, nearSlots: ["run", "short", "trick", "short", "run", "run"] as const,
+        // The six defenses dealt, by kind, for what kind of down it is.
+        defense: {
+          normal: ["zone", "zone", "man", "blitz", "blitz", "run"], short: ["run", "blitz", "blitz", "man", "man", "zone"], long: ["deep", "zone", "zone", "man", "man", "blitz"],
+          hurry: ["deep", "zone", "zone", "zone", "man", "blitz"], milk: ["run", "blitz", "blitz", "man", "man", "zone"],
+        } as const,
+        mix: { // how often the AI picks each kind
+          normal: { run: 5, short: 4, deep: 2, trick: 1 }, short: { run: 7, short: 3, deep: 0.5, trick: 0.7 }, long: { run: 1, short: 4, deep: 4, trick: 1 },
+          hurry: { run: 0.3, short: 4, deep: 4, trick: 0.4 }, milk: { run: 9, short: 1.5, deep: 0.2, trick: 0.1 },
+        },
+        rushers: { normal: 0, short: 0.7, long: -0.5, hurry: -0.6, milk: 0.7 }, // above 0 the defense likes to send more than four, below 0 fewer
+        blunder: { easy: 0.4, normal: 0.12, hard: 0 }, // how often it picks any card at all
+        aiKickYards: 50, goYards: 1.5, goFrom: 45, goFor: { easy: 0.15, normal: 0.35, hard: 0.6 }, // 4th down: its longest field goal, and how often it goes for it when that short, past that line
+        // What a coach learns from the playbook: yards each defense gives up to each play, a pick counted as 30 lost. adapt: how much the AI goes by it against the last few plays (memory) it saw.
+        memory: 6, adapt: { easy: 0, normal: 0.2, hard: 0.8 }, answer: { easy: 0, normal: 2.4, hard: 2.4 }, chance: 3, // answer: the same for an offense that meets one defense more than chance times among them
+        gives: {
+          inside: { cover2: 5.5, cover3: 6.2, man: 5.3, blitz: 3.6, goalLine: 6.0, prevent: 8.6, fireZone: 6.2, edgeBlitz: 8.4, twoMan: 5.4, quarters: 4.6 },
+          outside: { cover2: 5.7, cover3: 2.7, man: 14.6, blitz: 1.9, goalLine: 0.8, prevent: 2.4, fireZone: 3.8, edgeBlitz: 9.8, twoMan: 9.5, quarters: 0.2 },
+          draw: { cover2: 6.8, cover3: 6.8, man: 4.8, blitz: 4.7, goalLine: 5.0, prevent: 6.9, fireZone: 4.6, edgeBlitz: 4.0, twoMan: 5.0, quarters: 8.6 },
+          slants: { cover2: 8.4, cover3: 7.8, man: 8.7, blitz: 6.4, goalLine: 7.5, prevent: 6.4, fireZone: 6.0, edgeBlitz: 7.6, twoMan: 7.1, quarters: 8.3 },
+          curls: { cover2: 6.2, cover3: 8.9, man: 7.4, blitz: 4.8, goalLine: 5.4, prevent: 8.2, fireZone: 9.7, edgeBlitz: 4.7, twoMan: 5.0, quarters: 8.5 },
+          screen: { cover2: 5.8, cover3: 5.5, man: 3.9, blitz: 4.7, goalLine: 6.2, prevent: 6.7, fireZone: 6.7, edgeBlitz: 3.3, twoMan: 3.7, quarters: 5.9 },
+          crossers: { cover2: 5.7, cover3: 6.4, man: 13.1, blitz: 8.4, goalLine: 7.9, prevent: 6.5, fireZone: 7.1, edgeBlitz: 12.8, twoMan: 9.5, quarters: 7.0 },
+          verticals: { cover2: 5.4, cover3: 3.2, man: 3.8, blitz: -0.0, goalLine: -1.8, prevent: 7.6, fireZone: 3.4, edgeBlitz: -1.5, twoMan: 2.4, quarters: 4.4 },
+          postCorner: { cover2: 7.7, cover3: 7.2, man: 9.5, blitz: 2.9, goalLine: 2.0, prevent: 8.9, fireZone: 8.8, edgeBlitz: 7.2, twoMan: 7.5, quarters: 9.6 },
+          flood: { cover2: 6.6, cover3: 4.9, man: 5.2, blitz: 0.9, goalLine: 1.0, prevent: 4.3, fireZone: 6.0, edgeBlitz: 1.4, twoMan: 4.4, quarters: 4.7 },
+          endAround: { cover2: 2.6, cover3: 3.0, man: 5.5, blitz: 6.5, goalLine: 14.5, prevent: 6.0, fireZone: 2.0, edgeBlitz: 11.8, twoMan: 9.4, quarters: 2.7 },
+          reverse: { cover2: -0.1, cover3: 3.4, man: 2.9, blitz: 0.5, goalLine: 2.7, prevent: 3.3, fireZone: 0.4, edgeBlitz: -5.6, twoMan: 0.4, quarters: 1.5 },
+        },
+        goForTwo: [-10, -5, -2, 1, 5] as readonly number[], // points ahead after a late touchdown when two is worth trying
+      },
+    },
+    pose: {
+      releaseSec: 0.24, windSec: 0.125, followSec: 0.41, blendSec: 0.14, jointRate: 21, stepMps: 2, scrambleMps: 5.8,
+      // Set feet: hip drop, fore and aft stagger, leg splay. Arm angles in the torso frame.
+      receiver: { depth: 0.115, stagger: 0.245, wide: 0.08 },
+      linebacker: { depth: 0.15, stagger: 0.09, wide: 0.23 },
+      line: { depth: 0.285, stagger: 0.19, wide: 0.28 },
+      plant: { depth: 0.07, stagger: 0.205, wide: 0.11 },
+      start: { lean: 0.59, armL: -0.41, elbowL: 0.77, armR: 0.77, elbowR: 1.2, armOut: 0.2, nod: -0.18 },
+      read: { lean: 0.44, armL: 0.29, armR: 0.29, elbowL: 0.89, elbowR: 0.89, armOut: 0.34, nod: -0.17 },
+      threePoint: { lean: 1.4, armL: -0.28, elbowL: 1.5, armR: 1.52, elbowR: 0.14, armOut: 0.28, outR: -0.13, nod: -0.42 },
+      drive: { rate: 15, lift: 0.055, step: 0.095, lean: 0.62, punch: 0.25, arm: 1.49, elbow: 0.98, out: 0.36, turn: -0.19 },
+      tuck: { armR: -0.19, elbowR: 2.19, turnR: 0.03, out: 0.57 }, sprintLean: 0.13,
+      pocket: { lean: 0.1, twist: 0.38, armL: 0.51, armR: 0.51, elbowL: 1.97, elbowR: 1.97, armOut: 0.18, turnL: -0.43, turnR: -0.43 },
+      wind: { lean: -0.15, twist: 0.92, armL: 1.05, armR: 2.04, elbowL: 0.67, elbowR: 1.68, turnL: -0.67, turnR: -0.41, armOut: 0.2, outR: 0.96, look: -0.24 },
+      release: { lean: 0.22, twist: -0.43, armL: -0.45, armR: 2.48, elbowL: 1.5, elbowR: 0.17, armOut: 0.28, outR: 0.04, turnR: 0.12, roll: 0.16 },
+      follow: { lean: 0.49, twist: -0.68, armL: -0.66, armR: 1.39, elbowL: 1.21, elbowR: 0.55, armOut: 0.23, outR: -0.33, turnR: -0.52 },
+      give: { lean: 0.21, twist: 0.93, armL: 1.31, armR: 1.31, elbowL: 0.48, elbowR: 0.48, armOut: 0.09, turnL: -0.28, turnR: -0.28 },
+      giveSec: 0.19, pullSec: 0.43,
+      holder: { depth: 0.42, stagger: 0.27, wide: 0.1 }, // down beside the tee, both hands on the ball
+      receive: { x: 0, y: 1.77, z: 0.44 }, tip: { x: 0.26, y: 2.06, z: 0.15 },
+      reach: { low: 0.66, high: 1.66, lean: 0.88, back: 0.08, yaw: 1.38, neck: 0.52, look: 0.59, aimMin: 0.09,
+        readySec: 0.12, secureSec: 0.36, spread: 0.85, swatSec: 0.34 },
+      juke: { sec: 0.42, bank: 0.37, opposite: 0.53, arm: 0.87 },
+      stiff: { armL: 1.94, elbowL: 0.1, turnL: 0.33, armOut: 0.17, twist: -0.31, roll: -0.14 },
+      wrap: { sec: 0.27, lean: 0.97, out: 0.84, turn: -1.06, elbow: 1.33, arm: 2.18 },
+      dive: { sec: 0.43, height: 0.21, lift: 0.18, armL: 2.92, armR: 3.01, armOut: 0.18, kneeL: 0.95, kneeR: 0.41, nod: -0.79 },
+      fall: { restSec: 0.71, lift: 0.24, rebound: 0.065, bounceSec: 0.17, tuck: 0.75, kick: 0.42, flail: 0.57 },
+      dance: { rate: 11, bounce: 0.075, arms: 2.87, pump: 0.54, sway: 0.36, out: 0.57 },
+      slump: { lean: 0.39, nod: 0.61, armL: 0.42, armR: 0.42, elbowL: 0.14, elbowR: 0.14 },
+    },
+    gear: {
+      lineKg: 119, longSleeve: 0.29, buzz: 0.71,
+      // Right half of the shell, from stripe to stripe around the ear. Coordinates relative to the head joint.
+      rim: [[0.019, 0.239, 0.163], [0.096, 0.234, 0.13], [0.13, 0.227, 0.068], [0.13, 0.227, -0.062], [0.083, 0.222, -0.117], [0.019, 0.222, -0.133]],
+      dome: [[0.019, 0.313, 0.121], [0.082, 0.303, 0.095], [0.13, 0.275, 0.068], [0.13, 0.275, -0.062], [0.079, 0.297, -0.091], [0.019, 0.304, -0.112]],
+      crown: [[0.019, 0.348, 0.049], [0.019, 0.349, -0.04]],
+      ridge: [[0.077, 0.331, 0.048], [0.077, 0.33, -0.04]],
+      cheek: [[0.112, 0.074, 0.084], [0.114, 0.084, -0.057], [0.079, 0.101, -0.104], [0.019, 0.11, -0.119]],
+      ear: { y: 0.126, z: 0.012, radius: 0.024, inset: 0.006 },
+      decal: { x: 0.132, y: 0.219, z: 0.003, half: 0.055 },
+      cage: { top: 0.144, bottom: 0.075, hook: 0.04, corner: 0.155, nose: 0.195, wide: 0.124, post: 0.064, bar: 0.013, color: [0.12, 0.135, 0.145] },
+      pads: { waist: 0.194, shoulder: 0.306, neck: 0.176, front: 0.167, back: 0.147, panel: 0.145, hem: 0.119, seam: 0.402, edge: 0.529, top: 0.596, band: 0.032 },
+      number: { y: 0.331, width: 0.107, height: 0.222, stroke: 0.031, gap: 0.023, lift: 0.003 },
+    },
+    // src/sim/footballSim.ts. Meters, seconds, radians. A rating of par is an average player at his position: ratings only move a man off the numbers of his position, and k are how much one rating point is worth.
+    sim: {
+      rankEdge: 2.5, // points of rating the league's first is over par, and its last under it
+      stepSec: 1 / 60, frameSec: 0.25, maxSec: 15, par: 75, halfW: 24.38, back: 9.144, // frameSec: the most one step() catches up. back: how deep an end zone is
+      top: { QB: 7.7, RB: 8.7, WR: 9, TE: 8, OL: 7, DL: 7.4, LB: 8, CB: 9, S: 8.8, K: 7 }, accel: { QB: 8, RB: 11, WR: 9.5, TE: 8, OL: 6.5, DL: 7, LB: 8.5, CB: 9.5, S: 9, K: 7 },
+      radius: { QB: 0.38, RB: 0.38, WR: 0.36, TE: 0.42, OL: 0.46, DL: 0.46, LB: 0.42, CB: 0.36, S: 0.38, K: 0.36 }, topPer: 0.022, accelPer: 0.02,
+      brake: 14, fade: 0.8, startLuck: 0.12, turn: 10, cruise: 0.9, effort: 0.96, // brake: to slow down or cut. fade: how much of the push is gone at top speed. startLuck: how much quicker or slower off the mark a man is from one play to the next. cruise: a controlled player who is not sprinting. effort: everybody else flat out
+      pushMax: 0.05, pushTurf: 0.5, drainSec: 3.6, restSec: 9, carryBrake: [14, 9.5], // pushMax: the most two bodies are moved apart in a step. drainSec, restSec: a full sprint, and getting it back. carryBrake: brake for whoever runs with the ball, slow and flat out: a cut at full speed is a wide one
+      snapSec: 0.28, releaseSec: 0.24, // the ball gets to the quarterback, and leaves his hand this long after the throw starts
+      act: { throw: 0.6, handoff: 0.4, catch: 0.5, drop: 0.9, swat: 0.6, juke: 0.35, stiffArm: 0.5, dive: 0.5, tackle: 0.5, down: 1.5 }, // how long each moment lasts
+      hopSec: 0.55, hopH: 0.55, reachSec: 0.3, // a jump, and how long before the ball the hands go up
+      // pass, run, fill, open: the shortest and longest a block holds: for the quarterback, on a lineman and on anyone behind the line in a run, and out in the field. again: share of that against a rusher who is loose after againFrom sec. drift: m/s a pair moves. part: how much of a run block goes sideways, to open the hole, ahead: straight on. front: how far from behind a block may come. outside: how much sooner a rusher is loose when the quarterback runs around his side, rushed: the same for all of them when a runner sprints behind the line.
+      block: { reach: 1.05, hold: 0.92, lose: 1.7, beatenSec: 1.3, pass: [0.35, 4.4], run: [1.25, 3.7], fill: [0.62, 2.3], again: 0.3, againFrom: 1.2, open: [0.5, 1.5], k: 0.011, passDrift: 1, runDrift: 1.3, part: 0.55, driftK: 0.012, around: 0.35, ahead: 0.4, driftMin: 0.05, holeM: 1.5, stick: 5, front: 0.35, outside: 4, rushed: 1.8 },
+      backShade: 3, // yards outside a back that the man who has him lines up
+      lineUp: { front: 0.8, back: 2 }, // before the snap a person may walk a lineman, and anyone else, this close to the line: nobody blocks a man who starts right on it
+      swapCos: 0.5, // how close to the held direction a teammate has to be
+      // A blocked man's try takes mid sec off his block, more or less by how he compares with the blocker (k). Sooner than soonSec after they met or after the last one it adds cost instead.
+      shed: { mid: 0.45, k: 0.008, least: 0.3, most: 0.6, soonSec: 0.4, cost: 0.15 },
+      slip: { beaten: 0.55, mesh: 0.4 }, bump: 0.3, lunge: { aimM: 3, lead: 0.15, dive: 1.12, hit: 0.7, turn: 0.6 }, // slip: share of two bodies' width a man past his block, and a runner by the quarterback, need. bump: speed lost in running into someone. lunge: at a runner this close, where he will be in lead sec, at a share of top speed
+      // Handoffs. drawSec: how long a draw looks like a pass.
+      mesh: { reach: 1.3, sec: 0.42, drawSec: 0.7 },
+      pass: { g: 9.81, fromY: 2.05, catchY: 1.45, lob: 13.5, bullet: 23, lobSec: 0.42, lead: 2.6, leadPer: 0.05, minSec: 0.28, awaySec: 1.2, awayM: 4, awayUp: 0.5 }, // awaySec, awayM, awayUp: one thrown away is in the air this long, lands this far out, and this far upfield for each meter it goes across
+      // How far off a throw may land: base, more per meter and meter squared, with a rusher within pressM, for each m/s he runs, and for a bullet.
+      error: { base: 0.22, perM: 0.03, long: 0.0009, pressure: 0.55, pressM: 2.6, move: 0.06, bullet: 0.12, k: 0.016 },
+      // Odds when the ball arrives. contest: what a defender takes off a catch. idle, catch, swat: his share of that and of a pick with his hands down, going for the ball, and knocking it away. pick: interceptions, more when he is nearer than the receiver, fewer when he is farther, most when he is alone. mine: meters the receiver it was thrown to is better placed by.
+      catch: { reach: 1.4, base: 0.95, far: 0.5, contest: 0.45, hard: 0.05, k: 0.006, defend: 1.6, idle: { pick: 0.38, contest: 0.45 }, catch: { pick: 1.55, contest: 0.3 }, swat: { pick: 0.05, contest: 1.6 },
+        // The receiver: in stride, up for it, and going down with it. base: on top of the odds. contest, swat, pick: his share of what a defender does to it, swat when that one knocks at it. keep: his speed after it.
+        stride: { base: 0, contest: 1, swat: 1, pick: 1 }, up: { base: -0.03, contest: 0.35, swat: 0.5, pick: 0.6, keep: 0.55 }, secure: { base: 0.03, contest: 0.8, swat: 0.8, pick: 0.8, keep: 0.4 },
+        pick: 0.15, pickNear: 1.7, pickFar: 0.8, pickAlone: 0.3, swatAt: 0.25, mine: 0.3, close: 1.15, defendK: 1.5 },
+      lane: { reach: 0.85, low: 0.9, high: 2.7, swat: 0.4, pick: 0.13, againSec: 0.8 }, // a hand up in the way of a pass: heights from the feet
+      // hit, dive: extra reach of the two buttons, and hitP, diveP what they do to the odds. hitHard: how much harder a big hit is, from 0 to 1, safeHard: the hardest a plain tackle gets. juke, stiff: what the runner's moves do to them. Each move keeps moveKeep of his speed and takes moveSec to get over: until then the odds are off worse for him, and asking for another only makes him stumble. slow: the speed he keeps after breaking one. wrapSec, hardSec: from being caught to down.
+      tackle: { reach: 0.98, hit: 0.5, dive: 0.95, base: 0.76, hitP: -0.14, hitHard: 0.45, safeHard: 0.55, diveP: -0.14, k: 0.006, gang: 0.14, gangM: 1.7, juke: 0.55, stiff: 0.7, behind: 0.08, blocked: 1.8, blockedM: 1, most: 0.97, againSec: 0.9, slow: 0.62, wrapSec: 0.3, hardSec: 0.07, hardV: 11, drag: 5, stumbleSec: 0.9, moveSec: 1.2, moveKeep: 0.82, stumble: 0.97, off: 0.12, sidestep: 1.5 },
+      fumble: { base: 0.002, hard: 0.045, sack: 0.02, k: 0.0004, up: 2.6, out: 2.4, bounce: 0.45, grabM: 0.75, grabY: 0.7, soonSec: 0.3, scoopM: 2.2, tired: 0.02, tiredAt: 0.2 }, // tired: more with less stamina left than tiredAt
+      hold: { ahead: 0.25, side: 0.22, y: 1.05, front: 0.35 }, ballR: 0.09, // where the ball is on a runner. front: how far ahead of him it counts
+      dead: { walk: 1.5, moodSec: 0.7, moodM: 7, huddle: 5 },
+    },
+    // src/sim/footballAi.ts: how everyone without a person thinks.
+    ai: {
+      every: 3, arrive: 3.5, react: 0.3, reactPer: 0.004, reactSpread: 0.08, // every: steps between choices of who to block, where to run and whom to throw to
+      skill: { easy: { react: 1.6, error: 1.75, eye: 0.42, pace: 1.35, shed: 0, learn: 0, sense: 0, away: -9 }, normal: { react: 1.15, error: 1.15, eye: 0.2, pace: 1.1, shed: 0.35, learn: 0.5, sense: 0.7, away: -0.45 }, mates: { react: 1, error: 1, eye: 0.14, pace: 1, shed: 0.35, learn: 0.5, sense: 0.7, away: -0.45 }, hard: { react: 0.9, error: 0.68, eye: 0.02, pace: 0.9, shed: 0.4, learn: 0.5, sense: 0.7, away: -0.25 } }, // mates: whoever plays with a person, at any difficulty. eye: seconds the quarterback misjudges how open a man is by. pace: how long he takes over it. shed: tries a second to get off a block. learn: share of his reaction time a defender saves against a play he knows. sense: how much a quarterback goes by a defense he knows, and feels its rushers coming. away: out of time, he throws it away when nobody is open by this many seconds
+      learn: { free: 1, full: 2 }, // a play among the last few this often is still new, and this many more and they know it
+      hands: { sec: 0.26, tight: 1.1, better: 3 }, // how a receiver takes it is settled this long before: a defender this close at the end is tight, and he goes up over one he is this many points better than
+      cutSec: 0.8, extendYd: 45, farLegYd: 5, // a cut is remembered this long. A route whose last leg is longer than farLegYd goes on that way
+      man: { inside: 0.55, over: 0.9, close: 0.1, spy: 4 }, zone: { deepYd: 12, over: 3, lean: 0.75, shift: 0.4 }, flow: { sec: 0.2, effort: 0.6, past: 1.6, lean: 0.35, edge: 3.8, edgeLean: 0.3, fill: 1.5, deepLean: 0.5 },
+      rush: { arc: 0.32, arcMax: 1.8, contain: 1.5, containM: 2.6 },
+      // coming: a man who should cover but goes at the quarterback this fast, m/s, gets a blocker, from as far as wide
+      pocket: { back: 1.5, squeeze: 0.88, area: 4.6, help: 2.6, coming: 3.5, wide: 4.9 }, lead: { area: 6.5, wide: 14, ahead: 5 },
+      pursue: { deep: 0.18, deepMax: 3, wide: 0.22, wideMax: 2.6, wideFrom: 4, apart: 1.3, squareM: 4.5, square: 0.72 },
+      air: { extra: 3, rally: 1.5, rallyEffort: 0.95, jumpSec: 0.24, jumpM: 1.5, pickM: 0.2, laneSec: 0.22, guessSec: 0.6 }, // guessSec: how far ahead of a receiver they break while the arm is still going back
+      // The back when he goes out for a pass: over meters past him (give: more of it from a deep zone, by the yard), at least line past the line. A quarterback running with it: outside the box, or there in read sec, a blocker cannot hold the end and the first man comes. near: meters from the line, the same way, for the second.
+      back: { over: 1.2, give: 0.25, lead: 0.6, line: 1.2, wide: 2.6, near: 3 }, edge: { box: 3.6, read: 0.35, lead: 0.7, near: 3.5, spare: 3 },
+      // need: seconds a receiver has to be open by, less as time runs out (needLate) or with a rusher near (press). perM, brave: what a long throw is worth. dump: a rusher this near and it goes to the best there is. feel: how much of those distances he notices, by play. extraM: the same for a man who left his cover to come after him.
+      qb: { drop: 6.4, quickDrop: 5.6, underDrop: 1.4, first: 1.1, quick: 0.8, read: 0.5, late: 3.6, need: 0.4, needLate: -0.05, press: -0.2, pressM: 3, blitzM: 6.5, extraM: 9, blitzSec: 1.7, perM: 0.016, enough: 0.45, brave: 0.007, lane: 0.3, slideM: 3.6, slide: 0.75, scramSec: 2.8, scramM: 2.3, scramLane: 5.5, giveUpSec: 4.4, dumpM: 2.1, dumpBlitzM: 4.3, feel: [0.3, 1.1] },
+      runner: { burst: 0.3, turns: [0, 0.3, -0.3, 0.65, -0.65, 1.05, -1.05, 1.5, -1.5], looks: [1.4, 3.2, 5.5], weights: [0.95, 0.6, 0.3], forward: 1.8, near: 1.2, held: 0.6, soft: 1.1, keep: 0.4, edge: 1.2, edgeCost: 1.6, mates: 0.35, jukeM: 2.1, jukeRate: 2.2, stiffM: 1.35, stiffRate: 2, diveM: 1.6 },
+      tackler: { hitM: 1.6, hitRate: 1.2, diveM: 1.9, diveRate: 4 },
+    },
+    // src/sim/footballView.ts. Meters over the turf, radians, and rates per second.
+    view: {
+      fovDeg: 60, fovMax: 88, lookY: 1.1, callDrop: 3.4, // the camera looks this high over the turf
+      set: { margin: 1.3, marginD: 2.2, behind: 8.5, behindD: 8, ahead: 7, height: 5.4, follow: 0.3, lookY: 2.4 }, // before the throw: room beside the widest men from their middle, behind the one furthest back (so the hint covers nobody), and how much it moves sideways with him. ...D: on defense. lookY: higher, so the offense stands lower in the picture
+      chase: { behind: 7.4, ahead: 4.5, lead: 0.55, margin: 3, height: 3.9, heightMax: 8, rise: 0.08, back: 0.08, pullMax: 11, farMax: 34 }, // lead: how far on from the one behind to the one in front it looks
+      rest: { center: 0.78, dist: 14.5, height: 5.2, rise: 0.5, lookMaxY: 5.5 },
+      kick: { back: 5.6, height: 1.9, ahead: 9, aside: 0.13, lookY: 2.5, lookMaxY: 6.5, rise: 0.75 },
+      rate: 4.2, turnRate: 2.4, zoomRate: 2.2, calmRate: 9, maxSpeed: 30,
+      look: { yaw: 0.45, pitch: 0.16, homeRate: 1.3, sensitivity: 0.0016 },
+      shake: { fade: 6, rate: 55, hit: 0.16 },
+      bounds: { side: 26, south: -8.8, north: 100.2, low: 1.1, high: 13, lift: 0.3, liftMax: 2.6, near: 8.5 }, // between the benches and in front of both goalposts, which would stand in the picture. lift: higher by this much for each meter it is held off. near: what it opens up for is this much nearer than what it looks at
+      nearM: 0.3,
+    },
+    // src/systems/footballGame.ts, footballPlayers.ts, footballField.ts and stadiumOnly.ts
+    game: {
+      ring: { color: [0.75, 1, 0.2], height: 2.4, radius: 4, farWidth: 0, sink: 0.2 }, // the lime ring at midfield
+      stepHz: 60, maxSteps: 8,
+      bulletSec: 0.5, lobSec: 0.12, // a throw key held this long is a full bullet, and let go before this a lob
+      snapWaitSec: 2.6, snapM: 0.8, // the snap waits at most this long until everyone is this near their place
+      moodSec: 1.5, scoreMoodSec: 2.9, // glad or sorry after the whistle before they head for the next line up
+      walk: { slow: 1.7, fast: 8.2, closeSec: 0.85, hurrySec: 0.6, wholeSec: 3.4, near: 0.25, accel: 9, turn: 9, apart: 0.75, farM: 42 }, // wholeSec: the longest way takes no longer than about this. farM: further than this they are simply there
+      line: { offense: 0.9, defense: 1.2 }, bench: { side: 27.5, spread: 1.6, far: 14 }, // where they wait off the line for the call, and where men come on and go off
+      settle: { set: 0.8, setMin: 2.4, setMax: 8.6, live: 10.5, run: 0.35, act: 0.15 }, // catching up with the play: seconds to close the gap before the snap, and the most m/s before and after it. act: how far off the news a pose may be before it jumps
+      ballEase: 16, ballGlideM: 3, spiral: 22, // how fast the ball gets into new hands, and its turns in the air, rad/s
+      marks: { lift: 0.1, scrimmage: [0.16, 0.42, 1], first: [1, 0.86, 0.1], width: 0.24, alpha: 0.9 },
+      job: { color: [1, 0.86, 0.1], alpha: 0.3, width: 0.32, dash: 0.7, gap: 0.9, head: 0.9, sides: 40, route: { color: [1, 1, 1], alpha: 0.55, width: 0.2 }, run: { wideYd: 5, behindYd: -3.5, bend: 1.15, pastYd: 6 }, ring: { color: [1, 0.82, 0.25], alpha: 0.85, inner: 0.58, outer: 0.74 } }, // what your defender is to do, the called play, and the ring under your man. gap: how far from both men a line ends
+      kick: { gap: 1.45, line: -0.7, rush: 0.9, holder: [-0.35, -0.55], runSec: 0.85, inM: 4, lineM: 0.35, lineSec: 2.5, seeSec: 2.3 }, // inM: everyone comes in from no further than this. lineM, lineSec: in place this near, or after this long whatever happens. seeSec: a friend sees the ball fly at least this long before the result
+      punt: { back: 9, flySec: 2.3, peak: 15 },
+      momentSec: 2.6, lineSec: 3.4, finalSec: 1.6, fadeMs: 220,
+      stadium: { chunk: [-5, -4] as const, around: 1 }, // the chunk it is in, and how many around it still show their ground and plain blocks
+      reachM: 3.2, // hands go to a loose ball or a pass this near
+      darkSec: 0.35, buildMs: 12, // the fade stays this long after a game is made, and the time a frame of it goes to building the stands
+      settleSec: 0.7, // drawn for this long even when a menu is up, so there is a picture behind it
+      flood: { power: 0.35, below: 0.55, dim: 0.3 }, // floodlight on the helmets and numbers, how much of it comes back up from the turf, and what skin and cloth give up of theirs, or the night bloom turns bare arms and white pants to neon
+      bigHit: 0.85, bigGain: 15, // when the announcer mentions a tackle, and yards that get the stands up
+      waitBack: 9, // the view while a play is called: how deep your defender is taken to be
+      buzzRate: 0.35, moodEase: 0.5, badgeY: 2.35, youGap: 0.12, // over the turf, and over the top of your own man's helmet
+    },
+    // src/systems/footballBoard.ts: the game on the two video boards. screens: the front of each stadiumScreen slab of shared/fitStadium.ts in the stadium's grid, meters, y over its base, bearing: the way it faces off the grid.
+    board: {
+      screens: [{ u: -473.8, w: -467, y: 15.8, width: 26, height: 9.8, bearing: 180 }, { u: -607.136, w: -428.661, y: 17.1, width: 19.6, height: 9.8, bearing: -40 }],
+      bezel: 0.25, proud: 0.08, // the dark frame left around the picture, and how far it stands off the screen: far enough that the two never flicker
+      width: 1024, gutter: 4, // pixels: the sheet both pictures are on, one over the other
+      cardSec: 4, // a big moment fills the board this long
+      back: "#0b0c10", white: "#ffffff", clock: "#ffd23f", anisotropy: 8, minContrast: 4.5, // the second line of a card is in the team's second color when it reads at least this well
+      // Shares of the height of a picture, or of its width where it says so.
+      layout: {
+        top: 0.56, gap: 0.02, middle: 0.26, who: 0.43, // the row of teams, the clock's share of the width, and of a team's panel the part with the logo and the name
+        crest: 0.32, crestY: 0.18, logo: 0.8, name: 0.24, nameY: 0.45, nameAlone: 0.32, score: 0.6, quarter: 0.28, quarterY: 0.15, clock: 0.34, clockY: 0.41,
+        down: 0.42, downY: 0.76, ball: 0.27, ballTilt: -0.35, ballSlim: 0.6, pad: 0.04, drop: 0.035, // downY: a little high, since the building in front hides the foot of the north board. drop: capitals sit this share of their size under the middle of the line
+        card: 0.5, cardY: [0.29, 0.73], band: 0.035,
+      },
+    },
+    // src/systems/footballAudio.ts. Hz, seconds, and gains from 0 to 1.
+    sound: {
+      nearM: 25, // full volume this close to the camera, then half at twice as far
+      max: 6, gapSec: 0.07, // sounds of the field at once, and between two of a kind. The whistle, the horn and the kick always play
+      gain: { count: 0.5, snap: 0.45, pads: 0.3, throw: 0.8, catch: 0.5, drop: 0.35, swat: 0.6, handoff: 0.55, tackle: 0.75, broken: 0.35, whistle: 0.09, horn: 0.16, tick: 0.12 },
+      pads: { hits: 8, delay: 0.22, spread: 0.32 }, // the lines meeting: knocks in the clatter, and how long after the snap they start and go on
+      whistle: { hz: [2850, 2888] as const, sec: 0.85 }, // two notes this close beat like the pea in a real one
+      horn: { hz: [233, 294, 349] as const, sec: 1.1, bright: 1500 },
+      bigHit: 0.75, // a tackle this hard (0 to 1) also goes boing, and the stands notice
+      crowd: {
+        // The noise that never stops. low, high: its two bands. gain at mood 0 and 1, and what tension adds. easeSec: how slowly it follows the mood.
+        low: 480, high: 1350, gain: [0.1, 0.24] as const, tension: 0.2, bright: [0.25, 0.8] as const, easeSec: 0.7, everySec: 0.2, fadeSec: 1.8,
+        churn: [{ hz: 0.23, by: 0.16 }, { hz: 0.61, by: 0.1 }] as const, // slow waves in it, as a share of its gain
+        cutSec: 0.25, corner: 0.22, // fading one cry for the next, and how loud the visitors' few fans are next to everyone else
+        longSec: 1.1, bigYards: 15, // a pass in the air this long gets the "ohhh", and a gain that counts as a big one
+        // One shout by everybody. hz: the voices' notes. slide: where they end, times that. from, to: the two vowel bands. noise: breath next to voice. attack: share of its length.
+        cries: {
+          roar: { voices: 14, hz: [170, 480] as const, slide: 1.12, from: [650, 1700] as const, to: [900, 2100] as const, noise: 1.5, attack: 0.12, sec: 3.6, gain: 0.5 },
+          groan: { voices: 12, hz: [120, 260] as const, slide: 0.62, from: [680, 1050] as const, to: [380, 720] as const, noise: 0.5, attack: 0.1, sec: 1.9, gain: 0.5 },
+          boo: { voices: 14, hz: [95, 185] as const, slide: 0.94, from: [340, 760] as const, to: [300, 680] as const, noise: 0.25, attack: 0.2, sec: 3.2, gain: 0.45 },
+          ohhh: { voices: 12, hz: [140, 300] as const, slide: 1.5, from: [420, 820] as const, to: [720, 1150] as const, noise: 0.5, attack: 0.85, sec: 1.5, gain: 0.45 },
+        },
+        // How much the stands care, 0 to 1. The first line is what is seen during a play, the rest what the whistle meant.
+        react: {
+          air: 0.6, longCatch: 0.7, turnover: 0.9, drop: 0.35, swat: 0.4, hit: 0.45, bigGain: 0.65,
+          gain: 0, loss: 0.3, firstDown: 0.4, incomplete: 0.2, sack: 0.65, touchdown: 1, fieldGoal: 0.7, missed: 0.7, extraPoint: 0.35, twoPoint: 0.75, tryFailed: 0.5,
+          safety: 0.9, interception: 0.8, fumble: 0.8, downs: 0.8, punt: 0.25, touchback: 0.25,
+        },
+      },
+    },
+    // src/ui/footballHud.ts. Seconds left on the play clock when it turns red, how far in from each side the arrow to the ball stays (px, clear of the score bug and the hint),
+    // and how long a screen ignores Enter and Space after it opens, so a juke mashed at the whistle does not press Play Again.
+    hud: { card: { edge: 0.65, black: 0.1, lifted: [0.17, 0.17, 0.17] as const }, /* the edge along the foot of a team card is this share of its color. A team with nothing brighter than black in its color gets a lifted card, so its edge shows */ lateSec: 5, touchFrom: 0.15, bulletFrom: 0.75, /* throw power that shows as a touch pass and as a bullet */ arrowInset: { left: 40, top: 110, right: 40, bottom: 120 }, badgePad: 20, guardMs: 500 },
+    crowd: {
+      seed: 187083441, spacing: 0.73, aisleClear: 0.43, rowInset: 0.46,
+      // Limits in the stadium grid, inside the press box, south suites and angled video board.
+      limits: { westW: -535, southU: -625, westU: -594, eastU: -599, southW: [-492, -439] },
+      // A strip of fans is stripSeats seats long at most and leans back by lean. rows: how many stand on one modeled step, rowGap apart and rowRise up. person: the width of one.
+      stripSeats: 4, lean: 0.12, rows: { east: 3, west: 3, south: 2 }, rowGap: 1, rowRise: 0.45, person: 0.5, size: 0.08, shade: 0.18,
+      // The painted sheet: people in a row, pixels for each, rows of home fans and of visitors, and the clear pixels over each row. The rest in meters or as a chance.
+      sheet: {
+        people: 32, px: 32, rowPx: 96, clearPx: 10, home: 7, visitor: 3, empty: 0.05, armsUp: 0.12, hats: 0.3, sway: 0.08, shoulder: 0.88, width: 0.43, head: 0.12, foot: 0.4,
+        skin: [[0.94, 0.77, 0.64], [0.86, 0.66, 0.5], [0.66, 0.46, 0.33], [0.42, 0.28, 0.2]] as const, hair: [[0.12, 0.09, 0.07], [0.26, 0.16, 0.1], [0.5, 0.35, 0.18], [0.62, 0.6, 0.58]] as const,
+      },
+      primary: 0.48, secondary: 0.32, neutral: [[0.96, 0.95, 0.91], [0.92, 0.91, 0.85], [0.77, 0.53, 0.38], [0.54, 0.34, 0.21], [0.32, 0.36, 0.44]],
+      cheerSec: 3.6, thirdSec: 2.5, fadeSec: 0.38, jump: 0.23, jumpHz: 1.85, slump: 0.23,
+      waveEvery: 48, waveSec: 7, waveWidth: 0.09, stir: 0.46, phase: [6.3, 9.7],
+      sideline: {
+        apron: 0.54, playersPerGroup: 6, groups: [-25, -13.5, -4, 7, 14, 26], spacing: 1.08,
+        turn: 0.32, size: 0.12, playerOut: 2.7, stagger: 0.65, benchOut: 4, coolerOut: 3.9, coachOut: 1.75, mascotOut: 1.65,
+        markerOut: 0.7, pylonOut: 0.12, coachAt: [-6, 12], mascotAt: 0, coolerOffset: 2.8, orange: [1, 0.27, 0.025], white: [0.96, 0.95, 0.92], black: [0.07, 0.07, 0.08],
+        cheerArm: 2.7, slumpLean: 0.38, slumpNod: 0.42,
+      },
+    },
+    // src/net/footballLink.ts, playing a friend. joinSec: a relay that has not answered by then does not know football. The relay closes a connection over 60 messages a second, poses included.
+    net: {
+      snapHz: 10, padHz: 15, idleHz: 4, maxHz: 30, // snapshots, a pad that changed, one that did not, and the most however fast the keys go down
+      joinSec: 4, quietSec: 2, handSec: 20, // no answer, "waiting for them", and the AI takes over
+      staleSec: 1, frameSec: 0.25, // a press or a sound that waited this long is dropped, and the most one frame may count toward the times above
+      easeSec: 0.125, leadSec: 0.2, leadMps: 8, leadBackMps: 2.5, // the friend's screen: a snapshot is reached in this long, a little over the time between two. How far ahead of the news your own man may run at most, and how fast he gets there, or after a block or a tackle
+      queue: 64, rttBlend: 0.2, // most of anything kept waiting, and the share of a new round trip time in the shown one
+    },
   },
   // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
   fieldGoal: {
@@ -2960,10 +3353,13 @@ export const CONFIG = {
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
-    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12, levelM: 5, // levelM: a road this far above or below you is on another level
+    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, hiddenMin: 14, looks: 12, warmSec: 2, spawnAttempts: 40, gap: 12, levelM: 5, // levelM: a road this far above or below you is on another level
     speed: 7, limitShare: 0.65, minSpeed: 4, busy: 20000, quiet: 0.2, // limitShare of the posted limit is what cars drive, never under minSpeed; busy: cars a day that draws the most traffic, quiet the least share
     accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6, steer: 0.7, // steer: most sideways meters per meter driven
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
+    // looks: the most cars that look for a place to turn up in one frame, once the opening fill of warmSec is over.
+    // hiddenMin: how near a car may turn up where the player cannot see it happen, on a packed night downtown
+    wheelsFar: 90, // m past which a car is drawn without its wheels
     honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1], [0.45, 0.47, 0.5], [0.16, 0.36, 0.22]] as const,
     // Body types and where their wheels sit: axleF and axleR m along the car from its middle, wheelX m out from the centerline, wheelR the tire radius.
@@ -2979,15 +3375,55 @@ export const CONFIG = {
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
     shuttle: { color: [0.93, 0.92, 0.88] as const, everyM: 170, dwellSec: 8, clearM: 26, doorSide: 1.9, doorZ: 2.2, boardM: 16, board: 3, off: 2, missM: 30, missSec: 2.6 }, // the campus shuttle: meters between stops, seconds at one, and who gets on, off or misses it
   },
+  // Lamps of every car that drives (src/systems/carLights.ts). day: their strength in daylight, 1 at night. head and tail: light color, past 1 so it blooms like the street lamps; brake: how much
+  // brighter the tail lights get. halo: m of glow around a lamp's face, less on a small lamp (haloShare of its longer side), ahead: m it floats off it; core and falloff: how wide the hot middle is and how fast the glow fades. texture: px of the two drawn shapes.
+  // pool: the light on the road from start m ahead of the lamps; apart, spread (near, far), rise and fade are shares of its width and length. step: m the ground may differ from the car's own slope before it is left out. over: m of bumps in the road mesh the light still lies over. resample, resampleYaw: m and radians a car moves before the ground under its pool is read again.
+  carLights: {
+    day: 0.4, head: [2.6, 2.35, 1.9] as const, tail: [1.1, 0.06, 0.035] as const, brake: 1.7, halo: 0.22, haloShare: 1.2, ahead: 0.06, core: 1.5, falloff: 2, texture: 64, brakeAcc: 2, stopped: 0.3, // brakeAcc: m/s^2 of slowing down that counts as braking, stopped: m/s under which a car stands on the brake
+    pool: { start: 0.3, length: 16, width: 7, lift: 0.04, over: 0.2, shrinkMost: 0.15, step: 1.2, resample: 0.75, resampleYaw: 0.06, apart: 0.11, spread: [0.08, 0.27] as const, rise: 0.12, fade: 1.5, color: [0.5, 0.46, 0.37] as const },
+    // The same light on walls and people (src/world/carBeams.ts), read from a map of span m and size px round the camera. reach, wide: how much longer and wider than the pool. height: m over the road where the
+    // light starts to fade and is gone. wrap: how far it bends round a body. hyper: takes the lamp tint of the Hyper style back out.
+    beams: { size: 320, span: 160, reach: 1.9, wide: 1.6, spread: [0.12, 0.3] as const, fade: 1.2, height: [1.1, 3.2] as const, wrap: 0.2, strength: 3, color: [1, 0.93, 0.78] as const, hyper: [1, 0.95, 0.76] as const },
+  },
   // Parking lots round campus (src/props/parkingLot.ts, public/world/parking.json), m. sparse: a lot whose own lanes fill less than this share of it gets
   // rows of ours. share: stalls with a car. near and far: full cars this close, plain ones that far. piece: a big lot is shown in squares of this size.
-  parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.1, clearWall: 0.5, clearRoad: 0.4 },
+  lotCars: { far: [60, Infinity] }, // storefront lots (src/world/lotCars.ts): full cars this close, plain ones past that
+  parkingLots: { stall: { width: 2.7, length: 5.2 }, aisle: 6.6, sparse: 0.22, share: 0.42, near: 32, far: 190, piece: 48, line: 0.14, clearWall: 0.5, clearRoad: 0.4 },
   // Cars standing in the bookstore lot (src/world/shopLotCars.ts). share is how many of the marked bays are taken, jitter (m) and skewDeg
   // keep the row from looking stamped, axle is how far from its middle a car touches the ground and carries a collider.
   parkedCars: {
     grid: 58.7, share: 0.62, jitter: 0.3, skewDeg: 5, axle: 1.35, lift: 0.1, colliderR: 0.95, colliderH: 1.5, viewDistance: 260,
     kinds: ["sedan", "suv", "hatch", "suv", "sedan", "pickup"] as const,
     colors: [[0.9, 0.9, 0.89], [0.12, 0.12, 0.14], [0.55, 0.57, 0.6], [0.8, 0.81, 0.83], [0.16, 0.24, 0.4], [0.5, 0.1, 0.1], [0.3, 0.32, 0.34]] as readonly (readonly [number, number, number])[],
+  },
+  // Campus Grand Prix, a single flying tour from the Formula SAE car. All distances in meters, speeds in m/s.
+  grandPrix: {
+    startM: 9, pitM: 4, countdownSec: 3, dial: { maxMph: 160, labelMph: 20 },
+    // Temporary decks rise over the garden rail and the Divinity courtyard, then meet the ground again.
+    decks: [
+      { z: -231, halfM: 14, west: 122, east: 130, top: 5.85, climb: 0.13, descent: 0.17 },
+      { z: -233, halfM: 14, west: 188, east: 202, top: 2.18, climb: 0.11, descent: 0.19 },
+    ], deckEaseM: 3,
+    relay: { gates: 12, reachM: 45, slackSec: 4, maxAvgMps: 70 },
+    // The braking envelope looks ahead through each bend. An inside line preserves more speed.
+    maxSpeed: 68, minCorner: 26, accel: 22, coast: 7, brake: 34, autoBrake: 29, lateralG: 4.1,
+    bendM: 12, cueM: 24, minCueM: 14, cueRad: 0.18, cornerLoss: 0.24, edgeLoss: 0.10,
+    sideM: 1.5, steerRate: 6, centreRate: 2.88, understeer: 0.55, sweepSpeed: 16, recoverySpeed: 12,
+    // Medium and Hard steer across the lane. Hard holds the line the player picks on a straight.
+    manual: {
+      Medium: { steerRate: 8, lateralMps: 4.8, centreRate: 1.05, drift: 0.58, curbLoss: 0.11 },
+      Hard: { steerRate: 11, lateralMps: 6.1, centreRate: 0, drift: 0.82, curbLoss: 0.22 },
+    },
+    curbStart: 0.86, mapStepM: 5, mapHz: 30, streamBudgetMs: 2,
+    previewM: 320, previewStepM: 32, prepareChunks: 3,
+    camRate: 10, camLeadSec: 0.115, camPitchDeg: -12,
+    // Temporary paint on the existing paving. Clear the course locally for the time trial.
+    halfM: 2.65, edgeM: 0.14, kerbM: 0.42, kerbLengthM: 2, paintLift: 0.035, matLift: 0.15, matGrade: 0.035, matStrips: 5, reflectivity: 0.28, trafficM: 5, crowdM: 3.1,
+    stadiumApron: { x: -574, z: -355, radiusM: 6, lift: 0.21 }, // raised concrete at the FirstBank entrance
+    sectionM: 96, ahead: 3, behind: 1,
+    lineHalfM: 0.19, apexM: 0.72, lineSmoothingM: 6, lineColor: [0.06, 1, 0.83], lineLift: 0.045,
+    arrowEveryM: 9, arrowHalfM: 0.78, arrowDepthM: 1.05, arrowStrokeM: 0.56, gridRows: 3, gridCols: 14,
+    gold: [1, 0.66, 0.12], white: [1, 0.97, 0.87], black: [0.055, 0.055, 0.07],
   },
   // A drivable Formula SAE car after the Vanderbilt Motorsports photos, parked on the lawn south of Featheringill (src/world/fsaeMesh.ts).
   // Wheelbase 1.55 m and track 1.24 m like a typical student car. park: building grid frame (grid bearing, u, w) and yawDeg off the +w
@@ -3075,7 +3511,11 @@ export const CONFIG = {
     moon: { radiusM: 1.5, maxDeg: 16, riseFrom: 0.2, riseSec: 1.3, overHead: 0.5, overSkyline: 0.35, color: [0.86, 0.87, 0.84] as const }, // overHead and overSkyline are shares of its radius. radiusM: its size measured at the player. riseFrom: share of the way to night
     music: { at: 0.45, gain: 0.7, inSec: 0.15, outSec: 0.6 },
   },
-  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  // What the dot in the middle of the screen is on (src/player/pointing.ts), meters. reachM: how far past the player it looks, in steps of stepM. underM: things also
+  // count that far under their foot. doorM: how far off a doorway still counts, doorTallM: least height of one. The rest are half the width and the height of a
+  // seat and of a parked bike or scooter. through: added for an open door seen through its doorway, so a chair behind it comes first.
+  pointing: { reachM: 4, stepM: 0.04, underM: 0.15, doorM: 0.2, doorTallM: 2.3, seat: [0.42, 1.1] as const, ride: [0.7, 1.25] as const, leafM: 0.16, through: 20 },
+  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -3111,7 +3551,16 @@ export const CONFIG = {
   },
   // Dogs out for a walk: how many, how far the leash lets them, the pull of a squirrel (m), and the odds a tick that a passer by within petM stops to say hello.
   dogs: { count: 4, leash: 2.3, heel: 0.8, speed: 5, ease: 4, squirrelM: 7, petM: 4, petOdds: 0.3, barkSec: [1.2, 5] as const, far: 95, stride: 0.55 },
-  roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, everySec: 0.5 },
+  roomPeople: {
+    fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, everySec: 0.5,
+    // Where people can walk on a floor (src/props/roomGrid.ts), meters: squares of cell out to reach from the player; floor within level of the feet; anything between over and head above it blocks, a body's half width around; snap: how far from open floor somebody may stand.
+    grid: { cell: 0.2, reach: 32, level: 0.12, over: 0.3, head: 1.7, body: 0.26, snap: 1.2 },
+    // Those on their feet (src/systems/roomStrollers.ts). Pairs that run from an ordinary room to a Broadway bar at night: max people, times the graphics tier's crowdMul, and floor each has (m2), none on less than leastM2.
+    // Meters: clearM and apartM, from the player and from each other when put about the room; roomM, somebody this near ahead is walked round (round: forward and sideways) for patience seconds; gapM, between two who talk, talkM, how near a neighbor to talk to; farM, how far they go.
+    // Shares: moving when the player comes in, leave by a door next, join somebody, look at a phone. wait, arrive: seconds standing, and between two who come in. The floor is looked over again recentreM away, or otherFloorM up or down after settleSec.
+    stroll: { seed: 9090, max: [22, 44] as const, m2: [16, 5] as const, leastM2: 14, clearM: 2, apartM: 1, roomM: 0.75, round: [0.5, 0.85] as const, patience: 2.5, gapM: 0.95, talkM: 1.5, farM: [3, 26] as const, pace: [0.75, 1.25] as const,
+      moving: 0.6, leave: 0.18, join: 0.35, phone: 0.4, wait: [3, 11] as const, arrive: [1.5, 6] as const, recentreM: 18, otherFloorM: 0.6, settleSec: 0.5, doorM: 1.1, doorSec: 1.5, nearM: 9, day: [0.82, 0.88, 0.95] as const, night: [0.06, 0.07, 0.12] as const },
+  },
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
   startSpots: { jitter: 4, anchors: [[-75.5, -43.6], [-90, -58], [-103, -73], [-85, -72]] as readonly (readonly [number, number])[] }, // fresh players appear near a random anchor on Alumni Lawn (meters), then jitter by +/- this many m. Anchors are estimates, check them in game.
@@ -3129,10 +3578,14 @@ export const CONFIG = {
   },
   mySchedule: { autosaveMs: 1200, minLoadMs: 600, maxClasses: 30, maxFileBytes: 5_000_000, maxPages: 6, lineTolerance: 2, maxPasteChars: 20_000 }, // limits for the class schedule import; lineTolerance is PDF units within which text counts as one line
   account: { ...SUPABASE, emailDomain: "vanderbilt.edu", codeLength: 6, passwordMin: 8, resendSec: 60 },
-  net: { botClockCreepMs: 1, hitGapMs: 300, url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
+  net: { botClockCreepMs: 1, hitGapMs: 300, url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 8, minSendHz: 3, playersPerRateStep: 10, delayMs: 200,
+    // Distance tiers for client send rate and per-remote interpolation delay, plus idle heartbeat to save relay quota.
+    nearDistM: 40, midDistM: 120, midSendHz: 4, farSendHz: 1, midDelayMs: 300, farDelayMs: 1100, delayEaseRate: 4,
+    idlePosEpsM: 0.05, idleYawEpsRad: 0.05, idleSpeedEps: 0.05, idleHeartbeatSec: 2,
+    lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
     // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
     steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
-    tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
+    tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, markColors: { real: "#7dffa0", bot: "#ffb35c" }, teleportM: 30 },
   // tools/build/roads.ts. Meters and radians. signalMerge: signal nodes this close are one light; cityMatch: how far the city's point may be from
   // the map's; signalReach: junction nodes a light controls; merge: street nodes this close are one junction; armLook: how far out an arm's heading is
   // read; armMin: shorter is a stub; legAngle: roads leaving within this are one leg; minHalf and setback: the stop line is setback behind the crossing road's edge,
@@ -3144,7 +3597,7 @@ export const CONFIG = {
   // their ranges; leftSec is the least left arrow, walkMin the least walk sign, walkFt a walker's speed in ft/s. mainGreen and sideGreen are above the
   // policy's least (10 and 7 s). minCross: half the least width a walker is given time for. wander: how far to the side of an arm a car still counts.
   // stopSec: wait at a stop sign; giveWay: a car this near on the other street has priority; patienceSec: then the driver goes anyway.
-  junctions: { reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
+  junctions: { lightM: 350, lightMoveM: 20, /* lights farther than lightM are under a pixel and left out, looked at again every lightMoveM */ reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
     minCross: 5, nose: 2.2, armAngle: 0.6, wander: 5, brakeReach: 4, stopSec: 1.5, giveWay: 24, patienceSec: 10,
     // The model, in meters: a mast arm on the far side with a light over each lane, and walk signals at each end of a crosswalk (walkIn from the stop line).
     pole: { height: 6.4, armY: 5.9, radius: 0.13, armRadius: 0.1, reach: 1.4, maxOut: 9 }, maxHeads: 4, headY: 5.6, farSide: 3.5, walkIn: 3, walkPost: 2.9, lampGap: 0.36,
@@ -3180,6 +3633,9 @@ export const CONFIG = {
     // Near plane (m). A tiny one leaves so little depth precision far away that roofs and walls flicker, so drone, helicopter and
     // flight views higher than airAboveM over the ground use a larger one. On foot it stays small, so walls never clip.
     nearM: 0.1, airNearM: 1, airAboveM: 15,
+    // First person sits at the avatar's own eyes (eyeTarget in src/player/cameraRig.ts). lowM: a pose that takes them this far under standing
+    // height takes the view along, a running crouch does not. minM: lowest view, clear of the floor. rate: 1/s easing between heights.
+    firstEye: { lowM: 0.25, minM: 0.3, rate: 10 },
     // Third person feel (src/player/cameraRig.ts). The point the camera orbits trails the head: a steady mover is speed / rate m
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
     // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
@@ -3210,7 +3666,7 @@ export const CONFIG = {
     blast: { radius: 3.8, power: 4600, along: 0.55, lift: 0.4, maxSpeed: 17, core: 2.4, cracks: 1.7, hurt: 0.45 }, // core: pieces this close come apart, and rubble there burns up. cracks: what stands this many times
     // further than the blast reaches is weaker after it, by hurt at the most
     tip: 0.42, // radians a second a part that goes over starts with
-    step: 1 / 90, maxSteps: 3, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, chunks: 800, // creak: seconds a piece hangs on before it lets go
+    effort: { chunks: 800, step: 1 / 90, maxSteps: 3, budgetMs: 7 }, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, // creak: seconds a piece hangs on before it lets go
     solver: { gravity: 9.8, bounce: 0.12, friction: 0.62, spinDrag: 0.5, sleepSpeed: 0.42, sleepSec: 0.35, wake: 1.1, calm: 1.2, settle: 5, tired: 5, air: 0.1, cell: 1.6, maxSpeed: 30, push: 0.35, slop: 0.012 },
     // density in kg per cubic meter, cracks: a landing this fast (m/s) breaks it in four, and so does the middle of a blast; tough: how hard a knock breaks it loose (rubble.ts), slack: extra meters of strain it takes, strong: times its everyday load it can carry (supportGraph.ts), reach: its share of the blast's radius
     matter: {
@@ -3222,6 +3678,8 @@ export const CONFIG = {
     },
     slab: { rise: 0.14, margin: 0.9, skirt: 1.2, tone: [0.4, 0.4, 0.39] as const }, dust: { most: 90, thick: 0.62, sec: 2.6, size: 1.5, minSpeed: 3.2, dust: [0.74, 0.68, 0.6] as const, smoke: [0.13, 0.115, 0.105] as const, fire: [1, 0.42, 0.08] as const },
     burst: { size: 4.4, count: 7, flashSec: 0.28, fireSec: 0.55, smokeSec: 2.8, climb: 3.2, thick: 0.75 },
+    solidSec: 0.25, // how often the mesh players walk into may be made anew
+    lite: { effort: { chunks: 160, step: 1 / 50, maxSteps: 2, budgetMs: 5 }, clouds: 26, burst: 4, texture: 256, solidSec: 0.7 }, // on phones: fewer bits, clouds and steps
     solidFrom: 0.16, rebuildSec: 1.3, far: 330, soot: 0.8, creakSec: 0.22, tileM: 2, texture: 512, thudGapSec: 0.13, thudRange: 70, // solidFrom: half size of the smallest rubble that stops a player
   },
   meteor: {
@@ -3230,6 +3688,7 @@ export const CONFIG = {
     wizard: { brim: 0.27, brimThickness: 0.012, crown: 0.22, hatY: 0.294, staff: 1.68, staffTilt: 0.48, view: [0.23, -0.18, 0.55] as const, hand: 0.09, orb: 0.13 },
     radius: 18, range: 500, size: 4, fragmentSpan: 7, fragmentSpeed: 7, fragmentLift: 8, fragmentSinkSec: 0.9, fragmentSpin: 2, fireSec: 0.55, smokeSec: 5, puffCount: 6, blastSize: 13, scorchGrid: 12, scorchOffset: 0.09, debrisCount: 48, debrisSec: 2.2, debrisSpeed: 18, debrisLift: 18, debrisGravity: 24, debrisSize: 1.2 },
   streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, loadingBudgetMs: 40, loadingWorkers: 2, workerIdleMs: 8000, startupRenderTimeoutMs: 30000,
+    specSpawnRadiusM: 200, specLiteRing: 1, specIdleTimeoutMs: 1000, specFallbackDelayMs: 50, specMaxRetries: 3, specRetryBaseMs: 2000,
     workerSilentMs: 15000, workerBusyMs: 1000, cacheTimeoutMs: 4000, watchdogTicks: 5 }, // a worker that says nothing for this long is given up on, as is the browser's chunk store; checked in this many ticks. A working one speaks up every workerBusyMs
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
@@ -3301,7 +3760,7 @@ export const CONFIG = {
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c", beerPong: "#2ee6c5" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { grandPrix: "#ffbd39", fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c", beerPong: "#2ee6c5", football: "#c6f432" }, // sport rings on the maps; speed runs use race.color
     shuttleColor: "#ffd36b", // the shuttle stops on the maps: the gold of their signs
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
@@ -3334,7 +3793,7 @@ export const CONFIG = {
     defaultPathWidth: 1.5,
     laneWidth: 3.2, // used when OSM gives lanes but no width
     // Adjacent paving shares one height. Only raised details need extra clearance.
-    heights: { lawn: 0, plaza: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
+    heights: { lawn: 0, plaza: 0.02, slab: 0.02, pool: 0.02, court: 0.02, courtBlue: 0.02, courtSky: 0.02, courtDark: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
     surfaceTile: 8,
     bevel: 0.18,
@@ -3358,7 +3817,7 @@ export const CONFIG = {
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
       pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
-      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72], rail: [0.57, 0.53, 0.47] } as Record<string, readonly [number, number, number]>,
+      lawn: [0.49, 0.66, 0.29], court: [0.38, 0.57, 0.44], courtBlue: [0.24, 0.42, 0.7], courtSky: [0.37, 0.64, 0.81], courtDark: [0.25, 0.36, 0.52], plaza: [0.8, 0.7, 0.52], slab: [0.84, 0.79, 0.68], pool: [0.45, 0.87, 0.95], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72], rail: [0.57, 0.53, 0.47] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
@@ -3624,9 +4083,6 @@ export const CONFIG = {
     wallThicknessMin: 0.16,
     corridorHeight: 3.75,
     lobbyHeight: 4.3,
-    greatRoomHeight: 5.6,
-    diningEaveHeight: 5.2,
-    diningRidgeHeight: 8.1,
     serveryHeight: 3.8,
     windowSill: 0.9,
     windowHead: 3.25,
@@ -3641,6 +4097,56 @@ export const CONFIG = {
     glassEmissive: [0.68, 0.72, 0.76] as const,
     glassDiffuse: [0.78, 0.82, 0.86] as const,
     fixtureEmissive: [1.0, 0.88, 0.64] as const,
+    // The dining hall, lobby and great room (src/world/ebiHalls.ts). u and w are grid meters from the architects' published
+    // plan, fitted to the extracted walls. Heights are read off published photos against door and seat heights.
+    halls: {
+      sill: 0.95, table: 0.76, lobbySouth: -50.05, leaf: [0.9, 2.45] as const, // the size the swing doors are drawn at, stretched to each doorway
+      herringbone: [1.36, 1.36] as const, paper: [1.6, 1.6] as const, // meters one repeat covers
+      dining: {
+        west: -86.46, east: -64.9, north: -56.37, mid: -51.92, glassNorth: -57.4, // the faces of the piers and gable walls, and the north windows. The south side mirrors the north
+        piers: [-81.1, -75.75, -70.36] as const, bays: [[-85.5, -82.1], [-80.1, -76.75], [-74.75, -71.36], [-69.36, -65.97]] as const,
+        head: 5.2, eave: 6.6, ridge: 10.7, wainscot: 3.1,
+        servery: [-85.1, -82.5] as const, trays: [-79.7, -77.1] as const, door: [-52.85, -50.9] as const, bayArch: 2.62, bayNorth: -55.28,
+        octagon: [[-91.94, -47.9], [-93.95, -49.96], [-93.95, -53.86], [-91.9, -55.9]] as const,
+        rows: [-83.3, -81, -78.7, -76.4, -74.1, -71.8, -69.5, -67.2] as const, files: [-54.45, -49.92] as const, // the first and last rows have no north table, in front of the servery and the terrace door
+      },
+      lobby: {
+        west: -58.55, east: -48.17, north: -59.1, desk: [-57.36, -56.5] as const, link: [-53.2, -50.5] as const, meeting: [-51.8, -50.87] as const,
+        courtyard: [-50.143, -49.135] as const, vestibule: [-57.6, -55.72] as const, closets: [[-53.5, -52.57], [-50, -49.05]] as const,
+        windows: [[-57.67, -56.85], [-56.66, -55.84], [-54.27, -53.45], [-53.26, -52.44]] as const,
+        piers: [[-55.18, -54.67], [-51.45, -50.9]] as const, counters: [[-58.05, -55.18], [-54.67, -51.45]] as const, tables: [[-53.07, -52.88], [-49.75, -52.88]] as const,
+      },
+      great: {
+        west: -27.915, east: -18.375, north: -65.03, south: -44.87, screen: -59.55, top: 6.2, library: 3.5,
+        gallery: [-48, -46.26] as const, windows: [[-58.46, -56.6], [-48.06, -46.2]] as const, cloister: [-61.35, -60.4] as const, study: [-63.55, -62.67] as const, terrace: [-53.95, -50.55] as const,
+        oriel: [-25.13, -21.22] as const, southWindows: [[-19.94, -19.08], [-27.18, -26.36]] as const, corridor: [-23.7, -22.56] as const, piers: [-25.1, -21.27] as const,
+        hearth: -52.24, readers: [-26.55, -24.8, -21.95, -20.2] as const, reading: -62.75, group: [-25.1, -52.24] as const, rounds: [[-22, -47.4]] as const,
+        pairs: [[-26.5, -58.5, 1], [-26.5, -56.35, -1], [-19.85, -58.5, 1], [-19.85, -56.35, -1], [-19.85, -48.45, 1], [-26.5, -45.75, -1], [-19.85, -45.75, -1]] as const,
+      },
+      // The halls between those rooms. u and w spans are the faces of their walls, the rest doors and windows in them.
+      cross: { u: [-63.78, -58.81] as const, w: [-53.42, -50.34] as const, north: [[-61.566, -60.606], [-60.007, -59.047]] as const, south: [-63.43, -62.47] as const },
+      vestibule: { neck: [-57.72, -55.68] as const, room: [-58.4, -55.1] as const, w: [-49.89, -48.16, -46.13, -44.25] as const, gallery: [-48, -46.3] as const },
+      gallery: {
+        u: [-54.9, -32.05] as const, w: [-48.3, -46.05] as const, first: -51.81, bay: 3.02, meeting: [[-46.58, -45.68], [-37.3, -36.4]] as const, exit: [-48, -46.26] as const,
+        lancet: { width: 0.52, pitch: 0.7, arch: [2.3, 3.3] as const },
+      },
+      meeting: {
+        u: [-47.25, -35.65] as const, w: [-59.2, -48.72] as const, exits: [[-46.7, -45.7], [-37.35, -36.35]] as const, windows: [[-43.59, -42.58], [-40.44, -39.43]] as const,
+        closets: [[-57.85, -56.9], [-50.75, -49.8]] as const, stubs: [-42, -41] as const, tables: [[-44.2, -56], [-44.2, -52.9], [-38.8, -56], [-38.8, -52.9]] as const,
+      },
+      hall: {
+        u: [-24.04, -22.18] as const, w: [-77.5, -65.45] as const, alcove: { u: -17.45, w: [-70.25, -67.75] as const }, west: [[-76, -75], [-74.6, -73.6], [-69.25, -68.25], [-67.8, -66.8]] as const,
+        exit: [-23.7, -22.7] as const, stair: [-20.05, -19.05] as const, guest: [-69.3, -68.3] as const,
+      },
+      // u, w, height, range, intensity
+      lamps: [[-83.8, -51.92, 5, 15, 0.7], [-75.8, -51.92, 5, 15, 0.7], [-67.7, -51.92, 5, 15, 0.7], [-90.3, -51.92, 4.4, 9, 0.5], [-55.6, -53.3, 3.5, 11, 0.6], [-50.6, -54, 3.5, 11, 0.55], [-23.1, -56, 4.6, 13, 0.7], [-23.1, -48.5, 4.6, 13, 0.7], [-23.1, -62.6, 3, 9, 0.55],
+        [-61.3, -51.9, 3, 9, 0.5], [-56.7, -47.2, 3.4, 7, 0.5], [-49, -47.2, 3, 12, 0.6], [-38, -47.2, 3, 12, 0.6], [-41.5, -54, 3.6, 16, 0.75], [-23.1, -74, 3, 11, 0.5], [-21, -68.8, 3, 9, 0.45]] as const,
+      tones: {
+        sapele: [0.53, 0.24, 0.135] as const, hallOak: [0.56, 0.33, 0.2] as const, hallFloor: [0.44, 0.21, 0.135] as const, hallSage: [0.63, 0.68, 0.47] as const, hallRed: [0.62, 0.2, 0.17] as const,
+        diningPaper: [0.62, 0.62, 0.47] as const, greatPaper: [0.35, 0.37, 0.29] as const, hallCeiling: [1.12, 1.12, 1.1] as const, hallTerrazzo: [0.62, 0.6, 0.57] as const, exitLeaf: [0.17, 0.17, 0.14] as const,
+        clubLeather: [0.42, 0.19, 0.09] as const, chairRed: [0.5, 0.09, 0.1] as const, tubGrey: [0.5, 0.51, 0.47] as const, marble: [0.38, 0.36, 0.37] as const, rugRed: [0.55, 0.19, 0.12] as const, rugBlue: [0.1, 0.13, 0.22] as const,
+      },
+    },
     tones: {
       plaster: [0.90, 0.86, 0.77] as const,
       limestone: [0.80, 0.76, 0.68] as const,
@@ -3672,6 +4178,7 @@ export const CONFIG = {
   elevator: {
     doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5, floorSec: 0.85,
     doorHalfDepth: 0.03, floorHeight: 0.015,
+    framed: [-0.09, 0.07] as const, uneven: 0.005, proud: 0.03, // front to back of the frame round the doors; when floors' walls differ by `uneven`, each frame stands `proud` of its own wall
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
   },
@@ -3734,21 +4241,52 @@ export const CONFIG = {
   planInterior: {
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
+    // Room doors (src/systems/swingDoors.ts), meters. The player opens and shuts them with E. They also open for other people within othersM who walk through, and go back
+    // after. A door never shuts on someone within clearM of it, or stallClearM in a toilet stall, where there is just room to stand. stops: shut doors nearby, up to stopM off, that block the player and the camera.
+    swingDoor: { clearM: 0.5, stallClearM: 0.36, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
+    // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
+    // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
+    sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
+    signs: { minSheet: 1024, plaqueWidth: 128, plaqueHeight: 48, boardWidth: 512, boardHeight: 144 },
     glazedPanelWidth: 0.9, casing: 0.09, doubleDoor: 1.55, handle: 1, transom: 0.72,
     balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
-    landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
+    landing: 1.5, riser: 0.18, tread: 0.28, elevatorWidth: 1.1,
+    // Stair details, in meters: the strip that marks each step edge and how far it hangs over, the boards along the sides, and handrails on walls.
+    stair: { strip: 0.05, stripHeight: 0.035, overhang: 0.015, board: 0.045, boardAbove: 0.04, grip: 0.05, gripHeight: 0.92, gripGap: 0.08, bracketPitch: 1.2, markDark: 0.52, markLight: 0.3 },
     spawnStep: 1.2, // how far inside a door you appear
+    stallLeaf: 0.025, // thickness of a toilet stall's door
+    unseenBelow: 0.3, // undersides lower than this above their floor are not drawn
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
+    limits: { triangles: 300_000, meshes: 150, lamps: 128 }, // of one interior, all floors together: well below budgets, which also cover people and what they carry
+    evenLight: 2, // most lamp light under a lamp on a floor that shares its lamps, on the scale of roomLight
+    surfaceLamps: 8, // lamps one surface takes one by one, the sky uses two more. Floors with more share one clustered light
     lightColor: [1.0, 0.93, 0.8] as const,
     colors: {
       floor: [0.55, 0.46, 0.36, 1] as const, ceiling: [0.93, 0.92, 0.89, 1] as const, wall: [0.86, 0.83, 0.76, 1] as const,
       door: [0.34, 0.22, 0.14, 1] as const, stair: [0.62, 0.6, 0.56, 1] as const, rail: [0.25, 0.18, 0.12, 1] as const,
       glass: [0.7, 0.8, 0.86, 1] as const, lamp: [1, 0.95, 0.82, 1] as const,
     },
-    check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12 },
+    // Shared floors, ceilings and wall finishes (shared/interiorFinishes.ts), in meters. cell and gutter: pixels of one painted pattern and of the margin round it.
+    finish: {
+      cell: 448, gutter: 32, ceilingTile: 0.61, tile: 0.3,
+      layer: 0.008, // how far a floor or ceiling finish lies off the slab
+      skin: 0.01, paint: 0.018, base: 0.026, rail: 0.034, // how far wall finish, painted band, baseboard and chair rail stand off the wall
+      baseHeight: 0.1, railHeight: 0.3, // bands up to railHeight tall are rails, taller ones paint
+      edge: 0.68, // the upright edge of a lowered ceiling gets this much of its color: lamps shine straight at it, and only skim the ceiling
+      reach: 0.05, // how far in front of a wall to look for the area it belongs to
+      light: { can: 0.09, rim: 0.02, sides: 12, frame: 0.03, clear: 0.25 }, // recessed lights: radius, trim, corners, frame of a panel, and distance kept from walls
+      colors: {
+        ceiling: [1.22, 1.23, 1.26, 1] as const, rim: [0.8, 0.79, 0.77, 1] as const, lamp: [1, 0.97, 0.88, 1] as const,
+        carpet: [0.33, 0.34, 0.36, 1] as const, carpetTile: [0.3, 0.3, 0.32, 1] as const, tile: [0.72, 0.69, 0.63, 1] as const, wood: [0.62, 0.42, 0.25, 1] as const,
+        concrete: [0.62, 0.61, 0.59, 1] as const, terrazzo: [0.74, 0.71, 0.66, 1] as const,
+        paintWall: [0.88, 0.86, 0.8, 1] as const, brickWall: [0.529, 0.354, 0.286, 1] as const, blockWall: [0.88, 0.87, 0.83, 1] as const, tileWall: [0.86, 0.87, 0.86, 1] as const,
+      },
+    },
+    // roomLight: least light in a room, where 1 is right under a lamp and 0 is out of its range
+    check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12, roomLight: 0.25 },
   },
   // Raked stands round an indoor court (shared/arena.ts), drawn by src/world/arenaPart.ts and arenaFittings.ts. Sizes in meters.
   arena: {
@@ -4401,5 +4939,7 @@ export const CONFIG = {
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
-  props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220] } // full 180 deg ahead plus slight rear overhang and 140 m rear radius so lights/shadows do not cut off,
+  // nearRadius and cosHalf: what casts its own shadow is kept in the shadow map all around within 140 m and in the half circle ahead, so shadows do not cut off.
+  // view: everything else is drawn only on screen, widened by these. A camera that turns or moves past them refills at once.
+  props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220], view: { marginDeg: 12, marginM: 4 } },
 } as const;

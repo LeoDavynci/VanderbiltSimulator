@@ -2,9 +2,11 @@ import { HOOP_SITES } from "../../shared/basketballHoops";
 import { PONG, pongPlace } from "../../shared/pongTables";
 import { CONFIG } from "../core/config";
 import { ENDS, goalYaw, toWorld } from "../modes/kick";
+import { fsaeParkSpot } from "../props/fsaePark";
 import { frameAt, VOLLEY_RINGS } from "../props/lawnVenues";
 import { ringOf } from "../sim/frisbeeCatch";
 import { SLOTS, slotNumber, type HotbarId } from "./hotbarMath";
+import { FOOTBALL_RING } from "./sportMarks";
 
 // Pure data for the HOW TO PLAY guide on the title screen: what each step says and which pictures it shows.
 // howToPlay.ts draws it. Key names arrive as labels so a rebound swing, glider or dive key is shown as the player set it.
@@ -79,7 +81,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "map", title: "Find your way",
-      body: [`Press [${k.map}] to open the map and see where you are on campus.`, "For today's speed runs, walk into a green ring marked on the map and press [E].", "Online, walk up to a player and press [O] to play tag."],
+      body: [`Press [${k.map}] to open the map and see where you are on campus.`, "For today's speed runs, walk into a green ring marked on the map and press [E].", "Look for the gold Campus Grand Prix ring outside Featheringill. Press [R] there or in the Formula SAE car to start a lap.", "Online, walk up to a player and press [O] to play tag."],
       figures: [{ kind: "keys", keys: [k.map], caption: "Open map" }, { kind: "map", caption: "Map" }],
     },
     {
@@ -105,11 +107,13 @@ export function newsView(seenId: string | undefined, count: number | undefined, 
 }
 
 // PLAY lands a few steps short of each game's gold ring, facing it.
-function playSpots(): Record<"kick" | "basketball" | "volleyball" | "disc" | "spikeball" | "frisbee" | "beerPong" | "kart", GuideSpot> {
+function playSpots(): Record<"football" | "kick" | "basketball" | "volleyball" | "disc" | "spikeball" | "frisbee" | "beerPong" | "grandPrix" | "kart", GuideSpot> {
   const kick = toWorld(ENDS[0]!, { x: 0, z: -CONFIG.fieldGoal.haloM - 4 });
   const hoop = HOOP_SITES.find((h) => h.place === "Recreation and Wellness Center")!, frisbee = ringOf(CONFIG.frisbeeCatch.lawns[0]!);
-  const pong = pongPlace(PONG.phiPsi), volley = VOLLEY_RINGS[0]!, vf = frameAt(volley.venue.court);
+  const car = fsaeParkSpot(), pong = pongPlace(PONG.phiPsi), volley = VOLLEY_RINGS[0]!, vf = frameAt(volley.venue.court);
+  const field = goalYaw(ENDS[0]!);
   return {
+    football: { x: FOOTBALL_RING.x - Math.sin(field) * 8, z: FOOTBALL_RING.z - Math.cos(field) * 8, yaw: field },
     kick: { ...kick, yaw: goalYaw(ENDS[0]!) },
     basketball: { x: hoop.x + Math.sin(hoop.yaw) * 8, z: hoop.z + Math.cos(hoop.yaw) * 8, yaw: hoop.yaw + Math.PI },
     volleyball: { x: volley.x - vf.sin * 4, z: volley.z - vf.cos * 4, yaw: vf.yaw },
@@ -117,6 +121,7 @@ function playSpots(): Record<"kick" | "basketball" | "volleyball" | "disc" | "sp
     spikeball: { x: CONFIG.sportSpots.spikeball.spots[0]!.x, z: CONFIG.sportSpots.spikeball.spots[0]!.z - 5, yaw: 0 },
     frisbee: { x: frisbee.x, z: frisbee.z - 4, yaw: 0 },
     beerPong: { x: pong.x - Math.sin(pong.yaw) * 3.6, z: pong.z - Math.cos(pong.yaw) * 3.6, yaw: pong.yaw },
+    grandPrix: { x: car.x, z: car.z - CONFIG.grandPrix.pitM, yaw: 0 },
     kart: { x: CONFIG.rideHail.spot.x - 4, z: CONFIG.rideHail.spot.z, yaw: Math.PI / 2 },
   };
 }
@@ -128,6 +133,11 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
   const use = touch ? "tap [USE]" : "press [E]", stop = touch ? "" : " [L] stops.";
   const photos = (id: string, a: string, b: string): GuideFigure[] => [{ kind: "photo", src: `/news/${id}-1.jpg`, caption: a }, { kind: "photo", src: `/news/${id}-2.jpg`, caption: b }];
   return [
+    {
+      id: "football", title: "Football against the SEC", color: color.football, ...(touch ? {} : { play: spots.football }),
+      body: [`${map} and look for the {lime ring} in the middle of the football field.`, touch ? "Football needs a laptop keyboard." : "Walk into the ring, press [E] and pick one of the other 15 SEC teams. Call the plays, throw, run and defend for four quarters. [L] leaves, and leaving is not a loss."],
+      figures: photos("football", "Reading the defense before the snap", "Breaking into the open field"),
+    },
     {
       id: "kick", title: "Field goal kicks", color: color.fieldGoal, play: spots.kick,
       body: [`${map} and look for the {purple rings} on the football field.`, `Walk into the gold ring and ${use} to start, then pick your spot and kick.${stop}`],
@@ -160,8 +170,13 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
     },
     {
       id: "beerPong", title: "Beer pong", color: color.beerPong, play: spots.beerPong,
-      body: [`${map} and look for the {teal rings}: a table at each of five fraternity houses.`, `Walk up to a table and ${use}. Aim at a cup, ${touch ? "hold [THROW]" : "hold [Click]"} and let go in the green. Win, and tradition sends you to {Cook Out}.${stop}`],
+      body: [`${map} and look for the {teal rings}: a table at each of five fraternity houses.`, `Walk up to a table and ${use}, then pick Easy, Medium or Hard. Aim at a cup, ${touch ? "hold [THROW]" : "hold [Click]"} and let go in the green. Lose, and you wake up at {Cook Out}: get a milkshake at the counter, then call a ride home from the {red ring} outside.${stop}`],
       figures: photos("beerpong", "Lining up a throw", "Drinking one that they made"),
+    }, {
+      id: "grandPrix", title: "Campus Grand Prix", color: color.grandPrix, play: spots.grandPrix,
+      body: [`${map} and look for the {gold ring} by Featheringill. Race the Vanderbilt Motorsports Formula SAE car around campus.`,
+        touch ? "Racing needs a laptop keyboard." : "Choose Easy, Medium or Hard with the bracket keys or click a difficulty. Press [R] there or in the car to start. Follow the bright racing line. Hold [W] for gas, steer with [A] and [D] to carry speed through bends and use [S] to brake. [R] resets the car. [Q] leaves the race."],
+      figures: [{ kind: "keys", keys: ["W", "A", "S", "D"], layout: "wasd", caption: "Drive" }, { kind: "keys", keys: ["R"], caption: "Start or reset" }, { kind: "keys", keys: ["Q"], caption: "Leave" }],
     },
     {
       id: "kart", title: "Go-karting at K1 Speed", color: CONFIG.kartRace.color, play: spots.kart,

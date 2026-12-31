@@ -2,6 +2,7 @@ import { Color3, DynamicTexture, MeshBuilder, type Scene, StandardMaterial, Tran
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
 import { tourSeats, type Tour } from "../props/broadwayTours";
+import type { CarLamps } from "./carLightMath";
 import { Geo, type RGB, type V } from "./meshGeo";
 import { buildCarWheelMesh } from "./vehicleMeshes";
 
@@ -9,6 +10,15 @@ const T = CONFIG.broadway.tours;
 const ink: RGB = [0.065, 0.045, 0.1], chrome: RGB = [0.72, 0.75, 0.8], glass: RGB = [0.12, 0.25, 0.33];
 const pink: RGB = [1, 0.06, 0.42], cyan: RGB = [0.08, 0.96, 1], gold: RGB = [1, 0.63, 0.12];
 const oak: RGB = [0.54, 0.24, 0.08], teal: RGB = [0.015, 0.35, 0.34], ivory: RGB = [1, 0.91, 0.67];
+
+const expressScale = { y: T.express.floor / 1.08, z: T.express.length / 11.6 };
+/** The lamps each vehicle is built with below, for the glow of systems/carLights.ts. */
+export const TOUR_LAMPS = Object.fromEntries((["bus", "tavern", "express"] as const).map((kind) => {
+  const { y, z } = expressScale, face = T[kind].length / 2 + 0.09, pair = { x: 0.93, y: T[kind].floor + 0.2, w: 0.34, h: 0.15 };
+  return [kind, kind === "express"
+    ? { head: { x: 0.91, y: 1.05 * y, z: 5.79 * z, w: 0.23, h: 0.15 * y }, tail: { x: 1.04, y: 1.465 * y, z: -5.83 * z, w: 0.2, h: 0.42 * y } }
+    : { head: { ...pair, z: face }, tail: { ...pair, z: -face } }];
+})) as Record<Tour, CarLamps>;
 
 function expressBody(g: Geo, lights: Geo) {
   const black: RGB = [0.095, 0.116, 0.13], trim: RGB = [0.21, 0.24, 0.26], amber: RGB = [1, 0.34, 0.02];
@@ -103,7 +113,7 @@ export function buildTour(scene: Scene, kind: Tour) {
   const body = new TransformNode(kind + "Body", scene);
   body.parent = root;
   if (kind === "express") {
-    body.scaling.set(1, T.express.floor / 1.08, T.express.length / 11.6);
+    body.scaling.set(1, expressScale.y, expressScale.z);
     expressBody(g, lights);
   }
   else buildSmallTour(g, lights, kind);

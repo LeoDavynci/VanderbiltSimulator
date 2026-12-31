@@ -20,9 +20,16 @@ export const stripOutline = [
 ];
 
 /** Null means no correction. Slide along the edge instead of resetting to a spawn point. */
+const roadHalfWidth = 16;
 export function stripCorrection(x: number, z: number, onFoot = false): [number, number] | null {
   if (!downtown(x)) return null;
   const [u, w] = toStreet(x, z);
+  // Main now joins the campus road to the strip. Leave the carriageway and
+  // sidewalks open, sliding onto the closer edge at either entrance corner.
+  if (u < STRIP.west) {
+    if (Math.abs(w) <= roadHalfWidth + 1e-6) return null;
+    if (Math.abs(w) - roadHalfWidth < STRIP.west - u) return street(u, Math.sign(w) * roadHalfWidth);
+  }
   const side = Math.min(STRIP.south, Math.max(STRIP.north, w));
   const along = Math.min(onFoot ? swimLimit : eastEdge(side), Math.max(STRIP.west, u));
   return Math.abs(u - along) + Math.abs(w - side) > 1e-6 ? street(along, side) : null;
@@ -31,8 +38,10 @@ export function stripCorrection(x: number, z: number, onFoot = false): [number, 
 export const FAR_BANK = { u: [462, 640], w: [-330, 330], y: [-47.9, -40.5], water: -47.25, shore: 302, cell: 6, trees: 110, stadium: { u: 600, w: 60, rx: 62, rz: 100, h: 34 } } as const;
 const swimLimit = FAR_BANK.u[0] - 2;
 export const swimOutline = [
+  street(-610, -roadHalfWidth), street(STRIP.west, -roadHalfWidth),
   street(STRIP.west, STRIP.north), street(swimLimit, STRIP.north),
   street(swimLimit, STRIP.south), street(STRIP.west, STRIP.south),
+  street(STRIP.west, roadHalfWidth), street(-610, roadHalfWidth),
 ];
 
 export const riverSteps = { top: -39.55, fall: 0.645, start: 307, landing: 337, end: 340, center: -67.5, width: 3 } as const;

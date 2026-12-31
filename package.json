@@ -11,11 +11,16 @@
     "typecheck": "tsc --noEmit",
     "data:osm": "tsx tools/fetch/osm.ts",
     "data:roads": "tsx tools/fetch/roads.ts",
+    "data:rosters": "tsx tools/fetch/secRosters.ts",
     "data:lidar": "tools/python/.venv/bin/python tools/python/lidar.py",
     "build:world": "tsx tools/build/buildings.ts && npm run -s build:broadway",
     "build:specs": "tsx tools/build/specs.ts",
     "build:lidar-massing": "tsx tools/build/lidarMassing.ts",
     "validate:buildings": "node --import tsx tools/validate/buildingMeshes.ts",
+    "building": "tsx tools/validate/building.ts",
+    "measure": "tsx tools/validate/measure.ts",
+    "windows:catalog": "tsx tests/e2e/windowCatalog.ts",
+    "fit:render": "tsx tests/e2e/fitRender.ts",
     "windows": "tsx tools/validate/windowReport.ts",
     "e2e": "tsx tests/e2e/screenshots.ts",
     "audit:ground": "tsx tools/validate/groundAudit.ts",
@@ -25,6 +30,7 @@
     "report:roads": "tsx tools/validate/roadReport.ts",
     "build:curbside": "tsx tools/build/curbside.ts",
     "build:parking": "tsx tools/build/parking.ts",
+    "build:corners": "tsx tools/build/walkGaps.ts && tsx tools/build/corners.ts",
     "build:broadway": "tsx tools/build/broadway.ts && npm run -s build:strips",
     "build:road": "tsx tools/build/road.ts && npm run -s build:specs",
     "build:strips": "tsx tools/build/strips.ts",
@@ -37,7 +43,8 @@
     "data:roofs": "tools/python/.venv/bin/python tools/python/roofs.py",
     "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py",
     "build:botmap": "tsx tests/e2e/botMap.ts",
-    "perf:stream": "tsx tests/e2e/streaming-perf.ts"
+    "perf:stream": "tsx tests/e2e/streaming-perf.ts",
+    "check:windows": "bash tools/windows-shaders/run.sh"
   },
   "dependencies": {
     "@babylonjs/core": "9.38.1",
@@ -47,6 +54,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "clipper-lib": "6.4.2",
     "earcut": "3.2.4",
+    "obscenity": "^0.4.6",
     "pdfjs-dist": "6.5.438",
     "proj4": "2.23.0"
   },

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Sportsplex tennis halls",
+      "buildings": [
+        "way/347331064",
+        "way/347331063"
+      ],
+      "score": 86.5,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 55, now 86.5"
+      ]
+    }
+  ]
+}

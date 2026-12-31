@@ -1,4 +1,4 @@
-"""Roof heights of the buildings along the road to Lower Broadway, from the USGS 3DEP lidar flight of 2022 (public domain, read off the
+"""Roof heights of the buildings along the two roads to Lower Broadway, from the USGS 3DEP lidar flight of 2022 (public domain, read off the
 Entwine copy on S3, only the squares over the road). Writes data/lidar/out/road-heights.json: for every footprint in data/osm/road.json
 the median and 90th percentile height over the ground, meters. Buildings newer than the flight read low.
 Needs numpy, pyproj, rasterio, laspy[lazrs]. Run from the repo root: python tools/python/road_heights.py [dsm.npz]"""
@@ -12,7 +12,7 @@ from rasterio.transform import from_origin
 
 EPT = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/TN_DavidsonCo_1_2022/"
 ORIGIN = (36.1482, -86.8028)  # shared/world.ts
-BOX = (420, 200, 2000, 1420)  # local meters: west, south, east, north
+BOX = (240, 200, 2000, 1420)  # local meters: west, south, east, north
 DEPTH = 9  # octree level with one meter spacing
 
 get = lambda path: urllib.request.urlopen(EPT + path, timeout=90).read()

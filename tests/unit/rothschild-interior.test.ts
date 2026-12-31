@@ -6,8 +6,8 @@ import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntr
 import { signedArea } from "../../src/world/buildingGeometry";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { buildRothschildInterior } from "../../src/world/rothschildInterior";
-import { Mesh, NullEngine, Scene, Vector3, VertexData } from "@babylonjs/core";
-import "@babylonjs/core/Collisions/collisionCoordinator";
+import { Mesh, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { addSolid } from "../support/walk";
 
 const { buildingId: id, elevation } = CONFIG.rothschildInterior;
 const rawDoors = planBuildingEntrances({ id, massing: ROTHSCHILD_FITS[id] }, 0, [], () => 0);
@@ -144,14 +144,7 @@ it("walks from the seven arrivals into the public rooms with player collisions",
       const d = doors[i]!,
         room = buildRothschildInterior(d);
       for (const data of [room.solid, room.glass]) {
-        if (!data.indices.length) continue;
-        const collider = new Mesh("room", scene);
-        const v = new VertexData();
-        v.positions = data.positions;
-        v.indices = data.indices;
-        v.applyToMesh(collider);
-        collider.checkCollisions = true;
-        collider.computeWorldMatrix(true);
+        addSolid(scene, data);
       }
       const body = new Mesh("walker", scene);
       body.ellipsoid = new Vector3(radius, height / 2, radius);

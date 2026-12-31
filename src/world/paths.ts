@@ -1,4 +1,6 @@
-import { taperRoads } from "../props/roadTaper";
+import { STRIPS, stripStalls } from "../../shared/strips";
+import { COURT_PITCHES, courtsOn, STADIUM, stadiumCourts } from "../../shared/tennisCourts";
+import { closeJoints, taperRoads } from "../props/roadTaper";
 import { loadParking } from "./parkingData";
 import { isHyper, tagSurface } from "./hyperMaterial";
 import { normalOf } from "./proceduralNormals";
@@ -19,7 +21,7 @@ import { isDeckWay } from "../../shared/roadBridges";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { aggregateTexture, brickWalkTexture, speckleTexture } from "./groundTextures";
 import { isRemovedGroundArea, parkGround, type GroundArea } from "./groundCover";
-import { applyPacked } from "./packedMesh";
+import { applyPacked, type PackedVertices } from "./packedMesh";
 import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
@@ -34,6 +36,8 @@ import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { clipPolylineToChunks, densify, type Pt } from "./pathsGeometry";
+
+const onPitch = (p: { id: string; points: [number, number][] }) => (p.id === STADIUM ? stadiumCourts : courtsOn)(p.points);
 
 export interface PathJson extends RoadRef { id: string; kind: string; holes?: Pt[][]; area?: true; brick?: true; pavers?: true; aggregate?: true }
 type HeightAt = (x: number, z: number) => number;
@@ -260,14 +264,17 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   let roads: PathJson[];
   const stops = new Map<string, StopMark[]>(), unpainted = new Map<string, [number, number][]>();
   try {
-    const [raw, info] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<RoadsJson>("roads.json").catch(() => null)]); // without it the width decides the lines
-    const paths = taperRoads(info ? raw.map((p) => p.kind === "road" && !p.area && /^(road\/)?way\//.test(p.id) ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw);
+    const [found, info] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<RoadsJson>("roads.json").catch(() => null)]); // without it the width decides the lines
+    const raw = found.flatMap((p): PathJson[] => (COURT_PITCHES.has(p.id) ? [{ ...p, kind: p.id === STADIUM ? "courtSky" : "court" }, ...onPitch(p).map((c, i): PathJson => ({ id: `${p.id}#court${i}`, kind: p.id === STADIUM ? "courtDark" : "courtBlue", width: 0, area: true, points: c.blue }))] : [p]));
+    const paths = closeJoints(taperRoads(info ? raw.map((p) => p.kind === "road" && !p.area && /^(road\/)?way\//.test(p.id) ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw));
     const put = <T>(map: Map<string, T[]>, x: number, z: number, v: T): void => { const { cx, cz } = chunkOf({ x, z }), k = chunkKey(cx, cz); map.set(k, [...map.get(k) ?? [], v]); };
     for (const s of info ? stopBars(info.junctions) : []) put(stops, s.x, s.z, s);
     for (const lot of parking) {
       for (const k of chunksUnder(lot.ring)) lotRings.set(k, [...lotRings.get(k) ?? [], lot.ring]);
       for (const l of lot.lines) put(stalls, (l[0] + l[2]) / 2, (l[1] + l[3]) / 2, l);
     }
+    for (const l of found.flatMap((p) => (COURT_PITCHES.has(p.id) ? onPitch(p).flatMap((c) => c.lines) : []))) put(stalls, (l[0] + l[2]) / 2, (l[1] + l[3]) / 2, l);
+    for (const l of STRIPS.flatMap((s) => stripStalls(s, CONFIG.parkingLots.stall.length))) put(stalls, (l[0] + l[2]) / 2, (l[1] + l[3]) / 2, l);
     for (const u of info?.unpainted ?? []) put(unpainted, u[0], u[1], u);
     // The bridges supply their own elevated decks and do not create a street-level crosswalk.
     const wet = isHyper(scene); // water.ts draws real water there, over the bare banks
@@ -320,7 +327,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const meshes = new Map<string, Mesh[]>();
   const job = (cx: number, cz: number) => {
     const k = chunkKey(cx, cz);
-    return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], stops: stops.get(k) ?? [], unpainted: unpainted.get(k) ?? [], parking: lotRings.get(k) ?? [], stalls: stalls.get(k) ?? [], cx, cz };
+    return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], stops: stops.get(k) ?? [], unpainted: unpainted.get(k) ?? [], parking: lotRings.get(k) ?? [], stalls: stalls.get(k) ?? [], cx, cz, lite: isLite(scene) };
   };
   let onRoad: ReturnType<typeof roadTest> | undefined;
   let worker: Worker | undefined, broken = !terrain || typeof Worker === "undefined", idle: ReturnType<typeof setTimeout> | undefined;
@@ -367,18 +374,35 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     const geometry = data ?? pathGeometry(job(cx, cz), onRoad ??= roadTest(roads, S.cross.minRoad), terrain);
     const made: Mesh[] = [];
     meshes.set(k, made);
-    for (const [kind, mat] of [["t", pathMat], ["pavers", paverMat], ["brick", brickMat], ["aggregate", aggregateMat]] as const) {
-      const buffers = geometry[kind];
-      if (!buffers.indices.length) continue;
-      const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);
+    const add = (name: string, buffers: PackedVertices, mat: StandardMaterial): Mesh => {
+      const mesh = new Mesh(name, scene);
       made.push(mesh);
       applyPacked(mesh, buffers);
-      if (kind === "t") tagSurface(mesh, buffers.colors);
+      if (mat === pathMat) tagSurface(mesh, buffers.colors);
       dropCpuCopy(mesh);
       mesh.material = mat;
       mesh.checkCollisions = false;
       mesh.freezeWorldMatrix();
+      mesh.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
+      mesh.doNotSyncBoundingInfo = true;
       mesh.isPickable = false;
+      return mesh;
+    };
+    const paving = CONFIG.meshCoarse.paving, { t, far, tiles } = geometry;
+    for (const [i, tile] of (tiles ?? [{ near: t, far: far ? [{ fromM: paving.fromM, mesh: far }] : [] }]).entries()) {
+      if (!tile.near.indices.length) continue;
+      const mesh = add(`paths_${cx}_${cz}_t${tiles ? i : ""}`, tile.near, pathMat);
+      for (const [level, { fromM, mesh: buffers }] of tile.far.entries()) { // not named like the pavement a player stands on
+        const light = buffers && add(`pathsFar${level}_${cx}_${cz}_${i}`, buffers, pathMat);
+        if (light) light.receiveShadows = true;
+        mesh.addLODLevel(mesh.getBoundingInfo().boundingSphere.radiusWorld + fromM, light);
+      }
+      if (!tiles) yield;
+    }
+    if (tiles) yield;
+    for (const [kind, mat] of [["pavers", paverMat], ["brick", brickMat], ["aggregate", aggregateMat]] as const) {
+      if (!geometry[kind].indices.length) continue;
+      add(`paths_${cx}_${cz}_${kind}`, geometry[kind], mat);
       yield;
     }
   }

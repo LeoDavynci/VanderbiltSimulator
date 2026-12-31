@@ -2,6 +2,7 @@ import { NullEngine, RawTexture, Scene, ShaderStore, StandardMaterial, type Unif
 import { describe, expect, it } from "vitest";
 import "@babylonjs/core/Shaders/default.fragment";
 import { FloodlightPlugin } from "../../src/world/floodlights";
+import { CarBeamPlugin } from "../../src/world/carBeams";
 import { LampLightPlugin, LampPoolPlugin } from "../../src/world/lampPoolMap";
 import { SnowPlugin } from "../../src/world/snowPlugin";
 
@@ -27,6 +28,7 @@ describe("plugins that join a material already in use", () => {
   const cases: [string, string, (mat: StandardMaterial) => void][] = [
     ["lamp light", "lampLightLevel", (mat) => new LampLightPlugin(mat, [{ tex, map: { ...map, minY: 0, spanY: 1 } }], () => 0, state)],
     ["floodlights", "floodLevel", (mat) => new FloodlightPlugin(mat, tex, map, { level: 1 })],
+    ["car beams", "carBeamLevel", (mat) => new CarBeamPlugin(mat, tex, { area: [0, 0, 1, 0], level: 1 })],
     ["lamp pools", "lampPoolColor", (mat) => new LampPoolPlugin(mat, [{ tex, map }], () => 0, [1, 1, 1], state)],
     ["snow", "snowCover", (mat) => new SnowPlugin(mat, { cover: 1, light: 1 }, { flatFrom: 0.4, flatTo: 0.8, patch: 0, strength: 1, lift: 0.1 })],
   ];

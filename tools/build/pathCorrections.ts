@@ -45,9 +45,13 @@ const CHAFFIN_WALKS: Readonly<Record<string, readonly (number | readonly [u: num
   "way/544413692": [[-804.3, -172.7], [-793.8, -172.3], [-790.2, -172.3], 1],
 };
 
+// The walk west of 31st Avenue South stops at a side street the map leaves out. Its corner has a ramp to the curb, so the line goes there.
+const WALK_31ST = "way/1451745580", END_31ST: readonly Pt[] = [[-948.5, -954.48], [-943.4, -951.1]];
+
 export function correctPath(id: string, points: Pt[]): Pt[] {
   const chaffin = CHAFFIN_WALKS[id];
   if (chaffin) return chaffin.map((p) => typeof p === "number" ? points[p]! : gridPoint(6.8, ...p as [number, number]).map((v) => +v.toFixed(2)) as Pt);
+  if (id === WALK_31ST && Math.hypot(points.at(-1)![0] - END_31ST[0]![0], points.at(-1)![1] - END_31ST[0]![1]) < 0.5) return [...points, END_31ST[1]!];
   if (id === BUTTRICK_WEST) return correctButtrick(points);
   if (!RAND_WALKS.has(id)) return points;
   return points.flatMap((p): Pt[] => {

@@ -47,10 +47,8 @@ const upWalls: PlanWall[] = [
   ...[REAR_ROOM, FRONT_ROOM].map(({ X }) => wallX(UP.hall, X(UP.bed1, 6.6))),
 ];
 
-/** Carpet on the treads, lighter than the risers, and plaster over the edges of the opening above. The count follows the stair's own riser height. */
-const STEPS = 17;
+/** Plaster over the edges of the opening above the stair. */
 const steps: PlanFixture[] = [
-  ...repeat(STEPS, (i) => box([STAIR.x0 + (i * 3.6) / STEPS - 0.02, STAIR.x0 + ((i + 1) * 3.6) / STEPS], [L, STAIR.y1], ((i + 0.5) * STOREY) / STEPS, 0.014, CARPET)),
   box([STAIR.x0, STAIR.x1], [0.03, STAIR.y1], STOREY - 0.16, 0.17, CREAM), box([STAIR.x0, STAIR.x1], [L - 0.01, L + 0.004], STOREY - 0.16, 0.17, CREAM), box([STAIR.x0, STAIR.x0 + 0.01], [L, STAIR.y1], STOREY - 0.16, 0.17, CREAM),
 ];
 
@@ -133,7 +131,8 @@ const TOWNHOUSE: Pick<InteriorPlan, "floors" | "stairs"> = {
       hideLamps: true,
     },
   ],
-  stairs: [{ from: "1", to: "2", rect: rect([STAIR.x0, STAIR.x1], [STAIR.y0, STAIR.y1]), up: "right", shape: "straight" }],
+  stairs: [{ from: "1", to: "2", rect: rect([STAIR.x0, STAIR.x1], [STAIR.y0, STAIR.y1]), up: "right", shape: "straight", handrails: false,
+    runner: { color: CARPET, riser: [0.33, 0.29, 0.245, 1], inset: 0, thickness: 0.014 } }], // carpet, lighter on the treads
 };
 
 const door = point(FRONT, DOOR_Y);

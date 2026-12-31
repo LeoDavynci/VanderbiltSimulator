@@ -4,7 +4,7 @@ import { toLocal } from "../../shared/coords";
 import { JUNCTION_FIXES, ONE_SIGNAL, WAY_FIXES, type JunctionFix } from "../../shared/roadControls";
 import type { Arm, Control, Junction, RoadInfo, RoadsJson, TurnRule } from "../../shared/roads";
 import { CONFIG } from "../../src/core/config";
-import { widthFor } from "./paths";
+import { measuredWidth, widthFor } from "./paths";
 
 const B = CONFIG.roadBuild;
 type P = [number, number];
@@ -86,7 +86,8 @@ export function buildRoads(osm: readonly OsmEl[], metro: Geo, traffic: Geo, ids:
   const ways: Way[] = osm.filter((e) => e.type === "way" && e.tags?.highway && (e.geometry?.length ?? 0) > 1 && !(e.tags.tunnel && e.tags.tunnel !== "no") && (!ids || ids.has(`way/${e.id}`))).map((e) => {
     const id = `way/${e.id}`, tags = { ...e.tags!, ...WAY_FIXES[id] }, width = widthFor(tags), pts = e.geometry!.map((g): P => { const l = toLocal(g); return [l.x, l.z]; });
     const service = tags.highway === "service", cars = service ? undefined : carsOn(pts);
-    return { id, tags, pts, nodes: e.nodes!, width, service, oneway: tags.oneway === "yes" ? 1 : tags.oneway === "-1" ? -1 : 0,
+    return { id, tags, pts, nodes: e.nodes!, width: measuredWidth(e.id, tags), service, // lanes come from the tags, corners from the real width
+      oneway: tags.oneway === "yes" ? 1 : tags.oneway === "-1" ? -1 : 0,
       info: { ...(tags.name ? { name: tags.name } : {}), ...lanesOf(tags, width), ...speedOf(tags), ...(cars ? { cars } : {}) } };
   });
 

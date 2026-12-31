@@ -1,5 +1,5 @@
 // The real Walker on a flat NullEngine floor, driven by key events.
-import { MeshBuilder, NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
+import { type Mesh, MeshBuilder, NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Input } from "../../src/core/input";
@@ -15,7 +15,7 @@ function world() {
   const keyboard = new EventTarget();
   vi.stubGlobal("window", keyboard);
   const engine = new NullEngine(), scene = new Scene(engine);
-  const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
+  const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400, subdivisions: 16 }, scene);
   ground.material = new StandardMaterial("surface", scene);
   ground.checkCollisions = true;
   ground.computeWorldMatrix(true);
@@ -28,7 +28,7 @@ function world() {
     b.position.set(x, y, z); b.material = ground.material; b.checkCollisions = true; b.computeWorldMatrix(true);
   };
   run(0.5);
-  return { walker, key, run, box, end: () => { scene.dispose(); engine.dispose(); } };
+  return { scene, walker, key, run, box, end: () => { scene.dispose(); engine.dispose(); } };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -186,6 +186,26 @@ describe("punch tracking", () => {
       w.run(0.5);
       expect(hit).toHaveBeenCalledTimes(1);
       expect(hit.mock.calls[0]![2]).toBeCloseTo(Math.PI / 2);
+    } finally { w.end(); }
+  });
+
+  it("stands on the drawn pavement, also after walking on, after more streams in and after it is gone", () => {
+    const w = world();
+    try {
+      const { avatar } = w.walker as unknown as { avatar: { root: Mesh } }, shown = (): number => { w.run(0.05); return avatar.root.position.y; };
+      const pave = (x: number, y: number): Mesh => { const m = MeshBuilder.CreateGround("paths_0_0_t", { width: 30, height: 30, subdivisions: 10 }, w.scene); m.position.set(x, y, 0); m.computeWorldMatrix(true); return m; };
+      w.walker.paved = () => 0.02; // the nominal height, where nothing is drawn yet
+      expect(shown()).toBeCloseTo(0.02, 2);
+      pave(0, 0.1); pave(0, 3); // and a bridge overhead
+      expect(shown()).toBeCloseTo(0.1, 2);
+      pave(30, 0.2);
+      expect(shown()).toBeCloseTo(0.1, 2);
+      w.walker.placeAt(30, 0.05, 0, 0); w.run(0.5);
+      expect(shown()).toBeCloseTo(0.2, 2);
+      const raised = pave(30, 0.3);
+      expect(shown()).toBeCloseTo(0.3, 2);
+      raised.dispose();
+      expect(shown()).toBeCloseTo(0.2, 2);
     } finally { w.end(); }
   });
 });

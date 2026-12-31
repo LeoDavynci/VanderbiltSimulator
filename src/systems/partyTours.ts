@@ -13,7 +13,8 @@ import { mulberry32 } from "../props/ambientMath";
 import { tours, tourAt, tourExit, tourPoint, tourSeats, type Tour, type TourPose, type TourSeat } from "../props/broadwayTours";
 import type { Circle } from "../props/colliders";
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { buildTour } from "../world/broadwayTours";
+import { buildTour, TOUR_LAMPS } from "../world/broadwayTours";
+import type { LightCar } from "../world/carLightMath";
 
 const T = CONFIG.broadway.tours;
 type Floor = (x: number, z: number) => number;
@@ -24,6 +25,7 @@ class TourVehicle {
   readonly free: { local: TourSeat; seat: FurnitureSeat }[] = [];
   private guests: Passenger[] = [];
   readonly circles: Circle[] = [];
+  stopped = false;
   private spots: TourSeat[];
 
   constructor(private scene: Scene, readonly kind: Tour) {
@@ -56,6 +58,7 @@ class TourVehicle {
   move(p: TourPose, floor: Floor, seconds: number, distance: number): void {
     const { root, wheels, glow, pedals } = this.model, spec = T[this.kind];
     root.setEnabled(true);
+    this.stopped = p.stopped;
     const axle = spec.length / 2 - 0.8;
     const front = floor(...tourPoint(p, 0, axle)), rear = floor(...tourPoint(p, 0, -axle));
     const y = (front + rear) / 2, pitch = Math.atan2(rear - front, axle * 2);
@@ -113,6 +116,10 @@ export class PartyTours implements System {
     for (const v of this.fleet.values()) if (v.model.root.isEnabled()) for (const c of v.circles) visit(c);
   };
 
+  lights = (light: LightCar): void => {
+    for (const { kind, stopped, model: { root } } of this.fleet.values()) if (root.isEnabled()) light(TOUR_LAMPS[kind], root.position.x, root.position.y, root.position.z, root.rotation.y, root.rotation.x, stopped);
+  };
+
   update(): void {
     const w = this.walker, at = w.pose, seconds = this.clock(), key = CONFIG.entrances.interaction.key;
     if (!downtown(at.x) && !this.fleet.size) return;
@@ -124,7 +131,7 @@ export class PartyTours implements System {
       if (!riding && (!downtown(at.x) || w.indoors || d > T.draw)) { v?.model.root.setEnabled(false); continue; }
       if (!v) this.fleet.set(kind, v = new TourVehicle(this.scene, kind));
       v.move(p, this.floor, seconds, d);
-      if (!w.canSit || !w.canPlayBall || w.onFootOnly || w.talkingTo !== null || w.indoors) continue;
+      if (!w.canSit || !w.canPlayBall || w.inGame() || w.talkingTo !== null || w.indoors) continue;
       for (const { seat } of v.free) {
         const dist = Math.hypot(at.x - seat.x, at.z - seat.z);
         if (dist >= best || Math.abs(at.y - seat.y) > T.heightTolerance || this.occupied(seat.tour!.id)) continue;

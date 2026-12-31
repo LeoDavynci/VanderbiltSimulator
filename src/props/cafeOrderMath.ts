@@ -1,10 +1,12 @@
-// The Alumni Hall cafe order as a small state machine: browse the menu, wait while the barista makes it, then pick it up.
+// An order at the Alumni Hall cafe or at Cook Out as a small state machine: browse the menu, wait while the barista makes it, then pick it up.
 // Pure, so the game system (systems/cafe.ts) only draws what this says.
 
 import { FOODS } from "../../shared/foodDatabase";
 
-/** The menu, from the food database. */
+/** Everything for sale, from the food database. */
 export const DRINKS = FOODS;
+/** What each place sells, as positions in DRINKS. */
+export const MENUS = { alumni: DRINKS.flatMap((d, i) => (d.kind === "shake" ? [] : [i])), cookOut: DRINKS.flatMap((d, i) => (d.kind === "shake" ? [i] : [])) } as const;
 
 /** Names the barista calls out instead of yours. */
 export const WRONG_NAMES: readonly string[] = ["Brayden", "Kevin with a Q", "Sharon?", "Chad... Chet?", "Person in the hoodie", "Gr- Greg?", "Toby or Tony", "Mx. Latte"];

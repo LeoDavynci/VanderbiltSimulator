@@ -4,11 +4,12 @@ import { BakedVertexAnimationManager, Bone, Constants, Matrix, Mesh, RawTexture,
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial, type Avatar } from "../player/avatar";
 import type { Level } from "../player/bodyLod";
-import type { Look } from "../player/character";
+import { SHOES, type Look } from "../player/character";
 import type { PersonMesh } from "../player/realBody";
 import { BODY_JOINTS } from "../player/realBodyData";
 import { lodMesh, lodWear } from "../player/realLod";
 import { OWN_COLOR, WEAR } from "../world/personLook";
+import type { ClothingColors } from "./peopleRenderer";
 
 interface Part { mesh: Mesh; buf: Float32Array; colors: Float32Array; rows: Float32Array; count: number }
 interface Person { levels: readonly { part: Part; color: readonly number[] }[][]; level: Level; live: boolean }
@@ -37,9 +38,12 @@ export class RealCrowd {
   private manager: BakedVertexAnimationManager;
   private material: StandardMaterial;
 
-  constructor(scene: Scene, looks: readonly Look[]) {
+  constructor(scene: Scene, looks: readonly Look[], colors?: readonly ClothingColors[]) {
     this.material = crowdMaterial(scene);
-    const byKey = new Map<string, Part>(), wear = looks.map((l) => ([1, 2] as const).map((level) => lodWear(l, level).map((w) => ({ ...w, key: `${w.key}|${level}` })))), room = new Map<string, number>();
+    const byKey = new Map<string, Part>(), wear = looks.map((l, i) => ([1, 2] as const).map((level) => lodWear(l, level).map((w) => {
+      const slot = w.slot === "top" || w.slot === "bottom" ? w.slot : w.key.includes(`|${SHOES[l.shoes]!.id}|`) ? "shoe" : null;
+      return { key: `${w.key}|${level}`, color: (slot && colors?.[i]?.[slot]) ?? w.color };
+    }))), room = new Map<string, number>();
     for (const levels of wear) for (const list of levels) for (const { key } of list) room.set(key, (room.get(key) ?? 0) + 1);
     this.rows = new Float32Array(WIDE * 4 * looks.length);
     this.texture = RawTexture.CreateRGBATexture(this.rows, WIDE, looks.length, scene, false, false, Constants.TEXTURE_NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_FLOAT);
@@ -85,14 +89,16 @@ export class RealCrowd {
         part.rows[n] = part.rows[n + 1] = i; // first and last frame of its "animation": its own row
       }
     });
-    this.texture.update(this.rows);
+    let total = 0;
     for (const { mesh, count } of this.parts) {
+      total += count;
       mesh.thinInstanceCount = count;
       mesh.isVisible = count > 0;
       if (!count) continue;
       mesh.thinInstanceBufferUpdated("color");
       mesh.thinInstanceBufferUpdated("bakedVertexAnimationSettingsInstanced");
     }
+    if (total > 0) this.texture.update(this.rows);
   }
 
   dispose(): void { for (const { mesh } of this.parts) mesh.dispose(); this.manager.dispose(); this.texture.dispose(); this.skeleton.dispose(); this.material.dispose(); }

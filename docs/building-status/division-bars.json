@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Division Street",
+      "buildings": [
+        "way/683962461",
+        "way/683962457",
+        "way/450607577",
+        "way/683962451",
+        "way/820346883",
+        "way/820346887"
+      ],
+      "score": 81.7,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 29: rebuilt from the aerial, the laser scan and Google Earth, first check 70, now 81.7"
+      ]
+    }
+  ]
+}

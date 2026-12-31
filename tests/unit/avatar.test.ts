@@ -234,3 +234,21 @@ describe("avatar mesh", () => {
     expect(scene.skeletons).toHaveLength(0);
   });
 });
+
+it("draws the player no wider than the other students", () => {
+  const scene = new Scene(new NullEngine());
+  const width = (kind: true | "player", female: boolean): number => {
+    const avatar = new Avatar(scene, { ...defaultLook(), female }, kind), body = avatar.root.getChildMeshes(false).find((m) => m.skeleton)!, x: number[] = [];
+    avatar.apply(avatarPose({ ...base, player: kind === "player" }), 0);
+    avatar.root.computeWorldMatrix(true);
+    for (const n of avatar.root.getChildTransformNodes(false)) n.computeWorldMatrix(true);
+    body.skeleton!.prepare(true);
+    const at = body.getPositionData(true, true)!;
+    for (let i = 0; i < at.length; i += 3) x.push(at[i]!);
+    return Math.max(...x) - Math.min(...x);
+  };
+  for (const female of [false, true]) {
+    expect(width("player", female)).toBeGreaterThan(0.45); // measured, and not skinny either
+    expect(width("player", female)).toBeLessThan(width(true, female) + 0.01);
+  }
+});

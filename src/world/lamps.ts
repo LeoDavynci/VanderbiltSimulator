@@ -2,6 +2,7 @@ import { isHyper } from "./hyperMaterial";
 import { COMMONS_LAMPS } from "../../shared/commonsGrounds";
 import { COMMONS_WALK_KINDS, commonsWayGap, inCommons, onCommonsPaving } from "../props/commonsClear";
 import { worldJson } from "../core/worldJson";
+import { fetchSpecSummary } from "./specRegionStore";
 import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
@@ -18,8 +19,10 @@ import type { PathJson } from "./paths";
 import { rackHoops } from "./siteProps";
 import { NO_PROPS, type SiteProps } from "./sitePropsData";
 import { makeGroundTest } from "../props/streetProps";
+import { groundUse } from "../props/placement";
+import { fittedTerracePaths } from "./paths";
 import type { Pt } from "./pathsGeometry";
-import { besideWalks, NO_WALKS, walkTest, type Walks } from "./walkShapes";
+import { besideWalks, NO_WALKS, outlines, type Walks } from "./walkShapes";
 import { poolAlpha } from "./nightMath";
 import { bakeLampLightMap, bakeLampPoolMap, createLampLightTexture, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, isLampSurfaceMaterial, LampLightPlugin, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
@@ -100,6 +103,26 @@ export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   return out;
 }
 
+/** Where the lamps along the walks stand, clear of everything. On its own so that its ground lookups are gone once it returns. */
+function globeSpots(paths: readonly PathJson[], walks: Walks, buildings: readonly { id: string; footprint: Pt[] }[], specs: Parameters<typeof groundUse>[0]["fits"], benches: readonly { x: number; z: number }[], props: SiteProps["props"]): { x: number; z: number; height: number }[] {
+  const lampR = CONFIG.colliders.lampR;
+  const use = groundUse({ buildings, fits: specs, ways: [...paths.flatMap(fittedTerracePaths), ...outlines(walks)] });
+  const onGrass = (x: number, z: number, r: number = lampR): boolean => use(x, z) === null && use(x, z, r) === null;
+  const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), lampR).free;
+  const furniture = [...benches, ...props.flatMap((p) => p.kind === "rack" ? rackHoops(p) : [p])]; // real things, where the lamps along a walk are only guessed
+  const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
+  const onWalk = greekWalkTest(paths);
+  const commonsGap = commonsWayGap(paths, COMMONS_WALK_KINDS); // where walks meet, one walk's lamps can land on another
+  return [
+    ...besideWalks(allLamps(paths), (x, z, r = lampR) => !onGrass(x, z, r), (x, z) => open(x, z) && onGrass(x, z), lampR, L.maxShift).filter((l) => onGrass(l.x, l.z) && !onRoad(l.x, l.z, lampR + 0.2) && lakeOut(l.x, l.z) === 0 && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !inCornerClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !furniture.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < L.furnitureGap) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < lampR)).map((l) => ({ ...l, height: L.height })),
+    ...COMMONS_LAMPS.map(([x, z]) => ({ x, z, height: L.height })),
+    ...cornerLamps().map((l) => ({ ...l, height: L.height })),
+    ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
+    ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
+    ...L.planted.map(([grid, u, w]) => { const [x, z] = gridPoint(grid, u, w); return { x, z, height: L.height }; }),
+  ].filter((l) => inPlayZone(l.x, l.z) && !onWalk(l.x, l.z, CONFIG.colliders.lampR) && !inLanternGarden(l.x, l.z));
+}
+
 export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true, player?: () => Vector3, surfaceLights = true, poolMapSize = 2048, at?: () => Vector3): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
   let paths: PathJson[];
   try {
@@ -107,21 +130,10 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   } catch {
     return null; // paths.json is optional, no lamps without it
   }
-  const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), buildings = await worldJson<{ footprint: Pt[] }[]>("buildings.json").catch(() => []);
-  const open = makeGroundTest(buildings.map((b) => b.footprint), paths, CONFIG.colliders.lampR).free;
+  const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), buildings = await worldJson<{ id: string; footprint: Pt[] }[]>("buildings.json").catch(() => []);
+  const specs = await fetchSpecSummary();
   const [{ benches }, { props }] = await Promise.all([worldJson<{ benches: { x: number; z: number }[] }>("trees.json").catch(() => ({ benches: [] })), worldJson<SiteProps>("props.json").catch(() => NO_PROPS)]);
-  const furniture = [...benches, ...props.flatMap((p) => p.kind === "rack" ? rackHoops(p) : [p])]; // real things, where the lamps along a walk are only guessed
-  const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
-  const onWalk = greekWalkTest(paths);
-  const commonsGap = commonsWayGap(paths, COMMONS_WALK_KINDS); // where walks meet, one walk's lamps can land on another
-  const globes = [
-    ...besideWalks(allLamps(paths), walkTest(walks), open, CONFIG.colliders.lampR, L.maxShift).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && lakeOut(l.x, l.z) === 0 && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !inCornerClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !furniture.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < L.furnitureGap) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
-    ...COMMONS_LAMPS.map(([x, z]) => ({ x, z, height: L.height })),
-    ...cornerLamps().map((l) => ({ ...l, height: L.height })),
-    ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
-    ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
-    ...L.planted.map(([grid, u, w]) => { const [x, z] = gridPoint(grid, u, w); return { x, z, height: L.height }; }),
-  ].filter((l) => inPlayZone(l.x, l.z) && !onWalk(l.x, l.z, CONFIG.colliders.lampR) && !inLanternGarden(l.x, l.z));
+  const globes = globeSpots(paths, walks, buildings, specs, benches, props);
   const lanterns = L.lantern.at.map(([u, w, raise]) => { const [x, z] = gridPoint(L.lantern.grid, u, w); return { x, z, height: L.lantern.height, raise }; });
   const lamps = [...globes.map((l) => ({ ...l, raise: 0 })), ...lanterns]; // the ground pools and the shared night lights treat both alike
   if (!lamps.length) return null;

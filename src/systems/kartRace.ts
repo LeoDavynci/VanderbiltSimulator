@@ -15,7 +15,7 @@ import { faceVariety, randomLook } from "../player/character";
 import { mulberry32 } from "../props/ambientMath";
 import type { Walker } from "../player/walker";
 import { KartHud, modeName, paintBoard, paintRecords, type KartRow, type KartTone, type KartView } from "../ui/kartHud";
-import { K1_LAMPS, K1_PIT_BAYS } from "../world/k1Hall";
+import { K1_LAMPS, K1_PIT_BAYS } from "../world/k1Layout";
 import { buildKart, type KartRig } from "../world/kartMesh";
 import type { Net } from "./net";
 
@@ -367,7 +367,7 @@ export class KartRace implements System {
     const queued = state.next.some((e) => e.id === this.id);
     const p = k1Local(this.walker.pose), D = K1_LOBBY.desk;
     const racing = racingPhase(state.phase) && state.racers.some((r) => r.id === this.id && !r.done && !r.out);
-    const near = !this.drive && !racing && this.walker.enabled && !this.walker.sitting && Math.hypot(p.x - D.x, p.z - D.z) <= D.reach;
+    const near = !this.drive && !racing && this.walker.enabled && !this.walker.sitting && !this.walker.inGame() && Math.hypot(p.x - D.x, p.z - D.z) <= D.reach;
     this.say(near ? (queued ? "Take your name off the list" : "Check in for the next race") : "");
     if (near && this.input.pressed("KeyE")) {
       if (queued) this.leaveList();
