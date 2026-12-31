@@ -709,7 +709,7 @@ sportGames.push(() => spikeball?.playing ?? false);
 // Beer pong
 for (const t of PONG_TABLES) sportRing({ ...pongPlace(t), ring: CONFIG.beerPong.ring }, () => beerPong?.playing ?? false);
 sportGames.push(() => beerPong?.playing ?? false);
-const tipsy = game.add(new Tipsy(walker));
+const tipsy = game.add(new Tipsy(walker, () => walker.reduceMotion || stillPlease.matches, (shut) => { if (!passOut.busy) eyelids.show(shut, walker.reduceMotion || stillPlease.matches); }));
 /** Whether someone is in a seat, set once the people are there. */
 let seatOccupied: (x: number, y: number, z: number) => boolean = () => false;
 const eyelids = new Eyelids();
