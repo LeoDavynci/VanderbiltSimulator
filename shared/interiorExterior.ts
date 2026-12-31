@@ -1,6 +1,7 @@
 import { LANDMARKS } from "./buildingSpecs";
 import { CHAFFIN_FITS } from "./chaffinFit";
 import { passageDoor } from "./buildingPassage";
+import { CAMPUS_SITES } from "./fitCampusSites";
 import { gridPoint, toGrid } from "./grid";
 import type { InteriorPlan, Uw } from "./interiorPlan";
 import { REVIEWED_FITS } from "./reviewedFits";
@@ -8,7 +9,7 @@ import { REVIEWED_FITS } from "./reviewedFits";
 export function fittedInteriorDoors(plan: InteriorPlan): Uw[] | undefined {
   // The specs builder uses a landmark's own model before any older reviewed fit.
   const massing = (plan.landmark ? LANDMARKS[plan.landmark]?.massing : undefined)
-    ?? REVIEWED_FITS[plan.buildingId] ?? CHAFFIN_FITS[plan.buildingId];
+    ?? CAMPUS_SITES[plan.buildingId]?.massing ?? REVIEWED_FITS[plan.buildingId] ?? CHAFFIN_FITS[plan.buildingId];
   if (!massing) return undefined;
   const vaults = (massing.passages ?? []).flatMap((p) => p.recesses.filter((r) => !r.separateDoor)
     .map((r) => ({ door: passageDoor(p, r), grid: massing.grid + (p.bearingOffset ?? 0) })));
