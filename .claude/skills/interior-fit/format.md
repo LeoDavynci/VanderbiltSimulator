@@ -24,7 +24,7 @@ export const EXAMPLE_HALL: InteriorPlan = {
 
 2. Add it to `INTERIOR_PLANS` in `shared/interiors/index.ts`. That puts it in the game and under the shared tests.
 
-Exterior door checks use `buildingId` for reviewed and Chaffin fits. Set `landmark` to the exact `LANDMARKS` key for the landmark fallback. Set `entranceNames` when only some named exterior entrances lead to the plan. It scopes both in-game entry and door matching.
+Exterior door checks use `buildingId` for reviewed and Chaffin fits. Set `landmark` to the exact `LANDMARKS` key for the landmark fallback. Set `entranceNames` when only some named exterior entrances lead to the plan. It scopes both in-game entry and door matching. List joined buildings whose doors lead into the same rooms in `shares`.
 
 `elevation`: interiors sit high above the city, 100 m apart. Taken: see the `elevation:` values in `src/core/config.ts` and in `shared/interiors/`.
 
