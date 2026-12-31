@@ -42,6 +42,7 @@ import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
 import { EBI_GAME } from "../../shared/interiors/ebiGame";
 import { EBI_OUTSIDE_UNITS, EBI_UNIT_DOORS, ebiPublicDoors, ebiRoom } from "../../shared/interiors/ebiRooms";
 import { INTERIOR_PLANS } from "../../shared/interiors";
+import { PEABODY_LIBRARY_INTERIOR } from "../../shared/interiors/peabodyLibrary";
 import type { InteriorPlan } from "../../shared/interiorPlan";
 
 const E = CONFIG.entrances;
@@ -228,6 +229,11 @@ const publicEbi = INTERIORS[I.buildingId]!;
 const ebiNamed = [EBI_GAME, ...Object.entries(EBI_OUTSIDE_UNITS).map(([name, code]) => ({ ...ebiRoom(code), entranceNames: [name] }))].map(planSource);
 const publicRestrooms = ebiPublicDoors(I.elevation);
 for (const plan of INTERIOR_PLANS) for (const id of [plan.buildingId, ...(plan.shares ?? [])]) INTERIORS[id] = planSource(plan);
+// Peabody Library's plan gets the vault, arches and glass over its hall from a module of its own.
+INTERIORS[PEABODY_LIBRARY_INTERIOR.buildingId] = {
+  ...planSource(PEABODY_LIBRARY_INTERIOR), build: undefined,
+  load: lazyBuilder(() => import("../world/peabodyLibraryRotunda").then((m) => () => m.addPeabodyRotunda(buildPlanInterior(PEABODY_LIBRARY_INTERIOR)))),
+};
 // Snapshot the playable buildings before any temporary editor previews register plans.
 export const interiorBuildingIds: ReadonlySet<string> = new Set(Object.keys(INTERIORS).filter(id => id !== CONFIG.kartRace.buildingId));
 

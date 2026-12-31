@@ -4354,6 +4354,44 @@ export const CONFIG = {
     // roomLight: least light in a room, where 1 is right under a lamp and 0 is out of its range
     check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12, roomLight: 0.25 },
   },
+  // The octagon hall of Peabody Library above head height (src/world/peabodyLibraryRotunda.ts). The plan is shared/interiors/peabodyLibrary.ts.
+  // Meters. Profiles are [out or radius, up] pairs, read from the bottom up where a surface faces outward.
+  peabodyLibrary: {
+    // Undersides of the beams, tops of the cornices over the flat sides and over the arch crowns, the round ring, and the top of the low beam before the stair.
+    heights: { beam: 4.25, cornice: 4.9, crown: 5.41, ring: 5.43, stairBeam: 4.68 },
+    arch: { rise: 0.75, foot: 0.3, segments: 14 },
+    // cornice: how far out, and at what share of the height of the face. egg: size along, out and up.
+    beam: { width: 0.42, stile: 0.07, recess: 0.035, cornice: [[0, 0.4], [0.035, 0.4], [0.035, 0.47], [0.012, 0.5], [0.012, 0.66], [0.06, 0.76], [0.09, 0.87], [0.15, 0.91], [0.15, 1]] as const,
+      egg: { pitch: 0.115, at: 0.57, out: 0.02, size: [0.07, 0.035, 0.065] as const }, disc: { apart: 0.55, radius: [0.075, 0.1] as const } },
+    disc: 14,
+    vault: { inner: 2.96, segments: 9, rings: 8, rib: 0.95, ribParts: 5,
+      moulding: [[2.54, -0.07], [2.54, -0.11], [2.68, -0.11], [2.68, -0.15], [2.8, -0.15], [2.8, -0.1], [2.88, -0.1], [2.88, -0.05], [2.97, -0.05], [2.97, 0.01]] as const },
+    railing: [0.12, 0.94] as const,
+    // bell: up is a share of its height. leaf: out, up and width.
+    capital: { sides: 14, bell: [[0, -0.16], [0.035, -0.12], [0.035, -0.04], [0.004, 0], [0.01, 0.5], [0.07, 0.8]] as const, abacus: 0.32, chamfer: 0.07, slab: 0.07, leaves: 8, rows: [0, 0.13] as const, rowOut: 0.015,
+      leaf: [[0.012, 0, 0.17], [0.03, 0.1, 0.16], [0.085, 0.165, 0.11], [0.11, 0.13, 0.05]] as const, scroll: { out: 0.13, wide: 0.07, radius: 0.055, sides: 10 } },
+    // steps: from and to under the beam, half width and depth
+    bracket: { steps: [[0, 0.06, 0.24, 0.24], [0.06, 0.2, 0.19, 0.18], [0.2, 0.3, 0.13, 0.12], [0.3, 0.38, 0.06, 0.07]] as const, scroll: { reach: 0.19, drop: 0.12, radius: 0.05, wide: 0.16 } },
+    window: { segments: 12, proud: 0.022, sash: 0.05, frame: 0.055, inner: 0.55, bar: 0.025 },
+    chandelier: { at: [[0, 3.75], [0, -3.75], [3.4, 0], [-3.4, 0]] as const, height: 3.4, stem: 0.3, arm: 0.12, reach: 0.36, arms: 5, sides: 10, plate: 0.26,
+      body: [[0, -0.07], [0.02, -0.04], [0.1, 0], [0.16, 0.08], [0.165, 0.12], [0.06, 0.14], [0.03, 0.2], [0.025, 0.32], [0, 0.33]] as const,
+      cup: [[0, 0.02], [0.05, 0.05], [0.08, 0.11], [0.075, 0.15], [0.03, 0.17], [0.03, 0.2]] as const, shade: [[0.03, 0.2], [0.065, 0.25], [0.055, 0.34], [0.075, 0.4]] as const },
+    bowl: { at: [[-3.6, 4.6], [-6.2, 4.3], [-6.2, 0], [6.4, -3.4]] as const, glass: [[0, -0.36], [0.1, -0.34], [0.18, -0.27]] as const, rim: [[0.18, -0.28], [0.21, -0.27], [0.21, -0.23], [0.17, -0.22]] as const },
+    // lead: half the dark line between two panes, as a share of a wedge. tones: indices into the list of glass colors.
+    glass: { segments: 24, radius: 1.25, rose: 0.2, lead: 0.05, lampRing: 1.95,
+      rings: [{ from: 0.23, to: 0.6, tones: [1, 0, 2, 0] }, { from: 0.63, to: 0.72, tones: [4, 4, 5] }, { from: 0.75, to: 1.22, tones: [2, 0, 3, 1, 0, 2, 1, 3] }] as const,
+      tones: [[0.92, 0.1, 0.02, 1], [0.98, 0.36, 0.03, 1], [1, 0.62, 0.06, 1], [1, 0.8, 0.2, 1], [0.92, 0.94, 1, 1], [0.55, 0.62, 0.85, 1]] as const,
+      frame: [[1.24, -0.05], [1.3, -0.05], [1.34, -0.03], [1.42, -0.03], [1.42, 0]] as const },
+    // beam: width and depth. strip: from and to east, and height.
+    reading: { beam: [0.34, 0.22] as const, edge: 0.18, strip: [-12.4, -6.4, 3.78] as const },
+    crown: [[0, -0.24], [0.03, -0.24], [0.03, -0.17], [0.08, -0.15], [0.08, -0.09], [0.15, -0.06], [0.15, 0]] as const,
+    // Ceilings are brighter than white because lamps only skim them. Glowing colors make up for the warm shared material.
+    colors: {
+      cream: [0.9, 0.87, 0.76, 1] as const, creamShade: [0.74, 0.7, 0.58, 1] as const, seafoam: [0.74, 1.02, 1, 1] as const, seafoamRib: [0.69, 0.95, 0.92, 1] as const, plaster: [1.16, 1.13, 1.05, 1] as const,
+      green: [0.42, 0.66, 0.4, 1] as const, ochre: [0.8, 0.6, 0.33, 1] as const, dark: [0.12, 0.075, 0.05, 1] as const, iron: [0.16, 0.07, 0.06, 1] as const, brass: [0.68, 0.53, 0.24, 1] as const, steel: [0.72, 0.73, 0.72, 1] as const,
+      lamp: [1, 1.08, 1.3, 1] as const, tube: [1, 1.13, 1.52, 1] as const, skylight: [0.95, 1.08, 1.4, 1] as const,
+    },
+  },
   // Raked stands round an indoor court (shared/arena.ts), drawn by src/world/arenaPart.ts and arenaFittings.ts. Sizes in meters.
   arena: {
     layer: 0.03, // the least distance between two faces that lie one over the other, so they do not flicker
