@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FURNITURE_KINDS, furnitureOnPlan, furnitureParts } from "../../shared/interiorFurniture";
 
 const SEATS: Partial<Record<(typeof FURNITURE_KINDS)[number], number>> = {
-  sofa: 3, armchair: 1, loungeChair: 1, chair: 1, diningChair: 1, officeChair: 1, stool: 1, booth: 4, toilet: 1,
+  sofa: 3, armchair: 1, loungeChair: 1, chair: 1, diningChair: 1, officeChair: 1, stool: 1, theaterSeat: 1, booth: 4, toilet: 1,
 };
 
 const HUNG = ["urinal", "sink", "mirror", "handDryer", "towels"];
