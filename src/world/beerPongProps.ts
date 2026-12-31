@@ -3,6 +3,7 @@ import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector
 import { CONFIG } from "../core/config";
 import type { V3 } from "../modes/snow";
 import { merge, paint, vertexColorMaterial } from "../player/avatar";
+import { BallFire } from "./ballFire";
 
 const P = CONFIG.beerPong, C = P.cup, K = P.colors;
 /** A cup by the middle of its foot. tip: turned about its own side to side line, for drinking and wobbling. */
@@ -25,6 +26,7 @@ export class BeerPongProps {
   readonly ball: Mesh;
   readonly shadow: Mesh;
   readonly mark: Mesh;
+  readonly fire: BallFire; // on a streak
   private readonly cups: Mesh;
   private readonly drinks: Mesh;
   private readonly cupAt = new Float32Array(MAX * 16);
@@ -40,6 +42,7 @@ export class BeerPongProps {
     this.drinks = this.host(top, this.drinkAt);
     this.ball = this.dress(paint(MeshBuilder.CreateSphere("pongBall", { diameter: P.ball.r * 2.5, segments: 10 }, scene), K.ball)); // a little big, or nobody could follow it
     this.ball.material = this.cups.material;
+    this.fire = new BallFire(scene, this.ball, false, P.streak.fire, P.ball.r); // no glow: the ball shares the cups' material
     const dark = new StandardMaterial("pongShadow", scene);
     dark.disableLighting = true; dark.emissiveColor = Color3.Black(); dark.alpha = 0.4; dark.zOffset = -2;
     this.shadow = this.dress(MeshBuilder.CreateDisc("pongShadow", { radius: P.ball.r * 1.5, tessellation: 14 }, scene));
@@ -89,9 +92,10 @@ export class BeerPongProps {
     this.shadow.position.set(at.x, under + 0.006, at.z);
   }
 
-  hide(): void { this.setCups([]); this.setMark(null, false); this.setBall(null, 0); }
+  hide(): void { this.setCups([]); this.setMark(null, false); this.setBall(null, 0); this.fire.burn(false); }
 
   dispose(): void {
+    this.fire.dispose();
     const mats = [this.cups.material, this.shadow.material, this.glow];
     for (const m of [this.cups, this.drinks, this.ball, this.shadow, this.mark]) m.dispose();
     for (const m of mats) m?.dispose();

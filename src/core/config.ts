@@ -2687,6 +2687,8 @@ export const CONFIG = {
     ball: { r: 0.02, gravity: 9.81, hz: 240, maxSec: 3.2, floorBounce: 0.55, floorSec: 0.4 }, // floorSec: watched this long once it is on the floor
     // rimR, baseR: inside radius at the top and the foot. rim: how round the lip is. gap, row: between cups side by side and row to row. mid: from the middle of the table to the middle of a rack. fill: of the drink
     cup: { h: 0.12, rimR: 0.047, baseR: 0.031, rim: 0.003, gap: 0.104, row: 0.097, mid: 0.92, bounce: 0.42, fill: 0.4, wobbleSec: 0.35, wobble: 0.16 },
+    // Cups made in a row, across turns, until a miss. From `from` on the ball burns (src/world/ballFire.ts) and every throw is harder: the green, the pull and the computer's aim times 1 - harder for each cup past from - 1, down to least.
+    streak: { from: 2, harder: 0.2, least: 0.4, fire: { rate: 160, max: 90, lifeSec: 0.4, size: [0.05, 0.01] as const, up: 0.2, spread: 0.12, hot: [1, 0.62, 0.1] as const, cool: [0.85, 0.12, 0.02] as const, glow: [0.55, 0.16, 0.02] as const } },
     perTurn: 2, rerackAt: [6, 3], // throws in a turn, both in gives them back. Racks close up once so few cups are left
     // A throw leaves from here, at this angle. near, far: how far an empty and a full meter reach. chargeSec: to fill it, then it empties again. okM: how much too far or too short the green covers. pullM, pull: a ball coming down this near a cup is led this share of the way to it. Each of those three goes from sober to the last cup drunk, so whoever falls behind can come back
     throw: { from: [0.13, 1.62, -1.2] as const, angle: 0.88, near: 1.5, far: 2.9, chargeSec: 1.35, okM: [0.035, 0.07] as const, pullM: [0.06, 0.11] as const, pull: [0.5, 0.75] as const, releaseSec: 0.13, settleSec: 0.75 },
