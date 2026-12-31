@@ -8,6 +8,7 @@ import { outlineWalls } from "../planOutline";
 import { FLOOR as FLOOR1 } from "./esbFloor1";
 import { FLOOR as FLOOR2 } from "./esbFloor2";
 import { FLOOR as FLOOR3 } from "./esbFloor3";
+import { LOUNGE, LOUNGE_EDGE, loungeDrum, loungeWalls } from "./esbLounge";
 
 type Generated = Pick<PlanFloor, "slabs" | "walls" | "rooms">;
 const frame = (px: [number, number], uw: [number, number]): PlanFrame => ({ px, uw, pxPerM: 20, top: "+u" });
@@ -155,6 +156,8 @@ const DRUM_WALL2: PlanPoint[][] = [[[1436.8, 188.1], [1423.4, 189.5], [1422.7, 1
 const DRUM_WALL3: PlanPoint[][] = [[[1420.3, 238.3], [1406.2, 243.9], [1404.4, 240.3], [1419.2, 234.5]], [[1406.2, 243.9], [1393.1, 251.6], [1390.8, 248.4], [1404.4, 240.3]], [[1393.1, 251.6], [1381.3, 261.3], [1378.5, 258.4], [1390.8, 248.4]], [[1381.3, 261.3], [1371.2, 272.7], [1368.0, 270.3], [1378.5, 258.4]], [[1352.1, 322.6], [1351.8, 335.2], [1347.8, 335.3], [1348.1, 322.3]], [[1351.8, 335.2], [1353.1, 347.6], [1349.2, 348.3], [1347.8, 335.3]], [[1353.1, 347.6], [1356.0, 359.8], [1352.2, 361.0], [1349.2, 348.3]], [[1356.0, 359.8], [1360.5, 371.5], [1356.9, 373.1], [1352.2, 361.0]], [[1360.5, 371.5], [1366.4, 382.5], [1363.0, 384.6], [1356.9, 373.1]]];
 // Deep blue, from the photos of the drum (lifted for the warm interior light).
 const blue: [number, number, number, number] = [0.2, 0.36, 0.62, 1];
+/** Facets of DRUM_WALL2 that the lounge looks through. */
+const DRUM_WINDOW2 = [5, 6, 7, 8];
 const drumWall = (quads: PlanPoint[][], h: number): PlanPrism[] => quads.map((points) => ({ points, y: 0, h, color: blue, solid: true }));
 
 /** Drops the generated walls inside the drum (tread lines read as walls); the drum is centred on each frame's pixel. */
@@ -310,7 +313,9 @@ const minusRect = (rects: readonly PlanRect[], [x0, x1, y0, y1]: PlanRect): Plan
 });
 // The south edge of the floor 2 hole is the Wond'ry mechanical makerspace (201) behind floor-to-ceiling glass, not a balcony.
 const ATRIUM_RAIL2: PlanPoint[][] = [
-  [[766.5, 329.8], ...VOID2_AT2.slice(0, 9)],
+  // Between these two the lounge has a half wall with a work counter (esbLounge.ts).
+  [[766.5, 329.8], ...VOID2_AT2.slice(0, 2), LOUNGE_EDGE.west],
+  [LOUNGE_EDGE.east, ...VOID2_AT2.slice(5, 9)],
   [VOID2_AT2[12]!, VOID2_AT2[13]!, [766.5, 440], [766.5, 380.8], [648.5, 380.8], [648.5, 296.8], [766.5, 296.8]],
 ];
 const MAKERSPACE_GLASS2: PlanPrism[] = VOID2_AT2.slice(8, 12).map((a, i): PlanPrism => {
@@ -335,7 +340,7 @@ export const ESB_INTERIOR: InteriorPlan = {
   finish: { floor: [0.62, 0.62, 0.6, 1], wall: [0.92, 0.92, 0.9, 1], ceiling: [0.95, 0.95, 0.94, 1], door: [0.72, 0.52, 0.32, 1], rail: [0.75, 0.76, 0.77, 1], stair: [0.93, 0.93, 0.92, 1] },
   floors: [
     { id: "1", y: 0, ...doors(drum(clear({ ...level1, slabs: [...level1.slabs!, SE_STAIR1] }, [SE_STAIR1, WEST_WELL]), LEVEL1), DOORS1), openAbove: [...OPEN_ABOVE1, ...DRUM_OPEN1, ...LOBBY_VOID1, [LANDING_VOID2[0] - 110.5, LANDING_VOID2[1] - 110.5, LANDING_VOID2[2] - 58.8, LANDING_VOID2[3] - 58.8]], prisms: [...drumWall(DRUM_WALL1, ESB_FLOOR), ATRIUM_COLUMN, ...TABLES], beams: OLIN_PIERS, rooms: ROOMS1, fixtures: [...PENDANT_FIXTURES, ...SOUTH_ENTRY, ...CAFE, ...CHAIRS], lights: [...ROOMS1.map((r) => r.at), ...PENDANTS] },
-    { id: "2", y: ESB_FLOOR, frame: LEVEL2, ...level2, slabs: minusRect(level2.slabs, LANDING_VOID2), walls: [...level2.walls, ...lobbyWalls(level2.walls)], canopy: LOBBY_CANOPY2, fixtures: LOBBY_SLATS, openAbove: [...OPEN_ABOVE2, ...DRUM_OPEN2], prisms: [...drumWall(DRUM_WALL2, ESB_FLOOR), ...MAKERSPACE_GLASS2, ...ARCH_ENDS], beams: [...BEAMS2, ...LOBBY_ROOF], guards: [...ATRIUM_RAIL2.map((points) => ({ ...steel, points, y: 0 })), ...DRUM_RAIL2.map((points) => ({ ...white, points, y: 0 }))] },
+    { id: "2", y: ESB_FLOOR, frame: LEVEL2, ...level2, slabs: minusRect(level2.slabs, LANDING_VOID2), walls: loungeWalls([...level2.walls, ...lobbyWalls(level2.walls)]), canopy: LOBBY_CANOPY2, ...LOUNGE, fixtures: [...LOBBY_SLATS, ...LOUNGE.fixtures], openAbove: [...OPEN_ABOVE2, ...DRUM_OPEN2], prisms: [...loungeDrum(DRUM_WALL2, DRUM_WINDOW2, LEVEL2.px, blue, ESB_FLOOR), ...MAKERSPACE_GLASS2, ...ARCH_ENDS, ...LOUNGE.prisms], beams: [...BEAMS2, ...LOBBY_ROOF], guards: [...ATRIUM_RAIL2.map((points) => ({ ...steel, points, y: 0 })), ...DRUM_RAIL2.map((points) => ({ ...white, points, y: 0 }))] },
     { id: "3", y: 2 * ESB_FLOOR, frame: LEVEL3, ...level3, canopy: [...CANOPY3, ...DRUM_CANOPY3], prisms: drumWall(DRUM_WALL3, ESB_FLOOR), beams: BEAMS3, guards: [{ ...steel, points: VOID3_AT3, y: 0 }, ...DRUM_RAIL3.map((points) => ({ ...white, points, y: 0 }))] },
   ],
   // The south-east stair core (100S2 / 200S2 / 300S2), a switchback that starts up the north lane facing east.
