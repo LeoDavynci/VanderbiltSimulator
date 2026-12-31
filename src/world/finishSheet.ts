@@ -56,6 +56,15 @@ const PATTERNS = {
     const row = Math.floor(b * 14), dash = Math.floor(a * 5 + hash(row, i + 4 * j, 3)), tone = hash(dash + 7 * row, i + 4 * j, 4);
     return grey(0.52 + 0.34 * tone * tone + 0.14 * hash(Math.floor(x * 224), Math.floor(y * 224), 1));
   } },
+  // Charcoal with gold threads running both ways, thick in some patches and thin in others.
+  carpetFleck: { repeat: [6 * 0.61, 6 * 0.61], mean: [0.619, 0.546, 0.422], scan: "carpet", paint: (x, y) => {
+    const patch = noise(x, y, 6, 6, 51), threads = (along: number, across: number, seed: number): boolean => {
+      const row = Math.floor(across * 200);
+      return hash(Math.floor(along * 12 + hash(row, 0, seed)) % 12, row, seed + 1) < 1.1 * patch * patch;
+    };
+    const tone = 0.88 + 0.12 * hash(Math.floor(x * 224), Math.floor(y * 224), 1);
+    return threads(x, y, 52) || threads(y, x, 54) ? [tone, tone * 0.84, tone * 0.5] : [tone * 0.4, tone * 0.385, tone * 0.41];
+  } },
   // One repeat is four by four tiles of 1 m, scaled down to the size asked for.
   tile: { repeat: [4, 4], mean: [0.872, 0.872, 0.872], scan: "concrete", paint: (x, y) => {
     const a = x * 4, b = y * 4, joint = Math.max(line(a, 0.004, 0.008), line(b, 0.004, 0.008)), tone = 0.84 + 0.08 * hash(Math.floor(a), Math.floor(b), 7) + 0.14 * (noise(x, y, 26, 30, 8) - 0.5) * noise(x, y, 7, 7, 9);

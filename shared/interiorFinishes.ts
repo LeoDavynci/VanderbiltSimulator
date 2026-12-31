@@ -6,7 +6,7 @@ import type { PlanFloor, PlanPoint, PlanPrism, PlanRect } from "./interiorPlan";
 type Color = readonly [number, number, number, number];
 
 export interface FloorFinish {
-  kind: "carpet" | "carpetTile" | "tile" | "wood" | "concrete" | "terrazzo";
+  kind: "carpet" | "carpetTile" | "carpetFleck" | "tile" | "wood" | "concrete" | "terrazzo";
   color?: Color;
   /** Tile only: side of one tile, meters. Default 0.3. */
   size?: number;
