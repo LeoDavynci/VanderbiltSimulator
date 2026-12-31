@@ -14,7 +14,7 @@ import { BeerPong } from "../../src/systems/beerPong";
 import type { Tipsy } from "../../src/systems/tipsy";
 
 vi.mock("../../src/ui/touch", () => ({ isTouchDevice: () => false }));
-vi.mock("../../src/world/beerPongProps", () => ({ BeerPongProps: class { shadow = { setEnabled() {} }; setCups() {} setBall() {} setMark() {} hide() {} dispose() {} } }));
+vi.mock("../../src/world/beerPongProps", () => ({ BeerPongProps: class { shadow = { setEnabled() {} }; fire = { burn() {} }; setCups() {} setBall() {} setMark() {} hide() {} dispose() {} } }));
 vi.mock("../../src/systems/peopleRenderer", () => ({ levelAt: () => 0, PeopleRenderer: class { level() { return 0; } write() {} hide() {} flush() {} dispose() {} } }));
 
 const P = CONFIG.beerPong;
