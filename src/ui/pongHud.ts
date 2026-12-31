@@ -8,7 +8,11 @@ import { isTouchDevice } from "./touch";
 /** The card at the end of a beer pong game. */
 export interface PongCard { won: boolean; body: string; stats: readonly (readonly [string, string])[] }
 
-const LEVELS: readonly (readonly [PongLevel, string])[] = [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]];
+const LEVELS: readonly (readonly [PongLevel, string, string])[] = [ // the line under the choice, about the one across the table
+  ["easy", "Easy", "They've had a few. You'll be fine."],
+  ["medium", "Medium", "A fair fight. Probably."],
+  ["hard", "Hard", "They redshirted for this."],
+];
 
 /** What the volleyball bar does not show of beer pong: the difficulty choice and the win and lose card. */
 export function addPongHud(events: EventBus, calm: () => boolean): void {
@@ -20,23 +24,36 @@ export function addPongHud(events: EventBus, calm: () => boolean): void {
   card.hidden = true;
   const pick = el("div", "u-panel u-pong-card", "", uiRoot());
   pick.setAttribute("role", "dialog"); pick.setAttribute("aria-label", "Beer pong difficulty");
-  el("div", "u-pong-title", "HOW GOOD?", pick);
+  el("div", "u-pong-title", "DO YOU HAVE THE SKILLS?", pick);
   el("p", "", "Pick how well the other end of the table throws.", pick);
-  const levels = el("div", "u-pong-row", "", pick);
-  const picks = LEVELS.map(([level, label]) => {
-    const b = el("button", "u-btn", label, levels);
+  const levels = el("div", "u-pong-row", "", pick), tip = el("p", "u-pong-tip", "", pick);
+  levels.setAttribute("role", "group"); levels.setAttribute("aria-label", "Difficulty");
+  tip.setAttribute("aria-live", "polite");
+  let chosen: PongLevel = "easy";
+  const choose = (level: PongLevel): void => {
+    chosen = level;
+    picks.forEach((b, i) => { const on = LEVELS[i]![0] === level; b.classList.toggle("primary", on); b.setAttribute("aria-pressed", String(on)); });
+    tip.textContent = LEVELS.find(([l]) => l === level)![2];
+  };
+  const button = (parent: HTMLElement, label: string, click: () => void): HTMLButtonElement => {
+    const b = el("button", "u-btn", label, parent);
     b.type = "button";
     b.onpointerdown = (e) => e.stopPropagation();
-    b.onclick = () => events.emit("pongLevel", { level });
+    b.onclick = click;
     return b;
-  });
+  };
+  const picks = LEVELS.map(([level, label]) => button(levels, label, () => choose(level)));
+  const go = el("div", "u-pong-row", "", pick), start = button(go, "Start", () => events.emit("pongLevel", { level: chosen }));
+  start.classList.add("primary");
   const back = el("div", "u-pong-row", "", pick);
   sportButton(back, "KeyL", "L", "Never mind");
   pick.hidden = true;
   events.on("pongPick", ({ level }) => {
     pick.hidden = !level;
     document.body.classList.toggle("is-pong-pick", !!level); // the menus ignore the mouse coming free
-    picks.forEach((b, i) => { const on = LEVELS[i]![0] === level; b.classList.toggle("primary", on); if (on) b.focus(); });
+    if (!level) return;
+    choose(level);
+    start.focus();
   });
   events.on("pongCard", ({ card: c }) => {
     card.hidden = !c;
