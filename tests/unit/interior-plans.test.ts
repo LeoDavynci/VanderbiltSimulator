@@ -232,6 +232,32 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
     }
 
+    if (plan.slug === "grins") {
+      it("lines up both exits with the fitted doors", () => {
+        const outside = fittedInteriorDoors(plan)!;
+        expect(outside).toHaveLength(2);
+        expect(layout.exits).toHaveLength(2);
+        expect(checkInterior(layout, { ...OPTIONS, outside, maxDoorGap: 0.1 })).toEqual([]);
+      });
+
+      it("walks from the glass entry through the cafe to the side door, and round the desk into the lounge, and back", () => {
+        const scene = world(plan);
+        const routes = [[[1880, 700], [1800, 1200], [1800, 1740], [2220, 1740]], [[1880, 700], [1600, 870], [1250, 870], [1230, 1100], [1360, 1250]], [[1880, 700], [1600, 870], [1100, 870], [860, 1050], [430, 1100]]] as const;
+        try {
+          for (const route of routes) {
+            const path = route.map(([x, y]) => toUw(plan.frame, [x, y]));
+            for (const way of [path, [...path].reverse()]) {
+              const end = scene.walk(0, way);
+              expect(end.stuck).toBeUndefined();
+              expect(end.y).toBeCloseTo(0, 1);
+            }
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
     if (plan.slug === "stevenson") {
       const at = (x: number, y: number) => toUw(plan.frame, [x, y]);
 
