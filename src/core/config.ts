@@ -4229,8 +4229,35 @@ export const CONFIG = {
     ceilingColor: [0.93, 0.92, 0.89, 1],
     wallColor: [0.86, 0.83, 0.76, 1],
     doorColor: [0.34, 0.22, 0.14, 1],
-    stairColor: [0.62, 0.6, 0.56, 1],
     lampColor: [1, 0.95, 0.82, 1],
+    // Finishes of the open stairs, meters. The well is the gap between the flights; heights are above the slope people walk on.
+    stair: {
+      well: 0.3, soffit: 0.25, landing: 0.1, stringer: [0.08, 0.44], newel: 0.24, newelHeight: 1.2, newelBase: [0.3, 0.32], newelCap: [0.32, 0.07],
+      hand: [1.02, 0.07, 0.06], bars: [0.28, 0.86], bar: 0.025, post: 0.04, panel: 0.62, rosette: 0.08,
+      tread: [0.6, 0.42, 0.26, 1], paint: [0.92, 0.91, 0.88, 1], iron: [0.05, 0.05, 0.055, 1], oak: [0.68, 0.47, 0.28, 1],
+    },
+    // Level 2 lobby as renovated in 2024. Spots on the floor are level 1 trace pixels, everything else is meters. Heights are read off photos.
+    lobby: {
+      ends: [294, 509], sides: [724.4, 806.6], // outer faces of the two end walls, faces of the rear and front walls
+      arch: { width: 2.7, crown: 3.8, rise: 0.56, depth: 1.5, strips: 12 },
+      lining: 0.05, proud: 0.1, // black metal round every opening, and how far it stands out from a side wall
+      panel: { cladding: 0.07, every: 3.2, margin: 0.45, low: 0.7, high: 3.2 }, // the wall stands out round each panel
+      tile: { size: [1.2, 0.6], joint: 0.012, y: 0.006, shades: [1, 1.12, 0.92, 1.05] },
+      ceiling: { y: 3.92, thickness: 0.06, cove: 0.22, glowY: 3.98 },
+      rug: { size: [3.4, 2.7], border: 0.12, y: 0.018 },
+      frame: { size: [1.15, 1.5], bar: 0.12, depth: 0.05, y: 1.15 },
+      rugs: [[349, 765.5], [454, 765.5]],
+      frames: [[362.6, 1], [443.8, -1]], // x, and the front (1) or rear (-1) wall
+      furniture: [
+        { kind: "sofa", at: [336, 765.5], turn: 90 }, { kind: "armchair", at: [364, 755.5], turn: 270 }, { kind: "armchair", at: [364, 775.5], turn: 270 },
+        { kind: "sofa", at: [467, 765.5], turn: 270 }, { kind: "armchair", at: [439, 755.5], turn: 90 }, { kind: "armchair", at: [439, 775.5], turn: 90 },
+      ],
+      colors: {
+        wall: [0.86, 0.86, 0.87, 1], panel: [0.76, 0.76, 0.77, 1], ceiling: [1.4, 1.48, 1.62, 1], cove: [1, 1.05, 1.2, 1], metal: [0.045, 0.048, 0.055, 1],
+        tile: [0.1, 0.103, 0.112, 1], joint: [0.3, 0.3, 0.31, 1], rug: [0.42, 0.39, 0.36, 1], rugEdge: [0.25, 0.23, 0.215, 1],
+        fabric: [0.86, 0.84, 0.8, 1], shell: [0.8, 0.78, 0.74, 1], gilt: [0.72, 0.52, 0.2, 1], canvas: [0.5, 0.47, 0.42, 1],
+      },
+    },
   },
   // K1 Speed Nashville (shared/k1Track.ts has the track). Sizes from the venue's videos and gallery, heights are estimates.
   k1Hall: {
