@@ -2,7 +2,7 @@
 // Piers, columns, openings and furniture follow the architects' published first floor plan, laid on the extracted walls
 // (shared/ebiInteriorPlan.ts) by the dining piers and the great room's corners. Heights and finishes are read off published photos.
 import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
-import { placed, sofa, type FurniturePart } from "../../shared/interiorFurniture";
+import { placed, sofa, table, type FurniturePart } from "../../shared/interiorFurniture";
 import type { EbiInteriorPlan, InteriorTone } from "../../shared/ebiInteriorPlan";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -74,21 +74,22 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
       const [x, z] = gridPoint(g, ...at((t[0] + t[1]) / 2, (o[0] + o[1]) / 2));
       addBox(mesh, x, y[0], z, o[1] - o[0], y[1] - y[0], t[1] - t[0], yaw, c);
     };
-    const flat = (t: Span, y: Span, o: number, c: Rgba): void => {
-      const ids = ([[t[0], y[0]], [t[1], y[0]], [t[1], y[1]], [t[0], y[1]]] as const).map(([s, h]) => vert(detail, world(...at(s, o), h), [nx, 0, nz], [0, 0], c));
-      tri(detail, ids[0]!, ids[1]!, ids[2]!, [nx, 0, nz]);
-      tri(detail, ids[0]!, ids[2]!, ids[3]!, [nx, 0, nz]);
+    /** A convex outline of [t, y] points seen from the room only. */
+    const shape = (points: readonly Span[], o: number, c: Rgba, mesh = detail): void => {
+      const ids = points.map(([s, h]) => vert(mesh, world(...at(s, o), h), [nx, 0, nz], [0, 0], c));
+      for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, [nx, 0, nz]);
     };
+    const flat = (t: Span, y: Span, o: number, c: Rgba): void => shape([[t[0], y[0]], [t[1], y[0]], [t[1], y[1]], [t[0], y[1]]], o, c);
     const print = (t: Span, y: Span, o: number, c: Rgba, pattern: PatternName, repeat: Span): void =>
       surface(detail, EBI_FINISHES, [[t[0], y[0]], [t[1], y[0]], [t[1], y[1]], [t[0], y[1]]], (s, h) => world(...at(s, o), h), [nx, 0, nz], c, { pattern, repeat, from: [0, y[0]] });
-    /** Framed panels up to `top` with a baseboard and a cap. */
-    const panels = (t: Span, top: number, rails: readonly number[] = [], wide = 0.8): void => {
+    /** Framed panels up to `top` with a baseboard and a cap, or only the part above `low`. */
+    const panels = (t: Span, top: number, rails: readonly number[] = [], wide = 0.8, low = 0): void => {
       const count = Math.max(1, Math.round((t[1] - t[0]) / wide)), step = (t[1] - t[0] - 0.09) / count;
-      box(detail, t, [0, 0.05], [0, 0.24], RAISED);
+      if (!low) box(detail, t, [0, 0.05], [0, 0.24], RAISED);
       box(detail, t, [0, 0.1], [top - 0.1, top], RAISED);
       // Flat strips: without shadows only the color of a frame this thin shows.
-      for (const y of [0.24, ...rails, top - 0.2]) flat(t, [y, y + 0.1], 0.012, RAISED);
-      for (let i = 0; i <= count; i++) flat([t[0] + i * step, t[0] + i * step + 0.09], [0.24, top - 0.1], 0.011, RAISED);
+      for (const y of [...(low ? [] : [0.24]), ...rails, top - 0.2]) flat(t, [y, y + 0.1], 0.012, RAISED);
+      for (let i = 0; i <= count; i++) flat([t[0] + i * step, t[0] + i * step + 0.09], [low || 0.24, top - 0.1], 0.011, RAISED);
     };
     /** The wall itself, `depth` thick behind the line, with holes. */
     const wall = (top: number, depth: number, bands: Bands, holes: readonly Hole[] = [], from = 0): void => {
@@ -109,14 +110,14 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
     const glazing = (lights: readonly Span[], y: Span, top: number, transoms: readonly number[], frame: Rgba, door = -1): void => {
       wall(top, 0.26, [[top, frame]], lights.map((t, i) => ({ t, y: [i === door ? 0 : y[0], y[1]] })));
       lights.forEach((t, i) => {
-        const low = i === door ? 0.3 : y[0], open = i === door ? [2.35, ...transoms] : transoms;
+        const low = i === door ? 0.3 : y[0], leafTop = transoms[0]!;
         if (i === door) {
           box(solid, t, [-0.2, -0.08], [0, low], frame);
           box(detail, [t[0] + 0.12, t[1] - 0.12], [-0.08, -0.03], [1, 1.05], IRON);
-          for (const s of [t[0], t[1] - 0.09]) box(detail, [s, s + 0.09], [-0.2, -0.06], [0, 2.35], DEEP);
+          for (const s of [t[0], t[1] - 0.09]) box(detail, [s, s + 0.09], [-0.2, -0.06], [0, leafTop], DEEP);
         }
         box(glass, t, [-0.17, -0.12], [low, y[1]], [...I.glassDiffuse, 1]);
-        for (const h of open) box(detail, t, [-0.2, -0.03], [h - 0.05, h + 0.05], frame);
+        for (const h of transoms) box(detail, t, [-0.2, -0.03], [h - 0.05, h + 0.05], frame);
         const columns = Math.max(2, Math.round((t[1] - t[0]) / 0.27)), rows = Math.round((y[1] - low) / 0.4);
         for (let k = 1; k < columns; k++) { const s = t[0] + (t[1] - t[0]) * k / columns; flat([s - 0.014, s + 0.014], [low, y[1]], -0.115, IRON); }
         for (let k = 1; k < rows; k++) { const h = low + (y[1] - low) * k / rows; flat(t, [h - 0.014, h + 0.014], -0.114, IRON); }
@@ -142,7 +143,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
       swings.push({ x, z, tx: dx, tz: dz, nx: nx * way, nz: nz * way, hang: end, width: t[1] - t[0] - 2 * frame, height: head - frame });
     };
     /** Dark metal leaves with gridded glass, as at the ends of the gallery. A pair when wide. */
-    const leaves = (t: Span, head: number, o = -0.02): void => {
+    const leaves = (t: Span, head: number, o = -0.02, trim = 0.13): void => {
       box(solid, t, [o - 0.06, o], [0, head], LEAF);
       const pair = t[1] - t[0] > 1.2 ? 2 : 1, wide = (t[1] - t[0]) / pair;
       for (let i = 0; i < pair; i++) {
@@ -155,7 +156,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
         box(detail, [a - 0.06, b + 0.06], [o, o + 0.05], [1.02, 1.08], IRON);
         if (i) flat([t[0] + wide - 0.01, t[0] + wide + 0.01], [0, head], o + 0.005, IRON);
       }
-      casing(t, head, 0.13);
+      casing(t, head, trim);
     };
     /** Plaster over a paneled rail, as in the lobby, with gaps, fixed doors and ways outside cut into it. */
     const plain = (top: number, { open = [], fixed = [], exits = [], head = 2.5, depth = 0.2 }: { open?: readonly Span[]; fixed?: readonly Span[]; exits?: readonly Span[]; head?: number; depth?: number } = {}): void => {
@@ -172,7 +173,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
       }
       box(detail, [0, length], [0, 0.13], [top - 0.26, top - 0.1], WOOD);
     };
-    return { length, at, box, flat, print, panels, wall, glazing, casing, shut, leaves, swing, plain };
+    return { length, at, box, shape, flat, print, panels, wall, glazing, casing, shut, leaves, swing, plain };
   }
 
   /** The four sides of a slim upright. */
@@ -212,17 +213,26 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
   /** A chair pushed up to a table whose edge is `edge` from the middle, looking at it. */
   const atTable = (x: number, y: number, turn: number, edge: number): FurniturePart[] =>
     placed(chair.map((p) => (p.seat ? { ...p, seat: { ...p.seat, table: { ahead: 0.12 + edge / 2, top: H.table } } } : p)), x, y, turn);
-  /** Long oak table on trestles, its length across f. `ends` adds a chair at each end. */
-  function trestle(u: number, w: number, f: Uw, long: number, deep: number, perSide: number, options: { ends?: boolean; shakers?: boolean } = {}): void {
+  /** Long oak table on trestles, its length across f. `ends` adds a chair at each end, `bench` leaves the side away from f to a bench. */
+  function trestle(u: number, w: number, f: Uw, long: number, deep: number, perSide: number, options: { ends?: boolean; shakers?: boolean; bench?: boolean } = {}): void {
     const x = long / 2, y = deep / 2, at = (i: number): number => long * ((i + 0.5) / perSide - 0.5);
     stand([
       part([-x, x], [-y, y], [H.table - 0.05, H.table], rgba("hallOak"), true),
       ...[-x * 0.72, x * 0.72].flatMap((s) => [part([s - 0.06, s + 0.06], [-0.13, 0.13], [0.08, H.table - 0.05], WOOD, true), part([s - 0.05, s + 0.05], [-y * 0.75, y * 0.75], [0, 0.08], DEEP)]),
       part([-x * 0.72, x * 0.72], [-0.03, 0.03], [0.2, 0.32], DEEP),
-      ...times(perSide, (i) => [...atTable(at(i), y + 0.12, 180, y), ...atTable(at(i), -y - 0.12, 0, y)]).flat(),
+      ...times(perSide, (i) => [...atTable(at(i), y + 0.12, 180, y), ...(options.bench ? [] : atTable(at(i), -y - 0.12, 0, y))]).flat(),
       ...(options.ends ? [...atTable(x + 0.12, 0, -90, y), ...atTable(-x - 0.12, 0, 90, y)] : []),
       ...(options.shakers ? [-0.035, 0.035].map((s) => part([s - 0.02, s + 0.02], [-0.02, 0.02], [H.table, H.table + 0.09], rgba("steel"))) : []),
     ], u, w, f);
+  }
+  /** Small table on one foot, `x` and `y` half its size. */
+  const pedestal = (x: number, y: number): FurniturePart[] =>
+    [part([-x, x], [-y, y], [H.table - 0.05, H.table], rgba("hallOak"), true), part([-0.06, 0.06], [-0.06, 0.06], [0.06, H.table - 0.05], WOOD, true), part([-0.35, 0.35], [-0.25, 0.25], [0, 0.06], DEEP)];
+  /** Table for two against the bench along a wall, a chair opposite. */
+  function nook(f: ReturnType<typeof line>, t: number, facing: Uw): void {
+    const N = H.nook, [bu, bw] = f.at(t, N.seat), [u, w] = f.at(t, N.out);
+    stand([...pedestal(N.x, N.y), ...atTable(0, N.y + 0.12, 180, N.y)], u, w, facing);
+    seats.push(tableSeat(gridSeat(g, bu, bw, 0, facing[0], facing[1], 0.46), N.out - N.seat - N.y / 2, H.table));
   }
   const leg = (u: number, w: number, r: number, top: number, c: Rgba): void => { for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) uwBox(detail, g, u + a * r - 0.02, u + a * r + 0.02, w + b * r - 0.02, w + b * r + 0.02, 0, top, c); };
   const disc = (u: number, w: number, r: number, y: number, h: number, c: Rgba, mesh = solid, sides = 20): void => { const [x, z] = gridPoint(g, u, w); addCylinder(mesh, x, y, z, r, h, sides, c); };
@@ -259,6 +269,12 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
     addPolygon(detail, g, times(n, (i) => ring(i)), IRON);
     if (hung > y) for (let i = 0; i < n; i += 2) beam(ring(i), [u, w, hung], 0.02, 0.02, IRON);
   }
+  /** Milk glass bowl close under a ceiling. */
+  function bowl(u: number, w: number, y: number): void {
+    const n = 8, r = 0.2, ring = (i: number): GridPoint3 => [u + Math.cos(i / n * 2 * Math.PI) * r, w + Math.sin(i / n * 2 * Math.PI) * r, y - 0.14], [x, z] = gridPoint(g, u, w);
+    for (let i = 0; i < n; i++) addPolygon(glow, g, [ring(i), ring(i + 1), [u, w, y - 0.28]], LAMP);
+    addCylinder(detail, x, y - 0.14, z, r + 0.02, 0.05, n, IRON);
+  }
   /** White panels between timber beams: `u` and `w` say into how many parts each way, `minor` how often thin strips cut those. */
   function beams(u: Span, w: Span, y: number, parts: Uw, minor: Uw, deep: number): void {
     surface(detail, EBI_FINISHES, [[u[0], w[0]], [u[1], w[0]], [u[1], w[1]], [u[0], w[1]]], (a, b) => world(a, b, y - 0.006), [0, -1, 0], PANEL);
@@ -289,6 +305,11 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
   };
   /** Four-centered arch: height at s, from -1 to 1 across the opening. */
   const tudor = (s: number, spring: number, apex: number): number => spring + (apex - spring) * (0.6 * Math.sqrt(1 - Math.min(1, Math.abs(s)) ** 3) + 0.4 * (1 - Math.abs(s)));
+  /** Pointed arch struck from two centers: height at x from its middle. */
+  const pointed = (x: number, [half, spring, apex]: readonly [number, number, number]): number => {
+    const rise = apex - spring, radius = (half * half + rise * rise) / (2 * half);
+    return spring + Math.sqrt(Math.max(0, radius * radius - (Math.min(half, Math.abs(x)) + radius - half) ** 2));
+  };
   /** Molding along an arch in a wall across u, down to the floor or to `foot`. */
   function archTrim(u: number, mid: number, half: number, spring: number, apex: number, foot = 0): void {
     const n = 14, point = (i: number): GridPoint3 => { const s = -1 + 2 * i / n; return [u, mid + s * half, tudor(s, spring, apex)]; };
@@ -329,7 +350,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
         if (s < 0 && i < 2) return; // the servery and the tray return
         const f = along(s, bay, glassNorth), L = f.length, lights: Span[] = [[0.06, 0.2 * L], [0.29 * L, 0.71 * L], [0.8 * L, L - 0.06]];
         const door = i === 3 || (s > 0 && i === 0);
-        f.glazing(lights, [H.sill, head - 0.2], head, [3, 4.05], WOOD, door ? 1 : -1);
+        f.glazing(lights, [H.sill, head - 0.2], head, [H.transom, 4.15], WOOD, door ? 1 : -1);
         for (const t of [0.245 * L, 0.755 * L]) f.box(detail, [t - 0.09, t + 0.09], [0, 0.12], [H.sill, head], RAISED);
         if (door) return;
         f.box(solid, [0, L], [0, 0.72], [0, 0.4], WOOD);
@@ -340,7 +361,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
         for (const t of [0.13, 0.37, 0.63, 0.87]) { const [u, w] = f.at(t * L, 0.45); seats.push(s > 0 ? tableSeat(gridSeat(g, u, w, 0, facing[0], facing[1], 0.47), 0.62, H.table) : gridSeat(g, u, w, 0, facing[0], facing[1], 0.47)); }
         if (s > 0) for (const t of [0.25, 0.75]) {
           const [u, w] = f.at(t * L, 1.12);
-          stand([part([-0.66, 0.66], [-0.36, 0.36], [H.table - 0.05, H.table], rgba("hallOak"), true), part([-0.06, 0.06], [-0.06, 0.06], [0.06, H.table - 0.05], WOOD, true), part([-0.35, 0.35], [-0.25, 0.25], [0, 0.06], DEEP)], u, w, facing);
+          stand(pedestal(0.66, 0.36), u, w, facing);
         }
       });
     }
@@ -348,7 +369,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
     // North bays 1 and 2: the way to the servery, and the tray return.
     const [toServery, trays] = [D.servery, D.trays], step = north - 0.56;
     D.bays.slice(0, 2).forEach((bay, i) => {
-      const f = line([bay[0] - 0.05, step], [bay[1] + 0.05, step]), hole = i ? trays : toServery, t: Span = [hole[0] - bay[0] + 0.05, hole[1] - bay[0] + 0.05], tall = i ? 2.2 : 2.75;
+      const f = line([bay[0] - 0.05, step], [bay[1] + 0.05, step]), hole = i ? trays : toServery, t: Span = [hole[0] - bay[0] + 0.05, hole[1] - bay[0] + 0.05], tall = i ? 2.2 : D.serveryHead;
       f.wall(head, step - back, [[wainscot, WOOD], [head, SAGE]], [{ t, y: [i ? 0.9 : 0, tall] }]);
       f.panels([0, t[0] - 0.16], wainscot, [0.9, wainscot - 0.85]);
       f.panels([t[1] + 0.16, f.length], wainscot, [0.9, wainscot - 0.85]);
@@ -368,7 +389,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
     lining.wall(I.serveryHeight, 0.16, [[1.2, WOOD], [I.serveryHeight, PLASTER]]);
     line([-81.6, back - 0.02], [toServery[1] + 0.3, back - 0.02]).wall(I.serveryHeight, 0.02, [[1.2, WOOD], [I.serveryHeight, PLASTER]]);
 
-    slab(solid, [toServery[0] - 0.3, toServery[1] + 0.3], [back - 0.04, back - 0.02], [2.75, I.serveryHeight], PLASTER);
+    slab(solid, [toServery[0] - 0.3, toServery[1] + 0.3], [back - 0.04, back - 0.02], [D.serveryHead, I.serveryHeight], PLASTER);
 
     // East wall: a panelled blind arch round the doors to the cross hall.
     const pass = D.door, [doorHead, wall]: [number, Bands] = [2.5, [[wainscot, WOOD], [eave, SAGE]]];
@@ -405,15 +426,29 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
     archTrim(west - thick - 0.05, mid, wEdge, spring, apex);
     for (const u of [west, east]) addPolygon(solid, g, [[u, north - 0.1, eave], [u, south + 0.1, eave], [u, mid, ridge]], SAGE);
 
-    // Boarded roof on trusses with arched braces.
-    const half = mid - north, rise = ridge - eave, slope = Math.hypot(half, rise), c = half / slope, k = rise / slope;
+    // Boarded roof on trusses with arched braces, with a dormer between two rafters in every bay.
+    const half = mid - north, rise = ridge - eave, slope = Math.hypot(half, rise), c = half / slope, k = rise / slope, { wide, from: low, to: high, rise: tall } = D.dormer;
+    const slots = D.bays.map(([a, b]): Span => [(a + b - wide) / 2, (a + b + wide) / 2]), between = [...slots, [east, east] as Span].map(([a], i): Span => [i ? slots[i - 1]![1] : west, a]);
     for (const s of [-1, 1] as const) {
       const at = (d: number, off = 0): readonly [number, number] => [mid + s * (half - d * c - off * k), eave + d * k - off * c];
-      const [nx, nz] = gridPoint(g, 0, -s * k);
-      addPolygon(solid, g, [[west, ...at(0, -0.05)], [east, ...at(0, -0.05)], [east, ...at(slope, -0.05)], [west, ...at(slope, -0.05)]], WOOD);
-      surface(detail, EBI_FINISHES, [[west, 0], [east, 0], [east, slope], [west, slope]], (u, d) => world(u, ...at(d)), [nx, -c, nz], PALE, { pattern: "wood", repeat: [2.4, 0.96], from: [west, 0] });
-      for (const d of [slope / 3, slope * 2 / 3]) beam([west, ...at(d, 0.1)], [east, ...at(d, 0.1)], 0.16, 0.22, WOOD);
-      for (let u = west + 1.35; u < east - 0.5; u += 1.35) beam([u, ...at(0, 0.02)], [u, ...at(slope, 0.02)], 0.08, 0.05, RAISED);
+      const [nx, nz] = gridPoint(g, 0, -s * k), sheets: [Span, Span][] = [[[west, east], [0, low]], [[west, east], [high, slope]], ...between.map((u): [Span, Span] => [u, [low, high]])];
+      for (const [u, [d0, d1]] of sheets) {
+        addPolygon(solid, g, [[u[0], ...at(d0, -0.05)], [u[1], ...at(d0, -0.05)], [u[1], ...at(d1, -0.05)], [u[0], ...at(d1, -0.05)]], WOOD);
+        surface(detail, EBI_FINISHES, [[u[0], d0], [u[1], d0], [u[1], d1], [u[0], d1]], (a, d) => world(a, ...at(d)), [nx, -c, nz], PALE, { pattern: "wood", repeat: [0.96, 2.4], from: [west, 0], turned: true });
+      }
+      for (let i = 1; i <= D.battens; i++) { const d = slope * i / (D.battens + 1); for (const u of d > low && d < high ? between : [[west, east] as Span]) beam([u[0], ...at(d, 0.02)], [u[1], ...at(d, 0.02)], 0.07, 0.05, RAISED); }
+      for (const [u0, u1] of slots) {
+        const [w0, y0] = at(low, -0.05), [w1, y1] = at(high, -0.05), top = y0 + tall;
+        for (const u of [u0, u1]) {
+          addPolygon(detail, g, [[u, w0, y0], [u, w0, top], [u, w1, y1]], DEEP);
+          beam([u, ...at(0, 0.05)], [u, ...at(slope, 0.05)], 0.09, 0.14, WOOD);
+        }
+        addPolygon(detail, g, [[u0, w0, top], [u1, w0, top], [u1, w1, y1], [u0, w1, y1]], RAISED);
+        addPolygon(glass, g, [[u0, w0, y0], [u1, w0, y0], [u1, w0, top], [u0, w0, top]], [...I.glassDiffuse, 1]);
+        const pane = (u: Span, y: Span): void => addPolygon(detail, g, [[u[0], w0 - s * 0.01, y[0]], [u[1], w0 - s * 0.01, y[0]], [u[1], w0 - s * 0.01, y[1]], [u[0], w0 - s * 0.01, y[1]]], IRON);
+        for (const f of [0.25, 0.5, 0.75]) pane([u0 + wide * f - 0.014, u0 + wide * f + 0.014], [y0, top]);
+        pane([u0, u1], [y0 + tall / 2 - 0.014, y0 + tall / 2 + 0.014]);
+      }
     }
     slab(detail, [west, east], [mid - 0.13, mid + 0.13], [ridge - 0.42, ridge], WOOD);
     for (const u of [west + 0.2, ...D.piers, east - 0.2]) {
@@ -434,49 +469,67 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
     }
 
     bay(D);
-    for (const [a, b] of D.bays) wheel((a + b) / 2, mid, 5, ridge - 0.4, 0.74, 10);
+    for (const [a, b] of D.bays) wheel((a + b) / 2, mid, D.chandelier, ridge - 0.4, 0.74, D.candles);
     const bracket = (u: number, w: number, reach: Uw): void => {
       const tip: Uw = [u + reach[0], w + reach[1]];
       beam([u, w, 4.42], [tip[0], tip[1], 4.42], 0.04, 0.13, IRON);
       wheel(tip[0], tip[1], 3.55, 4.42, 0.32, 6);
     };
     for (const u of D.piers) for (const s of [-1, 1]) bracket(u, mid + s * half, [0, -s * 0.7]);
-    for (const s of [-1, 1]) bracket(west, mid + s * (half - 0.85), [0.6, 0]);
+    for (const s of [-1, 1]) for (const [u, reach] of [[west, 0.6], [east, -0.6]] as const) bracket(u, mid + s * (half - 0.85), [reach, 0]);
 
-    // Two files of long tables with an aisle between the doors and the bay.
-    D.rows.forEach((u, i) => {
-      if (i && i < D.rows.length - 1) trestle(u, D.files[0], [1, 0], 2.4, 0.9, 4, { shakers: true });
-      trestle(u, D.files[1], [1, 0], 1.85, 0.9, 3);
-    });
+    // Two files of tables with an aisle between the doors and the bay, long ones but for two rows of round ones.
+    const { across, chairs, rows: round } = D.rounds;
+    D.rows.forEach((u, i) => D.files.forEach((w, file) => {
+      if (round.some((r) => r === i)) rounded(u, w, across / 2, chairs);
+      else if (file || i < D.rows.length - 1) trestle(u, w, [1, 0], D.long, 0.9, 4, { shakers: true });
+    }));
+    // A table for two on the wall at each side of the bay.
+    for (const s of [-1, 1]) stand([...pedestal(0.3, 0.35), ...atTable(0, 0.47, 180, 0.35), ...atTable(0, -0.47, 0, 0.35)], D.corner[0], mid + s * D.corner[1], [0, 1]);
   }
 
-  /** The eight sided bay at the west end, glazed on four sides, with a bench round it and two round tables. */
+  function rounded(u: number, w: number, r: number, chairs: number): void {
+    disc(u, w, r, H.table - 0.05, 0.05, rgba("hallOak"));
+    disc(u, w, 0.09, 0.06, H.table - 0.11, WOOD, solid, 8);
+    disc(u, w, 0.34, 0, 0.06, DEEP, detail, 10);
+    stand(times(chairs, (i) => { const turn = (i + 0.5) * 360 / chairs, a = turn * Math.PI / 180; return atTable(Math.sin(a) * (r + 0.12), Math.cos(a) * (r + 0.12), turn + 180, r); }).flat(), u, w, [1, 0]);
+  }
+
+  /** The eight sided bay at the west end, glazed on four sides, with a bench round it, a long table on each straight side and tables for two at the end. */
   function bay(D: typeof H.dining): void {
-    const { west, mid, wainscot } = D, u0 = west - 0.56, ceiling = 5.9, head = 5.35, sides = D.octagon, north = D.bayNorth;
+    const { west, mid, bayTables: T, bayLamps } = D, u0 = west - 0.56, ceiling = 5.9, head = 5.35, sides = D.octagon, north = D.bayNorth;
     addPrism(solid, g, [[u0 + 0.1, sides[0]![1] + 0.3], ...sides, [u0 + 0.1, sides[3]![1] - 0.3]], -I.slabPad, -0.004, WOOD);
     floor([[u0 - 0.04, sides[0]![1]], ...sides, [u0 - 0.04, sides[3]![1]]], "herringbone", H.herringbone, rgba("hallFloor"));
     slab(solid, [-94.6, u0], [-57.7, -47.2], [ceiling, ceiling + 0.2], PANEL);
-    line([-92.3, north], [u0, north]).wall(ceiling, north + 57.4, [[wainscot, WOOD], [ceiling, SAGE]]);
+    line([-92.3, north], [u0, north]).wall(ceiling, north + 57.4, [[ceiling, WOOD]]);
     const n = line([-91.2, north], [u0, north]);
-    n.panels([0, n.length], wainscot, [0.9, wainscot - 0.85]);
+    n.panels([0, n.length], ceiling - 0.2, [1, 2.5, 4.1]);
+    const cornice = (f: typeof n): void => f.box(detail, [0, f.length], [0, 0.16], [ceiling - 0.2, ceiling], RAISED);
+    const bench = (f: typeof n): void => {
+      f.box(solid, [0.1, f.length - 0.1], [0, 0.46], [0, 0.4], WOOD);
+      f.box(detail, [0.2, f.length - 0.2], [0.02, 0.48], [0.4, 0.46], WINGS);
+    };
+    cornice(n);
+    bench(n);
     const glazed = [line([u0, sides[0]![1]], sides[0]!), line(sides[0]!, sides[1]!), line(sides[1]!, sides[2]!), line(sides[2]!, sides[3]!)];
     glazed.forEach((f, i) => {
       const c = i ? f.length / 2 : f.length - 1.96, lights: Span[] = [[c - 1, c - 0.09], [c + 0.09, c + 1]];
       f.glazing(lights, [H.sill, head], ceiling, [3, 4.2], WOOD);
-      f.box(detail, [0, f.length], [0, 0.16], [ceiling - 0.2, ceiling], RAISED);
+      cornice(f);
       f.box(detail, [c - 0.06, c + 0.06], [0, 0.1], [H.sill, head], RAISED);
-      f.box(solid, [0.1, f.length - 0.1], [0, 0.46], [0, 0.4], WOOD);
-      f.box(detail, [0.2, f.length - 0.2], [0.02, 0.48], [0.4, 0.46], WINGS);
+      bench(f);
     });
     for (const p of sides) { const [x, z] = gridPoint(g, p[0], p[1]); addCylinder(solid, x, 0, z, 0.24, ceiling, 8, RAISED); }
-    for (const s of [-1, 1]) {
-      const u = -89.6, w = mid + s * 1.6, r = 0.68;
-      disc(u, w, r, H.table - 0.05, 0.05, rgba("hallOak"));
-      disc(u, w, 0.09, 0.06, H.table - 0.11, WOOD, solid, 8);
-      disc(u, w, 0.34, 0, 0.06, DEEP, detail, 10);
-      stand(times(5, (i) => { const turn = i * 72 + 36, a = turn * Math.PI / 180; return atTable(Math.sin(a) * (r + 0.12), Math.cos(a) * (r + 0.12), turn + 180, r); }).flat(), u, w, [1, 0]);
-      wheel(-90.3, w, 3.7, ceiling, 0.32, 6);
+    for (const [w, k] of [[north, 1], [sides[0]![1], -1]] as const) {
+      const edge = w + k * 0.53;
+      trestle(T.u, edge + k * T.deep / 2, [0, k], T.long, T.deep, T.chairs, { bench: true });
+      for (let i = 0; i < T.chairs; i++) seats.push(tableSeat(gridSeat(g, T.u + T.long * ((i + 0.5) / T.chairs - 0.5), w + k * 0.27, 0, 0, k, 0.46), 0.26 + T.deep / 4, H.table));
     }
+    const [, south, end, far] = glazed;
+    for (const t of T.ends) nook(end!, t, [1, 0]);
+    nook(south!, south!.length / 2, [DIAGONAL, -DIAGONAL]);
+    nook(far!, far!.length / 2, [DIAGONAL, DIAGONAL]);
+    for (const u of bayLamps.u) for (const s of [-1, 1]) wheel(u, mid + s * bayLamps.off, bayLamps.y, ceiling, 0.32, 6);
   }
 
   function lobby(): void {
@@ -559,7 +612,7 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
   }
 
   function greatRoom(): void {
-    const G = H.great, { west, east, north, south, screen, top } = G, library = G.library, wainscot = 3.3, picture = 4.35;
+    const G = H.great, { west, east, north, south, screen, top } = G, { library, wainscot, mezzanine: Z, mantel: M } = G, picture = 4.35;
     const bands: Bands = [[wainscot, WOOD], [picture, RED], [top, WOOD]], shelfTop = library - 0.3;
     slab(solid, [west - 1, east + 0.8], [north - 0.35, south + 0.7], [-I.slabPad, -0.004], WOOD);
     floor(rect([west - 1, east + 0.8], [north - 0.3, south + 0.6]), "wood", [2.4, 0.96], rgba("hallFloor"));
@@ -570,26 +623,32 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
       f.box(detail, t, [0, 0.09], [picture, picture + 0.22], WOOD);
       f.box(detail, t, [0, 0.13], [picture + 0.16, picture + 0.22], RAISED);
       f.print(t, [picture + 0.22, top - 0.42], 0.012, rgba("greatPaper"), "foliage", H.paper);
-      for (const [y, o] of [[0.42, 0.12], [0.28, 0.28], [0.14, 0.46]] as const) f.box(detail, t, [0, o], [top - y, top - y + 0.14], y === 0.28 ? RAISED : WOOD);
+      cornice(f, t);
     };
-    const dado = (f: Line, t: Span): void => f.panels(t, wainscot, [0.85, 2.45], 0.62);
+    const cornice = (f: Line, t: Span): void => { for (const [y, o] of [[0.42, 0.12], [0.28, 0.28], [0.14, 0.46]] as const) f.box(detail, t, [0, o], [top - y, top - y + 0.14], y === 0.28 ? RAISED : WOOD); };
+    const dado = (f: Line, t: Span): void => f.panels(t, wainscot, G.rails, G.panel);
     const upTo = (u: Span, y: number, low = 0): Hole => ({ t: u, y: [low, y] });
     /** Paired lights at the back of a recess. */
     const paired = (f: Line, t: Span, o: number, door = false): void => {
       const back = line(f.at(t[0], o), f.at(t[1], o)), L = back.length;
-      back.glazing(door ? [[0.1, 0.3 * L], [0.36 * L, 0.64 * L], [0.7 * L, L - 0.1]] : L < 1.2 ? [[0.02, L - 0.02]] : [[0.05, L / 2 - 0.08], [L / 2 + 0.08, L - 0.05]], [H.sill, 4.1], picture - 0.05, [3.05], WOOD, door ? 1 : -1);
+      back.glazing(door ? [[0.1, 0.3 * L], [0.36 * L, 0.64 * L], [0.7 * L, L - 0.1]] : L < 1.2 ? [[0.02, L - 0.02]] : [[0.05, L / 2 - 0.08], [L / 2 + 0.08, L - 0.05]], [H.sill, 4.1], picture - 0.05, [H.transom], WOOD, door ? 1 : -1);
       if (!door) back.box(solid, [0, L], [0, -o], [0, 0.44], WOOD);
-      f.box(detail, [t[0] - 0.1, t[0]], [0, 0.05], [0, picture], RAISED);
-      f.box(detail, [t[1], t[1] + 0.1], [0, 0.05], [0, picture], RAISED);
+      jambs(f, t);
     };
+    const jambs = (f: Line, t: Span): void => { for (const s of [t[0] - 0.1, t[1]]) f.box(detail, [s, s + 0.1], [0, 0.05], [0, picture], RAISED); };
 
     // West side, from the south: the gallery, the hearth, a window, the shut cloister door.
-    const wt = (w: Span): Span => [south - w[1], south - w[0]], w = line([west, south], [west, north]), gallery = wt(G.gallery), window = wt(G.windows[0]!), cloister = wt(G.cloister), cut = south - screen;
-    w.wall(top, 1.03, bands, [upTo(gallery, 3), upTo(window, picture - 0.05), upTo(cloister, 2.4)]);
-    w.casing(gallery, 3);
+    const wt = (w: Span): Span => [south - w[1], south - w[0]], w = line([west, south], [west, north]), gallery = wt(G.gallery), window = wt(G.windows[0]!), cloister = wt(G.cloister), cut = south - screen, hearth = south - G.hearth, [boxHalf, boxSill, boxHead] = M.box, fire: Hole = { t: [hearth - boxHalf, hearth + boxHalf], y: [boxSill, boxHead] };
+    w.wall(top, 1.03, bands, [upTo(gallery, picture - 0.05), fire, upTo(window, picture - 0.05), upTo(cloister, 2.4)]);
+    jambs(w, gallery);
+    // The vault doors under leaded lights, at the back of the opening but in front of the vault's ceiling, which reaches into it.
+    const vault = line(w.at(gallery[0] - 0.1, G.vaultDoors), w.at(gallery[1] + 0.1, G.vaultDoors)), end = vault.length;
+    vault.glazing([[0.14, 0.25], [0.31, end - 0.31], [end - 0.25, end - 0.14]], [H.sill, 4.1], picture - 0.05, [2.45, H.transom], WOOD);
+    vault.leaves([0.31, end - 0.31], 2.35, 0, 0.05);
     paired(w, window, -0.72);
     w.leaves(cloister, 2.4, -0.16);
-    for (const t of [[0, gallery[0] - 0.16], [gallery[1] + 0.16, window[0] - 0.1], [window[1] + 0.1, cut - 0.22]] as Span[]) dado(w, t);
+    for (const t of [[0, gallery[0] - 0.1], [gallery[1] + 0.1, hearth - M.half], [hearth + M.half, window[0] - 0.1], [window[1] + 0.1, cut - 0.22]] as Span[]) dado(w, t);
+    w.panels([hearth - M.half, hearth + M.half], wainscot, [], G.panel, M.high);
     frieze(w, [0, cut]);
 
     const et = (v: Span): Span => [v[0] - north, v[1] - north], e = line([east, north], [east, south]), study = et(G.study), east0 = et(G.windows[0]!), terrace = et(G.terrace), east1 = et(G.windows[1]!), cutE = screen - north;
@@ -614,24 +673,22 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
     slab(solid, [o0 - 0.2, o1 + 0.2], [south + 0.5, out + 0.3], [picture - 0.05, picture + 0.1], PANEL);
     for (const [i, p] of corner.slice(0, 3).entries()) {
       const f = line(p, corner[i + 1]!), L = f.length;
-      f.glazing(i === 1 ? [0.2, 0.5, 0.8].map((t): Span => [t * L - 0.29, t * L + 0.29]) : [[0.22, L - 0.22]], [H.sill, 4.1], picture - 0.05, [3.05], WOOD);
+      f.glazing(i === 1 ? [0.2, 0.5, 0.8].map((t): Span => [t * L - 0.29, t * L + 0.29]) : [[0.22, L - 0.22]], [H.sill, 4.1], picture - 0.05, [H.transom], WOOD);
       f.box(solid, [0, L], [0, 0.48], [0, 0.44], WOOD);
       f.box(detail, [0.05, L - 0.05], [0, 0.05], [0.44, H.sill], RAISED);
     }
-    for (const t of [0.25, 0.5, 0.75]) seats.push(gridSeat(g, o0 + (o1 - o0) * t, out - 0.27, 0, 0, -1, 0.44));
+    const bench = line([o1, out], [o0, out]);
+    for (const k of [-1, 1]) nook(bench, bench.length / 2 + k * G.orielTables, [0, -1]);
 
     // The library under its lower ceiling, behind two square piers.
     const n = line([west, north], [east, north]), door: Span = [G.corridor[0] - west, G.corridor[1] - west];
     n.wall(library, 0.4, [[library, WOOD]], [upTo(door, 2.45)]);
     n.swing(door, 2.45, -1);
-    slab(solid, [west - 0.2, east + 0.2], [north, screen], [library, library + 0.15], PANEL);
+    slab(solid, [west - 0.2, east + 0.2], [north, screen - 0.1], [library, library + 0.15], PANEL);
     // Plaster over the doorways on the side of the north hall and the gallery.
     slab(solid, [G.corridor[0] - 0.6, G.corridor[1] + 0.6], [north - 0.42, north - 0.4], [2.45, I.corridorHeight], PLASTER);
-    beams([west, east], [north, screen], library, [3, 2], [2, 3], 0.16);
-    const high = line([west, screen], [east, screen]);
-    high.wall(top, 0.2, [[library, WOOD], [picture, RED], [top, WOOD]], [], shelfTop);
-    high.box(detail, [0, high.length], [0, 0.08], [library - 0.02, library + 0.12], RAISED);
-    frieze(high, [0, high.length]);
+    beams([west, east], [north, screen - 0.1], library, [3, 2], [2, 3], 0.16);
+    mezzanine();
     for (const u of G.piers) for (const [pad, y] of [[0, [0, shelfTop]], [0.05, [0, 0.35]], [0.05, [shelfTop - 0.25, shelfTop]]] as [number, Span][]) slab(pad ? detail : solid, [u - 0.21 - pad, u + 0.21 + pad], [screen - 0.31 - pad, screen + 0.11 + pad], y, pad ? RAISED : WOOD);
     for (const [u0, u1] of [[west, west + 0.16], [east - 0.16, east]] as const) slab(solid, [u0, u1], [screen - 0.31, screen + 0.05], [0, shelfTop], WOOD);
     const spines = [rgba("bookTintA"), rgba("bookTintB"), rgba("bookTintC"), rgba("clubLeather"), rgba("limestone", 0.9), rgba("burgundyLeather")];
@@ -644,51 +701,146 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
       for (let r = 1; r < rows; r++) f.box(detail, t, [0, deep - 0.02], [base + r * rise - 0.03, base + r * rise], WOOD);
       for (let i = 0; i < count; i++) for (let r = 0; r < rows; r++) {
         let at = t[0] + i * wide + 0.05;
-        const end = at + (wide - 0.1) * (0.45 + 0.5 * (((i * 7 + r * 5) % 9) / 8)), y = base + r * rise;
-        for (let k = i * 3 + r * 5; at < end; k++) { const thick = 0.07 + 0.05 * (k % 3); f.flat([at, Math.min(end, at + thick)], [y, y + rise * (0.6 + 0.07 * (k % 4))], 0.26 + 0.02 * (k % 2), spines[k % spines.length]!); at += thick + 0.006; }
+        const end = at + (wide - 0.1) * (0.25 + 0.5 * (((i * 7 + r * 5) % 9) / 8)), y = base + r * rise;
+        for (let k = i * 3 + r * 5; at < end; k++) { const thick = 0.12 + 0.06 * (k % 3); f.flat([at, Math.min(end, at + thick)], [y, y + rise * (0.6 + 0.07 * (k % 4))], 0.26 + 0.02 * (k % 2), spines[k % spines.length]!); at += thick + 0.006; }
       }
     };
     shelves(n, [0.4, door[0] - 0.18]);
     shelves(n, [door[1] + 0.18, n.length - 0.02]);
     shelves(w, [cloister[1] + 0.2, w.length - 0.02]);
     n.casing(door, 2.45, 0.14);
-    for (const u of [0.2, 0.5, 0.8]) lantern(west + (east - west) * u, (north + screen) / 2, library, 0.28);
+    for (const u of [0.2, 0.5, 0.8]) bowl(west + (east - west) * u, (north + screen) / 2, library);
     for (const u of G.readers) trestle(u, G.reading, [1, 0], 1.84, 0.96, 2, { ends: true });
 
-    // Hearth between the two halves of the west wall.
-    const hearth = south - G.hearth, stone = rgba("limestone");
-    w.box(solid, [hearth - 0.95, hearth + 0.95], [0, 0.42], [0, 0.07], rgba("granite", 1.6));
-    for (const k of [-1, 1]) w.box(solid, [hearth + (k < 0 ? -0.95 : 0.6), hearth + (k < 0 ? -0.6 : 0.95)], [0, 0.18], [0, 1.2], stone);
-    w.box(solid, [hearth - 0.95, hearth + 0.95], [0, 0.18], [1.05, 1.45], stone);
-    w.box(solid, [hearth - 1.08, hearth + 1.08], [0, 0.3], [1.45, 1.57], rgba("limestone", 1.05));
-    w.box(solid, [hearth - 0.6, hearth + 0.6], [0, 0.04], [0, 1.05], [0.1, 0.09, 0.085, 1]);
-    w.box(detail, [hearth - 0.9, hearth + 0.9], [0, 0.09], [1.57, wainscot], WOOD);
-    for (const k of [-0.9, -0.3, 0.3, 0.8]) w.box(detail, [hearth + k, hearth + k + 0.1], [0.09, 0.12], [1.57, wainscot], RAISED);
+    mantelpiece();
 
+    // White coffers in three fields between two broad panelled girders, which carry the lanterns.
     slab(solid, [west - 1, east + 0.8], [screen - 0.2, south + 0.6], [top, top + 0.2], PANEL);
-    beams([west, east], [screen, south], top, [3, 4], [3, 2], 0.34);
-    for (const u of [0.24, 0.76]) for (const v of [0.2, 0.52, 0.84]) lantern(west + (east - west) * u, screen + (south - screen) * v, 4.55, 0.55, top - 0.05);
+    const { w: girders, wide, deep, lanterns, drop } = G.girders, [g0, g1] = girders;
+    for (const [span, rows] of [[[screen, g0 - wide / 2], 2], [[g0 + wide / 2, g1 - wide / 2], 3], [[g1 + wide / 2, south], 2]] as [Span, number][]) beams([west, east], span, top, [3, rows], [3, 1], 0.3);
+    for (const v of girders) {
+      slab(detail, [west, east], [v - wide / 2, v + wide / 2], [top - deep, top], WOOD);
+      for (const k of [-1, 1]) {
+        slab(detail, [west, east], [v + k * (wide / 2 - 0.09) - 0.09, v + k * (wide / 2 - 0.09) + 0.09], [top - deep - 0.05, top - deep], RAISED);
+        slab(detail, [west, east], [v + k * (wide / 2 + 0.05) - 0.05, v + k * (wide / 2 + 0.05) + 0.05], [top - 0.2, top], RAISED);
+      }
+      for (const u of lanterns) lantern(u, v, drop, 0.55, top - deep);
+    }
 
-    // Seating from the furniture on the plan, in the colors of the photo.
-    const pair = ([u, v]: Uw, back: 1 | -1): void => {
-      for (const a of [-1, 1]) stand(wing, u + a * 0.68, v, [-a * DIAGONAL, back * DIAGONAL]);
-      roundTable(u, v - back * 0.34, 0.21, 0.52, rgba("marble"));
+    // Seating from the photo, a rug under each group.
+    const leather = rgba("clubLeather"), marble = rgba("marble"), cream = rgba("limestone", 0.8), navy = rgba("rugBlue"), red = rgba("rugRed");
+    /** Rug in bands from the edge in: each starts that far from the edge. */
+    const rug = (u: number, v: number, [x, y]: Uw, bands: readonly (readonly [number, Rgba])[]): void =>
+      bands.forEach(([off, c], i) => slab(detail, [u - x + off, u + x - off], [v - y + off, v + y - off], [0, 0.012 + i * 0.003], c));
+    const four = ([u, v]: Uw, seat: readonly FurniturePart[], { pitch, away }: { pitch: number; away: number }): void => {
+      for (const a of [-1, 1]) for (const k of [-1, 1]) stand(seat, u + a * pitch / 2, v + k * away, [0, -k]);
+      stand(table(...G.coffee, marble, DEEP), u, v, [0, 1]);
     };
-    for (const [u, v, back] of G.pairs) pair([u, v], back);
-    const [cu, cv] = G.group, leather = rgba("clubLeather");
-    for (const [grow, y, tone] of [[0, 0.012, rgba("rugBlue")], [-0.12, 0.015, rgba("rugRed")], [-0.42, 0.018, rgba("limestone", 0.8)], [-0.5, 0.021, rgba("rugRed")]] as const) slab(detail, [cu - 2.1 - grow, cu + 2.1 + grow], [cv - 3 - grow, cv + 3 + grow], [0, y], tone);
-    addPrism(detail, g, [[cu - 1, cv], [cu, cv - 1.7], [cu + 1, cv], [cu, cv + 1.7]], 0, 0.024, rgba("rugBlue"));
-    addPrism(detail, g, [[cu - 0.6, cv], [cu, cv - 1.05], [cu + 0.6, cv], [cu, cv + 1.05]], 0, 0.027, rgba("limestone", 0.8));
+    const tub = sofa(0.72, 0.72, 1, rgba("tubGrey"), rgba("tubGrey", 0.8));
+    four(G.clubs.at, club(leather), G.clubs);
+    rug(...G.clubs.at, G.clubs.rug, [[0, navy], [0.08, cream], [0.3, navy]]);
+    for (const at of G.tubs.at) { four(at, tub, G.tubs); rug(at[0], at[1], G.tubs.rug, [[0, rgba("tubGrey", 0.8)], [0.12, cream]]); }
+    four(G.wings.at, wing, G.wings);
+    for (const [u, v, back] of G.pairs) {
+      for (const a of [-1, 1]) stand(wing, u + a * 0.68, v, [-a * DIAGONAL, back * DIAGONAL]);
+      roundTable(u, v - back * 0.34, 0.21, 0.52, marble);
+    }
+    const [cu, cv] = G.group, { half, edge, border: band } = G.rug;
+    rug(cu, cv, half, [[0, navy], [edge, cream], [edge + band, navy], [edge + band + 0.06, red]]);
+    const medallion = (x: number, y: number, h: number, c: Rgba): void => addPrism(detail, g, [[-1, -0.35], [-0.45, -1], [0.45, -1], [1, -0.35], [1, 0.35], [0.45, 1], [-0.45, 1], [-1, 0.35]].map(([a, b]): Uw => [cu + a! * x, cv + b! * y]), 0, h, c);
+    const [mx, my] = G.medallion;
+    medallion(mx, my, 0.024, navy);
+    medallion(mx * 0.71, my * 0.71, 0.027, red);
+    medallion(0.3, 0.3, 0.03, cream);
     for (const k of [-1, 1] as const) {
       stand(sofa(2.15, 0.92, 3, leather, rgba("clubLeather", 0.82)), cu, cv + k * 2.17, [0, -k]);
-      for (const a of [-1, 1]) roundTable(cu + a * 1.38, cv + k * 2.1, 0.22, 0.52, rgba("marble"));
+      for (const a of [-1, 1]) roundTable(cu + a * 1.38, cv + k * 2.1, 0.22, 0.52, marble);
       stand(club(leather), cu + 1.38, cv + k * 1.32, [-1, 0]);
       stand(wing, cu - 1.38, cv + k * 1.32, [1, 0]);
-      roundTable(cu, cv + k * 0.92, 0.47, 0.43, rgba("marble"));
+      roundTable(cu, cv + k * 0.92, 0.47, 0.43, marble);
     }
-    for (const [u, v] of G.rounds) {
-      roundTable(u, v, 0.6, 0.5, rgba("marble"));
-      for (const a of [90, 210, 330]) { const r = a * Math.PI / 180; stand(sofa(0.72, 0.72, 1, rgba("tubGrey"), rgba("tubGrey", 0.8)), u + Math.sin(r) * 1.12, v + Math.cos(r) * 1.12, [-Math.sin(r), -Math.cos(r)]); }
+
+    /** Dark timber round a pointed arch, pale stone in it and the firebox in that. */
+    function mantelpiece(): void {
+      const stone = rgba("limestone"), soot: Rgba = [0.1, 0.09, 0.085, 1], [arch] = M.arch, [inner] = M.stone, t = (x: number): number => hearth + x;
+      /** Upright strips between two outlines, from x0 to x1. */
+      const strips = (x0: number, x1: number, n: number, o: number, c: Rgba, low: (x: number) => number, high: (x: number) => number): void => {
+        for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n; w.shape([[t(a), low(a)], [t(b), low(b)], [t(b), high(b)], [t(a), high(a)]], o, c); }
+      };
+      const stoneTop = (x: number): number => pointed(x, M.stone), woodTop = (x: number): number => pointed(x, M.arch);
+      w.box(solid, [t(-inner), t(inner)], [0, 0.1], [0, boxSill], stone);
+      for (const k of [-1, 1]) w.box(solid, k < 0 ? [t(-inner), t(-boxHalf)] : [t(boxHalf), t(inner)], [0, 0.1], [boxSill, boxHead], stone);
+      strips(-inner, -boxHalf, 3, 0.1, stone, () => boxHead, stoneTop);
+      strips(-boxHalf, boxHalf, 6, 0.1, stone, () => boxHead, stoneTop);
+      strips(boxHalf, inner, 3, 0.1, stone, () => boxHead, stoneTop);
+      w.box(solid, [t(-boxHalf), t(boxHalf)], [0, 0.1], [boxHead, boxHead + 0.02], stone);
+      const roundel = (x: number, y: number, r: number, o: number, c: Rgba): void => w.shape(times(12, (i): Span => [t(x + Math.cos(i * Math.PI / 6) * r), y + Math.sin(i * Math.PI / 6) * r]), o, c);
+      roundel(0, 1.5, 0.21, 0.104, rgba("limestone", 0.86));
+      roundel(0, 1.5, 0.17, 0.108, stone);
+      // Firebox: herringbone brick at the back, logs on the floor of it.
+      const deep = -M.deep, box: Span = [t(-boxHalf), t(boxHalf)];
+      w.box(solid, box, [deep - 0.05, deep], [boxSill, boxHead], soot);
+      w.print(box, [boxSill, boxHead], deep + 0.005, rgba("granite", 1.9), "herringbone", [0.5, 0.5]);
+      for (const x of [-boxHalf, boxHalf - 0.02]) w.box(detail, [t(x), t(x + 0.02)], [deep, 0.09], [boxSill, boxHead], soot);
+      w.box(detail, box, [deep, 0.09], [boxHead - 0.02, boxHead], soot);
+      w.box(solid, box, [deep, 0.09], [boxSill, boxSill + 0.02], soot);
+      for (const [x, o, y, long] of [[0, -0.28, 0.07, 0.36], [0.03, -0.12, 0.06, 0.33], [-0.05, -0.2, 0.18, 0.28]] as const) w.box(solid, [t(x - long), t(x + long)], [o - 0.06, o + 0.06], [boxSill + y - 0.05, boxSill + y + 0.07], rgba("limestone", 0.45));
+      // Timber: a molded reveal, the spandrels with a roundel in each corner, pilasters and cornice.
+      const top = M.high - 0.25;
+      strips(-arch, -inner, 3, 0.16, DEEP, () => 0, woodTop);
+      strips(-inner, inner, 10, 0.16, DEEP, stoneTop, woodTop);
+      strips(inner, arch, 3, 0.16, DEEP, () => 0, woodTop);
+      strips(-arch, arch, 12, 0.22, WOOD, woodTop, () => top);
+      const rib = (curve: readonly [number, number, number], o: number, c: Rgba): void => { for (let i = 0; i < 12; i++) { const [a, b] = [i, i + 1].map((j): GridPoint3 => { const x = curve[0] * (j / 6 - 1); return [...w.at(t(x), o), pointed(x, curve)]; }); beam(a!, b!, 0.09, 0.07, c); } };
+      rib(M.arch, 0.2, RAISED);
+      rib(M.stone, 0.13, RAISED);
+      for (const k of [-1, 1]) w.box(detail, [t(k * inner) - 0.045, t(k * inner) + 0.045], [0.095, 0.165], [0, M.stone[1]], RAISED);
+      for (const k of [-1, 1]) {
+        roundel(k * 0.78, 2.34, 0.16, 0.224, DEEP);
+        roundel(k * 0.78, 2.34, 0.11, 0.228, RAISED);
+        const side = (x0: number, x1: number): Span => (k < 0 ? [t(-x1), t(-x0)] : [t(x0), t(x1)]);
+        w.box(solid, side(arch - 0.03, M.half), [0, 0.28], [0, top], WOOD);
+        for (const y of [[0, 0.26], [M.arch[1], M.arch[1] + 0.12], [top - 0.14, top]] as const) w.box(detail, side(arch - 0.06, M.half + 0.04), [0, 0.32], y, RAISED);
+        w.flat(side(arch + 0.08, M.half - 0.09), [0.36, M.arch[1] - 0.1], 0.284, RAISED);
+        w.flat(side(arch + 0.08, M.half - 0.09), [M.arch[1] + 0.22, top - 0.24], 0.284, RAISED);
+      }
+      w.box(solid, [t(-M.half - 0.05), t(M.half + 0.05)], [0, 0.36], [top, top + 0.11], RAISED);
+      w.box(solid, [t(-M.half - 0.12), t(M.half + 0.12)], [0, 0.44], [top + 0.11, M.high], WOOD);
+    }
+
+    /** The open gallery over the library: a railing between newels, and the plain white room behind it. */
+    function mezzanine(): void {
+      const { deck, head, ceiling, rail, newels, pitch } = Z, high = line([west, screen], [east, screen]), open: Span = [Z.u[0] - west, Z.u[1] - west], back = screen - 0.2;
+      high.wall(top, 0.2, [[top, WOOD]], [{ t: open, y: [deck, head] }], shelfTop);
+      for (const [y, o] of [[[shelfTop, shelfTop + 0.08], 0.06], [[deck - 0.12, deck + 0.02], 0.12], [[head, head + 0.12], 0.06]] as [Span, number][]) high.box(detail, [0, high.length], [0, o], y, RAISED);
+      cornice(high, [0, high.length]);
+      slab(detail, [west, east], [north, screen], [deck, deck + 0.01], WOOD);
+      for (const [u, w] of [[[west, west + 0.03], [north, back]], [[east - 0.03, east], [north, back]], [[west, east], [north - 0.1, north]]] as [Span, Span][]) slab(solid, u, w, [deck, ceiling], PLASTER);
+      beams([west, east], [north, back], ceiling, [3, 2], [3, 2], 0.16);
+      const mid = (Z.u[0] + Z.u[1]) / 2, door: Span = [mid - 0.45, mid + 0.45];
+      slab(detail, [door[0] - 0.12, door[1] + 0.12], [north, north + 0.04], [deck, deck + 2.22], RAISED);
+      slab(detail, door, [north, north + 0.06], [deck, deck + 2.1], WOOD);
+      for (const u of [0.2, 0.5, 0.8]) for (const w of [0.3, 0.75]) bowl(west + (east - west) * u, north + (back - north) * w, ceiling);
+
+      const at = (i: number): number => mid - west + (i - (newels - 1) / 2) * pitch, o = -0.1, cell = (pitch - 0.1) / 8;
+      for (let i = 0; i < newels; i++) {
+        high.box(detail, [at(i) - 0.05, at(i) + 0.05], [o - 0.05, o + 0.05], [deck, Z.newel - 0.06], WOOD);
+        high.box(detail, [at(i) - 0.07, at(i) + 0.07], [o - 0.07, o + 0.07], [Z.newel - 0.06, Z.newel], RAISED);
+      }
+      for (const y of [deck + 0.1, rail - 0.03]) high.box(detail, [at(0), at(newels - 1)], [o - 0.015, o + 0.015], [y, y + 0.03], IRON);
+      // Seen from the floor below only, so bars and arches are flat. Each arch spans two gaps and crosses its neighbors.
+      const spring = rail - 0.22, bend = (k: number): Span => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)];
+      for (let i = 0; i < newels - 1; i++) for (let j = 0; j <= 8; j++) {
+        const x = at(i) + 0.05 + j * cell;
+        if (j && j < 8) high.flat([x - 0.009, x + 0.009], [deck + 0.13, spring], o, IRON);
+        if (j && j < 8) for (let k = 0; k < 4; k++) {
+          const [a, b] = [bend(k), bend(k + 1)], point = ([c, s]: Span, r: number): Span => [x + c * (cell + r), spring + s * (0.17 + r)];
+          high.shape([point(a, -0.009), point(a, 0.009), point(b, 0.009), point(b, -0.009)], o + 0.002, IRON);
+        }
+      }
+      // Tables and chairs up there, for the look only: no seats to take and nothing to bump into.
+      const upstairs = (parts: readonly FurniturePart[]): FurniturePart[] => parts.map(({ points, y, h }) => ({ points, y: y + deck, h, color: DEEP }));
+      for (const u of Z.tables) stand(upstairs([...pedestal(0.5, 0.4), ...[-0.3, 0.3].flatMap((x) => atTable(x, 0.52, 180, 0.4))]), u, back - 1.1, [0, 1]);
     }
   }
 
@@ -805,8 +957,5 @@ export function buildEbiHalls(m: HallMeshes, seats: FurnitureSeat[], swings: Swi
   gallery();
   meetingRoom();
   libraryHall();
-  // The great room's half of the vault doors.
-  const [g0, g1] = H.great.gallery;
-  line([H.great.west - 1.035, g1 + 0.5], [H.great.west - 1.035, g0 - 0.5]).plain(3, { exits: [[0.5, 0.5 + g1 - g0]] });
   return H.lamps.map(([u, w, y, range, intensity]) => { const [x, z] = gridPoint(g, u, w); return { x, y: I.elevation + y, z, range, intensity }; });
 }
