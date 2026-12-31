@@ -233,8 +233,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         box(m, { u: [0, 0], w: [0, 0], [axis]: [start + a, start + b], [cross]: [near + c, near + d] }, y, h, color) };
     };
     for (const p of floor.furniture) addPrism(p.solid ? m.solid : m.detail, grid, p.points, floor.y + p.y, floor.y + p.y + p.h, p.color, p.unseen);
-    for (const { at, facing, height, table, toilet } of floor.seats) {
-      const seat = gridSeat(grid, at[0], at[1], floor.y, facing[0], facing[1], height, toilet ? "toilet" : "chair");
+    for (const { at, facing, height, table, toilet, rise } of floor.seats) {
+      const seat = gridSeat(grid, at[0], at[1], floor.y + rise, facing[0], facing[1], height, toilet ? "toilet" : "chair");
       seats.push(table ? tableSeat(seat, table.ahead, table.top) : seat);
     }
     for (const d of [...floor.hinged, ...floor.swings]) {
