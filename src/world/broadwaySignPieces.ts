@@ -1394,5 +1394,184 @@ function rivieraMural(b: Brush): void {
   }
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { brewBlade, margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, nashvilleGiftsBlade, musicCityShowcase, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
+// Raised blackletter with gold returns. Both the canopy and the smaller doorway use the same strokes.
+function postys({ g, w, h, night }: Brush): void {
+  g.save();
+  g.scale(w / 447, h / 100);
+  const face = new Path2D(
+    "M6 27 Q13 1 42 13 L52 19 L69 8 L97 21 V56 L66 72 L47 63 V91 L22 87 V65 Q13 58 4 69 Q5 50 22 49 V24 Q15 18 6 27Z M47 28 V54 L64 61 L73 54 V27 L58 21Z " +
+    "M104 36 L140 22 L169 33 V71 L134 85 L104 72Z M127 34 V67 L146 74 V42Z " +
+    "M235 25 L217 43 L196 34 V45 L232 55 V73 L201 85 L174 77 L190 63 L211 73 V63 L177 53 V35 L208 22Z " +
+    "M248 29 V19 L270 6 V29 H283 L277 39 H270 V66 L283 71 L266 85 L245 74 V39 H235 L241 29Z " +
+    "M285 32 L303 21 L316 30 V62 L331 56 V33 L347 22 L357 30 V72 Q341 75 330 84 Q355 71 376 85 Q344 84 330 96 Q298 102 313 80 L331 65 L307 77 L293 68 V39Z " +
+    "M362 17 L376 9 L385 21 L369 42 L371 27Z M443 25 L425 43 L404 34 V45 L440 55 V73 L409 85 L382 77 L398 63 L419 73 V63 L385 53 V35 L416 22Z");
+  g.lineJoin = "round";
+  g.lineWidth = 4; g.strokeStyle = "#68351b"; g.stroke(face);
+  g.fillStyle = w / h < 4.6 ? "#ffbd49" : night ? "#ff2525" : "#d6322e";
+  g.fill(face, "evenodd");
+  g.lineWidth = 1.8; g.strokeStyle = "#ffde7c";
+  if (night) { g.shadowColor = "#ffab2d"; g.shadowBlur = 5; }
+  g.stroke(face);
+  g.restore();
+}
+
+// A two-column vertical sign with a crescent moon and skull above the lettering.
+function goodnightBlade(b: Brush): void {
+  const gold = "#ffbf17", white = "#fff9dc", black = "#15151c";
+  b.line([[.03,.06],[.81,.015],[.98,.07],[.82,.29],[.82,.98],[.5,.995],[.5,.95],[.16,.95],[.16,.29]], true);
+  b.fill(black, .75); b.tube(gold, .022);
+  b.text("Jelly Roll’s", .49, .082, .083, .91, "script", white, { glow: gold, slant: -.09 });
+  b.line([[.37,.14],[.02,.19],[.16,.31],[.42,.3],[.18,.25],[.24,.18]], true, true);
+  b.fill(gold, .9); b.tube(gold);
+  b.line([[.24,.145],[.69,.129],[.82,.19],[.65,.255],[.61,.307],[.39,.30],[.33,.253],[.21,.212]], true, true);
+  b.fill(white, .96);
+  for (const x of [.392, .616]) {
+    b.line([[x-.104,.186],[x+.09,.202],[x+.076,.24],[x-.085,.229]], true, true);
+    b.fill(black, 1);
+  }
+  b.line([[.5,.225],[.55,.252],[.45,.252]], true); b.fill(black, 1);
+  for (const x of [.44,.5,.56]) { b.line([[x,.273],[x,.304]], false); b.tube(black,.012); }
+  for (const [word, x, color] of [["GOODNIGHT", .326, gold], ["NASHVILLE", .656, white]] as const) {
+    [...word].forEach((letter, i) => b.text(letter, x, .345 + i*.072 + (x > .5 ? .04 : 0), .082, .31, "west", color, { glow: color }));
+  }
+}
+
+function bootleggersBanner(b: Brush): void {
+  const { g, w, h } = b;
+  g.fillStyle = "#efdfd2"; g.fillRect(0, 0, w, h);
+  for (const [x, tilt, color] of [[.15, -.36, "#dd623a"], [.28, -.12, "#efa936"], [.41, .33, "#d57456"]] as const) {
+    g.save(); g.translate(w*x, h*.54); g.rotate(tilt);
+    g.fillStyle = "#a69585"; g.fillRect(-w*.062, -h*.46, w*.124, h*.92);
+    g.fillStyle = "#fff6dc"; g.fillRect(-w*.067, -h*.42, w*.134, h*.84);
+    g.fillStyle = color; g.fillRect(-w*.067, h*.17, w*.134, h*.25);
+    g.beginPath(); g.arc(0, -h*.14, h*.09, 0, Math.PI*2); g.fill();
+    g.restore();
+  }
+  b.text("KEEP IT TASTY,", .76, .4, .19, .41, "tall", "#a55027");
+  b.text("NASHVILLE.", .76, .6, .19, .39, "tall", "#a55027");
+}
+
+function bootleggersBlade(b: Brush): void {
+  const gold = "#ffae15", blue = "#12bdff";
+  b.line([[.04,.02],[.91,.02],[.94,.96],[.06,.99]], true);
+  b.fill("#14121a", .85);
+  [..."BOOTLEGGERS"].forEach((c, i) => b.text(c, .26, .075 + .084*i, .096, .34, "tall", blue, { glow: blue }));
+  // Copper coil feeding the bottle.
+  const coil: P[] = Array.from({ length: 65 }, (_, i) =>
+    [.66 + .19 * Math.sin(i * Math.PI / 8), .07 + i * .0077 - .039 * Math.cos(i * Math.PI / 8)]);
+  b.line(coil, false); b.tube(gold, .033);
+  b.line([[.58,.53],[.72,.53],[.72,.61],[.88,.68],[.88,.94],[.45,.94],[.45,.68],[.58,.61]], true);
+  b.fill("#a82812", .63); b.tube("#ffe7a8", .026);
+  b.line([[.49,.89],[.55,.77],[.62,.84],[.66,.7],[.82,.85],[.77,.92]], true);
+  b.fill(gold, .95); b.tube("#ff7910");
+  b.text("INN", .66, .91, .09, .46, "west", "#fff5cc", { glow: gold });
+}
+
+function bootleggersWord(b: Brush): void {
+  const ink = "#1e100c";
+  [..."BOOTLEGGERS"].forEach((c, i) => {
+    const t = (i - 5) / 5;
+    b.text(c, .5 + t * .45, .32 + .18*t*t, .62, .098, "west", ink, { slant: .15*t });
+  });
+  b.line([[.02,.88],[.23,.61],[.5,.55],[.77,.61],[.98,.88]], false, true);
+  b.tube(ink, .085);
+}
+
+function bootleggersPoster(b: Brush): void {
+  b.line([[0,.02],[.97,0],[1,.39],[.94,.43],[1,.44],[.98,.98],[.02,1],[0,.62],[.08,.59],[0,.58]], true);
+  b.fill("#edc38f", .43);
+  b.text("WANTED", .5, .1, .18, .94, "west", "#32180d");
+  b.text("FOR BOOTLEGGING", .5, .2, .065, .87, "slab", "#32180d");
+  b.line([[.16,.26],[.84,.26],[.84,.79],[.16,.79]], true); b.tube("#603722", .02);
+}
+
+function bootleggersLights(b: Brush): void {
+  const cable: P[] = [[0,.04],[.28,.65],[.53,.25],[.77,.81],[1,.06]];
+  b.line(cable, false); b.tube("#342315", .045); b.bulbs(cable, .084, .012);
+}
+
+function bootleggersNeon(b: Brush): void {
+  for (const [x,y,c,word] of [[.24,.24,"#0cdfff","LIVE"],[.77,.24,"#ffb519","MUSIC"],[.24,.8,"#ff5134","INN"],[.77,.8,"#ffeca6","207"]] as const) {
+    b.line([[x-.2,y-.16],[x+.2,y-.16],[x+.2,y+.16],[x-.2,y+.16]], true, true);
+    b.tube(c,.02);
+    b.text(word,x,y,.16,.34,"tall",c,{glow:c});
+  }
+}
+
+// Perforated copper by day, blue backlighting through the same holes at night.
+function athleticMural({ g, w, h }: Brush): void {
+  g.scale(w,h);
+  g.fillStyle = "#122338";
+  g.fillRect(0,0,1,1);
+  // A pair of bent running tracks leaves the center clear for the store mark.
+  for (let i=0; i<2; i++) {
+    g.save();
+    if (i) { g.translate(1,1); g.scale(-1,-1); }
+    ["#f04b29","#ffad22","#ffdc7f","#30b9b1","#3663aa"].forEach((color,j) => {
+      g.fillStyle = color;
+      const y = j*.17;
+      g.beginPath();
+      g.moveTo(0,y);
+      g.bezierCurveTo(.21,y,.12,y+.72,.35,y+.72);
+      g.lineTo(.35,y+.86);
+      g.bezierCurveTo(.12,y+.86,.21,y+.14,0,y+.14);
+      g.fill();
+    });
+    g.restore();
+  }
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.moveTo(.397,.31);
+  g.bezierCurveTo(.37,.59,.413,.61,.465,.53);
+  g.lineTo(.651,.272);
+  g.lineTo(.45,.694);
+  g.bezierCurveTo(.366,.865,.334,.627,.397,.31);
+  g.fill();
+}
+
+function appleMark({ g, w, h }: Brush): void {
+  g.scale(w, h);
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.moveTo(.49,.23);
+  g.bezierCurveTo(.49,.11,.58,.03,.74,.01);
+  g.bezierCurveTo(.73,.13,.64,.23,.49,.23);
+  g.moveTo(.5,.29);
+  g.bezierCurveTo(.62,.27,.78,.14,.94,.35);
+  g.bezierCurveTo(.77,.44,.78,.62,.98,.7);
+  g.bezierCurveTo(.77,1.16,.71,.92,.5,.94);
+  g.bezierCurveTo(.32,.94,.28,1.1,.1,.8);
+  g.bezierCurveTo(-.12,.42,.12,.11,.5,.29);
+  g.fill();
+}
+
+function musicMuseum({ g, w, h }: Brush): void {
+  ["#f58231","#ffc338","#fff","#449eff","#52e2c5"].forEach((color,i) => {
+    const x = (.1 + .2*i)*w;
+    g.fillStyle = "#ddd";
+    g.fillRect(x-.009*w,.04*h,.018*w,.62*h);
+    g.fillStyle = color;
+    g.fillRect(x-.076*w,[.44,.21,.32,.52,.19][i]!*h,.152*w,.09*h);
+  });
+  g.fillStyle = "#fff";
+  g.textAlign = "center";
+  g.font = "bold "+h*.123+"px sans-serif";
+  g.fillText("NATIONAL MUSEUM OF", w/2,h*.8,w*.94);
+  g.fillText("AFRICAN AMERICAN MUSIC", w/2,h*.95,w*.94);
+}
+
+function rymanScreen(b: Brush): void {
+  const { g, w, h, night } = b;
+  g.fillStyle = night ? "#073ffc" : "#99624e";
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = night ? "#5295ff" : "#573e38";
+  for (let i = 1; i < 104; i++) for (let j = 1; j < 41; j++) {
+    if (night) g.globalAlpha = .62 + .36 * Math.cos(i * .09 + j * .06);
+    g.fillRect(i*w/104, j*h/41, w/184, h/76);
+  }
+  g.globalAlpha = 1;
+  b.text("RYMAN AUDITORIUM", .72, .91, .103, .5, "sans", "#211814", { glow: "#d3edff" });
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { athleticMural, appleMark, musicMuseum, rymanScreen, bootleggersBanner, bootleggersBlade, bootleggersWord, bootleggersPoster, bootleggersLights, bootleggersNeon, goodnightBlade, postys, brewBlade, margEntry, margBlade, friendsBlade, acmeMural, acmeBlade, ajBlade, chiefGlass, chiefRose, chiefBlade, chiefMarquee, casaPatio, casaBlade, whiskeyBlade, instrumentAd, lukeBlade, kidBlade, centralBlade, roberts, robertsBoot, barnMonogram, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsGifts, legendsBlade, legendsSign, legendsMural, nudiesBlade, nudiesCrest, bettyBoots, rippysBlade, mellowBlade, boogieBlade, merchantsBlade, nashvilleGiftsBlade, musicCityShowcase, tinRoofBlade, candyBlade, bentBlade, fiddleBlade, bootClock, luckyAnnex, bootCountry, bootRibbon, bootOffer, bootBlue, bootStanding, canesBlade, canesBadge, canesMic, rivieraFlag, rivieraStar, rivieraMural, redGuitar, recordShop, twelveThirty, oleRed };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

@@ -1101,3 +1101,11 @@ body.is-title .u-kart { display: none; }
 .u-lid { position: absolute; left: 0; right: 0; top: 0; height: 80vh; background: radial-gradient(ellipse 76vw 26vh at 50% 100%, transparent 66%, #000 100%); will-change: transform; } .u-lid.low { top: auto; bottom: 0; background: radial-gradient(ellipse 76vw 26vh at 50% 0, transparent 66%, #000 100%); }
 @keyframes u-pong-in { from { opacity: 0; transform: translate(-50%, -44%) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .u-pong-card { animation-duration: .01s; } }
+
+.u-bar-fight {
+  position: absolute; bottom: calc(102px + env(safe-area-inset-bottom)); z-index: 3; left: 50%; transform: translateX(-50%);
+  padding: 8px 16px; border: 1px solid #ffc76888; border-radius: 18px;
+  background: #19100cef; color: #ffe6ac; font-size: clamp(12px, 1.3vw, 17px);
+  font-variant-numeric: tabular-nums; text-align: center; width: max-content;
+  max-width: 90%; pointer-events: none;
+}

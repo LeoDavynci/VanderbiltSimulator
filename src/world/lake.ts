@@ -1,6 +1,10 @@
+import { FAR_BANK, overRiver, riverSteps } from "../../shared/broadway/playArea";
+import { toStreet } from "../../shared/broadway/frame";
+import { toGrid } from "../../shared/grid";
+
 // Pure: Lake Watauga. The baked ground runs over the lake as if it were lawn, so this levels a basin with banks into it and answers how far out in the water
 // a point is. The ground in the lake lies just under the surface: whoever swims, floats or drives there is held up by it, the depth is drawn by lakeWater.ts.
-import { immersion } from "../../shared/villagePool";
+import { immersion, waterY } from "../../shared/villagePool";
 import { TERRAIN_SPACING as CELL } from "../../shared/world";
 import { CONFIG } from "../core/config";
 import { signedDistToFootprint } from "../props/treeClearance";
@@ -33,6 +37,12 @@ export function lakeOut(x: number, z: number): number {
 
 /** Levels the basin and slopes the banks. Walks along the shore keep their grade. Runs after the path grading and the terrain cuts. */
 export function carveLake(heights: TerrainHeights, paths: readonly WaterArea[]): void {
+  field = null;
+  ponds = paths.filter(p => p.kind === "water" && p.id !== L.id && p.points.length >= 3).map(area => {
+    const xs = area.points.map(p => p[0]), zs = area.points.map(p => p[1]);
+    return { area, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs),
+      bed: (x: number, z: number) => Number.isFinite(heights.heightAt(x, z)) ? heights.meshHeightAt(x, z) : NaN };
+  });
   const lake = paths.find((p) => p.id === L.id);
   if (!lake) return;
   const xs = lake.points.map((p) => p[0]), zs = lake.points.map((p) => p[1]), pad = L.bank.width + CELL;
@@ -50,10 +60,62 @@ export function carveLake(heights: TerrainHeights, paths: readonly WaterArea[]):
   });
 }
 
-/** 0 on the bank, 1 afloat: the Village pool or the lake. feet is the height of the feet. */
-export function swimAt(x: number, feet: number, z: number): number {
+let ponds: { area: WaterArea; x0: number; x1: number; z0: number; z1: number; bed: (x: number, z: number) => number; level?: number }[] = [];
+/** Hyper uses a flat sheet instead of following the creek bed. */
+export function setPondLevel(id: string, level: number): void {
+  const pond = ponds.find(p => p.area.id === id);
+  if (pond && Number.isFinite(level)) pond.level = level;
+}
+
+export type PoolDeck = { grid: number; u: readonly number[]; w: readonly number[]; level: number; radius?: number };
+let decks: PoolDeck[] = [];
+export function setPoolDecks(pools: PoolDeck[]): void { decks = pools; }
+
+/** In Hyper mode the creek is a flat sheet above a sloping bed. Ease into it at the bank. */
+export function pondFloor(x: number, z: number): number {
+  for (const p of ponds) {
+    if (p.level === undefined || x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
+    const edge = shoreDistance(p.area, x, z);
+    if (edge <= 0) continue;
+    const bed = p.bed(x, z);
+    if (Number.isFinite(bed)) return bed + Math.max(0, p.level - L.float - bed) * Math.min(1, edge / .78);
+  }
+  return -Infinity;
+}
+
+export interface SwimSurface { depth: number; level: number; shader: boolean }
+export function swimSurface(x: number, feet: number, z: number): SwimSurface | null {
+  if (feet < FAR_BANK.water + .12 && feet > FAR_BANK.water - L.reach && overRiver(x, z)) {
+    const [u] = toStreet(x, z);
+    return { depth: Math.min(1, Math.max(0, (u - riverSteps.end) / 2), (FAR_BANK.water + .15 - feet) / .18), level: FAR_BANK.water, shader: false };
+  }
   const out = Math.abs(feet - L.level) < L.reach ? lakeOut(x, z) : 0;
-  return out > 0 ? Math.max(0, Math.min(1, (out - L.wade) / L.easeIn)) : immersion(x, feet, z);
+  if (out > L.wade) return { depth: Math.min(1, (out - L.wade) / L.easeIn), level: L.level, shader: true };
+  const village = immersion(x, feet, z);
+  if (village) return { depth: village, level: waterY, shader: true };
+  for (const p of ponds) {
+    if (x < p.x0 || z < p.z0 || x > p.x1 || z > p.z1) continue;
+    const bed = p.bed(x, z), level = p.level ?? bed + L.pondLift;
+    if (!Number.isFinite(bed) || feet < bed - L.reach || feet > level + .12) continue;
+    const edge = shoreDistance(p.area, x, z);
+    if (edge > 0) return { depth: Math.min(1, edge / .78), level, shader: true };
+  }
+  return deckSurface(x, feet, z);
+}
+
+function deckSurface(x: number, feet: number, z: number): SwimSurface | null {
+  let best: SwimSurface | null = null;
+  for (const p of decks) {
+    if (Math.abs(feet - p.level) > .25) continue;
+    const [u, w] = toGrid(p.grid, x, z);
+    const edge = p.radius ? p.radius - Math.hypot(u - p.u[0]!, w - p.w[0]!) : Math.min(u - p.u[0]!, p.u[1]! - u, w - p.w[0]!, p.w[1]! - w);
+    if (edge > 0 && edge / .78 > (best?.depth ?? 0)) best = { depth: Math.min(1, edge / .78), level: p.level, shader: false };
+  }
+  return best;
+}
+
+export function swimAt(x: number, feet: number, z: number): number {
+  return swimSurface(x, feet, z)?.depth ?? 0;
 }
 
 /** How deep a car or bike has rolled in, 0 to 1. */

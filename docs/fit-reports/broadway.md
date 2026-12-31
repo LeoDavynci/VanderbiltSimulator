@@ -868,3 +868,275 @@ Independent rubric-only result **67.5 to 95/100**. The roof score covers the str
 | Visible defects | 5 | 5 |
 
 The exact doorway depth and rail details are estimates. The pink light reads OPEN in game as its lettering was unclear. The shared neon is subdued, the upper wall reads slightly brown and the black fascia lacks brick texture.
+
+## Posty's, 305 Broadway
+
+2026-12-29. The [street and doorway photographs](https://p2bars.com/bars-near-me/posty-s-nashville/) show green arch moldings, US flags, a black canopy, red blackletter with a gold edge and the smaller illuminated name above 305. [Outdoor seating](https://postysbar.com/wp-content/uploads/2026/02/postys-outdoor-seating.jpg) and the [venue's terrace photograph](https://postysbar.com/wp-content/uploads/2026/02/Postys-Rooftop-Real-Estate-Photo-6-.jpg) show timber, cream umbrellas, dark rails and a covered counter. The [venue's opening announcement](https://postysbar.com/postys/post-malone-shuts-down-lower-broadway-with-30000-fans-celebrates-grand-opening-of-postys/) also describes a Third Avenue entrance. This review covers the Broadway parcel only.
+
+OSM way 1343832629 spans about 13.0–13.1 × 15.9 m in the street frame. The game keeps the 13 × 16 m parcel and 15.8 m height. The 2022 USGS 3DEP roof return in broadway-heights.json is 16.2 m. The first review compared matching front, approach, doorway, night and elevated views. The second pass added a shallow covered service bar, three more umbrellas, seats, and trim around the doorway.
+
+| Criterion | Before | First pass | Final |
+|---|---:|---:| ---: |
+| Plan | 20 | 20 | 20 |
+| Height | 15 | 15 | 15 |
+| Roof | 5 | 8 | 9 |
+| Facade | 7 | 13 | 14 |
+| Site | 8 | 14 | 21 |
+| Materials | 5 | 8 | 8 |
+| Visible defects | 5 | 5 | 5 |
+
+Independent first pass **65 → 83/100**. The exact roof layout, rear exterior and Third Avenue connection remain unverified. Static views cannot establish flicker.
+
+The final independent rubric-only score was **92/100**. The wood deck still lacks individual plank texture and the entrance looks dark.
+
+## 219 Broadway
+
+2026-12-29. The narrow red building on the right of [Anecdote's architectural photograph](https://anecdotexp.com/anecdote/news/goodnightnashville-grand-opening) is the parcel between Goodnight Nashville and Kid Rock's. The [oblique street view](https://musicrow.com/wp-content/uploads/2025/02/Building-Exterior-Andrew-Keithly-Photography-scaled.jpg) also shows the relative height and facade. The model keeps a 14.9 m street wall, a 19.8 m rear block and an 8.2 × 36.5 m plan. [OSM way 1343827097](https://www.openstreetmap.org/way/1343827097) measures 8.2 × 36.7–36.8 m in street coordinates. The 2022 USGS 3DEP 70th-percentile roof return is 20.5 m above the lowest corner.
+
+The three rows of double-hung windows, left-hand doorway, three illuminated panels and roof guard follow the photographs. Recess depth, display text and equipment placement are estimates. The retained east-door label is an existing game association. The photos do not confirm the current tenant.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 5 | 8 |
+| Facade | 8 | 12 |
+| Site | 13 | 19 |
+| Materials | 5 | 8 |
+| Visible defects | 5 | 5 |
+
+Independent review **71 → 87/100**. After scoring, the lamp and bin moved clear of the center display. The night render confirms the lamp no longer blocks the sign. The rear elevation and precise street wall height remain unverified.
+
+## Jelly Roll’s Goodnight Nashville · 209 Broadway
+
+2026-12-29. [Anecdote’s frontal photograph](https://anecdotexp.com/anecdote/news/goodnightnashville-grand-opening) shows three recessed bays with a wider middle entrance, four rows of large windows, transoms and a pale cap. [Andrew Keithly’s street view](https://musicrow.com/wp-content/uploads/2025/02/Building-Exterior-Andrew-Keithly-Photography-scaled.jpg) shows the two columns of lettering on the river-side blade, the return over Bootleggers and the recessed rooftop pavilion.
+
+[OSM way 464661807](https://www.openstreetmap.org/way/464661807) measures approximately 13.78 × 36.74 m against 13.7 × 36.5 m in game. The 2022 lidar return of 8.3 m predates the replacement building. The street wall stays at 20.6 m and the rear pavilion drops from 27.6 to 25.4 m. These heights are estimates from the photos. Rear details, equipment and terrace furniture remain approximate.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 11 | 14 |
+| Roof | 5 | 9 |
+| Facade | 7 | 12 |
+| Site | 13 | 21 |
+| Materials | 6 | 8 |
+| Visible defects | 5 | 4 |
+
+Independent visual review **67 → 88/100**. The review flagged a gap in the center transom, pale entrance trim and missing pavilion windows. The follow-up adds a small illuminated emblem at the break, gold trim and three banks of side windows. The score reflects the reviewed version.
+
+## Bootleggers Inn · 207 Broadway
+
+2026-12-30. [Anecdote’s street photograph](https://anecdotexp.com/anecdote/news/goodnightnashville-grand-opening) shows vertical wood siding around two illuminated windows, curved lettering, a left-hand door set under the upper floor and a wanted poster. [Andrew Keithly’s oblique view](https://musicrow.com/wp-content/uploads/2025/02/Building-Exterior-Andrew-Keithly-Photography-scaled.jpg) shows the coil and bottle sign, masonry side wall and banner. [The Infatuation’s May 2026 review](https://www.theinfatuation.com/nashville/reviews/bootleggers-inn) identifies the bar and address.
+
+[OSM way 464661769](https://www.openstreetmap.org/way/464661769) measures about 6.75 × 30.09 m. The model retains its 6.8 × 30 m plan. The 2022 USGS 3DEP roof return is 9 m. The updated roof sits at 8.95 m with a 9 m cap. The neon copy, banner artwork, recess depth and rooftop equipment are approximations.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 5 | 9 |
+| Facade | 4 | 13 |
+| Site | 13 | 21 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 5 |
+
+Independent visual review **66 → 91/100**. The boards look more uniform and the entrance darker than in the photographs. The food trailer sits too far from the wall. Only the roof edge is visible in the references.
+
+## Whiskey River Saloon · 111 Broadway
+
+2026-12-30. [Continental Realty’s 2026 street photo](https://www.crcrealty.com/wp-content/uploads/2026_111-Broadway_Web_28.webp) shows five Broadway bays, an awning wrapping onto Second Avenue, glazed end entrances and a light structural grid around red-brown masonry. [The venue](https://www.whiskeyriversaloon.com/about) describes indoor and outdoor rooftop seating.
+
+[OSM way 267480814](https://www.openstreetmap.org/way/267480814) measures about 29.7 × 45.8 m. The previous 29.8 × 38 m built footprint ended before the back of the lot. The new one measures 29.8 × 45.8 m. The 12.1 m street wall is unchanged. The high block is now 16.5 m against the 2022 USGS 3DEP roof return of 16.5 m. The upper plaque uses the address because the inscription is unclear. Roof equipment, rear service areas and pavilion depth are estimates.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 15 | 20 |
+| Height | 15 | 15 |
+| Roof | 5 | 9 |
+| Facade | 6 | 13 |
+| Site | 14 | 17 |
+| Materials | 5 | 9 |
+| Visible defects | 5 | 5 |
+
+Independent visual review **65 → 88/100**. The review flagged missing steel bollards and coarse window grids. A subsequent pass added 14 curb posts and finer panes, and joined the two awnings at the corner. The traffic signal still partially obscures the name from directly across Broadway.
+
+## Ryman Auditorium · Fifth and Fourth avenues
+
+2026-12-30. The [historic Fifth Avenue exterior](https://commons.wikimedia.org/wiki/File:Ryman_Auditorium.jpg) and [close-up of the old entrance](https://commons.wikimedia.org/wiki/File:Ryman_Auditorium_old_entrance_on_Fifth_Avenue_North.jpg) show the paired arches, cream masonry, fan window and side lancets. [HASTINGS Architecture](https://www.hastingsarchitecture.com/project/ryman-auditorium-renovation-and-expansion) documents the newer copper screen, lobby and glazed pavilion facing Fourth.
+
+The original hall retains its 50 × 34 m plan against roughly 50.3 × 34.4 m on [OpenStreetMap](https://www.openstreetmap.org/way/130905906). The ridge follows the 27.5 m lidar reference. The [lobby](https://www.openstreetmap.org/way/464659484) and [pavilion](https://www.openstreetmap.org/way/683968785) follow their existing mapped footprints and 13.6 m and 8.5 m roof estimates. Their score is included in the Ryman entry.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 20 | 20 |
+| Height | 15 | 15 |
+| Roof | 7 | 9 |
+| Facade | 4 | 12 |
+| Site | 3 | 18 |
+| Materials | 6 | 8 |
+| Visible defects | 2 | 4 |
+
+Independent visual review **57 → 86/100**. The first pass scored 76. The revision aligns the door panels and adds walkable stairs, rails and planters. The plaza still lacks the full terraces and edge lighting. The screen looks muted at night and the pavilion partly hides the lettering from this angle. Stair dimensions are estimates and rear roof equipment is unverified.
+
+## 333 Commerce · AT&T Building
+
+2026-12-30. The [leasing brochure](https://www.333commerce.com/uploads/1/4/3/0/143088186/333commerce_brochure_v7.pdf) shows a diagonal tower toward Fourth and Commerce, an auxiliary wing and a glazed winter garden. [Federal Heath's installation photographs](https://federalheath.com/portfolio/att-nashville) show the folded glass apron, pale piers, twin segmented spires and striped globe. [TVS](https://www.tvsdesign.com/projects/project-detail/333-commerce-street/) documents the plaza renovation.
+
+The original 108 × 95 m block now has a 40 m diagonal setback on both sides of the Fourth and Commerce corner. A planted courtyard and glazed portal sit at the uphill grade, nine metres above the south alley. A rotated exterior surrounds a smaller rectangular core. The visual tips reach 188.1 m relative to the lot floor. The podium is simplified, the alley sign is an interpretation and the plaza and north portal are approximations.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 9 | 18 |
+| Height | 15 | 15 |
+| Roof | 2 | 9 |
+| Facade | 3 | 12 |
+| Site | 0 | 19 |
+| Materials | 3 | 9 |
+| Visible defects | 5 | 4 |
+
+Independent visual review **37 → 86/100**. The skyline revision scored 73 before the corner was opened. The courtyard improves the site score, although its planting is more symmetrical than the photos. The atrium is narrower, the garage lacks its rounded edge, and small gaps remain in the spire lighting.
+
+## Fifth + Broadway · Assembly Food Hall south block
+
+2026-12-30. This review covers way/828131424 only. It excludes the west shops, both towers, Apple and all interiors. The [mapped outline](https://www.openstreetmap.org/way/828131424) has a 56 m Broadway frontage and a wider rear section. The game keeps its 55.6 m frontage, 78 m rear width, 13.6 m parapet and scanned roof profile. The rear edge and lane recesses remain simplified.
+
+[Hattie B’s](https://www.hattieb.com/locations) and [the club exterior](https://www.cntraveler.com/bars/nashville/nashville-twelve-thirty-club) informed the corner windows, red canopy, three upper bays and balcony. [Gensler](https://www.gensler.com/projects/assembly-food-hall) and [RSM Design](https://rsmdesign.com/work/fifth-and-broadway) show the double-height shop glazing, upper terrace, food hall letters and lane display. The displays are static. Tenant positions and sign sizes are approximations. All three Assembly doors retain their original locations.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 19 | 19 |
+| Height | 15 | 15 |
+| Roof | 9 | 9 |
+| Facade | 6.5 | 13 |
+| Site | 15 | 21 |
+| Materials | 6.5 | 8 |
+| Visible defects | 4.5 | 4.5 |
+
+Independent visual review **75.5 → 89.5/100**. The first pass scored 86.5. The second added [Blanco](https://www.blancococinacantina.com/locations/nashville/) lettering, entrance trim and a recessed Shake Shack patio. The steps, storefront depth and furnishings are simplified and the windows light up too uniformly.
+
+## Apple Downtown Nashville · Fifth and Broadway
+
+2026-12-30. The [mapped pavilion](https://www.openstreetmap.org/way/959201343) measures approximately 23 by 21 m in the Broadway street frame. The game retains the existing 23.5 by 19 m lot and 8.6 m roofline. The museum return occupies the western 4.7 m of frontage. The door moved 2.35 m toward Fifth Avenue to center it on the glass. The shop displays are visible from outside only.
+
+[Apple’s photograph](https://www.apple.com/retail/downtownnashville/) and [opening coverage](https://9to5mac.com/2021/03/29/apple-store-downtown-nashville-fifth-broadway-opening-photos/) informed the glass corner, projecting timber soffit, illuminated logo, trees, tables, museum entrance and curb posts. The reported 30 ft glazing is taller than the game’s 8.49 m panes. Furnishings, tree placement and sign dimensions are approximate. The adjoining terrace is outside this review.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 19 | 19 |
+| Height | 15 | 15 |
+| Roof | 8 | 9 |
+| Facade | 5 | 13.5 |
+| Site | 12 | 21 |
+| Materials | 4 | 8 |
+| Visible defects | 5 | 4.5 |
+
+Independent visual review **68 → 90/100**. The glass is hazier than the reference and the rear wall appears darker at night. A tree partially obscures the logo from the nighttime camera. Both photos favor the front, so the east face and rooftop are less certain.
+
+## The Place at Fifth + Broadway
+
+2026-12-30. The [mapped podium](https://www.openstreetmap.org/way/828131426) spans about 45 by 86 m. The model keeps its 45.2 by 86 m footprint, 26.8 m terrace and overall 113.5 m height. The residential slab is estimated from the [property gallery](https://www.livetheplacenashville.com/gallery/) at 25 by 54 m, shifted toward the shopping lane. A smaller mechanical enclosure caps the glass.
+
+[Gresham Smith](https://www.greshamsmith.com/projects/the-place-at-fifth-broadway/) identifies 34 stories and communal balconies every third floor. The model uses 26 rows above the podium, corner balconies and shared landings on the lane face. The pool, loungers, shaded seating and plantings are exterior details. Glazing uses tinted panels rather than live reflections. Parking and shop door positions are unchanged.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 15 | 18 |
+| Height | 15 | 15 |
+| Roof | 8 | 9 |
+| Facade | 6 | 12 |
+| Site | 11 | 20 |
+| Materials | 5 | 8 |
+| Visible defects | 4 | 4 |
+
+Independent visual review **64 → 86/100**. The reviewer flagged missing second-story restaurant glazing, the outdoor dining enclosure and west billboard, plus simplified podium rails. Night lighting is estimated. After the visual review the restaurant doors were recessed for sidewalk access.
+
+## Fifth + Broadway · west shops
+
+2026-12-30. This review covers way/1153297112, the low west hall behind The Place. The game preserves the 86.4 by 52.5 m stepped envelope and 16.8 m parapet. The [mapped outline](https://www.openstreetmap.org/way/1153297112) has additional recesses and crosses the modeled pedestrian lane. The lane remains open in the game.
+
+The [official Level 1 directory](https://fifthandb.com/map) puts Nike near the bend opposite Ariat and Shake Shack toward Fifth Avenue. [Opening coverage](https://williamsonsource.com/nike-opens-in-downtown-nashvilles-fifth-broadway-develoopment/) describes a colorful exterior mural. The running tracks are original artwork. [RSM Design’s district photographs](https://rsmdesign.com/work/fifth-and-broadway) informed the canopy, steel and wayfinding. The precise bay widths, access signs, upper windows and Commerce Street frontage are estimates. The shop interiors and working escalators are outside this exterior pass.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 17 | 17 |
+| Height | 15 | 15 |
+| Roof | 8 | 8 |
+| Facade | 6 | 11 |
+| Site | 15 | 17 |
+| Materials | 6 | 8 |
+| Visible defects | 4.5 | 4.5 |
+
+Independent visual review **71.5 → 80.5/100**. Provisional. The upper railings, wood cladding, storefront depth and lane end remain simplified. Matching north and roof photographs were unavailable. Height is based on the existing Google Earth fit. After review the downhill display plinths were shortened.
+
+## 501 Commerce · Fifth + Broadway
+
+2026-12-30. [Fifth + Broadway](https://fifthandb.com/pages/work-at-fifth-broadway) describes 24 stories and a Level 11 amenity terrace. The property’s [event brochure](https://mallmaverick.imgix.net/web/property_managers/20/properties/879/galleries/20240109181523/Level_11_Event_Space_8.5x11_124.pdf) shows the illuminated Commerce lobby, offset side fins and garden. The [street photograph](https://commons.wikimedia.org/wiki/File:501_Commerce_Tower_at_5th_and_Broadway.jpg) shows the corner hood, signage and glazing.
+
+The [mapped outline](https://www.openstreetmap.org/way/828131425) is approximately 70 by 60 m. The game retains its broader 78.1 by 58.3 m base along the arcade. The tower reaches the two street faces and retains the existing 91 m height. The 36.4 m garden elevation and individual window divisions are estimates. Materials use tinted panels with simulated reflections. The outdoor lounge is decorative.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 16 | 17 |
+| Height | 11 | 14 |
+| Roof | 7 | 8 |
+| Facade | 4 | 13.5 |
+| Site | 10 | 20 |
+| Materials | 3 | 8.5 |
+| Visible defects | 5 | 5 |
+
+Independent visual review **56 → 86/100**. The first revision scored 80.5. Continuous lobby glazing, canopy columns and street trees improved the final street view. The fin strip reads dark from afar and the garden lacks detailed planting beds.
+
+### Free Mason's Lodge, Seventh Avenue and Broadway
+
+The [southwest corner photograph](https://upload.wikimedia.org/wikipedia/commons/5/5a/Grand_lodge_of_Tennessee_%28Southwest_corner%29_2.JPG) shows the colonnade, three doorways and broad steps on Seventh Avenue. Broadway has shallow pilasters, blind upper bays and a basement exposed downhill. The earlier grouped review confused these two elevations.
+
+OSM way 402072582 spans roughly 49 × 35 m in street coordinates. The game retains 49 × 34 m. USGS 3DEP TN_DavidsonCo_1_2022 gives a 29.1 m 70th percentile roof height above the lowest corner. Subtracting the 1.5 m Broadway datum puts the roof at 27.6 m in lot coordinates. The rear headhouse dimensions are estimated. Compare lo-before and lo-fit views from the same positions with the camera tilted up to include the taller building. The first revision scored 84.5 before correcting the height and adding the Seventh Avenue sidewalk, rails, planting and flagpole.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 18 | 19 |
+| Height | 4.5 | 15 |
+| Roof | 5 | 8 |
+| Facade | 5 | 13 |
+| Site | 8 | 22 |
+| Materials | 7 | 9 |
+| Visible defects | 4 | 4.5 |
+
+Independent visual review **51.5 → 90.5/100**. The baseline includes the lidar correction. Corner signage, lamps and carved stone remain simplified or absent.
+
+### US Customs House, 701 Broadway
+
+The [Colliers property brochure](https://listingsprod.blob.core.windows.net/ourlistings-usa/c35bd9d2-f286-416c-8fe4-1ec45281199a/c68782c7-83a2-4a12-b1a8-b6f9b0e1f953) shows the twin gables, clustered lancets, side courts and four-sided clock tower. A [close view of the stonework](https://commons.wikimedia.org/wiki/File:Nashville_Custom_House_2009.jpg) shows the pale surrounds against rougher masonry.
+
+OSM way 130905910 gives a T plan, with a 48 m frontage projecting 14 m from a 93 m rear block. The new footprint rounds the street coordinates to whole meters. The 24.6 m main roof datum comes from the 70th percentile of 2022 USGS 3DEP returns relative to the lowest corner. The Broadway threshold is 3.3 m above that corner. Tower proportions, planting positions and hidden roof planes are estimates. Clock hands are static. Compare cu-before and cu-fit from the same locations, with wider framing for the two oblique views.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 12 | 19 |
+| Height | 6 | 14 |
+| Roof | 4 | 8 |
+| Facade | 4 | 11.5 |
+| Site | 7 | 19 |
+| Materials | 6 | 7 |
+| Visible defects | 5 | 4.5 |
+
+Independent visual review **44 → 83/100**. The reviewer flagged the shallow porch, abbreviated corner turrets and smooth masonry. The lidar benchmark applies to the main roof only.
+
+### Nashville First Baptist Church, Broadway at Seventh Avenue
+
+Compared the [church's aerial photograph](https://nashvillefirst.org/wp-content/uploads/2024/07/NFBC-steeple.jpg) and the [University of York street view](https://webfiles.york.ac.uk/OPENAIR/IRs/1st-baptist-nashville/images/first_baptist_church_of_nashville_northwest_corner_2.jpg) with nf-before and nf-final. The corner, front and evening views tilt upward and widen to include the cross. The two brick gables have circular tracery, with two street portals in the corner tower and a covered walk to the south.
+
+OSM way 464659519 guided the sanctuary projections and recessed walls. The corner is squared to fit the tower. The USGS 3DEP Nashville 2022 roof return is 22.4 m above the lowest footprint corner. The main eave uses that reference, 18.51 m above the local datum. The spire, roof behind the transepts and planting are estimated from the photographs. The adjacent modern complex is outside this review.
+
+| Criterion | Before | Updated |
+|---|---:|---:|
+| Plan | 13 | 18 |
+| Height | 6 | 14 |
+| Roof | 6 | 8 |
+| Facade | 5 | 13 |
+| Site | 15 | 17 |
+| Materials | 7 | 8.5 |
+| Visible defects | 5 | 5 |
+
+Independent visual review **57 → 83.5/100**. The tower corners and buttresses are simplified. The Seventh Avenue terrace, retaining wall and street trees remain incomplete.

@@ -5,6 +5,7 @@ import type { FunSettings } from "../core/save";
 export type Hint = readonly [string, string];
 
 export interface HintCtx {
+  broadway?: boolean;
   broadwaySeat?: "tour" | "bull" | "chair";
   squirrel: boolean;
   kart?: boolean; // racing a go-kart at K1 Speed
@@ -48,11 +49,13 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.flying) return [["Space", "Up"], ["C", "Down"], ["Space x2", "Stop flying"], ["K", "Reset if stuck"]];
   if (c.ball) return [["Hold click", "Shoot, let go in the green"], ["Space", "Jump"], c.ball === "held" ? ["E", "Put the ball down"] : ["E / Right click", "Get the ball back"], ["L", "Stop"], ["Shift", "Run"]];
   const sip: Hint[] = c.inHand ? [[label(CONFIG.alumniInterior.cafeOrder.sipKey), c.inHand === "food" ? "Take a bite" : "Sip your drink"]] : [];
+  if (c.broadway && c.indoors) return [...sip, ["G", "Dance (hold)"], ...(sip.length ? [] : [["Click", "Punch nearby"] as const]), ["E", "Doors and lifts"], ["Shift", "Run"], ["X", "Slide"], ["K", "Reset if stuck"]];
   if (c.indoors) return [...sip, ["E", "Doors and lifts"], ["Shift", "Run"], ["X", "Slide"], ["K", "Reset if stuck"]];
   if (c.disc) return [["Hold click", "Power, then let go"], ["A D", "Curve, holding"], ["Right click", "Cancel"], ["E", "Disc back now"], ["L", "Stop"], ["Shift", "Run"]];
   const f = c.fun, on = (t: keyof FunSettings["toys"]): boolean => c.swingMode && f.toys[t];
   const key = (t: keyof FunSettings["keys"], fallback: string): string => { const k = f.keys[t]; return k ? label(k) : fallback; };
   const out: Hint[] = [...sip, ["Shift", "Run"], ["X", "Slide"]]; // the map, drone and bikes are on the hotbar
+  if (c.broadway) out.push(["G", "Dance (hold)"]);
   if (c.snowballs) out.push([label(CONFIG.snow.throwKey), c.snowballs === "held" ? "Throw snowball" : "Look down to pick up snow"]);
   if (c.lawn) out.push([label(CONFIG.lawnGames.key), c.lawn === "on" ? "Clear the lawn games" : "Start lawn games"]);
   if (!c.swingMode) return [...out, ["C", "Zoom (hold)"], ["K", "Reset if stuck"]];

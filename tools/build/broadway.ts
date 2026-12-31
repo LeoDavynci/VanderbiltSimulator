@@ -44,7 +44,7 @@ export function broadwayEls(els: readonly El[] = source()): El[] {
 
 /** The outline of a lot: its front block and whatever stands behind it on the same ground. */
 const outline = (l: Lot): P[] => {
-  if (l.frontRightCut || l.frontLeftRadius) return clippedPlan(l).map(([x, b]) => lotPoint(l, x, b));
+  if (l.backLeftCut || l.frontRightCut || l.frontLeftRadius) return clippedPlan(l).map(([x, b]) => lotPoint(l, x, b));
   if (l.outline) return l.outline.map(([u, w]): P => [u, w]);
   const xs = [0, width(l), ...(l.blocks ?? []).filter((b) => b.y0 === undefined).flatMap((b) => b.x)], backs = [l.frontDepth ?? l.depth, ...(l.blocks ?? []).filter((b) => b.y0 === undefined).map((b) => b.back[1])];
   const wide = Math.min(...xs) < 0 || Math.max(...xs) > width(l), W = width(l), D = Math.max(...backs), side = (l.blocks ?? []).find((b) => b.x[0] < 0 || b.x[1] > W);

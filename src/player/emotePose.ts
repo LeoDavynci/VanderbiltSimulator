@@ -12,7 +12,7 @@ const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** 0 before from, eased up over rise seconds, held, eased down over fall seconds ending at to. */
 const span = (t: number, from: number, to: number, rise: number, fall = rise): number => smooth((t - from) / rise) * smooth((to - t) / fall);
 /** The lower body: a released or seated emote leaves these to whatever the body is doing. */
-const LEGS: readonly (keyof AvatarPose)[] = ["legL", "legR", "kneeL", "kneeR", "footL", "footR", "toeL", "toeR", "drop", "hipX", "sway", "pitch", "shiftZ", "legIn", "flat", "tilt"];
+const LEGS: readonly (keyof AvatarPose)[] = ["legL", "legR", "kneeL", "kneeR", "footL", "footR", "toeL", "toeR", "drop", "hipX", "sway", "pitch", "shiftZ", "legIn", "flat", "tilt", "stance"];
 
 const blend = (a: AvatarPose, b: AvatarPose, k: number): AvatarPose => {
   const out = { ...b };
@@ -62,6 +62,32 @@ const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> =
       elbowL: c.elbow, elbowR: c.elbow, armOut: c.out, outR: 0, shrugL: c.shrug * up, shrugR: c.shrug * up, chestX: c.chest * up, mouthOpen: c.mouth * up }, "happy");
   },
   // Weight on one foot while the other taps out, shoulders a beat behind, wrists a beat behind those.
+  // A low kick-through, switching the supporting arm and sweeping the straight leg across.
+  breakdance: (p, t) => {
+    const k = span(t, 0, E.duration.breakdance, 0.55), s = Math.sin(t * 5), left = (1 + s) / 2;
+    return face(blend(p, { ...p, drop: -0.59, stance: 1.55 * s, lean: -0.39, roll: 0.26 * s,
+      armL: -0.65 + 2.4 * left, armR: 1.75 - 2.4 * left, armOut: 0.48, outR: 0,
+      elbowL: 0.12, elbowR: 0.12, legIn: -0.48, legL: 2.25 - 0.73 * left, legR: 1.52 + 0.73 * left,
+      kneeL: 2.12 * (1 - left), kneeR: 2.12 * left, chestY: -0.44 * s }, k), "happy");
+  },
+  floss: (p, t) => {
+    const swing = Math.sin(9 * t), side = Math.cos(4.5 * t), hipX = -0.14 * swing;
+    return face({ ...p, hipX, sway: -Math.asin(hipX / CONFIG.riderBody.hipY), drop: -0.035,
+      armOut: -0.91 * swing, outR: 1.82 * swing, armL: 0.22 + 0.67 * side, armR: 0.22 - 0.67 * side,
+      elbowL: 0.07, elbowR: 0.07, twist: -0.32 * side, roll: 0.14 * swing }, "happy");
+  },
+  fratFlick: (p, t) => {
+    const beat = Math.sin(7 * t), snap = Math.max(0, Math.sin(7 * t - 0.6)) ** 3;
+    return face({ ...p, armR: 1.25 + 0.38 * beat, elbowR: 1.2 - snap, wristR: 0.55 - 1.65 * snap,
+      twistR: -0.8 * snap, armL: 0.24, elbowL: 1.45, armOut: 0.35, outR: 0.3,
+      chestY: 0.34 * beat, nod: 0.22 * beat, drop: -0.055 * (1 - beat), kneeL: 0.34, kneeR: 0.34 }, "happy");
+  },
+  shuffle: (p, t) => {
+    const s = Math.sin(t * 9), l = Math.max(s, 0), r = Math.max(-s, 0);
+    return face({ ...p, legL: l - 0.26 * r, legR: r - 0.26 * l, kneeL: l, kneeR: r,
+      toeL: 0.5 * r, toeR: 0.5 * l, armL: -s * 0.65, armR: s * 0.65, elbowL: 1, elbowR: 1,
+      drop: 0.065 * Math.abs(s), stance: 0.28 * Math.cos(t * 9), lean: 0.14 }, "happy");
+  },
   dance: (p, t) => {
     const d = E.dance, s = Math.sin(t * d.rate), lag = Math.sin(t * d.rate - d.lag);
     const hipX = p.hipX + d.hip * s, legs = CONFIG.riderBody.hipY - CONFIG.riderBody.ankle;

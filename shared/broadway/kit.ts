@@ -22,8 +22,8 @@ export type Op =
   | { k: "ramp"; pts: readonly P2[]; tops: readonly number[]; deep: number; tone: Tone } // a solid with a sloping top: the height of each corner, from the floor of the lot
   | { k: "wedge"; pts: readonly P2[]; y: number; h: number; tone: Tone } // a flat-topped solid on the wall, its plan as [x, out] points
   | { k: "ridge"; x0: number; x1: number; y: number; from: number; to: number; h: number; tone: Tone } // a gable roof with its ridge along the front, from the wall back
-  | { k: "tank"; x: number; y: number; back: number; r: number; h: number; tone: Tone; /** Radius at the top, for a cone. */ top?: number; /** A domed top of this height. */ dome?: number; /** Rings around it. */ bands?: number }
-  | { k: "unit"; x: number; y: number; back: number; w: number; h: number; d: number; tone: Tone };
+  | { k: "tank"; pool?: boolean; x: number; y: number; back: number; r: number; h: number; tone: Tone; /** Radius at the top, for a cone. */ top?: number; /** A domed top of this height. */ dome?: number; /** Rings around it. */ bands?: number }
+  | { k: "unit"; pool?: boolean; x: number; y: number; back: number; w: number; h: number; d: number; tone: Tone };
 
 export type SignShape = "board" | "oval" | "guitar" | "boot" | "arrow" | "marquee" | "script" | "letters" | "bigG" | "pig" | "bird" | "record" | "curtain" | "pick"; // curtain: a facet of glass wall, lit at night. pick: a guitar pick
 /** Lettering: west is saloon type, script handwriting in neon, slab heavy show card, tall narrow, sans plain. */
@@ -33,7 +33,8 @@ export interface Sign {
   x: number; y: number; w: number; h: number; lines: readonly string[]; shape?: SignShape;
   blade?: number; // meters from the wall to the near edge
   font?: SignFont; fonts?: readonly SignFont[]; inks?: readonly string[]; sizes?: readonly number[]; // per line: lettering, color and share of the height
-  art?: "brewBlade" | "margBlade" | "margEntry" | "friendsBlade" | "acmeBlade" | "acmeMural" | "ajBlade" | "chiefBlade" | "chiefMarquee" | "chiefGlass" | "chiefRose" | "casaBlade" | "casaPatio" | "whiskeyBlade" | "instrumentAd" | "lukeBlade" | "kidBlade" | "centralBlade" | "roberts" | "robertsBoot" | "barnMonogram" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"
+  art?: "athleticMural" | "appleMark" | "musicMuseum" | "rymanScreen" | "bootleggersBanner" | "bootleggersBlade" | "bootleggersWord" | "bootleggersPoster" | "bootleggersLights" | "bootleggersNeon"
+    | "goodnightBlade" | "postys" | "brewBlade" | "margBlade" | "margEntry" | "friendsBlade" | "acmeBlade" | "acmeMural" | "ajBlade" | "chiefBlade" | "chiefMarquee" | "chiefGlass" | "chiefRose" | "casaBlade" | "casaPatio" | "whiskeyBlade" | "instrumentAd" | "lukeBlade" | "kidBlade" | "centralBlade" | "roberts" | "robertsBoot" | "barnMonogram" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"
     | "stage" | "legendsGifts" | "legendsBlade" | "legendsSign" | "legendsMural" | "nudiesBlade" | "nudiesCrest" | "bettyBoots" | "rippysBlade" | "mellowBlade" | "boogieBlade" | "merchantsBlade" | "nashvilleGiftsBlade" | "musicCityShowcase" | "tinRoofBlade" | "candyBlade" | "bentBlade" | "fiddleBlade" | "bootClock" | "luckyAnnex" | "bootCountry" | "bootRibbon" | "bootOffer" | "bootBlue" | "bootStanding" | "canesBlade" | "canesBadge" | "canesMic" | "rivieraFlag" | "rivieraStar" | "rivieraMural" | "redGuitar" | "recordShop" | "twelveThirty" | "oleRed"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
   flip?: true; only?: 1 | -1; // art seen from the other side is a sign of its own: flip mirrors its shapes, only draws one face of a blade (1: seen from the viewer's left)
   body?: readonly [number, number, number, number]; // the solid part of a blade behind its art: from, to, bottom, top as shares of the box, from the wall outward
@@ -46,6 +47,7 @@ export interface Lot {
   /** The street it stands on, when that is not Broadway. */
   frame?: StreetFrame;
   frontLeftRadius?: number;
+  backLeftCut?: number; // equal setbacks on the rear and left walls
   /** Meters trimmed along the front and right walls to form a diagonal corner. */
   frontRightCut?: readonly [number, number];
   /** Which covering of CONFIG.broadway.roofs its flat roofs have, when the photos show it. */
@@ -64,7 +66,7 @@ export interface Lot {
   frontDepth?: number; // where the front block ends when a taller or lower one follows
   windows: readonly Win[]; doors: readonly Door[]; ops: readonly Op[]; signs: readonly Sign[];
   /** The other street wall of a corner lot: windows on the left or right side. x there runs from the front corner back. */
-  flank?: { at: "left" | "right"; windows: readonly Win[]; doors?: readonly Door[]; ops?: readonly Op[]; signs?: readonly Sign[] };
+  flank?: { stairs?: readonly { x: number; w: number; count: number }[]; at: "left" | "right"; windows: readonly Win[]; doors?: readonly Door[]; ops?: readonly Op[]; signs?: readonly Sign[] };
   note?: string;
   /** Doors and windows on walls the front and flank do not cover, by street position. face: E the river, W uphill, N and S across the street. y from the front sidewalk. */
   extra?: { windows?: readonly (Win & { u: number; at: number; face: "N" | "S" | "E" | "W" })[]; doors?: readonly (Door & { u: number; at: number; face: "N" | "S" | "E" | "W" })[] };
@@ -83,6 +85,7 @@ export function clippedPlan(l: Lot): P2[] {
     });
     return [...arc, [0, d], [w, d], [w, 0]];
   }
+  if (l.backLeftCut) return [[0,0],[0,d-l.backLeftCut],[l.backLeftCut,d],[w,d],[w,0]];
   const [dx, db] = l.frontRightCut!;
   return [[0, 0], [0, d], [w, d], [w, db], [w - dx, 0]];
 }
@@ -121,3 +124,6 @@ export function shopfront(W: number, h: number, tone: Tone, bays: number, doors:
 }
 /** A painted blade whose picture has a front and a back: the same sign twice, one for each side of the street, the second mirrored. */
 export const bothWays = (sign: Sign): Sign[] => ([1, -1] as const).map((only) => ({ ...sign, only, ...(only === 1 ? { flip: true as const } : {}) }));
+
+export const poolUnit = (x: number, y: number, back: number, w: number, h: number, d: number): Op =>
+  ({ k: "unit", pool: true, x, y, back, w, h, d, tone: "blue" });

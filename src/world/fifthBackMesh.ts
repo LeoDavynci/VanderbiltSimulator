@@ -67,12 +67,22 @@ export function fifthBackMesh(groundAt: HeightAt, lit: MeshData, flat: MeshData)
   // The folded pale band along Commerce Street, over the glass
   const f = F.fold; for (let i = 0; i + 1 < f.at.length; i++) { const [ua, da] = f.at[i]!, [ub, db] = f.at[i + 1]!; s.prism([[f.w, f.low, ua], [f.w, f.low, ub], [f.w - db, f.low + 0.7, ub], [f.w - da, f.low + 0.7, ua]], [[f.w, f.top, ua], [f.w, f.top, ub], [f.w - db * 0.6, f.top - 0.3, ub], [f.w - da * 0.6, f.top - 0.3, ua]], shade([0.72, 0.78, 0.83], i % 2 ? 1 : 0.93)); }
   // Awnings over the shop windows on Commerce Street and on 5th Avenue
-  for (const [u, half] of COMMERCE_AWNINGS) { const y = ground(u, -157) + 3.75, w = -155.6; s.prism([[w, y, u - half], [w, y, u + half], [w - 1.3, y - 0.45, u + half], [w - 1.3, y - 0.45, u - half]], [[w, y + 0.12, u - half], [w, y + 0.12, u + half], [w - 1.3, y - 0.33, u + half], [w - 1.3, y - 0.33, u - half]], u % 2 ? tone("teal") : tone("awningRed")); }
+  for (const [u, half] of COMMERCE_AWNINGS) { const y = ground(u, -157) + 3.75, w = -155.6; s.prism([[w, y, u - half], [w, y, u + half], [w - 1.3, y - 0.45, u + half], [w - 1.3, y - 0.45, u - half]], [[w, y + 0.12, u - half], [w, y + 0.12, u + half], [w - 1.3, y - 0.33, u + half], [w - 1.3, y - 0.33, u - half]], INK); }
+  // Frame the Commerce glazing with dark steel and warm linear lights.
+  for (const [u, half] of COMMERCE_AWNINGS) {
+    const y = ground(u, -157);
+    for (const side of [-1, 1]) {
+      const x = u + side*half;
+      slab(s, x-.16, x+.16, -155.88, -155.48, y-.55, y+9.65, INK);
+    }
+    slab(s,u-half,u+half,-155.85,-155.48,y+3.82,y+5.35,INK);
+    slab(g,u-half+.15,u+half-.15,-156.7,-156.62,y+3.3,y+3.36,[1,.88,.64]);
+  }
   // The wall beside the end of the lane: climbing green round a poster
   { const u = ARCADE.u[0], y = ground(u + 1, -96.6); slab(s, u, u + 0.2, -102.2, -91.4, y - 0.6, y + 8.6, LEAF[0]!); slab(s, u, u + 0.26, -100.7, -92.9, y + 1.3, y + 5.6, INK);
     for (let k = 0; k < 130; k++) { const w = -91.8 - rnd(k, 71) * 10, h = y + 0.3 + rnd(72, k) * 7.9, r = 0.2 + 0.2 * rnd(k, 4); if (w > -101.1 && w < -92.5 && h > y + 0.9 && h < y + 6) continue; s.prism([[w - r, h - r, u + 0.15], [w + r, h - r, u + 0.15], [w + r, h + r, u + 0.15], [w - r, h + r, u + 0.15]], [[w, h - r * 1.1, u + 0.38], [w + r * 0.7, h - r * 0.2, u + 0.42], [w, h + r * 0.5, u + 0.35], [w - r * 0.7, h - r * 0.2, u + 0.42]], LEAF[k % 4]!); } }
   // A garden on the roof of the offices: lawn, a curved path, small trees, a rail
-  const G = OFFICE.garden, y = F.roof; slab(s, G.u[0], G.u[1], G.w[1], G.w[0], y, y + 0.3, tone("turf"));
+  const G = OFFICE.garden, y = F.officeBase + OFFICE.top; slab(s, G.u[0], G.u[1], G.w[1], G.w[0], y, y + 0.3, tone("turf"));
   const path = (t: number): [number, number] => [(G.u[0] + G.u[1]) / 2 + Math.sin(t * 6) * 7, G.w[0] - 2 - t * (G.w[0] - G.w[1] - 4)];
   for (let i = 0; i < 24; i++) { const [ua, wa] = path(i / 24), [ub, wb] = path((i + 1) / 24); s.face([[wa, y + 0.36, ua - 1], [wa, y + 0.36, ua + 1], [wb, y + 0.36, ub + 1], [wb, y + 0.36, ub - 1]], [wa, -99, ua], [0.75, 0.72, 0.64]); }
   for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16, [pu, pw] = path(t), u = Math.min(G.u[1] - 1.6, Math.max(G.u[0] + 1.6, pu + (i % 2 ? 5 : -5))); s.box(pw, y, u, 0.22, 2.2, 0.22, [0.33, 0.25, 0.18]); s.lathe(pw, y + 1.6, u, [[0.6, 0], [1.6, 1.0], [1.3, 2.4], [0, 3.2]], 8, LEAF[i % 4]!); }

@@ -4,7 +4,7 @@ import type { FeatureWindow, FittedDoor, GroundPaint, Massing, Override, Volume 
 import { curbsAt, frameGrid, frameOffset } from "./frame";
 import { clippedPlan, width, type Lot, type Wall, type Win } from "./kit";
 import { frontOf, lotPoint, LOTS, sideSign } from "./lots";
-import { levelOf } from "./slope";
+import { drop, levelOf } from "./slope";
 import { STRIPS } from "../strips";
 
 export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : ["slate", "wood", "stone", "concrete", "glass", "black", "mural", "purple", "white", "pink", "cream", "redPaint", "sky"].includes(w) ? `plain_bw_${w}` : `brick_bw_${w}`);
@@ -54,6 +54,19 @@ export function compileLot(lot: Lot): Override {
     volumes: [...main(), ...(lot.blocks ?? []).map((b) => block(b.x, b.back, b.y0 === undefined ? 0 : round(floor + b.y0), b.top, b.wall, b.roof))],
     featureWindows: windows, doors, groundPaint: paving(lot),
   };
+  if (lot.flank?.stairs) {
+    const side = lot.flank.at;
+    const edge = (out: number) => side === "left" ? -out : W + out;
+    mass.slabs = [...(mass.slabs ?? []), ...lot.flank.stairs.flatMap(({ x, w, count }) => {
+      const grade = floor + drop(lot.id, x, side);
+      return Array.from({ length: count }, (_, i) => {
+        const [u0, w0] = at(edge(i * .4), x - w/2);
+        const [u1, w1] = at(edge((i+1) * .4), x + w/2);
+        return { u: span(u0,u1), w: span(w0,w1), y0: round(grade - .35),
+          h: round(.35 + (count-i)*.15), tone: "shopPale" as const, facadeGrade: true };
+      });
+    })];
+  }
   if (lot.id === "way/465276096") {
     // Ole Red's Broadway entrance rises three treads above the kerb.
     mass.slabs = Array.from({ length: 3 }, (_, i) => {
@@ -67,7 +80,13 @@ export function compileLot(lot: Lot): Override {
   /** The front block, in pieces when something is cut out of its ground floor. */
   function main(): Volume[] {
     const deep = lot.frontDepth ?? lot.depth, n = lot.notch;
-    if (lot.frontRightCut || lot.frontLeftRadius) return [{ ...block([0, W], [0, deep], 0, lot.height, lot.wall), outline: clippedPlan(lot).map(([x, b]) => at(x, b)) }];
+    // The church has projecting transepts on both streets. Keep the wall
+    // and the walkable recesses on the same outline as the mapped footprint.
+    if (lot.id === "way/464659519" && lot.outline) return [{
+      ...block([0, W], [0, deep], 0, lot.height, lot.wall),
+      outline: lot.outline.map(([u, w]) => [round(u + GRID_U), round(w + GRID_W)]),
+    }];
+    if (lot.backLeftCut || lot.frontRightCut || lot.frontLeftRadius) return [{ ...block([0, W], [0, deep], 0, lot.height, lot.wall), outline: clippedPlan(lot).map(([x, b]) => at(x, b)) }];
     return n ? [...(n.x[0] > 0 ? [block([0, n.x[0]], [0, n.back], 0, n.h, lot.wall)] : []), block([n.x[1], W], [0, n.back], 0, n.h, lot.wall), block([0, W], [n.back, deep], 0, n.h, lot.wall), block([0, W], [0, deep], round(floor + n.h), lot.height, lot.wall)] : [block([0, W], [0, deep], 0, lot.galleryFloor ?? lot.height, lot.wall)];
   }
   /** Concrete from the curb to the wall with the brick panels of the sidewalk. */
@@ -75,7 +94,14 @@ export function compileLot(lot: Lot): Override {
     if (front > 24 || l.frame?.paved === false) return [];
     const mid = (l.u[0] + l.u[1]) / 2, curb = (l.frame ? l.frame.curb(mid, l.side) : Math.abs(curbsAt(mid)[s > 0 ? 1 : 0])) + 0.35, out = front - curb;
     const rect = (x0: number, x1: number, a: number, b: number): P[] => [at(x0, -b), at(x1, -b), at(x1, -a), at(x0, -a)];
+    // Stop the sidewalk at the lawn curb except along the recessed tower approach.
+    if (l.id === "way/464659519") return [
+      { tone: "rowConcrete", layer: 0, points: rect(0, 35.5, 4.56, out) },
+      { tone: "rowConcrete", layer: 0, points: rect(35.5, W, -2.2, out) },
+    ];
     const panels: GroundPaint[] = [];
+    // Seventh Avenue sidewalk and landing below the Grand Lodge steps.
+    if (l.id === "way/402072582") panels.push({ tone: "rowConcrete", layer: 0, points: rect(-6, 0, -l.depth, out) });
     if (!l.frame && l.id !== "way/959201343") for (let x = 1.1; x < W - 1; x += 4.6) panels.push({ tone: "brick", layer: 1, points: rect(x, Math.min(W - 0.5, x + 2.9), out - 2.3, out - 0.75) });
     if (l.frontLeftRadius) panels.push({ tone: "rowConcrete", layer: 0, points: rect(0, l.frontLeftRadius, -l.frontLeftRadius, 0) });
     if (l.frontRightCut) {

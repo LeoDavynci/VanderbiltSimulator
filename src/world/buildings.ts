@@ -1,3 +1,5 @@
+import { setPoolDecks } from "./lake";
+import { buildingPools } from "./buildingPools";
 import { tagSurface } from "./hyperMaterial";
 import { dropCpuCopy, isLite, uploadOnce } from "../core/gpuMemory";
 import { worldJson } from "../core/worldJson";
@@ -118,6 +120,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   function refreshWalkability(): void {
     const remaining = destroyed.size ? data.filter((b) => !destroyed.has(b.id)) : data;
     neighborAt = destroyed.size ? entranceObstacles(remaining, specs, heightAt) : allShells;
+    setPoolDecks(remaining.flatMap(b => buildingPools(specs.get(b.id)?.massing, () => buildingBase(b.footprint, heightAt).baseY)));
     onWalkability?.(neighborAt, buildingWalkSurfaces(remaining, specs, heightAt), remaining.flatMap((b) => {
       const mass = specs.get(b.id)?.massing;
       return mass ? massingSeats(mass, buildingBase(b.footprint, heightAt).baseY, heightAt) : [];

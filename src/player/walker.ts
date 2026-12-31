@@ -1,7 +1,8 @@
+import { riverFloor, stripCorrection } from "../../shared/broadway/playArea";
 import { canCollide, MeshList } from "../world/collisionTwin";
 import { hitNormal } from "../world/packedMesh";
 import { MOUNTED_KICK, MOUNTED_SLAP, mountedStrike, strikeIsKick, strikeSide, type MountedAction, type MountedStrike } from "./mountedStrike";
-import { EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
+import { isDance, EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
@@ -20,8 +21,7 @@ import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { jumpSpeed, moveDir } from "./math";
 import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
-import { waterY } from "../../shared/villagePool";
-import { fordAt, lakeOut, swimAt } from "../world/lake";
+import { fordAt, pondFloor, swimSurface, swimAt } from "../world/lake";
 import { PoolWake } from "./poolWake";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb, RideCode } from "../net/protocol";
@@ -488,6 +488,7 @@ export class Walker implements System {
       this.prevPos.copyFrom(this.body.position);
       this.prevHeading = this.heading;
       this.step(this.clock.h);
+      this.flinch = Math.max(0, this.flinch - this.clock.h);
     }
     this.physicsMs = performance.now() - t0;
     this.physicsSteps = steps;
@@ -548,6 +549,13 @@ export class Walker implements System {
     else if (this.squirrel) this.updateSquirrel(h);
     else if (this.ride) { if (!this.seatFollow) this.updateRide(h); } // a passenger follows the driver once a frame, in update
     else if (!this.furniture) this.updateWalk(h);
+    if (!this.indoors) {
+      const p = this.body.position, limit = stripCorrection(p.x, p.z, !this.ride);
+      if (limit) {
+        p.x = limit[0]; p.z = limit[1];
+        this.stopSwing();
+      }
+    }
   }
 
   /**
@@ -673,6 +681,18 @@ export class Walker implements System {
     if (action.elapsed >= config.duration) this.mountedAction = undefined;
   }
 
+  private flinch = 0;
+  private crowdYaw = 0;
+  /** Push away from the attacker while leaving the player free to run between hits. */
+  crowdSlap(yaw: number): boolean {
+    if (!this.enabled || this.shielded() || this.down || this.mode !== "walk") return false;
+    this.stand();
+    this.stopEmote();
+    this.crowdYaw = yaw;
+    this.flinch = CONFIG.barFight.flinch;
+    return true;
+  }
+
   private updatePunch(dt: number): void {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
@@ -759,8 +779,11 @@ export class Walker implements System {
       play: this.sport && !this.sport.volley && this.sport.k > 0 && this.ko < 0 ? this.sport : null, volley: this.ko < 0 ? this.sport?.volley : null,
       ...(this.droneAct ? { throwP: this.droneAct.throwP, pilot: this.droneAct.pilot, pilotUp: this.droneAct.gaze } : {}),
     };
-    this.wake.update(this.scene, this.body.position.x, this.body.position.z, lakeOut(this.body.position.x, this.body.position.z) > 0 ? CONFIG.centennialPark.lake.level : waterY, this.avatarYaw,
-      state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
+    const pos = this.body.position;
+    const water = state.swim ? swimSurface(pos.x, this.feetY(), pos.z) : null;
+    if (water) this.wake.update(this.scene, pos.x, pos.z, water.level, this.avatarYaw,
+      water.depth, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs, water.shader);
+    else this.wake.hide();
     const kind = poseKind(state);
     const free = !!state.player && !state.emote && !this.droneAct && !this.ballAct && !this.load && !this.sport && !this.punching && this.ko < 0;
     state.cup = !!this.lastLook?.cup && !this.held && free && kind === "ground";
@@ -771,6 +794,11 @@ export class Walker implements System {
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
     const pose = this.heldUp ? this.held!.pose(avatarPose(state)) : avatarPose(state);
+    if (this.flinch > 0) {
+      const shock = Math.sin(Math.PI * this.flinch / CONFIG.barFight.flinch);
+      pose.lean -= 0.42 * shock;
+      pose.roll += 0.21 * shock;
+    }
     if (this.furniture?.bullPose) Object.assign(pose, this.furniture.bullPose);
     if (this.tipsy && kind === "ground" && !this.ballAct) pose.bank += this.tipsy * TIPSY.body * Math.sin(this.time * TIPSY.rate * 1.7);
     this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : this.ballAct ? this.ballAct.pose(pose) : this.load ? this.load.pose(pose) : pose, this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
@@ -1305,6 +1333,13 @@ export class Walker implements System {
   private move(dt: number, fall = true, disp?: Vector3): void {
     if (fall) this.vy -= S.gravity * dt;
     const d = disp ?? new Vector3(this.vx * dt, this.vy * dt, this.vz * dt);
+    if (this.flinch > 0 && !disp && !this.ride) {
+      // Integrate a decaying push before collision and stair handling.
+      const { flinch, crowdKnockbackM } = CONFIG.barFight;
+      const push = crowdKnockbackM * ((this.flinch / flinch) ** 2 - (Math.max(0, this.flinch - dt) / flinch) ** 2);
+      d.x += Math.sin(this.crowdYaw) * push;
+      d.z += Math.cos(this.crowdYaw) * push;
+    }
 
     const before = this.body.position.y, bx = this.body.position.x, bz = this.body.position.z, wasAir = !this.grounded, falling = -this.vy;
     this.pushHeld = this.wall.holds(this.body.position, d.x, d.z);
@@ -1341,7 +1376,11 @@ export class Walker implements System {
     const movedH = Math.hypot(this.body.position.x - bx, this.body.position.z - bz);
     this.wallBlocked = this.pushHeld || (wantH > 1e-4 && movedH < wantH * 0.85);
     // Babylon discards tiny moves even in midair. Only an actual collision can stop vertical velocity.
-    const hit = onRamp || (this.collided && d.y < 0 && moved > d.y + 1e-4);
+    const floor = !this.indoors && !this.ride && d.y <= 0 ? Math.max(
+      riverFloor(this.body.position.x, this.body.position.z), pondFloor(this.body.position.x, this.body.position.z)) : -Infinity;
+    const onWaterFloor = this.feetY() <= floor;
+    if (onWaterFloor) this.body.position.y = floor + S.height / 2;
+    const hit = onWaterFloor || onRamp || (this.collided && d.y < 0 && moved > d.y + 1e-4);
     this.groundT = hit ? 0 : this.groundT + dt;
     // At high frame rates one frame of gravity is under the collision skin, so contact reports every other frame. Hold grounded through that gap so the pose does not flicker.
     this.grounded = hit || (this.grounded && this.vy <= 0 && this.groundT < M.groundGraceSec);
@@ -1434,6 +1473,7 @@ export class Walker implements System {
 
   /** Arrive on a door threshold facing into the new space. */
   placeAt(x: number, y: number, z: number, yaw: number): void {
+    this.flinch = 0;
     this.rescue(x, y, z);
     this.yaw = this.heading = this.avatarYaw = yaw;
     if (this.kartNo !== null) this.carS = carAt(yaw, 0, CONFIG.kartPhysics); // set down anew: the old way of going is gone
@@ -1478,7 +1518,7 @@ export class Walker implements System {
   }
 
   playEmote(kind: Emote): void {
-    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || ((kind === "dance" || kind === "crawl" || kind === "scuba" || kind === "aura") && this.sitting)) return;
+    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || ((isDance(kind) || kind === "crawl" || kind === "scuba" || kind === "aura") && this.sitting)) return;
     this.emote = { kind, elapsed: 0 };
   }
 

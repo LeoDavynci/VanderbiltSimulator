@@ -1,5 +1,5 @@
 import type { CarRow, Ground, Strip } from "./index";
-import { awning, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Win } from "../broadway/kit";
+import { awning, box, poolUnit, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Win } from "../broadway/kit";
 
 // Midtown, just north-east of campus: Broadway from 20th to 19th, Division Street with its bars, the hotel between them and the towers on 19th.
 // Outlines are from the map, heights from the lidar scan, looks from Google Earth of October 2025. Tenants were looked up in December 2026.
@@ -254,7 +254,7 @@ const amRow = (n: number): { x: number; w: number }[] => Array.from({ length: n 
 const americana: Lot = {
   id: "way/450607577", name: "Americana Apartments", side: "N", u: [-27.9, 11.8], front: -68.4, depth: 11.8, height: 23.2, wall: "white", outline: [[-27.9, -68.4], [11.8, -68.4], [11.8, -80.2], [4.6, -80.2], [4.6, -85], [-27.9, -85]], blocks: [{ x: [0, 32.5], back: [11.8, 16.6], top: 23.1, wall: "white" }],
   windows: amY.flatMap((y) => amRow(10).map(({ x, w }): Win => ({ x, y, w, h: 1.45, ...AM }))), doors: amDoors,
-  ops: [box(19.85, 22.9, 39.9, 0.45, 0.2, "trimWhite"), awning(20, 2.7, 4, "navy", 2, 0.5), unit(17.4, 24.4, 8, 26, 0.3, 14, "roofTin"), ...[5, 17, 30].flatMap((x) => [1.4, 14.6].map((b) => unit(x, 23.2, b, 0.3, 1.2, 0.3, "steel"))), unit(18, 24.72, 8, 12.6, 0.08, 5.8, "deckWood"), unit(18, 24.82, 8, 11.4, 0.06, 4.6, "blue"), ...steps(13, 6, 1.9).flatMap((x) => [3.4, 12.6].map((b) => unit(x, 24.72, b, 0.7, 0.3, 1.6, "trimWhite"))), unit(2.4, 23.22, 8, 4.4, 0.12, 15, "brown"), unit(33.6, 23.2, 7, 4.6, 2.6, 6, "white")],
+  ops: [box(19.85, 22.9, 39.9, 0.45, 0.2, "trimWhite"), awning(20, 2.7, 4, "navy", 2, 0.5), unit(17.4, 24.4, 8, 26, 0.3, 14, "roofTin"), ...[5, 17, 30].flatMap((x) => [1.4, 14.6].map((b) => unit(x, 23.2, b, 0.3, 1.2, 0.3, "steel"))), unit(18, 24.72, 8, 12.6, 0.08, 5.8, "deckWood"), poolUnit(18, 24.82, 8, 11.4, 0.06, 4.6), ...steps(13, 6, 1.9).flatMap((x) => [3.4, 12.6].map((b) => unit(x, 24.72, b, 0.7, 0.3, 1.6, "trimWhite"))), unit(2.4, 23.22, 8, 4.4, 0.12, 15, "brown"), unit(33.6, 23.2, 7, 4.6, 2.6, 6, "white")],
   signs: [{ x: 20, y: 3.3, w: 5, h: 0.62, lines: ["AMERICANA APARTMENTS"], bg: "#24415f", ink: "#ffffff", out: 0.1, neon: 0.5 }],
   flank: { at: "left", windows: amY.slice(1).flatMap((y) => [4.2, 11.6].map((x): Win => ({ x, y, w: 1.7, h: 1.45, ...AM }))), doors: [{ x: 11.6, w: 1.6, h: 2.3, name: "Americana Apartments, Chet Atkins Place" }], ops: [box(5.4, 0, 8.4, 2.6, 0.24, "slate")], signs: [{ x: 5.4, y: 1.3, w: 4.6, h: 0.8, lines: ["AMERICANA"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ffffff", out: 0.28, neon: 0.5 }] },
   extra: { windows: amY.flatMap((y) => amRow(8).map(({ x, w }): FaceWin => ({ x: 0, y, w, h: 1.45, ...AM, u: -27.9 + x, at: -85, face: "N" }))) },
@@ -288,7 +288,7 @@ const division: Lot = {
       ...steps(-16.6, 14, 1.25).map((x) => far(x, 8.8, 0.3, 15.8, 11, 0.5, "copperRed")), ...steps(9.6, 7, 2.3).map((y) => far(-8.5, y, 17.1, 0.24, 11, 0.4, "copperRed")), ...[-16, -8.5].map((x) => unit(x, 0, 11.6, 0.8, 9, 0.8, "slate")),
       ...rings(steps(28, 12, 3.6), [28.8, 75.8], [10, 29.6], 0.42, 0.3, "steel"), ...rings(steps(28, 11, 3.6), [-17, 42], [21.4, 42], 0.42, 0.26, "steel"), unit(56, 70, 19.8, 22, 4.2, 10, "slate"), unit(8, 67.4, 32, 26, 3.4, 9, "slate"),
       // the pool deck over 19th
-      unit(38, 24.45, 5.4, 70, 0.12, 8.8, "roofTin"), unit(24, 24.58, 5.2, 24, 0.08, 4.8, "deckWood"), unit(24, 24.68, 5.2, 22.6, 0.06, 3.8, "blue"), ...steps(14, 9, 2.2).map((x) => unit(x, 24.6, 8.6, 0.7, 0.35, 1.7, "trimWhite")), unit(8, 24.5, 5.5, 3.6, 2.4, 3, "trimWhite"), ...steps(42, 6, 5).map((x) => unit(x, 24.6, 5, 2.4, 0.8, 2.4, "plank"))] }),
+      unit(38, 24.45, 5.4, 70, 0.12, 8.8, "roofTin"), unit(24, 24.58, 5.2, 24, 0.08, 4.8, "deckWood"), poolUnit(24, 24.68, 5.2, 22.6, 0.06, 3.8), ...steps(14, 9, 2.2).map((x) => unit(x, 24.6, 8.6, 0.7, 0.35, 1.7, "trimWhite")), unit(8, 24.5, 5.5, 3.6, 2.4, 3, "trimWhite"), ...steps(42, 6, 5).map((x) => unit(x, 24.6, 5, 2.4, 0.8, 2.4, "plank"))] }),
   doors: dvDoors, signs: [{ x: 34, y: 5.2, w: 6.6, h: 0.72, lines: ["19TH & DIVISION"], bg: "#17191d", ink: "#ffffff", tube: "#bfe8ff", out: 0.24, neon: 0.8 }, { x: 60, y: 5.2, w: 6.6, h: 0.72, lines: ["SHOPS"], bg: "#7c1f1f", ink: "#ffffff", out: 0.24, neon: 0.6 }],
   flank: { at: "right", windows: [0.6, ...dvY].flatMap((y) => row(2, 37, 5, y, 6.0, 3.7, DV)), ops: [box(19.3, 7.2, 38.6, 1.1, 0.4, "trimWhite"), box(19.3, 21.0, 38.6, 0.8, 0.4, "trimWhite"), box(19.3, 21.8, 38.6, 2.2, 0.2, "maroon"), box(19.3, 24.0, 38.6, 0.7, 0.5, "trimWhite")] },
   note: "Name and shops could not be confirmed, so it is called after its corner",

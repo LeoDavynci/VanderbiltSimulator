@@ -2,7 +2,10 @@
 // the shuttle shelters and the river railing baked per chunk. Positions: shared/broadway/street.ts.
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
 import { BOLLARDS, BRIDGE, bridgeDeck, CLOSURE, FAR_BANK, LANTERNS, PARKED, PIECES, place, RIVER_WALL, STOPS, type Piece, type PieceKind, type StreetSpot } from "../../shared/broadway/street";
-import { BROADWAY, street } from "../../shared/broadway/frame";
+import { westFit } from "./broadwayWestFit";
+import { riverFit } from "./broadwayRiverFit";
+import { STRIP, riverSteps } from "../../shared/broadway/playArea";
+import { BROADWAY, CROSS, street } from "../../shared/broadway/frame";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -148,6 +151,31 @@ export function bollard(m: MeshData, coarse: boolean): void { new Sculpt(m, [0, 
 export function streetMeshes(groundAt: HeightAt): Map<string, { data: MeshData; x: number; z: number }> {
   const groups = new Map<string, { data: MeshData; x: number; z: number }>();
   const group = (x: number, z: number): MeshData => { const { cx, cz } = chunkOf({ x, z }), key = `${cx},${cz}`; if (!groups.has(key)) groups.set(key, { data: emptyMesh(), x, z }); return groups.get(key)!.data; };
+  // Portable pedestrian barriers mark the game boundary at each sidewalk. Leave the traffic lanes open.
+  function barrier(u: number, w: number, turn: number): void {
+    const { x, z, yaw } = place({ u, w, turn });
+    const s = new Sculpt(group(x, z), [x, groundAt(x, z), z], yaw);
+    for (const side of [-1, 1]) {
+      s.box(side, -0.12, 0, 0.06, 1.22, 0.06, STEEL);
+      s.box(side, -0.04, 0, 0.12, 0.1, 0.54, INK);
+    }
+    for (const h of [0.22, 1.04]) s.box(0, h, 0, 2.12, 0.06, 0.06, STEEL);
+    for (let i = -5; i <= 5; i++) s.box(i / 6, 0.27, 0, 0.025, 0.78, 0.025, STEEL);
+    s.box(0, 0.7, 0, 1.88, 0.24, 0.08, WHITE);
+    for (let i = -2; i <= 2; i++) s.box(i * 0.38, 0.7, 0, 0.19, 0.24, 0.09, [1, 0.23, 0.035]);
+  }
+  // Seventh and First bend away from the grid. Use the actual crossing centers at the limits.
+  for (const side of [-1, 1]) {
+    for (const w of [STRIP.north, STRIP.south]) {
+      const north = w === STRIP.north;
+      for (const c of CROSS) {
+        if (north && (c.u === -277 || c.u === 288)) continue;
+        const center = c.u === -383 ? (north ? -378 : -389) : c.u === 288 ? 286 : c.u;
+        for (const offset of [1.1, 3.2]) barrier(center + side * (c.half + offset), w, 90);
+      }
+    }
+    for (const offset of [12.7, 14.8]) barrier(STRIP.west, side * offset, 0);
+  }
   for (const p of PIECES) { const at = place(p); DRAW[p.kind](new Sculpt(group(at.x, at.z), [at.x, groundAt(at.x, at.z), at.z], at.yaw), p); }
   for (const c of CLOSURE) { const at = place(c); new Sculpt(group(at.x, at.z), [at.x, groundAt(at.x, at.z), at.z]).lathe(0, 0, 0, [[0.17, 0], [0.17, 0.07], [0, 0.075]], 14, tone("roofTin")); }
   for (const { at } of STOPS) DRAW.shelter(new Sculpt(group(at.x, at.z), [at.x, groundAt(at.x, at.z), at.z], at.yaw), PIECES[0]!);
@@ -155,6 +183,8 @@ export function streetMeshes(groundAt: HeightAt): Map<string, { data: MeshData; 
     const a = RIVER_WALL[i]!, b = RIVER_WALL[i + 1]!, len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / 2.2));
     for (let k = 0; k < n; k++) {
       const p = (t: number): [number, number] => street(a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n), [x0, z0] = p(k), [x1, z1] = p(k + 1), y0 = groundAt(x0, z0), y1 = groundAt(x1, z1);
+      const midW = a[1] + (b[1] - a[1]) * (k + .5) / n;
+      if (Math.abs(midW - riverSteps.center) < riverSteps.width) continue;
       if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
       const s = new Sculpt(group(x0, z0), [x0, 0, z0]), dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), nx = (-dz / l) * 0.03, nz = (dx / l) * 0.03;
       s.box(0, y0 - 0.4, 0, 0.09, 1.55, 0.09, INK);
@@ -231,7 +261,7 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   for (const [key, { data, x, z }] of streetMeshes(groundAt)) show(scene, `broadway_street_${key}`, data, mat, { x, z });
   const glow = emptyMesh(), flat = emptyMesh(), paving = mat.clone("broadwayPaving");
   paving.zOffset = -1; paving.zOffsetUnits = -CONFIG.paths.zOffsetUnits;
-  for (const [name, data] of [["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt, flat)], ["fifth_back", fifthBackMesh(groundAt, glow, flat)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
+  for (const [name, data] of [["west", westFit(groundAt)], ["riverfront", riverFit(groundAt)], ["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt, flat)], ["fifth_back", fifthBackMesh(groundAt, glow, flat)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
   show(scene, "broadway_lane_slabs", flat, paving);
   laneLamps(groundAt, glow);
   show(scene, "broadway_landmark_lamps", glow, lit);

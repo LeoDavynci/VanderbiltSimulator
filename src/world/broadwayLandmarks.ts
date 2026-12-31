@@ -124,6 +124,84 @@ export function fifthMesh(groundAt: HeightAt, flat?: MeshData): MeshData {
   for (let i = 0; i < 4; i++) slab(s, -136, e5 + 0.1, -59.6 - i * 5.6, -58.9 - i * 5.6, low(-65), -16.4, CLAY); slab(s, -136, e5 + 0.1, -76.4, -58.9, -17.6, -16.2, CLAY); slab(s, -136, e5 + 0.05, -76.4, -58.9, -23.6, -22.9, CLAY);
   for (let i = 0; i < 3; i++) { slab(s, -136.4, e5 - 0.6, -64.6 - i * 5.6, -59.6 - i * 5.6, low(-65), -17.6, GLASS); for (let k = 1; k < 4; k++) slab(s, -136, e5 - 0.5, -59.6 - i * 5.6 - k * 1.25 - 0.04, -59.6 - i * 5.6 - k * 1.25 + 0.04, low(-65), -17.6, INK); }
   rail(e5, -76.4, e5, -59, -16.2); for (let i = 0; i < 6; i++) { const w = -61 - i * 2.9; slab(s, -137.6, -135.2, w - 0.9, w + 0.9, -16.2, -15.5, BROWN); s.lathe(w, -15.6, -136.4, [[0.5, 0], [0.75, 0.6], [0.4, 1.3], [0, 1.5]], 7, [0.26, 0.4, 0.2]); }
+  // Fifth Avenue. The projecting gallery continues around the north end
+  // above the shops, with glass doors, yellow stools and a planted edge.
+  const garden: Rgb = [.26,.42,.17], brass: Rgb = [.94,.64,.15];
+  const shop = e5 - 1.85;
+  slab(s,-137.6,shop,-92,-76.4,low(-86),-15.95,DARK);
+  for (let i=0;i<4;i++) {
+    const w=-77-i*3.8;
+    slab(s,shop,shop+.11,w-3.24,w,low(w),-25,GLASS);
+    slab(s,shop,shop+.2,w-3.24,w,-24.86,-18.8,GLASS);
+    for(const y of [-28,-20.1]) slab(s,shop+.2,shop+.28,w-3.24,w,y,y+.1,INK);
+    slab(s,shop,shop+.38,w,w+.5,low(w),-16.1,STEEL);
+  }
+  // Slender window mullions and inset paired doors below the gallery.
+  for (let i=0;i<4;i++) {
+    const w=-78.62-i*3.8;
+    for (const offset of [-.85,0,.85]) {
+      s.box(w+offset,-24.86,shop+.26,.072,6.06,.11,STEEL);
+      s.box(w+offset,low(w),shop+.17,.08,-26.78-low(w),.12,INK);
+    }
+    s.box(w,-26.83,shop+.19,3.37,.14,.14,INK);
+    if (i===1) {
+      const base=ground(shop+.53,w);
+      s.box(w,base,shop+.36,2.8,2.97,.28,INK);
+      for (const side of [-1,1]) {
+        s.box(w+side*.68,base+.18,shop+.54,1.24,2.64,.12,GLASS);
+        s.box(w+side*.17,base+.78,shop+.66,.067,.71,.11,PALE);
+      }
+    }
+  }
+  // Keep seating inside the old facade line so the sidewalk stays clear.
+  for(const w of [-78.64,-86.24,-90.04]) {
+    const y=ground(shop+1,w);
+    s.box(w,y-.34,shop+1.14,3.58,.53,1.85,STONE);
+    rail(e5+.19,w-1.74,e5+.19,w+1.74,y+.19);
+    s.lathe(w,y+.19,shop+1.14,[[.19,0],[.06,.12],[.06,.73],[.49,.74],[.49,.8],[0,.8]],8,STEEL);
+    for(const side of [-1,1]) {
+      s.box(w+side*.86,y+.19,shop+1.14,.11,.47,.11,STEEL);
+      s.box(w+side*.86,y+.66,shop+1.14,.46,.08,.48,brass);
+    }
+  }
+  slab(s,shop,e5,-92,-76.4,-25.45,-25.04,INK);
+  slab(s,e5,e5+2.12,-92,-76.4,-25.45,-25.04,INK);
+  rail(e5+1.85,-92,e5+1.85,-76.4,-25.04);
+  slab(s,e5+1.85,e5+2.18,-92,-76.4,-25.04,-24.77,garden);
+  for (let i=0;i<12;i++) {
+    const w=-77.2-i*1.25;
+    s.box(w,-25.04,e5+1,.09,.75,.09,STEEL);
+    s.box(w,-24.3,e5+1,.42,.09,.4,brass);
+    s.ball(w,-24.78,e5+2,.61,.22,.28,garden,6);
+  }
+  // Warm metal and glass around the existing recessed hall door.
+  const threshold=ground(-137.2,-47.6);
+  for (const side of [-1,1]) {
+    s.box(-47.6+side*1.57,threshold,-137.13,.23,3.56,.35,brass);
+    s.box(-47.6+side*2.31,threshold,-137.08,1.16,3.56,.16,GLASS);
+  }
+  s.box(-47.6,threshold+3.5,-137.06,5.88,.18,.31,brass);
+  for (let i=0;i<3;i++) {
+    const w=-62.1-i*5.6;
+    for(const y of [-27.7,-20.4]) s.box(w,y,e5-.42,4.93,.13,.28,STEEL);
+  }
+  // Reinforce the recessed Skydeck entrance without covering its door.
+  for (const w of [-50.2,-45]) slab(s,-137.45,e5,w-.1,w+.1,low(w),-26.15,STEEL);
+  slab(s,-137.45,e5+.84,-50.87,-44.4,-26.48,-26.15,STEEL);
+  for(let i=0;i<7;i++) slab(s,-137.3,e5+.78,-50.42+i*.9,-50.29+i*.9,-26.58,-26.48,BROWN);
+  // Gallery on the brick lane. Keep the two food hall entrances clear.
+  const laneY=ground(-215.5,-47)+4.22;
+  slab(s,-215.87,-214.95,-55.1,-38.5,laneY+4.76,laneY+7.97,INK);
+  slab(s,-216.43,-214.95,-66,-37,laneY-.24,laneY,INK);
+  rail(-216.34,-66,-216.34,-37,laneY);
+  for(let i=0;i<7;i++) {
+    const w=-37.12-4.1*i;
+    slab(s,-215.65,-214.97,w-3.8,w,laneY,laneY+4.54,GLASS);
+    for(let j=0;j<4;j++) slab(s,-215.73,-215.61,w-3.8+j*.98,w-3.72+j*.98,laneY,laneY+4.54,STEEL);
+    slab(s,-216.5,-216.19,w-3.88,w,laneY,laneY+.29,garden);
+  }
+  slab(s,-216.57,-214.98,-66,-37,laneY+4.54,laneY+4.87,STEEL);
+  for(const w of [-40,-56]) slab(s,-218.48,-215.2,w-.2,w+.2,laneY+4.55,laneY+4.83,STEEL);
   // The dark corner box with slats, next to the store
   slab(s, -160.4, -154.6, -32, -17.2, ground(-157, -16) - 0.6, -14.8, [0.14, 0.17, 0.21]); slab(s, -160.5, -154.5, -32.1, -17.1, -14.8, -14.6, STEEL);
   for (let i = 0; i < 9; i++) slab(s, -154.6, -154.35, -18.6 - i * 1.5, -18.2 - i * 1.5, -23 + ((i * 3) % 4) * 0.7, -15.4 - ((i * 5) % 3) * 0.5, CLAY);

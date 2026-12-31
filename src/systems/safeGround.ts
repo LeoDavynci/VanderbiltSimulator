@@ -1,3 +1,4 @@
+import { overRiver, FAR_BANK } from "../../shared/broadway/playArea";
 import { chunkOf } from "../../shared/coords";
 import type { System } from "../core/game";
 import type { Walker } from "../player/walker";
@@ -17,6 +18,10 @@ export class SafeGround implements System {
     const p = this.walker.pose;
     const c = chunkOf({ x: p.x, z: p.z });
     if (!this.available.has(chunkKey(c.cx, c.cz))) {
+      if (overRiver(p.x, p.z)) {
+        if (p.y < FAR_BANK.water - FALL_MARGIN) this.walker.rescue(p.x, FAR_BANK.water + 1, p.z);
+        return;
+      }
       // Walked off the data: put them back where they last stood.
       if (this.last) this.walker.rescue(this.last.x, this.last.y, this.last.z);
       return;

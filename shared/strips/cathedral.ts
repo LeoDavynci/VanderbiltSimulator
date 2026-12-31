@@ -114,7 +114,7 @@ function hampton(): Lot {
       // the porch out toward West End
       unit(9.6, 3.7, -6.9, 13, 1.0, 13.6, WHITE), unit(9.6, 4.7, -6.9, 12, 0.12, 12.6, "slate"), ...[3.8, 15.4].flatMap((x) => [-1.4, -12.6].map((b) => unit(x, -1, b, 0.8, 4.8, 0.8, "tan"))),
       // the pool in the elbow
-      unit(13.6, -1.2, 46.4, 11.6, 1.3, 12.6, "trimCream"), { k: "tank", x: 12.6, y: 0.02, back: 45, r: 2.9, h: 0.12, tone: "teal" }, { k: "tank", x: 14.8, y: 0.02, back: 48.6, r: 2.5, h: 0.12, tone: "teal" }, unit(19.4, 0.1, 46.4, 0.1, 1.2, 12.6, "ink"), unit(13.6, 0.1, 52.7, 11.6, 1.2, 0.1, "ink"), ...[9.2, 17.6].map((x): Op => ({ k: "umbrella", x, y: 0.1, back: x > 10 ? 44 : 50.4, r: 1.3, tone: "maroon" }))],
+      unit(13.6, -1.2, 46.4, 11.6, 1.3, 12.6, "trimCream"), { k: "tank", pool: true, x: 12.6, y: 0.02, back: 45, r: 2.9, h: 0.12, tone: "teal" }, { k: "tank", pool: true, x: 14.8, y: 0.02, back: 48.6, r: 2.5, h: 0.12, tone: "teal" }, unit(19.4, 0.1, 46.4, 0.1, 1.2, 12.6, "ink"), unit(13.6, 0.1, 52.7, 11.6, 1.2, 0.1, "ink"), ...[9.2, 17.6].map((x): Op => ({ k: "umbrella", x, y: 0.1, back: x > 10 ? 44 : 50.4, r: 1.3, tone: "maroon" }))],
     signs: [letters(9.6, 3.95, 5.4, 0.62, "HAMPTON", "#23406e", { out: 13.75, neon: 0.8 }), { x: 9.6, y: 2.75, w: 4.6, h: 0.42, lines: ["WAFFLES UNTIL TEN, REGRETS UNTIL NOON"], bg: "#23406e", ink: "#f4f1e8", out: 0.16, neon: 0.3 }], ...walls(k),
   };
 }

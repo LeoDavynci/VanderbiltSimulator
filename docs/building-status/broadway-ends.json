@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "Riverfront Station and park",
+      "buildings": ["way/130910786"],
+      "score": 60,
+      "outOf": 65,
+      "done": true,
+      "pushes": ["Dec 25: fit/broadway-by-building"]
+    },
+    {
+      "name": "Seventh Avenue church and lodge",
+      "buildings": ["way/464659519", "way/402072582"],
+      "score": 60,
+      "outOf": 65,
+      "done": true,
+      "pushes": ["Dec 25: fit/broadway-by-building"]
+    }
+  ]
+}

@@ -6,101 +6,123 @@
       "buildings": [
         "way/828131426"
       ],
-      "score": null,
+      "score": 86,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: The Place at Fifth + Broadway residential slab, pool terrace and Broadway podium. Independent review 64 to 86."
+      ],
+      "done": true
     },
     {
       "name": "Fifth + Broadway",
       "buildings": [
         "way/828131424"
       ],
-      "score": null,
+      "score": 89.5,
       "pushes": [
         "Dec 24: Lower Broadway",
-        "Dec 25: Assembly Food Hall inside"
-      ]
+        "Dec 25: Assembly Food Hall inside",
+        "Dec 30: Fifth + Broadway corner, club balcony and Assembly galleries. Independent review 75.5 to 89.5."
+      ],
+      "done": true
     },
     {
       "name": "Fifth + Broadway, west shops",
       "buildings": [
         "way/1153297112"
       ],
-      "score": null,
+      "score": 80.5,
       "pushes": [
-        "Dec 25: Shops behind Fifth + Broadway"
-      ]
+        "Dec 25: Shops behind Fifth + Broadway",
+        "Dec 30: Fifth + Broadway, west shops arcade, Nike frontage and Commerce entrance. Provisional independent review 71.5 to 80.5."
+      ],
+      "done": true
     },
     {
       "name": "501 Commerce",
       "buildings": [
         "way/828131425"
       ],
-      "score": null,
+      "score": 86,
       "pushes": [
-        "Dec 25: Shops behind Fifth + Broadway"
-      ]
+        "Dec 25: Shops behind Fifth + Broadway",
+        "Dec 30: 501 Commerce glazing, lobby, fins and terrace. Independent review 56 to 86."
+      ],
+      "done": true
     },
     {
       "name": "Apple Downtown Nashville",
       "buildings": [
         "way/959201343"
       ],
-      "score": null,
+      "score": 90,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: Apple Downtown Nashville glass corner, timber ceiling and shop displays. Independent review 68 to 90."
+      ],
+      "done": true
     },
     {
       "name": "AT&T Building",
       "buildings": [
         "way/130910785"
       ],
-      "score": null,
+      "score": 86,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: 333 Commerce diagonal tower, folded crown and twin spires. Independent review 37 to 86."
+      ],
+      "done": true
     },
     {
       "name": "Ryman Auditorium",
       "buildings": [
-        "way/130905906"
+        "way/130905906",
+        "way/464659484",
+        "way/683968785"
       ],
-      "score": null,
+      "score": 86,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: Ryman Auditorium historic gable, paired entrances, lobby and glass pavilion. Independent review 57 to 86."
+      ],
+      "done": true
     },
     {
       "name": "Free Mason's Lodge",
       "buildings": [
         "way/402072582"
       ],
-      "score": null,
+      "score": 90.5,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: Grand Lodge Seventh Avenue portico, steps and Broadway windows. Independent review 51.5 to 90.5."
+      ],
+      "done": true
     },
     {
       "name": "US Customs House",
       "buildings": [
         "way/130905910"
       ],
-      "score": null,
+      "score": 83,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: Customs House wings, Gothic windows and clock tower. Independent review 44 to 83."
+      ],
+      "done": true
     },
     {
       "name": "Nashville First Baptist Church",
       "buildings": [
         "way/464659519"
       ],
-      "score": null,
+      "score": 83.5,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: First Baptist transepts, rose windows and steeple. Independent review 57 to 83.5."
+      ],
+      "done": true
     },
     {
       "name": "Legends Corner",
@@ -621,10 +643,12 @@
       "buildings": [
         "way/1343832629"
       ],
-      "score": null,
+      "score": 92,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Posty's, 305 Broadway. Independent review 65 to 83 to 92."
+      ],
+      "done": true
     },
     {
       "name": "Luke's 32 Bridge",
@@ -655,40 +679,48 @@
       "buildings": [
         "way/1343827097"
       ],
-      "score": null,
+      "score": 87,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: 219 Broadway, recessed storefront and roof guard. Independent review 71 to 87."
+      ],
+      "done": true
     },
     {
       "name": "Jelly Roll's Goodnight Nashville",
       "buildings": [
         "way/464661807"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 29: Goodnight Nashville storefront, two-sided blade and rooftop pavilion. Independent review 67 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Bootleggers Inn",
       "buildings": [
         "way/464661769"
       ],
-      "score": null,
+      "score": 91,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: Bootleggers Inn wood siding, recessed entrance, neon and masonry return. Independent review 66 to 91."
+      ],
+      "done": true
     },
     {
       "name": "Whiskey River Saloon",
       "buildings": [
         "way/267480814"
       ],
-      "score": null,
+      "score": 88,
       "pushes": [
-        "Dec 24: Lower Broadway"
-      ]
+        "Dec 24: Lower Broadway",
+        "Dec 30: Whiskey River Saloon five bays, continuous awning, corrected rear footprint and roof terrace. Independent review 65 to 88."
+      ],
+      "done": true
     },
     {
       "name": "Acme Feed & Seed",

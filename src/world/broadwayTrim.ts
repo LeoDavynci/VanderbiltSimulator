@@ -1,3 +1,8 @@
+import { office501 } from "./office501";
+import { OFFICE_ID } from "../../shared/broadway/fifthBack";
+import { placeTower } from "./placeTower";
+import { appleNashville } from "./appleNashville";
+import { commerceTower } from "./commerceTower";
 // What stands on the fronts of Lower Broadway beyond walls and windows: awnings, cornices, arched hoods, painted beams, roof decks with their
 // rails and umbrellas. Drawn from the descriptions in shared/broadway (Massing.broadway names the lot). Pure, no Babylon imports.
 import { ALDEAN_STOOLS } from "../../shared/broadway/south";
@@ -1013,6 +1018,44 @@ function bentFront(s: Sculpt, f: Sculpt): void {
   for (const y of [3.82, 4.2]) s.box(-4.4, y, 0.27, 8.62, 0.055, 0.05, [1,0.05,0.02]);
 }
 
+// Posty's open terrace. Local z runs from the back wall to Broadway.
+function postysTerrace(s: Sculpt, f: Sculpt): void {
+  const dark = toneOf("ink"), timber = toneOf("plank"), cream = toneOf("trimCream"), leather: Rgb = [.39, .21, .14];
+  // Rear service counter under a shallow valance, with open bays between brick piers.
+  s.box(0, 2.94, -6.14, 12.18, .2, 3.28, dark);
+  s.box(0, 2.48, -4.62, 12.15, .46, .18, toneOf("red"));
+  for (const x of [-5.85, -1.95, 1.95, 5.85]) s.box(x, 0, -4.8, .41, 2.94, .47, toneOf("red"));
+  for (const x of [-3.9, 0, 3.9]) {
+    s.box(x, 0, -5.04, 3.5, 1.03, .65, timber);
+    s.box(x, 1.03, -5, 3.56, .1, .89, dark);
+    f.box(x, 2.42, -4.76, 3.4, .065, .09, cream);
+    for (const y of [1.22, 1.74]) {
+      f.box(x, y, -7.36, 3.5, .07, .38, dark);
+      for (let i = 0; i < 15; i++) f.box(x - 1.54 + i * .22, y + .07, -7.32, .105, .26 + (i % 3) * .04, .105, i % 2 ? toneOf("green") : toneOf("brass"));
+    }
+    for (const side of [-1, 1]) {
+      const q = x + side * .85;
+      f.box(q, 0, -3.86, .08, .72, .08, dark);
+      f.box(q, .72, -3.86, .43, .1, .43, leather);
+    }
+  }
+  for (const x of [-4.1, 0, 4.1]) {
+    umbrella(s, f, x, 0, .32, 1.48, cream);
+    f.box(x, .96, .32, 1.35, .085, .87, timber);
+    for (const side of [-1, 1]) {
+      const q = x + side * .97;
+      f.box(q, 0, .32, .09, .66, .09, dark);
+      f.box(q, .66, .32, .48, .11, .49, leather);
+      f.box(q + side * .22, .77, .32, .07, .39, .49, dark);
+    }
+    for (let i = -2; i <= 2; i++) {
+      const q = x + i * .62;
+      f.box(q, 0, 6.72, .59, .48, .58, leather);
+      f.box(q, .48, 6.94, .59, .47, .14, leather);
+    }
+  }
+}
+
 function streetFlag(f: Sculpt, x: number): void {
   const iron = toneOf("ink"), white = toneOf("trimWhite");
   f.limb([[x, 4.9, 0.15, 0.045], [x, 7.15, 1.85, 0.035]], 6, iron);
@@ -1110,11 +1153,28 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
   const lot = lotById.get(id);
   if (!lot) return;
   const floor = baseY + (levelOf(id)?.floor ?? 0);
-  roofDress(lot, roofs, floor);
+  if (id === "way/959201343") {
+    const { at: [x, z], yaw } = wallFrame(lot, "front");
+    appleNashville(new Sculpt(roofs, [x, floor, z], yaw));
+    return;
+  }
+  if (id !== "way/130910785" && id !== OFFICE_ID) roofDress(lot, roofs, floor);
   for (const face of ["front", "left", "right"] as const) {
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === OFFICE_ID) office501(s);
+    if (face === "front" && id === "way/828131426") placeTower(s);
+    if (face === "front" && id === "way/130910785") commerceTower(s);
+    if (face === "front" && id === "way/1343832629") {
+      for (const x of [2.42, 4.32, 6.5, 8.68, 10.58]) streetFlag(f.part([-x, 0, .2]), 0);
+      const at: V = [-6.5, lot.height + .12, -8];
+      postysTerrace(s.part(at), f.part(at));
+      for (const x of [-5.28, -7.72]) {
+        for (const d of [-.09, .09]) f.box(x + d, .06, .26, .028, 3.26, .04, toneOf("plank"));
+        for (const y of [.12, .73, 2.6, 3.26]) f.box(x, y, .26, .2, .045, .045, toneOf("plank"));
+      }
+    }
     if (face === "front" && id === "way/464661799") fiddleFront(s, f);
     if (face === "front" && id === "way/464661770") luckyAnnexFront(lot, f);
     if (face === "front" && id === "way/465276089") bootBarnWestFront(lot, f);

@@ -1016,7 +1016,7 @@ export const CONFIG = {
     } as Readonly<Record<string, readonly [number, number, number]>>,
     brickLane: { px: 1024, repeat: 3.2, cols: 16, rows: 32, gap: 1.6, lift: 0.085, joint: "#6b5a50", color: [158, 82, 66] as const }, // 20 by 10 cm pavers
     fifthBack: { // the walkways of shops behind Fifth + Broadway. Heights are world meters; the fold is u and how far it leans out
-      slabStep: 8.1, slabLift: 0.125, brick: [0.46, 0.24, 0.18] as const, window: [0.95, 0.8, 0.56] as const, roof: -12.08,
+      slabStep: 8.1, slabLift: 0.125, brick: [0.46, 0.24, 0.18] as const, window: [0.95, 0.8, 0.56] as const, officeBase: -28.48,
       fold: { w: -155.45, low: -13.4, top: -9.4, at: [[-275.6, 0.5], [-266, 2.1], [-257, 0.8], [-247, 2.4], [-239, 0.9], [-230.7, 1.8]] as const },
     },
     roofs: [[0.78, 0.77, 0.74], [0.27, 0.28, 0.3], [0.5, 0.47, 0.43], [0.72, 0.71, 0.69], [0.36, 0.33, 0.31]] as const, // white sheet, tar, gravel
@@ -3015,10 +3015,14 @@ export const CONFIG = {
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
+  barFight: {
+    speed: 4.5, guardSpeed: 5.6, reach: 1.45, vertical: 1.05, grace: 1.25, recovery: 2.7, crowdRecovery: 0.42, crowdKnockbackM: 1.6, flinch: 0.32,
+    chairDistance: 1.05, chairRest: 0.65, windup: 0.2, resultSec: 5, spacing: 0.57, breadcrumb: 0.45,
+  },
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1, scuba: 5, tongue: 3.8, aura: Infinity }, // feedHand is cut short when the squirrel is done, aura holds until the player moves
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, breakdance: 6, floss: 8, fratFlick: 8, shuffle: 8, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1, scuba: 5, tongue: 3.8, aura: Infinity }, // feedHand is cut short when the squirrel is done, aura holds until the player moves
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.

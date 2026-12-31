@@ -3,6 +3,8 @@ import { CONFIG } from "../core/config";
 import type { Waypoint } from "../systems/waypoint";
 import { el } from "./dom";
 import { keyLabel } from "../core/input";
+import { downtown } from "../../shared/broadway/frame";
+import { stripCorrection } from "../../shared/broadway/playArea";
 import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
 import type { MapContext } from "./mapContext";
 import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
@@ -203,7 +205,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const ret = { x: 0, z: 0 }; // where the reticle is drawn (world): on the locked building, else at the view center
   let dragging = false, idle = 0, liveT = 0, noteT = 0, ready = false;
   const keys = new Set<string>();
-  const runs = chunkRuns(host.available), edges = chunkEdges(host.available);
+  const runs = chunkRuns(host.available), edges = downtown(b.minX + 1) ? [] : chunkEdges(host.available);
 
   const maxScale = () => fit * U.mapZoomMax;
   const clampView = () => { [view.cx, view.cz] = clampCenter(vb, view.cx, view.cz); };
@@ -227,7 +229,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   const say = (text: string): void => { note.textContent = text; noteT = 3; };
   const travel = (x: number, z: number): void => { // to the open ground nearest (x, z)
-    const available = (px: number, pz: number) => chunkAvailable(host.available, px, pz);
+    const available = (px: number, pz: number) => !stripCorrection(px, pz) && chunkAvailable(host.available, px, pz);
     if (!available(x, z)) return say("Outside the playable area");
     const spot = data.landing(x, z, available);
     if (!spot) return say("No open ground nearby");
@@ -262,7 +264,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     if (onWaypoint()) { wp.clear(); say("Waypoint removed"); return; }
     const t = aim();
-    if (!chunkAvailable(host.available, t.x, t.z)) { say("Outside the playable area"); return; }
+    if (stripCorrection(t.x, t.z) || !chunkAvailable(host.available, t.x, t.z)) { say("Outside the playable area"); return; }
     wp.set({ x: t.x, z: t.z, name: t.name, placeId: t.place?.id, footprint: t.place?.footprint.length ? t.place.footprint : undefined });
     say(`Waypoint set${t.name ? ` at ${t.name}` : ""} · ${formatDistance(Math.hypot(t.x - host.pose().x, t.z - host.pose().z))}`);
   };

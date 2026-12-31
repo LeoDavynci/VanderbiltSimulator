@@ -1,6 +1,6 @@
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { EMOTE_LABELS, WHEEL_EMOTES, type Emote } from "../player/emotes";
+import { BROADWAY_EMOTES, EMOTE_LABELS, WHEEL_EMOTES, type Emote } from "../player/emotes";
 import { el, uiRoot } from "./dom";
 import { slicePath, wheelPoint, wheelSlice } from "./emoteWheelMath";
 
@@ -22,11 +22,12 @@ export class EmoteWheel implements System {
   private readonly root = el("div", "u-emote-wheel", "", uiRoot());
   private readonly choices: SVGGElement[];
   private readonly name: SVGTextElement;
+  private items: typeof WHEEL_EMOTES | typeof BROADWAY_EMOTES = WHEEL_EMOTES;
   private selected = -1;
   private x = 0;
   private y = 0;
 
-  constructor(private readonly available: () => boolean, private readonly play: (emote: Emote) => void) {
+  constructor(private readonly available: () => boolean, private readonly play: (emote: Emote) => void, broadway = () => false) {
     this.root.hidden = true;
     this.root.setAttribute("aria-label", "Emote wheel");
     const R = W.outer + W.margin;
@@ -45,7 +46,11 @@ export class EmoteWheel implements System {
     window.addEventListener("keydown", (event) => {
       if (event.code === E.key && this.available()) {
         event.stopImmediatePropagation();
-        if (!event.repeat) this.root.hidden = false;
+        if (!event.repeat) {
+          this.items = broadway() && !event.shiftKey ? BROADWAY_EMOTES : WHEEL_EMOTES;
+          this.choices.forEach((group, i) => { group.querySelector(".u-emote-name")!.textContent = EMOTE_LABELS[this.items[i]!]; });
+          this.root.hidden = false;
+        }
         return;
       }
       if (this.root.hidden) return;
@@ -65,7 +70,7 @@ export class EmoteWheel implements System {
     window.addEventListener("keyup", (event) => {
       if (event.code !== E.key || this.root.hidden) return;
       event.stopImmediatePropagation();
-      const emote = WHEEL_EMOTES[this.selected];
+      const emote = this.items[this.selected];
       this.close();
       if (emote && this.available()) this.play(emote);
     }, options);
@@ -107,7 +112,7 @@ export class EmoteWheel implements System {
     this.choices[this.selected]?.classList.remove("selected");
     this.selected = index;
     this.choices[index]?.classList.add("selected");
-    const emote = WHEEL_EMOTES[index];
+    const emote = this.items[index];
     this.name.textContent = emote ? EMOTE_LABELS[emote] : "";
   }
 

@@ -7,9 +7,10 @@ export class PoolWake {
   private lines = Array.from({ length: 8 }, () => Array.from({ length: 9 }, () => new Vector3()));
   hide() { const hyper = hyperState(); if (hyper) hyper.wake[2] = 0; this.mesh?.setEnabled(false); }
 
-  update(scene: Scene, x: number, z: number, surface: number, yaw: number, depth: number, phase: number, speed: number) {
+  update(scene: Scene, x: number, z: number, surface: number, yaw: number, depth: number, phase: number, speed: number, shader = true) {
     const hyper = hyperState(); // the Hyper water shader draws the rings itself
-    if (hyper) { hyper.wake = [x, z, depth, phase]; return; }
+    if (hyper && shader) { this.mesh?.setEnabled(false); hyper.wake = [x, z, depth, phase]; return; }
+    if (hyper) hyper.wake[2] = 0;
     if (!depth) return this.hide();
     this.lines.forEach((line,i) => {
       const side = i%2 ? 1 : -1;

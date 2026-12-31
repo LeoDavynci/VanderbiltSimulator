@@ -1,5 +1,5 @@
 import type { StreetFrame } from "../broadway/frame";
-import { awning, box, type Lot, type Op, type Tone, type Wall } from "../broadway/kit";
+import { awning, box, poolUnit, type Lot, type Op, type Tone, type Wall } from "../broadway/kit";
 import { balcony, dark, g, grid, light, parts, ring, unit, walls } from "./belcourtEast";
 import { house, noRoofKit, shell, walk, type House, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
@@ -152,7 +152,7 @@ function universitySquare(): Lot {
     blocks: [{ x: [0, 25.2], back: [0, D], y0: C, top: T, wall: "white" }, { x: [25.2, 35.2], back: [0, D], y0: C, top: B, wall: "white" }, { x: [-20, 0], back: [-35.6, -8.8], top: T, wall: "white" }, { x: [-20, 0], back: [E, -35.6], top: A, wall: "white" }, { x: [-12.6, 0], back: [-8.8, 0], top: T, wall: "white" }, { x: [-7, 0], back: [0, 6], top: T, wall: "white" }, { x: [1.4, 11], back: [-11.4, 0], top: T + 2.4, wall: "white" }],
     outline: ring("S", u, front, [[-20, E], [0, E], [0, -11.4], [11, -11.4], [11, 0], [W, 0], [W, D], [0, D], [0, 6], [-7, 6], [-7, 0], [-12.6, 0], [-12.6, -8.8], [-20, -8.8]]), windows: [], doors: [],
     ops: [...k.ops, roof(0, 25.2, 0, D, T), roof(25.2, 35.2, 0, D, B), roof(-20, 0, -35.6, -8.8, T), roof(-20, 0, E, -35.6, A), roof(35.2, W, 0, D, C), unit(8, T, 12, 6, 2.6, 6, "white"), unit(-10, T, -20, 6, 2.6, 7, "white"), ...[[38, 5], [42, 12], [39, 16]].map(([x, z]) => unit(x!, C, z!, 1.6, 0.9, 1.6, "green")),
-      unit(W + 3.3, -2.2, 15.5, 5.2, 2.5, 13, "concrete"), unit(W + 3.3, 0.3, 15.5, 3.2, 0.06, 10.4, "blue"), ...[9.1, 21.9].map((z) => unit(W + 3.3, 0.3, z, 5.2, 1.1, 0.08, "ink")), unit(W + 5.8, 0.3, 15.5, 0.08, 1.1, 12.8, "ink")],
+      unit(W + 3.3, -2.2, 15.5, 5.2, 2.5, 13, "concrete"), poolUnit(W + 3.3, 0.3, 15.5, 3.2, 0.06, 10.4), ...[9.1, 21.9].map((z) => unit(W + 3.3, 0.3, z, 5.2, 1.1, 0.08, "ink")), unit(W + 5.8, 0.3, 15.5, 0.08, 1.1, 12.8, "ink")],
     signs: [{ x: 6.1, y: 3.02, w: 6.4, h: 0.36, lines: ["UNIVERSITY SQUARE"], font: "tall", bg: "#e9e7e0", ink: "#2b2f33", out: 14.86, neon: 0.5 }], ...walls(k), note: "Its height is read off the pictures against its neighbours: fifteen floors, give or take one." };
 }
 

@@ -1,3 +1,8 @@
+import { placeTower } from "../../src/world/placeTower";
+import { appleNashville } from "../../src/world/appleNashville";
+import { commerceTower } from "../../src/world/commerceTower";
+import { Sculpt } from "../../src/world/sculptKit";
+import { emptyMesh } from "../../src/world/buildingGeometry";
 import { lotPoint } from "../../shared/broadway/lots";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 // Lower Broadway as somebody out for the night and as an architect: every place has a door you can walk up to, nothing covers a door or a
@@ -36,12 +41,172 @@ describe("Lower Broadway on the map", () => {
       expect(specs.get(l.id)?.massing, `${l.name}: run npm run build:broadway and build:specs`).toEqual(JSON.parse(JSON.stringify(BROADWAY_FITS[l.id]!.massing)));
     }
   });
+  it("sets the Customs House wings behind the narrower Broadway front", () => {
+    const lot = LOTS.find(l => l.id === "way/130905910")!;
+    const [front, rear] = BROADWAY_FITS[lot.id]!.massing!.volumes;
+    expect(front!.u[1] - front!.u[0]).toBeCloseTo(48);
+    expect(rear!.u[1] - rear!.u[0]).toBeCloseTo(93);
+    expect(front!.w[1]).toBeCloseTo(rear!.w[0]);
+    expect(rear!.eave).toBeCloseTo(24.6);
+    expect(lot.doors[0]!.x).toBe(24);
+  });
+  it("keeps First Baptist's two street portals and measured sanctuary height", () => {
+    const mass = BROADWAY_FITS["way/464659519"]!.massing!;
+    expect(mass.volumes[0]!.eave).toBeCloseTo(22.4);
+    expect(mass.volumes[0]!.outline).toHaveLength(14);
+    expect(mass.doors!.map(d => d.axis)).toEqual(["w", "u"]);
+  });
+  it("puts the Grand Lodge portico on Seventh and keeps the downhill windows rectangular", () => {
+    const lot = LOTS.find(l => l.id === "way/402072582")!;
+    expect(lot.doors).toHaveLength(0);
+    expect(lot.flank?.at).toBe("left");
+    expect(lot.flank?.doors?.map(d => d.x)).toEqual([9, 17, 25]);
+    expect(lot.windows.some(w => w.arch)).toBe(false);
+    const mass = BROADWAY_FITS[lot.id]!.massing!;
+    expect(mass.volumes[0]!.eave).toBeCloseTo(29.1);
+    const steps = mass.slabs!;
+    expect(steps).toHaveLength(8);
+    expect(steps[0]!.y0! + steps[0]!.h).toBeCloseTo(mass.doors![1]!.y! - 0.06);
+  });
   it("keeps the Legends rear return on the Fifth Avenue half and both Broadway entrances open", () => {
     const lot = LOTS.find(l => l.id === "way/464661822")!;
     expect(lot.frontDepth).toBe(34);
     expect(lot.blocks).toContainEqual(expect.objectContaining({ x: [0, 10.38], back: [34, 39.2], top: 4.6 }));
     expect(lot.doors.map(d => d.name)).toEqual(["Legends Corner", "Legends Gifts"]);
     expect(lot.signs.find(s => s.art === "legendsBlade")?.y).toBeGreaterThan(2.4);
+  });
+  it("keeps Posty's paired arched tiers and canopy lettering clear of the 305 entry", () => {
+    const lot = LOTS.find(l => l.id === "way/1343832629")!;
+    for (const y of [5.06, 9.67]) expect(lot.windows.filter(w => w.round && w.y === y)).toHaveLength(6);
+    const signs = lot.signs.filter(s => s.art === "postys");
+    expect(signs).toHaveLength(2);
+    expect(signs.every(s => s.y > lot.doors[0]!.h && !s.blade)).toBe(true);
+    expect(lot.ops).toContainEqual(expect.objectContaining({ k: "deck", tone: "deckWood", umbrellas: { tone: "trimCream", n: 3 } }));
+  });
+  it("keeps the three Assembly entrances and the long Twelve Thirty balcony bays", () => {
+    const block = LOTS.find(l => l.id === "way/828131424")!;
+    const hallDoors = site(block.id).doors.filter(d => d.name === "Assembly Food Hall");
+    expect(hallDoors).toHaveLength(3);
+    for (const [x, back] of [[0, 30], [0, 52], [77.6, 30.8]] as const) {
+      const [u, z] = lotAt(block, x, back);
+      expect(hallDoors.some(d => Math.hypot(d.x-u,d.z-z) < .25)).toBe(true);
+    }
+    expect(block.windows.filter(w => w.x > 18 && w.y > 6 && w.w > 8)).toHaveLength(3);
+  });
+  it("sets The Place tower toward the lane and leaves its pool terrace clear", () => {
+    const lot = LOTS.find(l => l.id === "way/828131426")!;
+    const tower = lot.blocks!.find(b => b.y0 === lot.height)!;
+    expect(tower.x).toEqual([19,44]);
+    expect(tower.back[0]).toBeGreaterThan(27);
+    expect(Math.max(...lot.blocks!.map(b => b.top))).toBe(113.5);
+    const mesh = emptyMesh();
+    placeTower(new Sculpt(mesh, [0,0,0]));
+    expect(mesh.lamps?.positions.length).toBeGreaterThan(0);
+    expect(mesh.positions.every(Number.isFinite)).toBe(true);
+  });
+
+  it("keeps the Apple corner transparent on both streets with a single centered entrance", () => {
+    const lot = LOTS.find(l => l.id === "way/959201343")!;
+    expect(lot.doors).toHaveLength(1);
+    expect(lot.doors[0]?.x).toBe(lot.signs?.[0]?.x);
+    const mesh = emptyMesh();
+    appleNashville(new Sculpt(mesh, [0,0,0]));
+    expect(mesh.glass?.indices).toHaveLength(12);
+    expect(mesh.lamps?.positions.length).toBeGreaterThan(0);
+  });
+
+  it("keeps both 333 Commerce spires above the folded crown and lights the skyline at night", () => {
+    const tower = LOTS.find(l => l.id === "way/130910785")!;
+    expect(pointInPolygon(...lotAt(tower, 10, 85), buildings.find(b => b.id === tower.id)!.footprint)).toBe(false);
+    expect(BROADWAY_FITS[tower.id]!.massing?.volumes[0]?.outline).toHaveLength(5);
+    const mesh = emptyMesh();
+    commerceTower(new Sculpt(mesh, [0,0,0]));
+    const peaks = new Set<number>();
+    let high = 0;
+    for (let i = 1; i < mesh.positions.length; i += 3) {
+      const y = mesh.positions[i]!;
+      high = Math.max(high, y);
+      if (y > 188) peaks.add(Math.round(mesh.positions[i-1]!));
+    }
+    expect(high).toBeCloseTo(188.1, 1);
+    expect(peaks.size).toBe(2);
+    expect(mesh.lamps?.indices.length).toBeGreaterThan(0);
+  });
+  it("keeps the Ryman's twin historic portals separate from the Fourth Avenue lobby", () => {
+    const hall = LOTS.find(l => l.id === "way/130905906")!;
+    expect(hall.flank?.at).toBe("left");
+    expect(hall.flank?.doors).toHaveLength(2);
+    expect(hall.flank?.windows.some(w => w.round && w.y > hall.height)).toBe(true);
+    const lobby = LOTS.find(l => l.id === "way/464659484")!;
+    expect(BROADWAY_FITS[hall.id]!.massing?.slabs?.filter(s => s.facadeGrade)).toHaveLength(6);
+    expect(BROADWAY_FITS[lobby.id]!.massing?.slabs?.filter(s => s.facadeGrade)).toHaveLength(4);
+    for (const lot of [hall, lobby]) {
+      const walk = buildingWalkSurfaces([buildings.find(b => b.id === lot.id)!], specs, groundAt);
+      for (const d of site(lot.id).doors.filter(d => d.name === "Ryman Auditorium").slice(lot === hall ? 1 : 0)) {
+        const surface = (out: number) => walk(d.x + d.nx*out, d.z + d.nz*out);
+        expect(d.y - surface(.08)).toBeCloseTo(.06, 1);
+        for (let i = 1; i < (lot === hall ? 3 : 4); i++) {
+          expect(surface(.08 + (i-1)*.4) - surface(.08 + i*.4)).toBeCloseTo(.15, 2);
+        }
+      }
+    }
+    expect(lobby.flank?.at).toBe("right");
+    expect(lobby.flank?.doors).toHaveLength(3);
+    expect(lobby.flank?.signs?.some(s => s.art === "rymanScreen")).toBe(true);
+    expect(LOTS.find(l => l.id === "way/683968785")?.wall).toBe("glass");
+  });
+  it("keeps both end entrances and the full Second Avenue return at Whiskey River", () => {
+    const lot = LOTS.find(l => l.id === "way/267480814")!;
+    for (const y of [4.75, 8.53]) {
+      expect(lot.windows.filter(w => w.y === y)).toHaveLength(5);
+      expect(lot.flank?.windows.filter(w => w.y === y)).toHaveLength(7);
+    }
+    expect(lot.doors[0]!.x).toBeLessThan(5);
+    expect(lot.doors[1]!.x).toBeGreaterThan(25);
+    expect(lot.ops.filter(o => o.k === "awning")).toHaveLength(1);
+    expect(BOLLARDS.filter(b => b.w > 0 && b.u >= lot.u[0] && b.u <= lot.u[1]).length).toBeGreaterThanOrEqual(12);
+    const outline = buildings.find(b => b.id === lot.id)!.footprint;
+    const lengths = outline.map(([x,z]) => Math.hypot(x - outline[0]![0], z - outline[0]![1]));
+    expect(lengths.some(d => Math.abs(d - lot.depth) < .02)).toBe(true);
+  });
+  it("keeps Bootleggers Inn’s two upstairs windows visible above the recessed left entry", () => {
+    const lot = LOTS.find(l => l.id === "way/464661769")!;
+    const { windows } = tidyFace(lot.windows, lot.doors, lot.ops, lot.signs);
+    const upstairs = windows.filter(w => w.y > 5);
+    expect(upstairs).toHaveLength(2);
+    expect(lot.signs.filter(s => s.art === "bootleggersNeon").map(s => s.x)).toEqual(upstairs.map(w => w.x));
+    expect(lot.doors[0]!.back).toBe(lot.notch!.back);
+    expect(lot.doors[0]!.x).toBeLessThan(3.4);
+    expect(lot.signs.filter(s => s.art === "bootleggersBlade").map(s => s.only)).toEqual([1, -1]);
+  });
+  it("frames Goodnight Nashville's center entry with three bays and a river-side blade", () => {
+    const lot = LOTS.find(l => l.id === "way/464661807")!;
+    for (const y of [5.43, 8.54, 11.65, 14.76]) {
+      const bays = lot.windows.filter(w => w.y === y);
+      expect(bays).toHaveLength(3);
+      expect(bays[1]!.x).toBe(lot.doors[0]!.x);
+      expect(bays[1]!.w).toBeGreaterThan(bays[0]!.w);
+    }
+    const faces = lot.signs.filter(s => s.art === "goodnightBlade");
+    expect(faces.map(s => s.only)).toEqual([1, -1]);
+    expect(faces.every(s => s.x < lot.doors[0]!.x - lot.doors[0]!.w / 2)).toBe(true);
+    expect(lot.flank?.at).toBe("left");
+    expect(lot.flank?.windows).toHaveLength(9);
+  });
+  it("keeps the 219 Broadway entry in the left recess below the display panels", () => {
+    const lot = LOTS.find(l => l.id === "way/1343827097")!;
+    const door = lot.doors[0]!;
+    expect(door.back).toBe(lot.notch!.back);
+    expect(door.x + door.w / 2).toBeLessThan(2.84);
+    expect(lot.signs).toHaveLength(3);
+    const clutter = [...LANTERNS, ...PIECES.filter(p => p.kind === "trash")];
+    expect(clutter.some(p => p.w > 0 && p.u > 149 && p.u < 156.2)).toBe(false);
+    for (const sign of lot.signs) {
+      expect(sign.y).toBeGreaterThan(door.h);
+      expect(sign.y + sign.h).toBeLessThan(lot.notch!.h);
+      expect(sign.out).toBeLessThan(0);
+    }
+    for (const y of [5.18, 8.75, 12.18]) expect(lot.windows.filter(w => w.y === y)).toHaveLength(3);
   });
   it("keeps 210 Broadway's entrance west of its star and flag sign", () => {
     const lot = LOTS.find(l => l.id === "way/464661037")!;
@@ -422,10 +587,11 @@ describe.each(LOTS.map((l) => ({ name: `${l.name} (${l.id})`, l })))("$name", ({
   it("has a door that opens onto the ground in front of it", () => {
     expect(doors.length).toBe(l.doors.length + (l.flank?.doors?.length ?? 0) + (l.extra?.doors?.length ?? 0));
     const deck = l.ops.find((o): o is Extract<Op, { k: "deck" }> => o.k === "deck");
+    const entranceFloor = l.flank?.stairs ? buildingWalkSurfaces([buildings.find(b => b.id === l.id)!], specs, groundAt) : groundAt;
     for (const d of doors) {
       const up = (l.extra?.doors ?? []).find((q) => q.name === d.name && (q.y ?? 0) > 4); // a door onto a roof deck
       if (up) { expect(Math.abs(up.y! - deck!.y), `${d.name} above the deck`).toBeLessThan(0.3); continue; }
-      const out: P = [d.x + d.nx * 0.9, d.z + d.nz * 0.9], step = d.y - groundAt(...out);
+      const out: P = [d.x + d.nx * 0.9, d.z + d.nz * 0.9], step = d.y - Math.max(groundAt(...out), entranceFloor(...out));
       expect(step, `${d.name} above the sidewalk`).toBeLessThan(0.45);
       expect(step, `${d.name} under the sidewalk`).toBeGreaterThan(-0.25);
       const n = l.notch, cut = n && [lotAt(l, n.x[0], 0), lotAt(l, n.x[1], 0), lotAt(l, n.x[1], n.back), lotAt(l, n.x[0], n.back)];
@@ -448,10 +614,17 @@ describe.each(LOTS.map((l) => ({ name: `${l.name} (${l.id})`, l })))("$name", ({
     for (const o of l.ops) if (o.k === "awning" && o.out > 0) expect(o.y).toBeGreaterThan(1.99);
   });
   it("can be walked up to", () => {
-    const front = l.doors.map((d) => lotAt(l, d.x, -0.75)), start = lotAt(l, l.doors[0]!.x, -1.9), box = boxAround([...front, start], 3);
+    const flank = l.doors.length ? undefined : l.flank;
+    const entrances = flank?.doors ?? l.doors;
+    expect(entrances.length).toBeGreaterThan(0);
+    const approach = (x: number, distance: number) => flank
+      ? lotAt(l, flank.at === "left" ? -distance : l.u[1] - l.u[0] + distance, x)
+      : lotAt(l, x, -distance);
+    const front = entrances.map(d => approach(d.x, 0.75));
+    const start = approach(entrances[0]!.x, flank ? 3.8 : 1.9), box = boxAround([...front, start], 3);
     const near = LOTS.filter((q) => q.side === l.side && q.u[1] > l.u[0] - 4 && q.u[0] < l.u[1] + 4), grid = new WalkGrid(box, [...near.flatMap((q) => site(q.id).meshes), ...furniture], groundAt, posts(box)), reached = grid.reach(start, R);
     expect(reached.size, "stands on the sidewalk").toBeGreaterThan(0);
-    expect(l.doors.filter((_, i) => grid.at(reached, front[i]!, 0.3) === null).map((d) => `door at ${d.x}`)).toEqual([]);
+    expect(entrances.filter((_, i) => grid.at(reached, front[i]!, 0.3) === null).map((d) => `door at ${d.x}`)).toEqual([]);
   });
 });
 
