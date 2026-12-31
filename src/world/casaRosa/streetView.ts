@@ -1,6 +1,6 @@
 // What the windows of Casa Rosa look out on: a painted Broadway with generic brick fronts across the street, and the roof deck behind the museum. It
 // is flat color by day and goes dark at night, when only the signs stay lit.
-import { DECK_BACK, LEVEL } from "../../../shared/casaRosaPlan";
+import { CASA_UMBRELLAS, DECK_BACK, LEVEL } from "../../../shared/casaRosaPlan";
 import { mixRgb, shade, type Rgb, type Sculpt } from "../sculptKit";
 import { range, T, type Kit } from "./kit";
 
@@ -24,7 +24,16 @@ export function buildStreet(kit: Kit, s: Sculpt): void {
 export function buildStreetView(kit: Kit): void {
   buildStreet(kit, kit.at(1, 8.55, 0, "front", 0, kit.street));
   // The roof deck, past the museum's front wall.
-  const d = kit.at(3, 4.3, DECK_BACK, "front", 0, kit.street); d.box(0, -0.12, DECK_BACK / 2, 8.6, 0.12, DECK_BACK, [0.6, 0.44, 0.32]); for (const i of range(26)) d.box(0, 0.001, 0.2 + i * 0.36, 8.5, 0.006, 0.02, [0.4, 0.28, 0.2]); d.box(4.32, 0, DECK_BACK / 2, 0.1, 13.6 - LEVEL[3], DECK_BACK, BRICK[0]!); // 308's side wall
+  const d = kit.at(3, 4.3, DECK_BACK, "front", 0, kit.street); d.box(0, -0.12, DECK_BACK / 2, 8.6, 0.12, DECK_BACK, [0.73, 0.69, 0.63]); d.box(4.32, 0, DECK_BACK / 2, 0.1, 13.6 - LEVEL[3], DECK_BACK, BRICK[0]!); // 308's side wall
   for (const y of [0.4, 0.72, 1.05]) d.box(0, y, DECK_BACK - 0.7, 8.2, 0.05, 0.05, T.ink); for (const i of range(9)) d.box(-4.1 + i * 1.025, 0, DECK_BACK - 0.7, 0.05, 1.05, 0.05, T.ink);
-  for (const ux of [-2.7, 0, 2.7]) { d.box(ux, 0, 6.6, 0.05, 2.4, 0.05, T.gold); d.lathe(ux, 2.1, 6.6, [[1.25, 0], [0.7, 0.35], [0, 0.55]], 8, T.hot); d.box(ux, 0.95, 6.6, 0.7, 0.05, 0.7, T.wood); }
+  for (const [x, back] of CASA_UMBRELLAS) {
+    const ux = x - 4.3, z = DECK_BACK - back;
+    d.box(ux, 0, z, 0.05, 2.4, 0.05, T.ink);
+    d.lathe(ux, 2.1, z, [[1.39, 0], [0.7, 0.21], [0, 0.42]], 8, T.hot);
+    d.box(ux, 1, z, 1.46, 0.07, 0.77, T.wood);
+  }
+  for (const back of [4.25, 6.98]) {
+    d.box(-3.47, 0, DECK_BACK - back, 0.9, 0.46, 2.62, T.navy);
+    d.box(-3.79, 0.46, DECK_BACK - back, 0.24, 0.61, 2.62, T.navy);
+  }
 }

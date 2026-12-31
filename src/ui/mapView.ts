@@ -1,3 +1,4 @@
+import { swimOutline } from "../../shared/broadway/playArea";
 import { downtown } from "../../shared/broadway/frame";
 import { CHUNK_SIZE } from "../../shared/world";
 import { parkPlaces } from "../../shared/centennialPark";
@@ -17,7 +18,7 @@ import { el } from "./dom";
 import { isTouchDevice } from "./touch";
 import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
-import { shuttleMarks, wagonMarks, type ShuttleMark } from "./shuttleMarks";
+import { shuttleMarks, type ShuttleMark } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import { boundsOfChunks, centroid, chunkAvailable, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
@@ -125,7 +126,7 @@ export class MapData {
       this.footprints.push(b.footprint);
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
-    { const far = downtown(bounds.minX + 1); this.shuttles = [...shuttleMarks(far), ...wagonMarks(far)]; }
+    this.shuttles = shuttleMarks(downtown(bounds.minX + 1));
     for (const p of [...parkPlaces(), ...cornerPlaces()]) this.names.push({ name: p.name, ...centroid(p.footprint) });
     for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }
@@ -173,6 +174,19 @@ export class MapData {
       }
       g.beginPath(); trace(b.footprint, true); g.fill(); g.stroke();
     });
+    if (!interiorsOnly && downtown(bounds.minX + 1)) {
+      g.save();
+      // The map now composites multiple districts. Shade only this one.
+      g.beginPath();
+      g.rect(-ox, -oy, (bounds.maxX - bounds.minX) * s, (bounds.maxZ - bounds.minZ) * s);
+      g.clip();
+      g.beginPath(); g.rect(0, 0, w, h); trace(swimOutline, true);
+      g.fillStyle = "rgba(35, 31, 26, 0.42)";
+      g.fill("evenodd");
+      g.beginPath(); trace(swimOutline, true);
+      g.strokeStyle = t === NIGHT ? "#fff1c6" : "#62421d"; g.lineWidth = 2; g.setLineDash([6, 4]); g.stroke();
+      g.restore();
+    }
   }
 
   /** Name of the building at or near (x, z), or null out in the open. */

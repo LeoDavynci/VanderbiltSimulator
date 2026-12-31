@@ -43,19 +43,19 @@ export type ExitId = (typeof EXITS)[number]["id"];
 const exitGap = (id: ExitId): Opening => { const e = EXITS.find((q) => q.id === id)!; return { kind: "exit", from: e.x - e.width / 2, to: e.x + e.width / 2, head: e.height, name: e.name, transom: e.transom }; };
 
 /** Middles of the windows on each side, from the outside model: 4th Avenue counts from the front corner. */
-export const AVENUE = [2.92, 6.75, 10.58, 14.42, 18.25, 22.08] as const, BAYS = [ANNEX_WIDTH + 2.9, ANNEX_WIDTH + 8.2] as const, ANNEX_BAYS = [2.05, 5.45] as const;
+export const AVENUE = [7.1, 11, 14.4, 17.8, 21.2, 24.6] as const, BAYS = [ANNEX_WIDTH + 2.3, ANNEX_WIDTH + 6.9] as const, ANNEX_BAYS = [2.05, 5.45] as const;
 /** The balconies over Broadway: one to a bay on both upper floors. */
-export const BALCONY = { out: 0.9, half: 2.3, rail: 0.84, floors: [2, 3] as readonly FloorId[] } as const;
+export const BALCONY = { out: 0.9, half: 1.96, rail: 0.84, floors: [2, 3] as readonly FloorId[] } as const;
 
 export const WALLS: readonly Wall[] = [
   // ---- the street front
-  { floor: 1, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "brick", openings: [...panes([1.25, 6.25], 2.1, 0.44, 3.39), exitGap("side"), ...panes([9.52, 16.03], 2.85, 0.34, 3.39), ...panes([19.73], 1.95, 0.34, 3.39), exitGap("front")] },
-  { floor: 2, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "brick", openings: [...panes(ANNEX_BAYS, 2.3, 0.6, 2.9), ...panes(BAYS, 4, 0, 3.5, "balcony")] },
-  { floor: 3, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "barn", openings: [...panes(ANNEX_BAYS, 2.3, 0.1, 2.55), ...panes(BAYS, 4, 0, 3.45, "balcony")] },
+  { floor: 1, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "brick", openings: [...panes([1.25, 6.25], 2.1, 0.44, 3.39), exitGap("side"), ...panes([ANNEX_WIDTH + 2.3], 3.6, 0.34, 3.39), ...panes([ANNEX_WIDTH + 7.8], 1.65, 0.34, 3.39), exitGap("front")] },
+  { floor: 2, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "brick", openings: [...panes(ANNEX_BAYS, 2.3, 0.6, 2.9), ...panes(BAYS, 3.6, 0, 3.35, "balcony")] },
+  { floor: 3, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "barn", openings: [...panes(ANNEX_BAYS, 2.3, 0.1, 2.55), ...panes(BAYS, 3.6, 0, 2.7, "balcony")] },
   // ---- 4th Avenue
   { floor: 1, dir: "b", at: WIDTH - IN / 2, from: 0, to: DEPTH, t: IN, low: "brick", high: "dark", openings: panes(AVENUE, 2.6, 0.7, 3.3) },
   { floor: 2, dir: "b", at: WIDTH - IN / 2, from: 0, to: DEPTH, t: IN, low: "steel", high: "dark", openings: panes(AVENUE, 2.8, 0.1, 3.2) },
-  { floor: 3, dir: "b", at: WIDTH - IN / 2, from: 0, to: DEPTH, t: IN, low: "barn", high: "dark", openings: panes(AVENUE, 2.8, 0.1, 3.15) },
+  { floor: 3, dir: "b", at: WIDTH - IN / 2, from: 0, to: DEPTH, t: IN, low: "barn", high: "dark", openings: panes(AVENUE, 2.8, 0.1, 2.7) },
   // ---- toward the river, the back, and the party wall between the two buildings
   ...FLOORS.flatMap((floor): Wall[] => [
     { floor, dir: "b", at: IN / 2, from: 0, to: ANNEX_DEPTH, t: IN, low: "dark", high: floor === 2 ? "steel" : floor === 3 ? "barn" : "brick" },

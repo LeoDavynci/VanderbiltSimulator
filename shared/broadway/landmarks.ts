@@ -63,13 +63,14 @@ export const LANE = { u: [-230.5, -215.1], w: [-16.9, -91.5] } as const, LANE_ST
 export const LANE_SLABS: readonly (readonly [number, number])[] = Array.from({ length: 9 }, (_, i) => [-18 - i * 8.1, -24.6 - i * 8.1] as const);
 const big = (text: string, w: number, h: number, ink = "#d9dde0"): Sign => ({ x: 0, y: 0, w, h, lines: [text], shape: "letters", bg: "transparent", ink, tube: ink, neon: 1.2 });
 export const FIFTH_SIGNS: readonly HungSign[] = [
-  { sign: big("ASSEMBLY HALL", 21, 2.6), u: -166.1, w: -45, turn: 0, y: -11.6 },
-  { sign: { x: 0, y: 0, w: 5.6, h: 2.3, lines: ["ASSEMBLY", "FOOD HALL"], bg: "#17191c", ink: "#f3efe6", tube: "#ff9a4a", neon: 1.2 }, u: FIFTH.street5 + 0.12, w: -47.6, turn: 0, y: -26.9 },
-  { sign: { x: 0, y: 0, w: 12.6, h: 6.4, lines: ["NEW BOOTS", "WHO DIS", "now playing upstairs: more upstairs"], fonts: ["slab", "west", "tall"], sizes: [1, 1, 0.42], inks: ["#ffffff", "#ffd35a", "#ffd9e6"], bg: "#c2201c", ink: "#ffffff", tube: "#ff6a5a", neon: 1.4 }, u: -222.8, w: LANE_END[0] + 0.36, turn: 90, y: -21.35 },
+  { sign: big("ASSEMBLY FOOD HALL", 21, 2.6), u: -166.1, w: -45, turn: 0, y: -11.6 },
+  { sign: { x: 0, y: 0, w: 5.6, h: 2.3, lines: ["ASSEMBLY", "FOOD HALL"], bg: "#17191c", ink: "#f3efe6", tube: "#ff9a4a", neon: 1.2 }, u: FIFTH.street5 + 0.12, w: -47.6, turn: 0, y: -25.34 },
+  { sign: { x: 0, y: 0, w: 12.6, h: 6.4, lines: ["FIFTH + BROADWAY", "NASHVILLE", "SHOP    DINE    LISTEN"], fonts: ["slab", "west", "tall"], sizes: [1, 1, 0.42], inks: ["#ffffff", "#ffd35a", "#ffd9e6"], bg: "#212c3b", ink: "#ffffff", tube: "#ffe4bd", neon: 1.4 }, u: -222.8, w: LANE_END[0] + 0.36, turn: 90, y: -21.35 },
   { sign: { ...big("FIFTH + BROADWAY", 9.4, 1.0, "#ffe2b0"), font: "tall" }, u: -222.8, w: LANE_END[0] + 0.36, turn: 90, y: -22.95 },
   { sign: big("SKYDECK", 5.4, 1.5, "#f3efe6"), u: FIFTH.street5 + 0.12, w: -47.6, turn: 0, y: -13.4 },
   { sign: { x: 0, y: 0, w: 4.6, h: 9.4, lines: ["NASHVILLE", "PLAYS", "HERE"], shape: "guitar", bg: "#2350b8", ink: "#dfe9ff", tube: "#8fb4ff", neon: 0.9 }, u: FIFTH.street5 + 0.16, w: -55.9, turn: 0, y: -23.4 },
-  { sign: { x: 0, y: 0, w: 2.7, h: 6.75, lines: ["MUSIC", "LIVES", "UPSTAIRS"], shape: "guitar", bg: "#1f4bb0", ink: "#e6eeff", tube: "#8fb4ff", neon: 0.9 }, u: -157.4, w: -17.05, turn: 90, y: -30.4 }, // under the roof of the glass store
-  { sign: { x: 0, y: 0, w: 9, h: 1.1, lines: ["MUSIC MUSEUM"], bg: "#17191c", ink: "#f3efe6", tube: "#8fb4ff", neon: 1 }, u: FIFTH.street5 + 0.24, w: -67.5, turn: 0, y: -23.8 },
+  { sign: { x: 0, y: 0, w: 4.2, h: 3, lines: ["National Museum of African American Music"], art: "musicMuseum", px: 70, bg: "transparent", ink: "#ffffff", neon: .85 }, u: -157.4, w: -17.05, turn: 90, y: -29.2 },
+  { sign: { ...big("ASSEMBLY FOOD HALL", 15.2, 1.98, "#fff5de"), font: "tall" }, u: FIFTH.street5+.48, w: -84.1, turn: 0, y: -18.49 },
+  { sign: big("SHAKE SHACK", 9.65, 1.02, "#f3f3ea"), u: FIFTH.street5+2.23, w: -84.12, turn: 0, y: -26.53 },
 ];
 export const HUNG_SIGNS: readonly HungSign[] = [...ARENA_SIGNS, ...FIFTH_SIGNS, ...FIFTH_BACK_SIGNS];

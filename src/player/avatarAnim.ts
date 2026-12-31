@@ -101,9 +101,12 @@ export function strideLen(speed: number, mul = 1): number {
 /** Swing angles are positive forward (arms and legs), lean is positive forward, drop, shiftZ and hipX are meters.
  * Knee and elbow are flex angles (>= 0). Twist turns the shoulders, roll tips the trunk sideways. */
 /** The fine joints, all neutral unless something sets them: chest and neck bend (X, positive forward) and turn (Y), shoulder shrug,
- * forearm twist, wrist bend toward the palm, finger curls (0..1, curl is the three finger mitten) and toe bend. L and R are the sides. */
+ * forearm twist, wrist bend toward the palm, finger curls (0..1, curl controls the last three fingers by default) and toe bend. L and R are the sides. */
 export const JOINT_REST = {
   chestLift: 0, chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, turnL: 0, turnR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
+  goggles: 0, // both hands form circles around the eyes
+  plantR: 0, // right palm supporting the windmill entry
+  pairR: 0, // 1 makes the right middle finger follow the index instead of the ring and pinky
   thumbL: 0, thumbR: 0, indexL: 0, indexR: 0, curlL: 0, curlR: 0, toeL: 0, toeR: 0,
   armIn: 0, // meters both arms sit closer to the body than their joints
   cape: 0, // how far a cape is out, 0 none to 1 streaming in the wind
@@ -130,6 +133,9 @@ export interface AvatarPose extends JointPose {
 export function blendPose(cur: AvatarPose, target: AvatarPose, k: number): AvatarPose {
   const o = { ...target } as AvatarPose;
   for (const key of Object.keys(target) as (keyof AvatarPose)[]) o[key] = cur[key] + (target[key] - cur[key]) * k;
+  // A spinning dancer crosses the yaw seam each turn. Ease across it by the short arc.
+  const yaw = target.stance - cur.stance;
+  if (Math.abs(yaw) > Math.PI) o.stance = target.stance - Math.atan2(Math.sin(yaw), Math.cos(yaw)) * (1 - k);
   return o;
 }
 
@@ -293,7 +299,7 @@ function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
 }
 
 /** Emotes that need the cup arm too. */
-const TWO_HANDED: ReadonlySet<string> = new Set(["clap", "cheer", "dance", "laugh", "crawl", "sixSeven", "scuba", "aura"]);
+const TWO_HANDED: ReadonlySet<string> = new Set(["clap", "cheer", "dance", "breakdance", "floss", "griddy", "laugh", "crawl", "sixSeven", "scuba", "aura"]);
 
 /** Pure: the hand shapes that suit what the body is doing. */
 function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {

@@ -29,7 +29,7 @@ that comes to about 16,000 square feet. The join between the lots is a guess tha
 | 1 | 0 m | Host stand, Barra Rosa, dance floor, stage, curved stair, side stair from the candy shop's door, rear hall, two restrooms, La Tienda |
 | 2 | 4.6 m | Dining room with the saguaro, Comedor bar, balcony round the well over the stage, yellow rose wall, kitchen, restroom |
 | 3 | 9.6 m | Salón Disco with the second stage, lounge and pool table, wardrobe museum, the Nest (blue room, birdcage) |
-| Roof deck | 9.7 m | Outside, on the real deck over the candy shop: door from the museum, bar, umbrellas |
+| Roof deck | 9.7 m | Outside, on the real deck over the candy shop: door from the museum, rail counter, navy booths and three pink umbrellas |
 
 ## Real, read, invented
 

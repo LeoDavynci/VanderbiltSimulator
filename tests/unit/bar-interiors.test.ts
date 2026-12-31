@@ -77,3 +77,13 @@ for (const { name, plan, built, doors, sheet, start, windows } of BARS) describe
     });
   });
 });
+
+it("aligns the Tootsies terrace with the enclosed third floor", () => {
+  const lot = LOTS.find(l => l.id === TOOTSIES.lot)!;
+  const deck = lot.ops.find(op => op.k === "deck")!;
+  const upperFloor = TOOTSIES.plates.find(plate => plate.floor === 3)!;
+  expect(deck.to).toBeCloseTo(upperFloor.rect.b[0]);
+  expect(lot.frontDepth).toBeCloseTo(deck.to);
+  expect(lot.blocks![0]!.back[0]).toBeCloseTo(deck.to);
+  expect(deck.y).toBeCloseTo(TOOTSIES.level[3]!);
+});

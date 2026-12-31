@@ -24,13 +24,19 @@ export const curb = (u: number, side: "N" | "S"): number => Math.abs(curbsAt(u)[
 
 /** Double black lanterns with a banner, both sides from 7th to 1st. */
 export const LANTERNS: readonly (StreetSpot & { side: "N" | "S" })[] = SIDES.flatMap(([side, s]) => range(-372, 282, 21.5).flatMap((u0) => {
-  for (const du of [0, 2, -2, 4, -4]) { const u = u0 + (side === "N" ? 0 : 9) + du; if (toCorner(u) > 4.5 && clearOfDoor(u, side, 0.9)) return [{ u, w: s * (curb(u, side) + 0.75), turn: s > 0 ? -90 : 90, side }]; }
+  // Keep the 219 Broadway screens and Bootleggers lettering visible from across the street.
+  const base = u0 + (side === "N" ? 0 : 9);
+  const center = side === "N" ? base : base === 153 ? 148.65 : base === 174.5 ? 170.55 : base;
+  for (const du of [0, 2, -2, 4, -4]) { const u = center + du; if (toCorner(u) > 4.5 && clearOfDoor(u, side, 0.9)) return [{ u, w: s * (curb(u, side) + 0.75), turn: s > 0 ? -90 : 90, side }]; }
   return [];
 }));
 export const broadwayLamps = (): { x: number; z: number }[] => LANTERNS.map((l) => { const [x, z] = street(l.u, l.w); return { x, z }; });
 
-/** Steel bollards along both curbs from 5th to 2nd, then the row the city raises across the roadway on closed nights, here lowered flush with the asphalt so cars can pass. */
+/** Steel bollards along both curbs from 5th to 2nd and along Whiskey River, then the row the city raises across the roadway on closed nights, here lowered flush with the asphalt so cars can pass. */
 export const BOLLARDS: readonly StreetSpot[] = [
+  ...range(213.55, 242, 1.8)
+    .filter(u => toCorner(u) > 1.6 && LANTERNS.every(l => l.side !== "S" || Math.abs(l.u - u) > .6))
+    .map(u => ({ u, w: curb(u, "S") + .42, turn: 0 })),
   ...SIDES.flatMap(([side, s]) => range(-117, 192, 2.1).filter((u) => toCorner(u) > 1.6 && DRIVES.every((d) => d.side !== side || Math.abs(d.u - u) > d.w / 2 + 0.2) && LANTERNS.every((l) => l.side !== side || Math.abs(l.u - u) > 0.6)).map((u) => ({ u, w: s * (curb(u, side) + 0.42), turn: 0 }))),
 ];
 export const CLOSURE: readonly StreetSpot[] = range(0, 8, 1).map((i) => ({ u: -115.6, w: -9 + i * 2.55, turn: 0 }));
@@ -60,12 +66,12 @@ function settled(p: Piece): Piece {
 
 export const PIECES: readonly Piece[] = ([
   // On the sidewalks
-  { kind: "hotdogCart", u: -112, w: near(-112, "N", 1.0), turn: -90, tone: "awningRed", sign: board(["HOT DOGS", "ask about the onions"], "#b3201b", "#fff3d6", 1.7, 0.5) },
+  { kind: "trash", u: -110, w: near(-110, "N", 1.0), turn: 90 },
   { kind: "hotdogCart", u: 13, w: near(13, "S", 0.95), turn: 90, tone: "yellow", sign: board(["HOT DOGS", "legally food"], "#f3b71b", "#4a1610", 1.7, 0.5) },
   { kind: "busker", u: -57, w: near(-57, "N", 1.2), turn: -90, sign: board(["REQUESTS $20", "that one song $100"], "#efe4c8", "#2b2018", 0.9, 0.6) },
-  { kind: "busker", u: 62, w: near(62, "N", 1.2), turn: -90, sign: board(["WE KNOW", "that one, yes"], "#efe4c8", "#2b2018", 0.9, 0.6) },
+  { kind: "busker", u: 51, w: near(51, "N", 1.2), turn: -90, sign: board(["WE KNOW", "that one, yes"], "#efe4c8", "#2b2018", 0.9, 0.6) },
   { kind: "busker", u: 209 + 8, w: near(217, "S", 1.0), turn: 90, sign: board(["TIPS", "for the drummer's therapy"], "#efe4c8", "#2b2018", 0.9, 0.6) },
-  ...([[-104, "S"], [-73, "N"], [-30, "S"], [-14, "N"], [31, "N"], [48, "S"], [96, "N"], [112, "S"], [152, "S"], [186, "N"], [226, "S"], [262, "N"], [-190, "N"], [-240, "S"], [-310, "N"]] as const).map(([u, side]): Piece => ({ kind: "trash", u, w: near(u, side, 1.0), turn: side === "N" ? 90 : -90 })),
+  ...([[-104, "S"], [-73, "N"], [-30, "S"], [-14, "N"], [31, "N"], [48, "S"], [96, "N"], [112, "S"], [146.55, "S"], [186, "N"], [226, "S"], [262, "N"], [-190, "N"], [-240, "S"], [-310, "N"]] as const).map(([u, side]): Piece => ({ kind: "trash", u, w: near(u, side, 1.0), turn: side === "N" ? 90 : -90 })),
   ...([[-128 + 10.5, "S"], [-11, "S"], [129 + 4, "N"]] as const).map(([u, side]): Piece => ({ kind: "newsBoxes", u, w: near(u, side, 1.0), turn: side === "N" ? 90 : -90 })),
   { kind: "mailbox", u: 40, w: near(40, "S", 0.95), turn: -90 },
   ...([[-206, "S"], [-249, "S"], [-340, "N"], [-200, "N"]] as const).map(([u, side]): Piece => ({ kind: "bench", u, w: near(u, side, 1.0), turn: side === "N" ? -90 : 90 })),
@@ -117,10 +123,9 @@ export function bridgeDeck(u: number): number | null {
 /** On the solid ramp of the bridge, where nothing else may be planted. */
 export const onRamp = (x: number, z: number): boolean => { const [u, w] = toStreet(x, z); return u > BRIDGE.deck[0]![0] - 3 && u < BRIDGE.solid + 6 && w > BRIDGE.w[0] - 0.6 && w < BRIDGE.w[1] + 0.6; };
 
-/** The top of the river bank as [u, w]: a railing runs along it. */
-export const RIVER_WALL: readonly (readonly [number, number])[] = [[305, -92], [306, -80], [307, -40], [312, -26], [325.5, -18], [326, 0], [334, 38], [335.5, 60], [338, 88], [347, 118], [350, 128]];
+export { RIVER_WALL } from "./playArea";
 /** The east bank, seen across the water: a green slope with trees, and the stadium behind it. Not reachable. */
-export const FAR_BANK = { u: [462, 640], w: [-330, 330], y: [-47.9, -40.5], water: -47.25, shore: 302, cell: 6, trees: 110, stadium: { u: 600, w: 60, rx: 62, rz: 100, h: 34 } } as const;
+export { FAR_BANK } from "./playArea";
 
 /** A banner on every other lantern, one design. */
 export const BANNER: Sign = { x: 0, y: 2.35, w: 0.62, h: 1.35, lines: ["MUSIC", "CITY"], blade: 0.1, stacked: true, bg: "#1d3f74", ink: "#fdf3d6" };

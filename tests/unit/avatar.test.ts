@@ -13,6 +13,32 @@ const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide
 const S = { ...CONFIG.student, walk: CONFIG.avatar.gait.walkRef }; // walk here means a typical walking gait, not the player's slow walk
 
 describe("avatar animation", () => {
+  it("keeps the frat flick overhead and facing forward as the fingers snap down", () => {
+    const engine = new NullEngine(), scene = new Scene(engine), a = new Avatar(scene, defaultLook(), "player");
+    const joints = a.root.getChildTransformNodes();
+    const wrist = joints.filter(n => n.name === "avatarWrist")[1]!;
+    const right = (name: string) => joints.filter(n => n.name === "avatar_" + name)[1]!;
+    const tip = right("indexTip"), middle = right("middleTip");
+    const head = joints.find(n => n.name === "avatarHead")!;
+    const f = CONFIG.emotes.fratFlick;
+    const sample = (phase: number) => {
+      a.apply(avatarPose({ ...base, player: true, emote: { kind: "fratFlick", elapsed: (2 + phase) * f.cycle } }));
+      for (const joint of joints) joint.computeWorldMatrix(true);
+      expect(head.getDirection(Vector3.Forward()).normalize().z).toBeGreaterThan(0.999);
+      expect(wrist.getAbsolutePosition().y).toBeGreaterThan(head.getAbsolutePosition().y + 0.25);
+      expect(middle.getAbsolutePosition().y).toBeCloseTo(tip.getAbsolutePosition().y, 1);
+      expect(right("middle").rotation.z).toBeCloseTo(right("index").rotation.z);
+      for (const finger of ["ring", "pinky"]) expect(right(finger).rotation.z).toBeCloseTo(-CONFIG.avatar.fingerBend);
+      expect(right("thumb").rotation.z).toBeCloseTo(-CONFIG.avatar.thumbBend);
+      return tip.getAbsolutePosition().y - wrist.getAbsolutePosition().y;
+    };
+    try {
+      expect(sample(f.windup)).toBeGreaterThan(0.07);
+      expect(sample(f.strike)).toBeLessThan(-0.035);
+      expect(middle.getAbsolutePosition().y).toBeLessThan(wrist.getAbsolutePosition().y - 0.035);
+      expect(sample(1)).toBeGreaterThan(0.07);
+    } finally { scene.dispose(); engine.dispose(); }
+  });
   it("phase advances by distance and wraps", () => {
     expect(advancePhase(0, 0, 1)).toBe(0);
     expect(advancePhase(0, CONFIG.avatar.strideM, 1)).toBeCloseTo(0, 6); // one full stride wraps to zero
@@ -89,11 +115,11 @@ describe("avatar animation", () => {
 
 describe("character baseline (docs/plans/character-overhaul.md)", () => {
   // Today's cost and defect, so each overhaul step shows what it changed. Update these numbers on purpose.
-  it("costs 2050 triangles in one draw, plus a 648 triangle glider", () => {
+  it("costs 2178 triangles in one draw, plus a 648 triangle glider", () => {
     const a = new Avatar(new Scene(new NullEngine()));
     const glider = a.meshes.find((m) => m.name === "avatarGliderMesh")!;
     expect(glider.getTotalIndices() / 3).toBe(648);
-    expect(a.triangles - 648).toBe(2050); // 1874 before the articulated hands and the mouth
+    expect(a.triangles - 648).toBe(2178); // 1874 before the articulated hands and the mouth
     expect(a.meshes.map((m) => m.name)).toEqual(["avatarBodyMesh", "avatarGliderMesh"]);
   });
 });

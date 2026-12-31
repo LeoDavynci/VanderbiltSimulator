@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Input } from "../../src/core/input";
 import { Colliders } from "../../src/props/colliders";
+import { BROADWAY, street, toStreet } from "../../shared/broadway/frame";
+import { FAR_BANK, riverSteps } from "../../shared/broadway/playArea";
+import { SafeGround } from "../../src/systems/safeGround";
 import { Walker } from "../../src/player/walker";
 
 const S = CONFIG.student, DT = 1 / CONFIG.physics.hz;
@@ -43,6 +46,33 @@ function jump(holdSec: number): number {
 }
 
 describe("walker on foot", () => {
+  it("travels at Griddy pace until sprinting", () => {
+    const w = world();
+    try {
+      const start = w.walker.pose.z;
+      w.walker.playEmote("griddy");
+      w.key("keydown", "KeyW"); w.run(1);
+      expect(w.walker.emoteKind).toBe("griddy");
+      expect(w.walker.pose.z - start).toBeCloseTo(CONFIG.emotes.griddy.pace, 1);
+      w.key("keydown", "ShiftLeft"); w.run(0.2);
+      expect(w.walker.emoteKind).toBeUndefined();
+    } finally { w.end(); }
+  });
+
+  it("pushes away from a club slap, stops, and respects walls", () => {
+    const w = world();
+    try {
+      w.box(0, 1.5, 1, 10, 3, 0.2);
+      expect(w.walker.crowdSlap(Math.PI / 2)).toBe(true);
+      w.run(0.6);
+      expect(w.walker.pose.x).toBeCloseTo(CONFIG.barFight.crowdKnockbackM, 2);
+      expect(w.walker.crowdSlap(0)).toBe(true);
+      w.run(0.6);
+      expect(w.walker.pose.x).toBeCloseTo(CONFIG.barFight.crowdKnockbackM, 2);
+      expect(w.walker.pose.z).toBeGreaterThan(0.1);
+      expect(w.walker.pose.z).toBeLessThan(0.9);
+    } finally { w.end(); }
+  });
   it("walks on W and runs only while Shift is held", () => {
     const w = world();
     try {
@@ -191,4 +221,41 @@ describe("punch tracking", () => {
       expect(shown()).toBeCloseTo(0.2, 2);
     } finally { w.end(); }
   });
+});
+
+it("walks down Riverfront Park, swims into the Cumberland, and climbs back onto the promenade", () => {
+  const w = world();
+  try {
+    const [x, z] = street(308, riverSteps.center);
+    const along = () => toStreet(w.walker.pose.x, w.walker.pose.z)[0];
+    w.walker.placeAt(x, riverSteps.top, z, BROADWAY.grid * Math.PI / 180);
+    w.key("keydown", "KeyW");
+    w.key("keydown", "ShiftLeft");
+    w.run(11);
+    expect(along()).toBeGreaterThan(350);
+    expect(w.walker.pose.y).toBeCloseTo(FAR_BANK.water - .06, 1);
+    expect(w.walker.swimming).toBe(true);
+    w.key("keyup", "KeyW");
+    w.key("keydown", "KeyS");
+    for (let i = 0; i < 180 && along() > 330; i++) w.run(.1);
+    expect(along()).toBeLessThanOrEqual(330);
+    expect(w.walker.swimming).toBe(false);
+    expect(w.walker.pose.y).toBeGreaterThan(-45);
+  } finally { w.end(); }
+});
+
+it("keeps swimmers afloat beyond the terrain tiles and stops them short of the stadium bank", () => {
+  const w = world();
+  try {
+    const safety = new SafeGround(w.walker, new Set(["0,0"]), () => 0);
+    safety.update();
+    const [x, z] = street(FAR_BANK.u[0] - 4, 0);
+    w.walker.placeAt(x, FAR_BANK.water, z, BROADWAY.grid * Math.PI / 180);
+    w.key("keydown", "KeyW");
+    w.run(4, () => safety.update());
+    const p = w.walker.pose;
+    expect(toStreet(p.x, p.z)[0]).toBeCloseTo(FAR_BANK.u[0] - 2);
+    expect(w.walker.swimming).toBe(true);
+    expect(p.y).toBeCloseTo(FAR_BANK.water - .06);
+  } finally { w.end(); }
 });

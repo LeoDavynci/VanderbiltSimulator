@@ -1101,6 +1101,14 @@ body.is-title .u-kart { display: none; }
 @keyframes u-pong-in { from { opacity: 0; transform: translate(-50%, -44%) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .u-pong-card { animation-duration: .01s; } }
 
+.u-bar-fight {
+  position: absolute; bottom: calc(102px + env(safe-area-inset-bottom)); z-index: 3; left: 50%; transform: translateX(-50%);
+  padding: 8px 16px; border: 1px solid #ffc76888; border-radius: 18px;
+  background: #19100cef; color: #ffe6ac; font-size: clamp(12px, 1.3vw, 17px);
+  font-variant-numeric: tabular-nums; text-align: center; width: max-content;
+  max-width: 90%; pointer-events: none;
+}
+
 /* Tours (src/ui/tourHud.ts). The buttons sit in the card's corners, so its radius is theirs plus the gap. The hotbar has nothing to offer on a tour. */
 body.is-tour .u-hotbar { display: none; }
 .u-tourcard { --r-in: 6px; --gap: 14px; position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; width: min(560px, calc(100vw - 32px)); padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); display: grid; gap: 8px; pointer-events: auto; }

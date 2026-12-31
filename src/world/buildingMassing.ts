@@ -753,6 +753,8 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   const brickMeters = (facadeBrick ? facade.textureMeters : undefined) ?? { width: F.bayWidth, height: F.floorHeight };
   const brickFinish = collegeFinish ?? (brick ? { data: brick, ...brickMeters, originY: baseY } : undefined);
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
+    // Keep the storefront footprint for collisions, but let the glass pavilion supply its walls and roof.
+    if (mass.broadway === "way/959201343") continue;
     yield;
     const start = baseY + (v.y0 ?? 0);
     const occupiedHeight = eaveY - start;

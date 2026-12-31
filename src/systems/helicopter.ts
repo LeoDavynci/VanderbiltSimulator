@@ -1,3 +1,4 @@
+import { stripCorrection } from "../../shared/broadway/playArea";
 import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { mixLevel } from "../core/mixer";
 import { type Scene, TransformNode, Vector3 } from "@babylonjs/core";
@@ -350,6 +351,8 @@ export class Helicopter implements System {
     const up = held("Space") - held("KeyC");
     const keys = { forward: (held("KeyW") - held("KeyS") * F.backShare) * free, strafe: (held("KeyD") - held("KeyA")) * free, up: up > 0 ? up * lift : up, boost: this.input.held("ShiftLeft") };
     const s = this.state = stepDrone(this.state, this.heading, keys, dt, this.ground(u, this.state.x, this.state.z), this.state, H);
+    const limit = stripCorrection(s.x, s.z);
+    if (limit) [s.x, s.z] = limit;
     u.drawn = { x: s.x, y: s.y, z: s.z, yaw: this.heading };
   }
 

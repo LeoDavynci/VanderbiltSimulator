@@ -1,6 +1,6 @@
 // The walkways behind Fifth + Broadway: open on foot from the lane to Commerce Street and to 5th Avenue, past tubs, benches and gates.
 import { describe, expect, it } from "vitest";
-import { ARCADE, BACK_WALL, bayAt, GATES, HALL_ID, OFFICE_ID, PASSAGE, STRINGS, TUBS } from "../../shared/broadway/fifthBack";
+import { ARCADE, BACK_WALL, bayAt, FIFTH_BACK, GATES, HALL_ID, OFFICE, OFFICE_ID, PASSAGE, STRINGS, TUBS } from "../../shared/broadway/fifthBack";
 import { street, toStreet } from "../../shared/broadway/frame";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { ARCADE_SLABS, fifthBackMesh, PASSAGE_SLABS } from "../../src/world/fifthBackMesh";
@@ -17,6 +17,23 @@ const walk = (from: P, to: P): unknown => {
 };
 
 describe("behind Fifth + Broadway", () => {
+  it("brings the office glass to Commerce and Fifth without crossing the roof garden", () => {
+    const lot = FIFTH_BACK.find(l => l.id === OFFICE_ID)!;
+    expect(OFFICE.tower.w[1]).toBeCloseTo(OFFICE.front-lot.depth);
+    expect(OFFICE.tower.u[1]).toBe(lot.u[1]);
+    expect(OFFICE.tower.u[0]).toBeGreaterThan(OFFICE.garden.u[1]);
+    expect(lot.blocks![0]!.y0).toBe(OFFICE.top);
+    expect(lot.blocks![0]!.top).toBe(91);
+  });
+  it("places one Nike mural at the lane turn and removes the duplicate Shake Shack", () => {
+    const shops = FIFTH_BACK.find(l => l.id === HALL_ID)!.flank!;
+    expect(shops.signs?.filter(s => s.art === "athleticMural")).toHaveLength(1);
+    expect(shops.doors?.some(d => d.name === "Nike")).toBe(true);
+    expect(shops.doors?.some(d => d.name === "Shake Shack")).toBe(false);
+  });
+  it("leaves the Commerce lobby accessible between the street trees and columns", () => {
+    expect(walk([-175.8,-163], [-175.8,-158.2])).not.toBeNull();
+  });
   it("lets two people walk side by side from the lane up to Commerce Street", () => { expect(walk([-223, -82], [-223, -160.5])).not.toBeNull(); });
   it("lets two people walk side by side from the lane to 5th Avenue", () => { expect(walk([-223, -95], [-134.4, -95.5])).not.toBeNull(); });
   it("keeps gates and lamps well over people", () => {

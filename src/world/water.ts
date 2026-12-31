@@ -1,3 +1,4 @@
+import { setPondLevel } from "./lake";
 // The Hyper style's water: the Village pool, Lake Watauga and the small ponds. Each is one flat sheet. The shader looks through it into a tiled basin
 // (or a muddy bed that gets deeper away from the shore), lays moving caustics on the bottom, and mirrors the scene above by how flat you look at it.
 import { DynamicTexture, MeshBuilder, MirrorTexture, Plane, ShaderMaterial, Texture, Vector2, Vector3, Vector4, Effect, type Mesh, type Scene } from "@babylonjs/core";
@@ -166,7 +167,9 @@ export class HyperWater implements System {
       const ink = ctx.getImageData(0, 0, w, h).data, step = Math.max(1, Math.floor(Math.max(w, h) / 80));
       for (let j = 0; j < h; j += step) for (let i = 0; i < w; i += step) if (ink[(j * w + i) * 4]! > 200) bed.push(this.heightAt(x0 + i / scale, z1 - j / scale));
       if (!bed.length) for (const [x, z] of p.points) bed.push(this.heightAt(x, z)); // smaller than the blur
-      this.add(p.id, (x0 + x1) / 2, (z0 + z1) / 2, p.id === LAKE.id ? LAKE.level : pondLevel(bed), 0, hw, hl, Math.min(W.lakeDepth, hw * 0.25), tex);
+      const level = p.id === LAKE.id ? LAKE.level : pondLevel(bed);
+      setPondLevel(p.id, level);
+      this.add(p.id, (x0 + x1) / 2, (z0 + z1) / 2, level, 0, hw, hl, Math.min(W.lakeDepth, hw * 0.25), tex);
     }
   }
 

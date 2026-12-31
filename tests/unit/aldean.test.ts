@@ -44,4 +44,8 @@ it("walks the outdoor deck from the stair door to the front rail and back", () =
   const route: [number,number][] = [[14.675,21.78],[14.675,8],[8,8],[8,1.5]];
   expect(outside(deck.y,route)).toBeCloseTo(deck.y,1);
   expect(outside(deck.y,route.reverse())).toBeCloseTo(deck.y,1);
+  // Pass the high-tops along the full right aisle, including the last chair near Broadway.
+  const aisle: [number,number][] = [[14.675,21.78],[14.675,1.5]];
+  expect(outside(deck.y,aisle)).toBeCloseTo(deck.y,1);
+  expect(outside(deck.y,aisle.reverse())).toBeCloseTo(deck.y,1);
 });

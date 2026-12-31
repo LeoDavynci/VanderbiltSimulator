@@ -14,6 +14,8 @@ import { mulberry32 } from "../props/ambientMath";
 import type { MeshData } from "../world/buildingGeometry";
 import { beatsAt, dancerAt, fogAt, partAt, type Hue } from "../world/luckyClub/show";
 import { ClubMusic, type Song } from "./clubMusic";
+import type { Pursuer } from "./barPursuit";
+import { pursuitPose } from "./pursuitPose";
 import { PeopleRenderer } from "./peopleRenderer";
 
 const S = CONFIG.luckyClub.show, TAU = Math.PI * 2;
@@ -44,6 +46,8 @@ export class ClubShow implements System {
 }
 
 export abstract class ClubRoom {
+  dancers: readonly Dancer[] = [];
+  pursuit: readonly Pursuer[] = [];
   skip = 0;
   protected readonly q = new Quaternion(); protected readonly root: TransformNode; protected frame = 0; private fell = -1;
   private readonly meshes: Mesh[] = []; private readonly materials: StandardMaterial[] = []; private readonly textures: DynamicTexture[] = []; private readonly nodes: TransformNode[] = [];
@@ -105,9 +109,17 @@ export abstract class ClubRoom {
   /** Everyone is posed at once, but only on every other frame. */
   private pose(all: readonly Dancer[], beat: number, calm: boolean): void {
     const eye = this.scene.activeCamera?.globalPosition, k = calm ? 0.5 : 1, rig = this.rig;
+    this.dancers = all;
     all.forEach((s, i) => {
-      const d = dancerAt(i, beat, calm), level = eye && Math.hypot(eye.x - s.x, eye.y - s.y, eye.z - s.z) < S.crowd.near ? 1 : 2, scale = 0.94 + 0.12 * ((i * 0.618) % 1); rig.root.scaling.setAll(scale); rig.place(s.x, s.y + (s.dj ? 0 : d.hop), s.z, s.yaw + (s.dj ? 0 : d.turn));
-      rig.apply(avatarPose({ mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: beat, climbT: 0, stride: strideLen(0), scale, seed: i, emote: d.armsUp && !s.dj ? { kind: "cheer", elapsed: loop("cheer", beat * k * Math.PI + i * 0.4) } : { kind: "dance", elapsed: loop("dance", beat * k * Math.PI + (i % 5) * 0.14) } }));
+      const runner = s.dj ? undefined : this.pursuit[i], at = runner && runner.next >= -1 ? runner : s;
+      const d = dancerAt(i, beat, calm), level = eye && Math.hypot(eye.x - at.x, eye.y - at.y, eye.z - at.z) < S.crowd.near ? 1 : 2, scale = 0.94 + 0.12 * ((i * 0.618) % 1); rig.root.scaling.setAll(scale);
+      if (runner && runner.next >= -1) {
+        rig.place(runner.x, runner.y, runner.z, runner.yaw);
+        rig.apply(pursuitPose(runner, beat, scale));
+      } else {
+        rig.place(s.x, s.y + (s.dj ? 0 : d.hop), s.z, s.yaw + (s.dj ? 0 : d.turn));
+        rig.apply(avatarPose({ mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: beat, climbT: 0, stride: strideLen(0), scale, seed: i, emote: d.armsUp && !s.dj ? { kind: "cheer", elapsed: loop("cheer", beat * k * Math.PI + i * 0.4) } : { kind: "dance", elapsed: loop("dance", beat * k * Math.PI + (i % 5) * 0.14) } }));
+      }
       rig.root.computeWorldMatrix(true); for (const n of this.joints) n.computeWorldMatrix(true); this.people.write(i, level, rig, { phone: false, umbrella: false });
     }); this.people.flush();
   }

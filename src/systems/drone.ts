@@ -1,3 +1,4 @@
+import { stripCorrection } from "../../shared/broadway/playArea";
 import { Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -95,6 +96,8 @@ export class Drone implements System {
     const act = this.walker.droneAct;
     if (act) { act.at = { x: this.state.x, z: this.state.z }; act.gaze = pilotGaze({ x: p.x, y: p.y, z: p.z }, { x: this.state.x, y: this.state.y, z: this.state.z, yaw: this.yaw }); }
     const s = this.state = stepDrone(this.state, this.yaw, keys, dt, this.heightAt(this.state.x, this.state.z), p);
+    const limit = stripCorrection(s.x, s.z);
+    if (limit) [s.x, s.z] = limit;
     m.position.set(s.x, s.y, s.z);
     this.flightSec += dt;
     const dist = Math.hypot(s.x - p.x, s.z - p.z);

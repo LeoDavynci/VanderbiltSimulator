@@ -36,6 +36,18 @@ it.each([["Kevin", buildHonkyTonk], ["Sir Loin", buildLuckyClub]] as const)("rid
   const game = new BullGame(scene, events, input, walker, () => seats, () => false);
   const frame = () => { furniture.update(); game.update(1 / 60); };
   try {
+    const outside = { ...player.pose };
+    for (const [distance, height, expected] of [
+      [1.95, 0.56, seat], [1.2, 0.12, seat], [0, 1.7, seat],
+      [1, 3, null], [1, -1, null], [3.1, 0, null],
+    ] as const) {
+      player.pose.z = seat.z - distance;
+      player.pose.y = seat.y + height;
+      furniture.update();
+      expect(player.sitting?.ride).toBe(expected?.ride);
+      player.stand();
+    }
+    player.pose = outside;
     frame();
     expect(player.sitting).toBe(seat);
     expect(scene.getMeshByName(name)?.getTotalVertices()).toBeGreaterThan(100);

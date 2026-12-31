@@ -12,6 +12,7 @@ export const CANDY_WIDTH = 8.6, CASA_WIDTH = 8.5, DEPTH = 33;
 export const WIDTH = CANDY_WIDTH + CASA_WIDTH;
 /** Where the candy shop's rear block starts: the roof deck lies in front of it. */
 export const DECK_BACK = 9.5;
+export const CASA_UMBRELLAS = [[1.85, 2.18], [6.55, 2.18], [6.55, 5.45]] as const;
 export const LEVEL: Readonly<Record<FloorId, number>> = { 1: 0, 2: 4.6, 3: 9.6 };
 export const CEILING: Readonly<Record<FloorId, number>> = { 1: 4.35, 2: 9.35, 3: 13.6 }; // heights above the sidewalk floor
 export const SLAB = 0.25;
@@ -57,7 +58,7 @@ export const WALLS: readonly Wall[] = [
   { floor: 1, dir: "b", at: 13.6, from: 21.4, to: DEPTH - 0.3, t: 0.14, low: "tile", high: "roses", openings: [{ kind: "door", from: 23.2, to: 24.3, head: 2.2, name: "Vaqueros" }, { kind: "door", from: 28.4, to: 29.5, head: 2.2, name: "Vaqueras" }] },
   { floor: 1, dir: "x", at: 26.9, from: PARTY + 0.2, to: 13.53, t: 0.14, low: "tile", high: "tile" },
   // ---- dining floor: both lots
-  { floor: 2, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "plaster", openings: [...window3([1.767, 4.3, 6.833], 1.9, 0.4, 2.5), ...window3([10.317, 12.85, 15.383], 1.15, 0.4, 3.1)] },
+  { floor: 2, dir: "x", at: 0.15, from: 0, to: WIDTH, t: 0.3, low: "dark", high: "plaster", openings: [...window3([1.767, 4.3, 6.833], 1.9, 0.4, 3.25), ...window3([10.317, 12.85, 15.383], 1.15, 0.4, 3.1)] },
   { floor: 2, dir: "b", at: IN / 2, from: 0, to: DEPTH, t: IN, low: "dark", high: "roses" },
   { floor: 2, dir: "b", at: WIDTH - IN / 2, from: 0, to: DEPTH, t: IN, low: "brick", high: "dark" },
   { floor: 2, dir: "x", at: DEPTH - 0.15, from: 0, to: WIDTH, t: 0.3, low: "roses", high: "dark" },
@@ -71,7 +72,7 @@ export const WALLS: readonly Wall[] = [
   { floor: 3, dir: "b", at: WIDTH - IN / 2, from: 0, to: DEPTH, t: IN, low: "roses", high: "dark" },
   { floor: 3, dir: "x", at: DEPTH - 0.15, from: 0, to: WIDTH, t: 0.3, low: "damask", high: "dark" },
   { floor: 3, dir: "b", at: IN / 2, from: DECK_BACK, to: DEPTH, t: IN, low: "dark", high: "damask" },
-  { floor: 3, dir: "x", at: DECK_BACK + 0.15, from: 0, to: PARTY - 0.2, t: 0.3, low: "dark", high: "brick", openings: [{ kind: "window", from: 0.5, to: 2.7, sill: 1.4, head: 3.4 }, exitGap("deck"), { kind: "window", from: 5.9, to: 8.1, sill: 1.4, head: 3.4 }] },
+  { floor: 3, dir: "x", at: DECK_BACK + 0.15, from: 0, to: PARTY - 0.2, t: 0.3, low: "dark", high: "brick", openings: [{ kind: "window", from: 0.37, to: 3.23, sill: 0.31, head: 2.48 }, exitGap("deck"), { kind: "window", from: 5.37, to: 8.23, sill: 0.31, head: 2.48 }] },
   { floor: 3, dir: "b", at: PARTY, from: 0.3, to: DEPTH - 0.3, t: 0.4, low: "damask", high: "roses", openings: [{ kind: "arch", from: 11.6, to: 14.4, head: 2.9 }, { kind: "arch", from: 25.6, to: 28.4, head: 2.9 }] },
   { floor: 3, dir: "x", at: 20.4, from: IN, to: PARTY - 0.2, t: 0.2, low: "brick", high: "damask", openings: [{ kind: "arch", from: 3.1, to: 5.5, head: 2.9 }] },
 ];

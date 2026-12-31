@@ -1,9 +1,12 @@
 /** In wheel order, clockwise from the top. */
 export const WHEEL_EMOTES = ["wave", "tongue", "cheer", "dance", "point", "laugh", "crawl", "sixSeven", "scuba", "aura"] as const;
 /** The wheel's and those the game plays itself. The network codes them by this order, so only ever add to the end. */
-export const EMOTES = ["wave", "clap", "cheer", "dance", "point", "laugh", "crawl", "sixSeven", "feedToss", "feedHand", "kick", "scuba", "tongue", "aura"] as const;
+export const EMOTES = ["wave", "clap", "cheer", "dance", "point", "laugh", "crawl", "sixSeven", "feedToss", "feedHand", "kick", "scuba", "tongue", "aura", "breakdance", "floss", "fratFlick", "griddy"] as const;
 export type Emote = typeof EMOTES[number];
-export const EMOTE_LABELS: Readonly<Record<typeof WHEEL_EMOTES[number], string>> = {
+export const BROADWAY_EMOTES = ["breakdance", "floss", "fratFlick", "dance", "griddy", "cheer", "wave", "sixSeven", "laugh", "aura"] as const;
+export const isDance = (kind?: Emote): boolean => kind === "dance" || kind === "breakdance" || kind === "floss" || kind === "fratFlick" || kind === "griddy";
+export const EMOTE_LABELS: Readonly<Record<typeof WHEEL_EMOTES[number] | typeof BROADWAY_EMOTES[number], string>> = {
+  breakdance: "Windmill", floss: "Floss", fratFlick: "Frat flick", griddy: "Griddy",
   wave: "Wave", tongue: "Pat", cheer: "Cheer", dance: "Dance", point: "Point", laugh: "Laugh", crawl: "All fours", sixSeven: "6-7", scuba: "Scuba", aura: "Aura farm",
 };
 

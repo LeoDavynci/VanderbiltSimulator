@@ -167,6 +167,7 @@ export class TestLot implements System, LocalBlast {
     PIECES.forEach((p, i) => { if (!p.sign) return; const mesh = this.board(`testLot_sign${i}`, p.sign, p.t); mesh.parent = this.root; mesh.rotationQuaternion = Quaternion.Identity(); this.signs.push({ mesh, i }); });
     const wood = this.material("wood");
     BOARDS.forEach(({ at, sign }, i) => {
+      if (i < 2) return; // the wagon no longer takes players beyond the strip
       const mesh = this.board(`testLot_board${i}`, { ...sign, x: 0, y: 0 }, 0.1), y = this.heightAt(at.x, at.z); mesh.position.set(at.x, y + sign.y + sign.h / 2, at.z); mesh.rotation.y = at.yaw - Math.PI / 2;
       for (const e of [-1, 1]) { const post = MeshBuilder.CreateBox("testLot_post", { width: 0.12, depth: 0.12, height: sign.y + sign.h + 0.5 }, this.scene); post.parent = mesh; post.position.set(-0.1, -sign.h / 2 - sign.y + (sign.y + sign.h + 0.5) / 2 - 0.4, e * (sign.w / 2 - 0.15)); post.material = wood; post.isPickable = false; }
     });

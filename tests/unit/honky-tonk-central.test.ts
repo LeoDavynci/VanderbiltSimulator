@@ -1,4 +1,6 @@
 import { walkInterior } from "../support/walk";
+import { buildings, lotAt, site, specs } from "../support/broadwayScene";
+import { pointInPolygon } from "../../src/props/streetProps";
 import { describe, expect, it } from "vitest";
 import { street } from "../../shared/broadway/frame";
 import { LOTS, lotPoint } from "../../shared/broadway/lots";
@@ -27,6 +29,18 @@ function flood(floor: FloorId, start: readonly [number, number], radius: number,
 const START: Record<FloorId, readonly [number, number]> = { 1: [13, 1.4], 2: [18.4, 33.7], 3: [18.2, 24.4] };
 
 describe("Honky Tonk Central plan", () => {
+  it("keeps the angled entry on the mapped corner and connects it to the front room", () => {
+    const building = buildings.find(b => b.id === CENTRAL_LOT)!;
+    expect(building.footprint).toHaveLength(5);
+    expect(specs.get(CENTRAL_LOT)?.massing?.volumes[0]?.outline).toHaveLength(5);
+    const corner = site(CENTRAL_LOT).doors.find(d => d.visual === false)!;
+    const [x,z] = lotAt(central, 11.5, 2.5);
+    expect(Math.hypot(corner.x - x, corner.z - z)).toBeLessThan(0.2);
+    expect(pointInPolygon(...lotAt(central, 12.5, 1.5), building.footprint)).toBe(false);
+    expect(pointInPolygon(...lotAt(central, 10.5, 3.5), building.footprint)).toBe(true);
+    expect(exitFor(corner)).toBe("front");
+    expect(built.spawn(corner)).toEqual(built.spawn(site(CENTRAL_LOT).doors[0]!));
+  });
   it("has its doors where the outside has them", () => {
     const at = (id: string): (typeof EXITS)[number] => EXITS.find((e) => e.id === id)!, front = central.doors[0]!, side = annex.doors[0]!;
     expect(at("front").x - ANNEX_WIDTH).toBeCloseTo(front.x, 3); expect(at("front").width).toBe(front.w); expect(at("front").height).toBe(front.h); expect(at("side").x).toBeCloseTo(side.x, 3); expect(at("side").width).toBe(side.w); expect(at("side").height).toBe(side.h);

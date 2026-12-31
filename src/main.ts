@@ -3,6 +3,7 @@ import { plantGateController } from "./systems/plantGates";
 import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
+import { BROADWAY_EMOTES, isDance } from "./player/emotes";
 import { EmoteWheel } from "./ui/emoteWheel";
 import { Color3, Color4, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { chunkOf } from "../shared/coords";
@@ -20,7 +21,7 @@ import { Walker } from "./player/walker";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { Unstick } from "./systems/unstick";
 import { TestLot } from "./systems/testLot";
-import { WAGONS } from "../shared/broadway/testLot";
+import { stripCorrection } from "../shared/broadway/playArea";
 import { tourTrafficRoad } from "./props/broadwayTours";
 import { PartyTours } from "./systems/partyTours";
 import { campusStops, Shuttle } from "./systems/shuttle";
@@ -233,6 +234,7 @@ import { distToFootprint, LandmarkDiscovery } from "./systems/landmarks";
 import { houseWomen } from "./props/campusPlaces";
 import { StatsTracker } from "./systems/stats";
 import { ResumePoint } from "./systems/resumePoint";
+import { BarFight } from "./systems/barFight";
 import { ClubShow } from "./systems/clubRoom";
 import { LUCKY_VENUE } from "./systems/luckyShow";
 import { BullGame } from "./systems/bullGame";
@@ -376,6 +378,7 @@ const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x
 helicopter.attach(net);
 let cafe: Cafe | undefined;
 const hintCtx = (): HintCtx => ({ inHand: cafe?.inHand,
+  broadway: downtown(walker.body.position.x),
   broadwaySeat: walker.sitting && downtown(walker.body.position.x) ? (walker.sitting.ride ? "bull" : walker.sitting.tour ? "tour" : "chair") : undefined,
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: tour ? undefined : (lawnGames?.state === "playing" || !walker.inGame() ? lawnGames?.state : undefined), spike: spikeball?.playing, pong: beerPong?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
@@ -426,10 +429,21 @@ if (!mobile) {
   game.add(new EmoteWheel(
     () => input.active && walker.canSit && walker.kart === null && !basketball?.playing && !discGolf?.playing && !frisbeeOn() && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
     (emote) => walker.playEmote(emote),
+    () => downtown(walker.body.position.x),
   ));
 }
 const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.aiming ?? false }));
-if (mobile) game.add({ update: () => touch.refresh() });
+if (mobile) {
+  const dances = BROADWAY_EMOTES.filter(isDance);
+  let next = 0;
+  game.add({ update: () => {
+    touch.refresh();
+    if (input.pressed(CONFIG.emotes.key) && downtown(walker.body.position.x) && walker.canSit && !walker.sitting) {
+      walker.playEmote(dances[next]!);
+      next = (next + 1) % dances.length;
+    }
+  } });
+}
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false, () => (basketball?.playing || discGolf?.playing || frisbeeOn()) ?? false, () => walker.enabled && !drone?.active && helicopter.seat === "none"));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
@@ -444,8 +458,7 @@ const stillPlease = window.matchMedia("(prefers-reduced-motion: reduce)");
 const clubShow = game.add(new ClubShow(scene, { events: game.events, input, walker }, save.settings.volume * mixLevel(save.settings.mix, "crowd"), [LUCKY_VENUE], { building: () => buildingAccess.currentBuilding, calm: () => walker.reduceMotion || stillPlease.matches })); // the club downtown
 if (import.meta.env.DEV) Object.assign(window, { clubShow });
 const shuttle = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true)); // before Rides, which reads E too
-const wagon = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true, WAGONS)); // Broadway to the demolition lot
-if (import.meta.env.DEV) Object.assign(window, { shuttle, wagon });
+if (import.meta.env.DEV) Object.assign(window, { shuttle });
 let football: FootballGame | undefined;
 let unstick: Unstick | undefined; // needs the terrain and buildings
 let walkOnFoot: (() => void) | undefined; // out of any ride, drone or squirrel; set once the hotbar exists
@@ -453,7 +466,7 @@ let spawnTargets: SpawnTargets | undefined; // set once the traffic and rides ex
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null, districts: readonly DistrictMap[] = [];
 /** Open ground near a place, in whichever district it lies, not only the one the player is in. */
-const openGround = (x: number, z: number): { x: number; z: number } | null => { const m = districts.find((q) => q.far === downtown(x)); return m?.data.landing(x, z, (px, pz) => chunkAvailable(m.open, px, pz)) ?? null; };
+const openGround = (x: number, z: number): { x: number; z: number } | null => { const m = districts.find((q) => q.far === downtown(x)); return m?.data.landing(x, z, (px, pz) => !stripCorrection(px, pz) && chunkAvailable(m.open, px, pz)) ?? null; };
 const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
 hud.minimap.waypoint = () => waypoints.current;
 const route = game.add(new Route(game.events, () => walker.body.position, () => !walker.indoors)); // the golden GPS line to the waypoint
@@ -681,7 +694,7 @@ const speedRun = (): boolean => race.running || (solo.modes?.racing ?? false);
 /** Any game is on, so the rest of the world offers nothing until it ends. A new game must be in here. onFootOnly is tag, volleyball, spikeball and beer pong; a seat with a ride is a bull. */
 const inGame = (): boolean => speedRun() || walker.kart !== null || dash.running || walker.onFootOnly || fieldGoal.playing || (discGolf?.playing ?? false) || (basketball?.playing ?? false) || sportPlaying() || (solo.snow?.playing ?? false) || !!walker.sitting?.ride;
 walker.inGame = inGame;
-shuttle.allowed = wagon.allowed = () => !inGame() && helicopter.seat === "none";
+shuttle.allowed = () => !inGame() && helicopter.seat === "none";
 const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   allowed: freeToPlay,
   talking: () => walker.talkingTo !== null,
@@ -1029,7 +1042,7 @@ async function prepareWorld(): Promise<void> {
       if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); }
     } });
     game.add(new SafeGround(walker, open, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
-    unstick = game.add(new Unstick(walker, (x, z) => chunkAvailable(open, x, z) && !city?.insideBlock(x, z) && !map?.some((m) => m.data.insideBuilding(x, z)), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
+    unstick = game.add(new Unstick(walker, (x, z) => !stripCorrection(x, z) && chunkAvailable(open, x, z) && !city?.insideBlock(x, z) && !map?.some((m) => m.data.insideBuilding(x, z)), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
     if (map?.length) { // the map of the district the player stands in
       districts = map;
       for (const m of map) m.data.discovered = (name) => discovery.knows(name);
@@ -1216,8 +1229,15 @@ async function prepareWorld(): Promise<void> {
       : input.pressed("KeyB") ? actions.eat() : null;
     if (body) game.events.emit("toast", { title: "Squirrel business", body });
   } });
-  walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z) ?? professors?.inReach(x, y, z) ?? null; // other players and professors are fair game too
-  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, walker.pose.y, z, yaw, move) || (professors?.punch(x, walker.pose.y, z, yaw, move) ?? false)) game.events.emit("bop", { slap: move === 2, mine: true }); };
+  walker.punchTarget = (x, y, z) => barFight.inReach(x, y, z) ?? net.inReach(x, y, z) ?? crowd.inReach(x, y, z) ?? professors?.inReach(x, y, z) ?? null;
+  walker.onPunch = (x, z, yaw, move) => {
+    const y = walker.pose.y;
+    if (!barFight.punch({ x, y, z }, yaw)) {
+      if (net.strike(x, y, z, yaw, move, P.punch.reach, P.punch.coneCos)) barFight.start();
+      else if (!crowd.punch(x, y, z, yaw, move) && !professors?.punch(x, y, z, yaw, move)) return;
+    }
+    game.events.emit("bop", { slap: move === 2, mine: true });
+  };
   walker.onMountedHit = (x, y, z, yaw, move) => {
     const M = P.mountedStrike;
     if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move) || (professors?.mountedHit(x, y, z, yaw, move) ?? false)) {
@@ -1303,6 +1323,7 @@ async function prepareWorld(): Promise<void> {
   const roomPeople = game.add(new RoomPeople(scene,
     () => walker.indoors ? buildingAccess.publicSeats : buildingAccess.rooftopSeats,
     () => walker.indoors || buildingAccess.rooftopSeats.length > 0, () => walker.body.position));
+  const barFight = game.add(new BarFight(scene, walker, buildingAccess, clubShow, roomPeople, game.events));
   const court = HOOP_SITES.find((h) => h.indoor)?.indoor;
   const strollers = game.add(new RoomStrollers(scene, {
     room: () => (kartHall() || buildingAccess.moving && !walker.indoors ? null : buildingAccess.layout), // the kart hall is a race track
@@ -1372,7 +1393,7 @@ async function prepareWorld(): Promise<void> {
     input, events: game.events, people: moveIn.people(talking[1].talkPeople(crowd, professors, () => walker.indoors)), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
     face: (at) => { walker.talkingTo = at; }, portrait,
     player: () => (!walker.enabled || inGame() ||document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
-      ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
+      ...walker.pose, dancing: isDance(walker.netState.emote), flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
     }),
   }));
   seatOccupied = (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z)));
