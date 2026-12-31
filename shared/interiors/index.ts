@@ -1,22 +1,24 @@
-import { EBI_RESIDENCE } from "./ebi";
 // Every interior written as a plan. Adding one here puts it in the game and under the shared checks.
 import type { InteriorPlan } from "../interiorPlan";
 import { CALHOUN_INTERIOR } from "./calhoun";
 import { CHAFFIN_FLATS } from "./chaffin";
 import { CHAFFIN_TOWNHOUSES } from "./chaffinTown";
 import { COOK_OUT_INTERIOR } from "./cookOut";
+import { EBI_RESIDENCE } from "./ebi";
 import { ESB_INTERIOR } from "./esb";
 import { FEATHERINGILL_INTERIOR } from "./featheringill";
 import { FURMAN_INTERIOR } from "./furman";
 import { GARLAND_INTERIOR } from "./garland";
 import { MEMORIAL_INTERIOR } from "./memorial";
+import { NEELY_INTERIOR } from "./neely";
 import { RAND_SARRATT_INTERIOR } from "./randSarratt";
 import { STEVENSON_INTERIOR } from "./stevenson";
 import { SUTHERLAND_INTERIOR } from "./sutherland";
 import { TURNER_HALL_INTERIOR } from "./turnerHall";
 
 export const INTERIOR_PLANS: readonly InteriorPlan[] = [
-  TURNER_HALL_INTERIOR,
-  ...CHAFFIN_FLATS, ...CHAFFIN_TOWNHOUSES, COOK_OUT_INTERIOR, FEATHERINGILL_INTERIOR,
-  GARLAND_INTERIOR, CALHOUN_INTERIOR, FURMAN_INTERIOR, MEMORIAL_INTERIOR, STEVENSON_INTERIOR, ESB_INTERIOR, EBI_RESIDENCE, SUTHERLAND_INTERIOR, RAND_SARRATT_INTERIOR,
+  TURNER_HALL_INTERIOR, ...CHAFFIN_FLATS, ...CHAFFIN_TOWNHOUSES, COOK_OUT_INTERIOR,
+  FEATHERINGILL_INTERIOR, GARLAND_INTERIOR, CALHOUN_INTERIOR, FURMAN_INTERIOR,
+  MEMORIAL_INTERIOR, STEVENSON_INTERIOR, ESB_INTERIOR, EBI_RESIDENCE,
+  SUTHERLAND_INTERIOR, RAND_SARRATT_INTERIOR, NEELY_INTERIOR,
 ];
