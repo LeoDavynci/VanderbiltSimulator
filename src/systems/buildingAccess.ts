@@ -158,6 +158,12 @@ INTERIORS[CONFIG.kirklandInterior.buildingId] = {
   load: loadKirkland,
   lightColor: [1.0, 0.93, 0.8],
 };
+INTERIORS[CONFIG.stAugustineInterior.buildingId] = {
+  name: "stAugustineInterior",
+  elevation: CONFIG.stAugustineInterior.elevation,
+  load: lazyBuilder(() => import("../world/stAugustineInterior").then((m) => m.buildStAugustineInterior)),
+  lightColor: CONFIG.stAugustineInterior.lightColor,
+};
 const loadMayfield = lazyBuilder(() => import("../world/mayfieldInterior").then((m) => m.buildMayfieldInterior));
 for (const id of CONFIG.mayfieldInterior.blocks) {
   INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, load: loadMayfield, lightColor: CONFIG.mayfieldInterior.lightColor };
