@@ -1186,6 +1186,7 @@ async function prepareWorld(): Promise<void> {
     baseOf: (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; },
     allowed: () => freeToPlay() && !inGame() && walker.talkingTo === null && !walker.swimming,
     tipsy, cookOut: goToCookOut, net,
+    pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } },
   }));
   colliders.addDynamic(beerPong.peopleSource);
   if (import.meta.env.DEV) Object.assign(window, { beerPong, tipsy, passOut, goToCookOut });

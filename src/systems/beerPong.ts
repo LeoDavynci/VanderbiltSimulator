@@ -18,7 +18,7 @@ import type { Walker } from "../player/walker";
 import type { MatchHost, MatchState } from "../net/matches";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle } from "../props/colliders";
-import { BeerPong as Rules, greenZone, meterAt, type Side, type Spot } from "../sim/beerPong";
+import { BeerPong as Rules, greenZone, meterAt, type PongLevel, type Side, type Spot } from "../sim/beerPong";
 import { pongView, remark, type PongNow } from "../sim/beerPongView";
 import { camShare } from "../sim/volleyView";
 import { isTouchDevice } from "../ui/touch";
@@ -35,6 +35,7 @@ export interface PongHost {
   tipsy: Tipsy;
   cookOut: () => void; // passes out, and wakes up at Cook Out. The game goes on until leave(), so the table stays as it is while we fall
   net?: MatchHost;
+  pointer?: { release(): void; capture(): void }; // frees the mouse for the difficulty choice and takes it back
 }
 
 interface Mood { kind: Emote; t: number; sec: number }
@@ -73,6 +74,8 @@ export class BeerPong implements System {
   private prompt = "";
   private time = 0;
   private joinedTable = -1;
+  private level: PongLevel = "easy"; // the last one picked
+  private picking: V3 | null = null; // where we stood when the difficulty choice opened
   private mySeat = -1;
   private opponentId = 0;
   private aimSendT = 0;
@@ -83,7 +86,8 @@ export class BeerPong implements System {
 
   constructor(private readonly scene: Scene, private readonly events: EventBus, private readonly input: Input, private readonly walker: Walker, private readonly host: PongHost, private readonly rnd: () => number = Math.random) {
     events.on("modeStarted", ({ kind }) => { if (kind !== "beerPong") this.leave(kind !== "tag"); }); // tag has already set its own on foot rule
-    events.on("screenChanged", ({ screen }) => { if (screen === "title") this.leave(); });
+    events.on("screenChanged", ({ screen }) => { if (screen === "title") { this.pick(false); this.leave(); } });
+    events.on("pongLevel", ({ level }) => { const l = this.picking; if (!l) return; this.level = level; this.pick(false); this.host.pointer?.capture(); this.start(l); });
     host.net?.setMatchHandler("pong", {
       onState: (s) => this.onMatchState(s),
       onEvent: (spot, id, ev) => this.onMatchEvent(spot, id, ev),
@@ -128,6 +132,7 @@ export class BeerPong implements System {
   private pack(): void {
     if (this.table < 0) return;
     this.say("");
+    this.pick(false);
     this.props!.hide();
     for (let i = 0; i < this.looks.length; i++) this.crew!.people.hide(i);
     this.crew!.people.flush();
@@ -195,9 +200,19 @@ export class BeerPong implements System {
     const l = toLocal(this.frame, this.walker.pose), here = Math.hypot(l.x, l.z) < P.joinM && Math.abs(l.y) < 0.9 && this.host.allowed();
     const m = this.host.net?.matchOf("pong", this.table), full = !!m && !m.seats.includes(null);
     const label = full ? "Beer pong table full (2/2)" : m?.host && this.host.net ? `Play beer pong with ${this.host.net.nameOf(m.host)}` : `Play beer pong with ${this.name}`;
-    this.say(here ? label : "");
+    this.say(here && !this.picking ? label : "");
     this.draw([]);
-    if (here && !full && this.input.pressed(P.joinKey)) this.start(l);
+    if (this.picking) { if (!here || this.input.pressed(P.leaveKey)) this.pick(false); return; }
+    if (here && !full && this.input.pressed(P.joinKey)) { if (m?.host && this.host.net) this.start(l); else this.pick(true, l); } // someone real is waiting: no computer to set
+  }
+
+  /** Opens or closes the Easy, Medium, Hard choice. */
+  private pick(open: boolean, at: V3 | null = null): void {
+    if (!open && !this.picking) return;
+    this.picking = open ? at : null;
+    document.body.classList.toggle("is-pong-pick", open); // the menus ignore the mouse coming free
+    this.events.emit("pongPick", { level: open ? this.level : null });
+    if (open) this.host.pointer?.release(); // Never mind leaves it free: a click on the game takes it back
   }
 
   // ---- a game ----
@@ -242,6 +257,7 @@ export class BeerPong implements System {
     this.game = new Rules(this.game!.top, rng);
     this.game.turn = firstTurn;
     this.game.manualSide1 = this.opponentId > 0;
+    this.game.level = this.level;
     this.aimSendT = 0;
     this.charge = -1;
     this.said = null;

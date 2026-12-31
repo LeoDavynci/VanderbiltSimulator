@@ -1,4 +1,5 @@
 import type { EventBus } from "../core/events";
+import type { PongLevel } from "../sim/beerPong";
 import { el, uiRoot } from "./dom";
 import { celebrate } from "./kickHud";
 import { sportButton } from "./sportBar";
@@ -7,7 +8,9 @@ import { isTouchDevice } from "./touch";
 /** The card at the end of a beer pong game. */
 export interface PongCard { won: boolean; body: string; stats: readonly (readonly [string, string])[] }
 
-/** What the volleyball bar does not show of beer pong: the win and lose card. */
+const LEVELS: readonly (readonly [PongLevel, string])[] = [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]];
+
+/** What the volleyball bar does not show of beer pong: the difficulty choice and the win and lose card. */
 export function addPongHud(events: EventBus, calm: () => boolean): void {
   const card = el("div", "u-panel u-pong-card", "", uiRoot());
   card.setAttribute("role", "status");
@@ -15,6 +18,25 @@ export function addPongHud(events: EventBus, calm: () => boolean): void {
   sportButton(row, "KeyE", "E", "Rematch").classList.add("primary");
   sportButton(row, "KeyL", "L", isTouchDevice() ? "Leave" : "Walk away");
   card.hidden = true;
+  const pick = el("div", "u-panel u-pong-card", "", uiRoot());
+  pick.setAttribute("role", "dialog"); pick.setAttribute("aria-label", "Beer pong difficulty");
+  el("div", "u-pong-title", "HOW GOOD?", pick);
+  el("p", "", "Pick how well the other end of the table throws.", pick);
+  const levels = el("div", "u-pong-row", "", pick);
+  const picks = LEVELS.map(([level, label]) => {
+    const b = el("button", "u-btn", label, levels);
+    b.type = "button";
+    b.onpointerdown = (e) => e.stopPropagation();
+    b.onclick = () => events.emit("pongLevel", { level });
+    return b;
+  });
+  const back = el("div", "u-pong-row", "", pick);
+  sportButton(back, "KeyL", "L", "Never mind");
+  pick.hidden = true;
+  events.on("pongPick", ({ level }) => {
+    pick.hidden = !level;
+    picks.forEach((b, i) => { const on = LEVELS[i]![0] === level; b.classList.toggle("primary", on); if (on) b.focus(); });
+  });
   events.on("pongCard", ({ card: c }) => {
     card.hidden = !c;
     if (!c) return;
