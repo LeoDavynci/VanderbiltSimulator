@@ -4220,6 +4220,25 @@ export const CONFIG = {
     stairColor: [0.62, 0.6, 0.56, 1],
     lampColor: [1, 0.95, 0.82, 1],
   },
+  // St. Augustine's Chapel interior: one room, laid out in shared/stAugustinePlan.ts.
+  stAugustineInterior: {
+    buildingId: "way/544597198",
+    elevation: 2900,
+    grid: 59.2,
+    spawnStep: 1.2,
+    lightColor: [1, 0.87, 0.68] as const,
+    lightRange: 9,
+    lightIntensity: 0.52,
+    fill: { u: -260.2, y: 4.2, range: 9, intensity: 0.32, color: [1, 0.98, 0.94] as const }, // daylight over the altar
+    colors: {
+      concrete: [0.4, 0.31, 0.16, 1] as const, roofWood: [0.5, 0.22, 0.085, 1] as const, ribWood: [0.64, 0.35, 0.13, 1] as const, sillWood: [0.6, 0.34, 0.15, 1] as const,
+      maplePlank: [0.8, 0.62, 0.41, 1] as const, brick: [0.45, 0.29, 0.23, 1] as const, plaster: [0.93, 0.93, 0.9, 1] as const, cream: [0.9, 0.84, 0.7, 1] as const, sage: [0.7, 0.71, 0.61, 1] as const,
+      pewWood: [0.52, 0.27, 0.18, 1] as const, logWood: [0.68, 0.57, 0.42, 1] as const, darkWood: [0.22, 0.11, 0.07, 1] as const, podiumWood: [0.4, 0.15, 0.08, 1] as const,
+      iron: [0.12, 0.11, 0.1, 1] as const, black: [0.05, 0.05, 0.055, 1] as const, ivory: [0.92, 0.9, 0.84, 1] as const, grilleFabric: [0.5, 0.45, 0.32, 1] as const,
+      linenFabric: [0.72, 0.71, 0.68, 1] as const, seamFabric: [0.5, 0.49, 0.47, 1] as const, leadMetal: [0.66, 0.67, 0.66, 1] as const, purpleCushion: [0.17, 0.07, 0.25, 1] as const, redCushion: [0.55, 0.14, 0.13, 1] as const, greenCushion: [0.07, 0.28, 0.25, 1] as const,
+      gold: [0.78, 0.62, 0.2, 1] as const, pink: [0.9, 0.3, 0.5, 1] as const, leaf: [0.2, 0.38, 0.16, 1] as const, lamp: [1, 0.93, 0.76, 1] as const,
+    },
+  },
   // K1 Speed Nashville (shared/k1Track.ts has the track). Sizes from the venue's videos and gallery, heights are estimates.
   k1Hall: {
     barrier: {
