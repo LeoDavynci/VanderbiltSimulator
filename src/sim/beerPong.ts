@@ -30,8 +30,10 @@ export function rackSpots(n: number, side: Side): Spot[] {
 /** How far a throw with the meter at p comes down, and the meter for a distance. */
 export const powerDist = (p: number): number => W.near + (W.far - W.near) * p;
 export const distPower = (d: number): number => (d - W.near) / (W.far - W.near);
-/** The green part of the meter for a throw at something so far away. */
-export const greenZone = (d: number): { from: number; to: number } => ({ from: clamp(distPower(d - W.okM), 0, 1), to: clamp(distPower(d + W.okM), 0, 1) });
+/** A knob of the throw for someone who has drunk this many cups: its sober value, moving to its last cup one, so the one behind gets an easier throw. */
+export const byDrunk = ([sober, last]: readonly [number, number], drunk: number): number => sober + (last - sober) * clamp(drunk / 9, 0, 1);
+/** The green part of the meter for a throw at something so far away, by someone who has drunk this many cups. */
+export const greenZone = (d: number, drunk = 0): { from: number; to: number } => { const ok = byDrunk(W.okM, drunk); return { from: clamp(distPower(d - ok), 0, 1), to: clamp(distPower(d + ok), 0, 1) }; };
 /** The meter after t seconds of holding: up to full, back to empty, and again. */
 export const meterAt = (t: number): number => { const k = (t / W.chargeSec) % 2; return k > 1 ? 2 - k : k; };
 
@@ -98,8 +100,8 @@ export class BeerPong {
 
   /** A ball that would come down close to a cup is helped a little of the way in. */
   private led(p: Spot, target: Side): Spot {
-    const near = this.standing(target).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null);
-    return near && flat(near, p) < W.pullM ? { x: p.x + (near.x - p.x) * W.pull, z: p.z + (near.z - p.z) * W.pull } : p;
+    const near = this.standing(target).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null), drunk = this.drunk[1 - target]!, pull = byDrunk(W.pull, drunk);
+    return near && flat(near, p) < byDrunk(W.pullM, drunk) ? { x: p.x + (near.x - p.x) * pull, z: p.z + (near.z - p.z) * pull } : p;
   }
 
   private release(at: Spot): void {
@@ -107,10 +109,10 @@ export class BeerPong {
     this.go("release");
   }
 
-  /** The computer picks a cup, and misses it the way people do: mostly long or short, worse when drunk or well ahead, better after a miss. */
+  /** The computer picks a cup, and misses it the way people do: mostly long or short, worse when sober or well ahead, better after a miss. */
   private computer(): void {
     const cups = this.standing(0), c = cups[Math.floor(this.rnd() * cups.length)]!, lead = Math.max(0, this.standing(1).length - cups.length - 2);
-    const off = (1 + A.drunk * this.drunk[1] + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1);
+    const off = byDrunk(A.drunk, this.drunk[1]) * (1 + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1);
     this.release({ x: c.x + gauss(this.rnd) * A.wide * off, z: c.z + gauss(this.rnd) * A.long * off });
   }
 

@@ -2688,11 +2688,11 @@ export const CONFIG = {
     // rimR, baseR: inside radius at the top and the foot. rim: how round the lip is. gap, row: between cups side by side and row to row. mid: from the middle of the table to the middle of a rack. fill: of the drink
     cup: { h: 0.12, rimR: 0.047, baseR: 0.031, rim: 0.003, gap: 0.104, row: 0.097, mid: 0.92, bounce: 0.42, fill: 0.4, wobbleSec: 0.35, wobble: 0.16 },
     perTurn: 2, rerackAt: [6, 3], // throws in a turn, both in gives them back. Racks close up once so few cups are left
-    // A throw leaves from here, at this angle. near, far: how far an empty and a full meter reach. chargeSec: to fill it, then it empties again. okM: how much too far or too short the green covers. pullM, pull: a ball coming down this near a cup is led this share of the way to it
-    throw: { from: [0.13, 1.62, -1.2] as const, angle: 0.88, near: 1.5, far: 2.9, chargeSec: 1.35, okM: 0.045, pullM: 0.075, pull: 0.6, releaseSec: 0.13, settleSec: 0.75 },
+    // A throw leaves from here, at this angle. near, far: how far an empty and a full meter reach. chargeSec: to fill it, then it empties again. okM: how much too far or too short the green covers. pullM, pull: a ball coming down this near a cup is led this share of the way to it. Each of those three goes from sober to the last cup drunk, so whoever falls behind can come back
+    throw: { from: [0.13, 1.62, -1.2] as const, angle: 0.88, near: 1.5, far: 2.9, chargeSec: 1.35, okM: [0.035, 0.07] as const, pullM: [0.06, 0.11] as const, pull: [0.5, 0.75] as const, releaseSec: 0.13, settleSec: 0.75 },
     aim: { x: 0.36, z: [0.6, 1.2] as const, sway: 0.075, swayRate: [1.7, 2.3] as const, ringR: 0.045 }, // how far from the middle a throw can be aimed. sway: how far the mark drifts with everything drunk
-    // The one across the table. long, wide: usual miss along and across. wild: odds of an awful one, that many times worse. drunk: worse by this share a cup. learn: a miss makes the next one this much better. ahead: worse by this share for every cup they lead by past two
-    ai: { thinkSec: [0.7, 1.5] as const, windSec: 0.75, long: 0.058, wide: 0.034, wild: { odds: 0.08, by: 3 }, drunk: 0.05, learn: 0.2, ahead: 0.12 },
+    // The one across the table. long, wide: usual miss along and across. wild: odds of an awful one, that many times worse. drunk: their misses times this, sober to the last cup drunk. learn: a miss makes the next one this much better. ahead: worse by this share for every cup they lead by past two
+    ai: { thinkSec: [0.7, 1.5] as const, windSec: 0.75, long: 0.058, wide: 0.034, wild: { odds: 0.08, by: 3 }, drunk: [1.3, 0.9] as const, learn: 0.2, ahead: 0.12 },
     sec: { drink: 2.5, miss: 0.7, rerack: 0.8, over: 2.6 }, // over: from the end of the game until the loser passes out
     standM: 1.62, stepSpeed: 1.6, // where the players stand, from the middle, and the walk there
     fans: [[1.45, -0.55], [1.5, 0.5]] as const, // where those watching stand: out from the middle, along the table

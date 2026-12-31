@@ -553,7 +553,7 @@ export class BeerPong implements System {
     props.setMark(aiming ? toWorld(this.frame, { ...this.mark, y: g.rimY + 0.012 }) : null, this.charge >= 0 && m >= zone.from && m <= zone.to);
   }
 
-  private get zone(): { from: number; to: number } { const h = this.game!.hand(0); return greenZone(Math.hypot(this.mark.x - h.x, this.mark.z - h.z)); }
+  private get zone(): { from: number; to: number } { const h = this.game!.hand(0); return greenZone(Math.hypot(this.mark.x - h.x, this.mark.z - h.z), this.game!.drunk[0]); }
 
   /** The bar. */
   private show(): void {
