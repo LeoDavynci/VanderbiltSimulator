@@ -43,6 +43,9 @@ function table(last: "us" | "them") {
   run(0.1);
   taps.add(P.joinKey);
   run(0.1);
+  expect(pong.playing).toBe(false); // the difficulty comes first
+  events.emit("pongLevel", { level: "easy" });
+  run(0.1);
   expect(pong.playing).toBe(true);
   pong.state!.cups[last === "us" ? 0 : 1].slice(1).forEach((c) => { c.up = false; });
   return { pong, log, taps, run };
