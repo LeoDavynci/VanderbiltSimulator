@@ -4304,6 +4304,7 @@ export const CONFIG = {
   },
   // Interiors written as plan data (shared/interiors), drawn by src/world/planInterior.ts. Sizes in meters.
   planInterior: {
+    dome: { segments: 96, courses: 16, ribs: 24 },
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
     // Room doors (src/systems/swingDoors.ts), meters. The player opens and shuts them with E. They also open for other people within othersM who walk through, and go back

@@ -282,6 +282,8 @@ export interface InteriorPlan {
   elevators?: readonly PlanElevator[];
   /** Raked stands round a court, joined to the floors by its back doors and tunnels. */
   arena?: ArenaSpec;
+  /** Decorative elliptical plaster dome, in grid meters above the entrance floor. */
+  dome?: { centre: Uw; radiusU: number; radiusW: number; spring: number; trough: number; crown: number };
   finish?: Partial<Record<"floor" | "ceiling" | "wall" | "door" | "stair" | "rail", Color>>;
   lightColor?: readonly [number, number, number];
   /** Reach of each ceiling light, meters, for halls longer than usual. */

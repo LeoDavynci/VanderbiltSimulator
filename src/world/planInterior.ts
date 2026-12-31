@@ -7,6 +7,7 @@ import { toUw, dirOf, inRect, nearPolygon, lampLight, layoutInterior, rectUw, ty
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
+import { drawDome } from "./domePart";
 import { appendMesh, emptyMesh, type MeshData } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { drawFinishes, planFinishSheet } from "./finishPart";
@@ -383,6 +384,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   const ground = floors.find((f) => f.y === 0) ?? floors[0]!;
   const storeys: InteriorStorey[] = floors.filter((f) => f !== ground);
   if (stairwell) storeys.push({ id: "stairs", y: ground.y, solid: emptyMesh(), detail: stairwell, glass: emptyMesh(), glow: emptyMesh(), lights: [] });
+  if (plan.dome) drawDome(ground.detail, ground.glow, grid, plan.dome);
   const arena = plan.arena && buildArena(plan.arena, grid, elevation);
   if (arena) {
     storeys.push(...arena.storeys);
