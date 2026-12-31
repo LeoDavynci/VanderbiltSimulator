@@ -61,6 +61,8 @@ const light = (u: number, w: number, y: number, width: number, height: number,
 const door = (u: number, w: number, y: number, axis: "u" | "w", flip = false, width = 2.05): FittedDoor =>
   ({ u, w, y, axis, flip, width, height: 3.05, arch: 0.66, pointed: true, glazed: true, hood: true });
 
+const serveryDoor = { u: -415.75, y: 1.65, axis: "u" as const, flip: true, width: 2.05, height: 3.05, arch: 0.66, pointed: true, glazed: true };
+
 const paving = (points: Pavement["points"], tone: PavementTone = "flagstone"): Pavement => ({ points, tone });
 const deck = (u: Span, w: Span, top: number): Slab =>
   ({ u, w, y0: top - 0.15, h: 0.15, tone: "patio", facadeGrade: true });
@@ -192,7 +194,10 @@ export const ZEPPOS: Massing = {
     ...row("w", -82.1, true, [-467.1, -463.75, -460.3, -456.85, -453.1], courtSills.slice(1), [-460.3]),
     ...row("u", -436.87, false, [-102.2, -98.8, -95.6, -92.4, -89.25, -85.9], courtSills, [-92.4]),
     ...row("w", -105.54, false, [-434.5, -431.0, -427.2, -423.5, -419.65, -417.0], courtSills.slice(1), [-423.5]),
-    ...row("u", -415.75, true, [-103.3, -99.4, -95.55, -91.5, -87.6, -84.12], courtSills, [-95.55]),
+    ...row("u", -415.75, true, [-103.3, -99.4, -95.55, -91.5, -87.6, -84.12], courtSills.slice(1), [-95.55]),
+    // Servery windows on the court. The bays between them are its two doors.
+    ...[-89.0, -92.0, -97.8].map((w) => light(-415.75, w, 2.12, 2.25, 2.72,
+      { flip: true, columns: 3, arch: 0.84, profile: "tracery", lancets: true })),
     ...row("w", -82.75, true, [-434.4, -431.8, -423.55, -420.35, -417.2], courtSills.slice(1), [-423.55]),
     ...row("w", -70.07, false, [-470.4, -467.1, -463.8, -452.0], wingSills.slice(1), [-467.1]),
     ...[-459.43, -455.2].map((u) => light(u, -68.48, 2.15, 2.74, 6.8,
@@ -216,6 +221,8 @@ export const ZEPPOS: Massing = {
     door(-443.46, -66.21, campusDoorY, "w", false, 2.65),
     ...WEST_END_TOWER_ACCESS,
     door(-428.28, -82.75, diningLanding, "w", true, 1.88),
+    { ...serveryDoor, name: "Zeppos dining", w: -94.9 },
+    { ...serveryDoor, w: -86.1, openAir: true }, // drawn, but it stays shut until the stair beside it is confirmed
   ],
   stairs: [
     { u: -486.55, w: -94.24, width: 3.5, flip: true, y0: 0.50, rise: 1.18, tread: 0.31,

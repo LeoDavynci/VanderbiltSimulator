@@ -164,6 +164,10 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const end = ([x, y, h]: PlanPoint3): [number, number, number] => { const at = world(toUw(floor.frame, [x, y])); return [at.x, floor.y + h, at.z]; };
       addBar(t.glow ? m.glow : m.detail, end(t.from), end(t.to), t.radius, t.color, t.endRadius);
     }
+    for (const { points, color } of spec.panels ?? []) {
+      const corners = points.map(([x, y, h]): GridPoint3 => [...toUw(floor.frame, [x, y]), floor.y + h]);
+      for (const to of [m.detail, ceilings]) addPolygon(to, grid, corners, color);
+    }
     const holes = layout.stairs.filter((s) => s.to === n).map((s) => s.well);
     for (const slab of floor.slabs) {
       // Two layers: the underside is the ceiling of the floor below.
