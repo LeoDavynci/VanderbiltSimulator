@@ -123,8 +123,8 @@ const windows: FeatureWindow[] = [
 ];
 const doors: FittedDoor[] = [
   { name: "Rand North", u: -108.7, w: 139.05, y: TERRACE, width: 4.1, height: 2.9, glazed: true, storefront: true },
-  ...[164.45, 167.55].map((w): FittedDoor => ({ u: LOBBY_WALL, w, y: LOBBY, width: 2.1, height: 2.89, glazed: true, storefront: true })),
-  { u: SOUTH, w: 181.75, y: 4.16, width: 1.1, height: 2.54, glazed: true },
+  ...[164.45, 167.55].map((w): FittedDoor => ({ name: "Rand East", u: LOBBY_WALL, w, y: LOBBY, width: 2.1, height: 2.89, glazed: true, storefront: true })),
+  { name: "Rand Side Door", u: SOUTH, w: 181.75, y: 4.16, width: 1.1, height: 2.54, glazed: true },
   { u: -111.4, w: 189.2, y: 2.28, width: 2.12, height: 2.78, glazed: true, storefront: true },
 ];
 const signs: FittedSign[] = [
