@@ -27,7 +27,7 @@ function rectBlocked(u: number, w: number, radius = 0.35): boolean {
 }
 
 describe("EBI 1st-floor interior", () => {
-  it("extracts the public rooms, walls, windows, and stays under the 75k triangle budget", () => {
+  it("extracts the public rooms, walls, windows, and stays under the 80k triangle budget", () => {
     expect(EBI_INTERIOR_PLAN.grid).toBe(58.9);
     expect(EBI_INTERIOR_PLAN.rooms.length).toBeGreaterThanOrEqual(8);
     expect(EBI_INTERIOR_PLAN.floorRects.length).toBeGreaterThan(50);
@@ -41,7 +41,8 @@ describe("EBI 1st-floor interior", () => {
         built.glow.indices.length) /
       3;
     expect(tris).toBeGreaterThan(2000);
-    expect(tris).toBeLessThan(75000);
+    // Up from 75k for the dining hall's dormers and extra seats, and the great room's gallery with its railing. The shared limit is 300k.
+    expect(tris).toBeLessThan(80000);
   });
 
   it("connects every public room without wall obstructions along key doorways", () => {
@@ -82,7 +83,7 @@ describe("EBI 1st-floor interior", () => {
     })));
     const routes: Record<string, [number, number][]> = {
       "vestibule to dining bay": [[-56.67, -46.2], [-56.67, -51.8], [-88.4, -51.9]],
-      "dining hall to servery": [[-83.8, -51.9], [-83.8, -60.3]],
+      "dining hall to servery": [[-84.4, -51.9], [-84.4, -60.3]],
       "vestibule to multi-purpose room": [[-56.67, -50.9], [-49, -50.75], [-48.65, -51.1], [-48.17, -51.33], [-46.5, -51.33]],
       "courtyard door to cross hall": [[-49.64, -58.8], [-49.64, -55.4], [-55.3, -55.4], [-55.3, -51.9], [-60, -51.9]],
       "behind the lobby desk": [[-50.1, -57.9], [-50.9, -58.02], [-52, -58.13], [-54, -58.13]],
