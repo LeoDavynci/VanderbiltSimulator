@@ -25,7 +25,7 @@ export interface ArenaTier {
   /** Level floor behind the last row, out to this distance. */
   back: number;
   /** Wall behind that floor, with doorways at these places along it. */
-  backWall?: { height: number; doors: readonly number[]; /** Doorways that lead nowhere yet: drawn as lit doors. */ shut?: boolean };
+  backWall?: { height: number; doors: readonly number[]; /** Doorways that lead nowhere yet: drawn as lit doors. */ shut?: boolean; /** Lit suite windows between the doors, from and to over the floor. The section pennants hang under them. */ suite?: readonly [number, number] };
   /** The side walls stand this far past the ends of the rows. The back wall runs on to them, and a sloped board closes the gap. */
   past?: number;
   /** A balcony: how far its front hangs below the first row. It gets a parapet, a rail, a soffit and a light ribbon. */
@@ -52,6 +52,8 @@ export interface ArenaTower {
   /** Length of the face along X and of the one along Y. */
   faces: readonly [number, number];
   windows?: boolean;
+  /** How far the flared top runs from the corner along each face. */
+  crown?: readonly [number, number];
   /** A doorway through the face along Y: from, to and floor height. */
   door?: { from: number; to: number; z: number; height: number };
 }
@@ -70,11 +72,16 @@ export interface ArenaSpec {
     /** Steps between the two, at these X, on both long sides. */
     steps: readonly number[];
     roof: number;
-    truss: { bottom: number; top: number; bay: number; halfX: number; halfY: number; endHalfY: number; endX: number };
+    /** The deck covers halfX by halfY and, past the ends, endX by endHalfY. The steel under it stops at reachX and reachY, and the deck past reachX is plaster. */
+    truss: { bottom: number; top: number; bay: number; halfX: number; halfY: number; endHalfY: number; endX: number; reachX: number; reachY: number };
+    /** Plaster ceiling over the south top tier, between these Y, with a bulkhead from its near edge up to the roof. */
+    ceiling: { z: number; from: number; to: number };
     towers: readonly ArenaTower[];
+    /** Flared tower tops: where they start, where they are widest, their top, and how far they lean out. */
+    crown: { from: number; wide: number; to: number; out: number };
     /** Plain wall panels: two corners on the ground plan, bottom and top. */
     walls: readonly { from: readonly [number, number]; to: readonly [number, number]; z: readonly [number, number]; dark?: boolean; panels?: boolean }[];
-    gallery: { front: number; bow: number; half: number; depth: number; z: number; ceiling: number };
+    gallery: { front: number; bow: number; half: number; depth: number; z: number; ceiling: number; /** How far the front hangs below the floor. */ drop: number };
     spots: { y: number; z: number; count: number; half: number };
     speakers: readonly P3[];
     signs: readonly ArenaSign[];

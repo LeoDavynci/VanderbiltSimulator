@@ -144,6 +144,13 @@ function towers(pen: ArenaPen, hall: Hall, layer: InteriorStorey, walk: MeshData
       const high = 9.2, half = (high * 1.4) / 2;
       art("vee", 0, half, 16.8, high, 0.05, outerRight ? [0.5, 1] : [0, 0.5], 0.6);
       art("star", 1.2, 2.7, 2.5, 1.5, 0.05, undefined, 0.8);
+      if (t.crown) { // The top flares out over the V. The two faces meet in a miter at the corner.
+        const { from, wide, to, out } = hall.crown, end = t.crown[n]!;
+        pen.face(detail, [p(0, from), p(end, from), p(end, wide, out), p(-out, wide, out)], [toward[0], toward[1], -1], C.panel);
+        panel(-out, end, wide, to, C.panel, out);
+        pen.face(detail, [p(0, to), p(end, to), p(end, to, out), p(-out, to, out)], UP, C.panel);
+        pen.face(detail, [p(end, from), p(end, wide, out), p(end, to, out), p(end, to)], [outer[0], outer[1], 0], C.panel);
+      }
       if (!t.windows) return;
       const at = n === 0 ? 6.9 : 7.2;
       for (const z of [8.6, 13.2]) {
@@ -198,9 +205,13 @@ function scoreboard(pen: ArenaPen, hall: Hall, layer: InteriorStorey): void {
 }
 
 function roof(pen: ArenaPen, hall: Hall, layer: InteriorStorey): void {
-  const { detail, glow } = layer, { bottom, top, bay, halfX, halfY, endHalfY, endX } = hall.truss;
+  const { detail, glow } = layer, { bottom, top, bay, halfX, halfY, endHalfY, endX, reachX, reachY } = hall.truss;
   pen.face(detail, [[-halfX, -halfY, hall.roof], [halfX, -halfY, hall.roof], [halfX, halfY, hall.roof], [-halfX, halfY, hall.roof]], DOWN, C.deck);
-  for (const e of [1, -1]) pen.face(detail, [[e * halfX, -endHalfY, hall.roof], [e * endX, -endHalfY, hall.roof], [e * endX, endHalfY, hall.roof], [e * halfX, endHalfY, hall.roof]], DOWN, C.deck);
+  for (const e of [1, -1]) for (const [a, b, c] of [[halfX, reachX, C.deck], [reachX, endX, C.plaster]] as const)
+    pen.face(detail, [[e * a, -endHalfY, hall.roof], [e * b, -endHalfY, hall.roof], [e * b, endHalfY, hall.roof], [e * a, endHalfY, hall.roof]], DOWN, c);
+  const { z: low, from, to } = hall.ceiling;
+  pen.face(detail, [[-halfX, from, low], [halfX, from, low], [halfX, to, low], [-halfX, to, low]], DOWN, C.plaster);
+  pen.face(detail, [[-halfX, from, low], [halfX, from, low], [halfX, from, hall.roof], [-halfX, from, hall.roof]], [0, -1, 0], C.plaster);
   // A space frame: square bays below, and struts from every joint up to the middle of the bays over it.
   const frame = (x0: number, x1: number, y0: number, y1: number): void => {
     const nx = Math.round((x1 - x0) / bay), ny = Math.round((y1 - y0) / bay), dx = (x1 - x0) / nx, dy = (y1 - y0) / ny;
@@ -215,8 +226,8 @@ function roof(pen: ArenaPen, hall: Hall, layer: InteriorStorey): void {
       if (j < ny - 1) pen.beam(detail, mid, [mid[0], mid[1] + dy, top], 0.1, 0.1, C.truss);
     }
   };
-  frame(-halfX, halfX, -halfY, halfY);
-  for (const e of [1, -1]) frame(Math.min(e * halfX, e * endX), Math.max(e * halfX, e * endX), -endHalfY, endHalfY);
+  frame(-halfX, halfX, -reachY, reachY);
+  for (const e of [1, -1]) frame(Math.min(e * halfX, e * reachX), Math.max(e * halfX, e * reachX), -endHalfY, endHalfY);
 
   const { y, z, count, half } = hall.spots;
   for (const s of [1, -1]) {
@@ -243,7 +254,7 @@ function roof(pen: ArenaPen, hall: Hall, layer: InteriorStorey): void {
 
 /** The press gallery: a curved balcony over the top tier. Photos show its front, rail, white back wall and lights from below. */
 function gallery(pen: ArenaPen, spec: ArenaSpec, hall: Hall, layer: InteriorStorey, walk: MeshData): void {
-  const { detail, glow } = layer, { front, bow, half, depth, z, ceiling } = hall.gallery;
+  const { detail, glow } = layer, { front, bow, half, depth, z, ceiling, drop } = hall.gallery;
   const d = (s: number): number => front - bow * (s / half) ** 2;
   const at = (s: number, out: number, h: number): P3 => [s, -(d(s) + out), h];
   const south: P3 = [0, 1, 0], north: P3 = [0, -1, 0];
@@ -251,8 +262,11 @@ function gallery(pen: ArenaPen, spec: ArenaSpec, hall: Hall, layer: InteriorStor
   const curve = chords({ bow: [bow, bow] }, [-half, half], A.chord);
   curve.forEach(([a, b], i) => {
     for (const m of [detail, walk]) face(m, a, b, 0, z, depth, z, UP, C.tread);
-    face(detail, a, b, 0, z - 0.34, depth, z - 0.34, DOWN, C.black);
-    face(detail, a, b, 0, z - 0.34, 0, z + 0.55, south, C.black);
+    face(detail, a, b, 0, z - 0.34, depth, z - 0.34, DOWN, C.plaster);
+    // The front hangs below the floor, so the seats under it see its back and its edge.
+    face(detail, a, b, 0, z - drop, 0, z + 0.55, south, C.black);
+    face(detail, a, b, 0.12, z - drop, 0.12, z - 0.34, north, C.black);
+    face(detail, a, b, 0, z - drop, 0.12, z - drop, DOWN, C.black);
     face(detail, a, b, 0, z + 0.55, 0.12, z + 0.55, UP, C.black);
     face(detail, a, b, 0.12, z, 0.12, z + 0.55, north, C.black);
     pen.barrier(walk, at(a, 0.06, z - 0.34), at(b, 0.06, z - 0.34), z + 1.15);
@@ -263,10 +277,9 @@ function gallery(pen: ArenaPen, spec: ArenaSpec, hall: Hall, layer: InteriorStor
     face(glow, a, b, depth, z, depth, ceiling, south, C.galleryWall);
     face(detail, a, b, depth - 0.02, z + 1.55, depth - 0.02, z + 1.67, south, C.gold);
     face(detail, a, b, depth - 0.02, z + 1.47, depth - 0.02, z + 1.55, south, C.black);
-    face(detail, a, b, depth + 0.1, z - 0.34, depth + 0.1, ceiling, north, C.black);
+    face(detail, a, b, depth + 0.1, z - 0.34, depth + 0.1, hall.roof, north, C.black);
     face(detail, a, b, 0, ceiling, depth + 0.1, ceiling, DOWN, C.plaster);
-    face(detail, a, b, 0, ceiling + 0.25, depth + 0.1, ceiling + 0.25, UP, C.black);
-    face(detail, a, b, 0, ceiling, 0, ceiling + 0.25, south, C.black);
+    face(detail, a, b, 0, ceiling, 0, hall.roof, south, C.plaster); // bulkhead up to the roof
     const mid = (a + b) / 2;
     face(glow, mid - 0.25, mid + 0.25, 1.4, ceiling - 0.02, 1.8, ceiling - 0.02, DOWN, C.spot);
     // Work counter along the rail.

@@ -13,13 +13,13 @@ const SANS = "'Arial Narrow', 'Liberation Sans Narrow', Arial, 'Liberation Sans'
 
 /** Vanderbilt's own banners, as the 2026 photos show them. */
 const GOLD_BANNERS: readonly (readonly [string, string])[] = [
-  ["SEC TOURNAMENT CHAMPIONS", "1993 1995 2002 2004 2007 2009"], ["NIT CHAMPIONS", "1984"], ["NCAA TOURNAMENT", "1986 1987 1989 1990 2000 2003"],
+  ["SEC TOURNAMENT CHAMPIONS", "1993 1995 2002 2004 2007 2009"], ["NIT CHAMPIONS", "1984"], ["NCAA TOURNAMENT", "1986 1987 1989 1998 2000 2003"],
   ["NCAA TOURNAMENT", "2006 2007 2010 2011 2012 2013"], ["NCAA TOURNAMENT", "2014 2024 2025"], ["NCAA SWEET 16", "1990 1991 1994 1995 1997 2004"],
   ["NCAA SWEET 16", "2005 2008 2009"], ["NCAA ELITE EIGHT", "1992 1996 2001 2002"], ["NCAA FINAL FOUR", "1993"],
 ];
 const BLACK_BANNERS: readonly (readonly [string, string])[] = [
-  ["SEC CHAMPIONS", "1965 1974 1993"], ["SEC TOURNAMENT CHAMPIONS", "1951 2012"], ["NIT CHAMPIONS", "1990"], ["NCAA TOURNAMENT", "1974 1989 1991 1997 2004 2008"],
-  ["NCAA SWEET 16", "1988 1993 2004 2007"], ["NCAA ELITE EIGHT", "1965"],
+  ["SEC CHAMPIONS", "1965 1974 1993"], ["SEC TOURNAMENT CHAMPIONS", "1951 2012"], ["NIT CHAMPIONS", "1990"], ["NCAA TOURNAMENT", "1974 1989 1991 1997 2008 2010"],
+  ["NCAA SWEET 16", "1974 1988 1993 2004 2007"], ["NCAA ELITE EIGHT", "1965"],
 ];
 export const GOLD_COUNT = GOLD_BANNERS.length, BLACK_COUNT = BLACK_BANNERS.length;
 const SECTIONS = ["", "2", "3"].flatMap((tier) => [..."ABCDEFGHIJKL"].map((s) => tier + s));
@@ -30,7 +30,6 @@ export const ART: Readonly<Record<string, Region>> = (() => {
   GOLD_BANNERS.forEach((_, i) => { art[`gold${i}`] = [i * 266, y, 258, 400]; });
   BLACK_BANNERS.forEach((_, i) => { art[`black${i}`] = [(GOLD_COUNT + i) * 266, y, 258, 400]; });
   y += 412;
-  art.flag = [532, y, 440, 312];
   art.headV = [984, y, 800, 150];
   art.headC = [984, y + 162, 800, 150];
   art.vee = [2108, y, 437, 312];
@@ -41,6 +40,8 @@ export const ART: Readonly<Record<string, Region>> = (() => {
   art.star = [3461, y, 312, 312];
   y += 324;
   SECTIONS.forEach((s, i) => { art[`section${s}`] = [i * 113, y, 105, 100]; });
+  y += 112;
+  art.flag = [0, y, 308, 496];
   return art;
 })();
 
@@ -177,13 +178,13 @@ export function paintArena(g: Ctx): void {
   GOLD_BANNERS.forEach((b, i) => banner(g, at(`gold${i}`), b, true));
   BLACK_BANNERS.forEach((b, i) => banner(g, at(`black${i}`), b, false));
 
-  { // The flag, hung with its stars at the reader's upper left.
+  { // The flag, hung upright: stripes run down, with its stars at the reader's upper left.
     const [x, y, w, h] = at("flag");
-    for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? "#efece6" : "#a02334"; g.fillRect(x, y + (i * h) / 13, w, h / 13 + 1); }
-    g.fillStyle = "#26305c"; g.fillRect(x, y, w * 0.4, (h * 7) / 13);
+    for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? "#efece6" : "#a02334"; g.fillRect(x + (i * w) / 13, y, Math.min(w / 13 + 1, w - (i * w) / 13), h); }
+    g.fillStyle = "#26305c"; g.fillRect(x, y, (w * 7) / 13, h * 0.4);
     g.fillStyle = "#efece6";
     for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) {
-      g.beginPath(); g.arc(x + (w * 0.4 * (2 * c + (r % 2 ? 2 : 1))) / 12, y + ((h * 7) / 13) * ((r + 1) / 10), 5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x + ((w * 7) / 13) * ((r + 1) / 10), y + (h * 0.4 * (2 * c + (r % 2 ? 2 : 1))) / 12, 5, 0, Math.PI * 2); g.fill();
     }
   }
   for (const [name, text] of [["headV", "VANDERBILT"], ["headC", "COMMODORES"]] as const) {

@@ -12,6 +12,8 @@ export const BACKS = { lower: 34.4, upper: 37, end: 53.2, tunnel: 38.74, pressTu
 export const TUNNEL = 2.4;
 export const TOWER = { x: 20.7, y: 16.1 } as const;
 export const GALLERY_DOOR = { from: 5.6, to: 7.2 } as const; // along the tower face from its corner
+/** The flared tower tops run along the stands as far as the south bulkhead and the gallery front. */
+const CROWN = { south: [9.4, 7.9], north: [9.4, 4.9] } as const;
 
 const HALF = 20.2, END = 15.5;
 const sideAisles: ArenaAisle[] = [-HALF + 0.55, -11.6, -4.1, 4.1, 11.6, HALF - 0.55].map((at) => ({ at, width: 1.1 }));
@@ -23,7 +25,7 @@ const sideTiers = (side: "north" | "south"): ArenaTier[] => {
   const base = { side, half: HALF, past: TOWER.x - HALF, aisles: sideAisles, yellowRisers: true } as const;
   return [
     { ...base, name: `${side} lower`, seat: north ? "chair" : "bench", yellowRisers: !north, rows: 23, front: 15.6, tread: 0.8174, z0: -0.9, rise: (LEVELS.concourse + 0.9) / 23, bow: [0, 3], back: BACKS.lower,
-      dividers: [5], backWall: { height: 4.3, doors: [-11.6, -4.1, 4.1, 11.6] }, sections: names("", letters) },
+      dividers: [5], backWall: { height: 4.3, doors: [-11.6, -4.1, 4.1, 11.6], suite: north ? [1.35, 2.6] : undefined }, sections: names("", letters) },
     { ...base, name: `${side} second`, seat: north ? "theatre" : "bench", rows: 14, front: 26.4, tread: 0.757, z0: 5.3, rise: (LEVELS.second - 5.3) / 14, bow: [5.3, 5.3], back: BACKS.upper,
       hang: 0.35, ribbon: "ribbonLower", backWall: { height: 5.8, doors: [-11.6, -4.1, 4.1, 11.6] }, sections: names("2", letters) },
     { ...base, name: `${side} third`, seat: north ? "theatre" : "bench", rows: 12, front: 26.4, tread: 0.88, z0: 9.2, rise: (LEVELS.press - 9.2) / 12, bow: [5.3, 5.3], back: BACKS.upper,
@@ -48,7 +50,7 @@ const banners: ArenaSign[] = Array.from({ length: 11 }, (_, i): ArenaSign => {
   return { art: `gold${i < 9 ? i : i - 8}`, tl: [x, -20.4, 17], tr: [x + 2.2, -20.4, 17], height: 3.4, both: true, tint: 0.8 };
 }).concat(Array.from({ length: 11 }, (_, i): ArenaSign => {
   const x = 15.4 - i * 2.8, flag = i === 5;
-  return { art: flag ? "flag" : `black${(i < 5 ? i : i - 1) % 6}`, tl: [x, 20.4, 17], tr: [x - (flag ? 2.8 : 2.2), 20.4, 17], height: flag ? 1.9 : 3.4, both: true };
+  return { art: flag ? "flag" : `black${(i < 5 ? i : i - 1) % 6}`, tl: [x, 20.4, 17], tr: [x - (flag ? 2.3 : 2.2), 20.4, 17], height: flag ? 3.7 : 3.4, both: true };
 }));
 const pennants: ArenaSign[] = [1, -1].flatMap((e) => Array.from({ length: 8 }, (_, i): ArenaSign => {
   const y = e * (-13.4 + i * 3.5);
@@ -75,12 +77,14 @@ export const MEMORIAL_ARENA: ArenaSpec = {
   tiers: [...sideTiers("north"), ...sideTiers("south"), ...endTiers("east"), ...endTiers("west")],
   hall: {
     wood: [22.1, 14.3], pit: -0.9, pitWidth: 1.3, steps: [-19.65, -11.6, 11.6, 19.65], roof: 22.2,
-    truss: { bottom: 19.3, top: 21.7, bay: 5.5, halfX: 20.7, halfY: 37, endHalfY: 16.1, endX: 53.2 },
+    truss: { bottom: 19.3, top: 21.7, bay: 5.5, halfX: 20.7, halfY: 37, endHalfY: 16.1, endX: 53.2, reachX: 33, reachY: 22 },
+    ceiling: { z: 17.6, from: 24, to: BACKS.upper }, // just over the exit signs of the top doors
+    crown: { from: 16.9, wide: 18.5, to: 19.1, out: 0.6 },
     towers: [
-      { corner: [TOWER.x, TOWER.y], faces: [9.4, 10.9], windows: true },
-      { corner: [-TOWER.x, TOWER.y], faces: [9.4, 10.9] },
-      { corner: [TOWER.x, -TOWER.y], faces: [9.4, 10.9], door: { ...GALLERY_DOOR, z: LEVELS.press, height: 2.3 } },
-      { corner: [-TOWER.x, -TOWER.y], faces: [9.4, 10.9], door: { ...GALLERY_DOOR, z: LEVELS.press, height: 2.3 } },
+      { corner: [TOWER.x, TOWER.y], faces: [9.4, 10.9], crown: CROWN.south, windows: true },
+      { corner: [-TOWER.x, TOWER.y], faces: [9.4, 10.9], crown: CROWN.south },
+      { corner: [TOWER.x, -TOWER.y], faces: [9.4, 10.9], crown: CROWN.north, door: { ...GALLERY_DOOR, z: LEVELS.press, height: 2.3 } },
+      { corner: [-TOWER.x, -TOWER.y], faces: [9.4, 10.9], crown: CROWN.north, door: { ...GALLERY_DOOR, z: LEVELS.press, height: 2.3 } },
     ],
     walls: [1, -1].flatMap((x) => [1, -1].flatMap((y) => [
       // Beside the long stands, stopping where the concourse behind them runs through.
@@ -90,7 +94,7 @@ export const MEMORIAL_ARENA: ArenaSpec = {
       { from: [x * 30.1, y * TOWER.y] as const, to: [x * 42, y * TOWER.y] as const, z: [0, 22.2] as const, panels: true },
       { from: [x * 42, y * TOWER.y] as const, to: [x * BACKS.end, y * TOWER.y] as const, z: [6, 22.2] as const },
     ])),
-    gallery: { front: 26, bow: 5.3, half: 20.65, depth: 4.2, z: LEVELS.press, ceiling: 17.5 },
+    gallery: { front: 26, bow: 5.3, half: 20.65, depth: 4.2, z: LEVELS.press, ceiling: 17.5, drop: 1.6 },
     spots: { y: 17.5, z: 18.4, count: 16, half: 18 },
     speakers: [[-8.5, -7.5, 18.6], [8.5, -7.5, 18.6], [-8.5, 7.5, 18.6], [8.5, 7.5, 18.6], [-3.2, 6, 19], [3.2, 6, 19]],
     signs: [...banners, ...pennants, ...lobby, ...menus],
