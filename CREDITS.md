@@ -182,6 +182,10 @@ Sigma Nu House uses original procedural geometry and existing game materials und
 
 Alpha Tau Omega House uses original procedural geometry and existing materials under the project license. User photos ATO-003 through ATO-014 and Google Earth aerials ATO-001 and ATO-002 served as visual references only. No reference imagery is embedded in the game.
 
+## Buttrick Hall atrium
+
+Original procedural geometry and colors for shared/interiors/buttrick.ts, under the project license. One 2013 panorama from Vanderbilt's YouVisit virtual tour served as private visual reference only. No image, sign or inscription from it is reproduced or shipped.
+
 ## Rothschild College public rooms
 
 Original procedural geometry and colors for this project. Based on the existing plan registration and five owner-supplied video references used with permission for this game. The source media remain private.

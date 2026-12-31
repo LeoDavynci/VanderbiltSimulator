@@ -290,9 +290,9 @@ patioWall([[-282.8, 62.0], [-282.8, 64.6], [-288.0, 64.6]]);
 patioWall([[-295.3, 50.1], [-298.8, 53.4], [-298.8, 58.3], [-295.3, 61.8], [-295.3, 64.8]]);
 for (const u of [-284.3, -287.8, -291.6, -295.3, -298.7]) slabs.push(proud(SE_EAST, u - 0.45, u + 0.45, 0, 6.3, 0.8, STONE));
 slabs.push(proud(SE_EAST, -287.35, -283.45, 0, COURT.floor + 0.45, 0.6, STONE)); // low ledge along the north bay (plans.md)
-for (const u of [-289.7, -293.4]) {
+for (const [u, name] of [[-289.7, "Buttrick Hall courtyard north"], [-293.4, "Buttrick Hall courtyard south"]] as const) {
   hoods.push({ ...onFace(SE_EAST, u), y: COURT.floor, width: 2.75, height: 4.1, rise: 1.5, pointed: true, ring: true, frame: 0.36, frameTone: STONE, panel: "divinityDark" });
-  doors.push({ ...onFace(SE_EAST, u, 0.08), y: COURT.floor, width: 1.8, height: 3.35, pointed: true, arch: 1.0, buttrick: "court" });
+  doors.push({ name, ...onFace(SE_EAST, u, 0.08), y: COURT.floor, width: 1.8, height: 3.35, pointed: true, arch: 1.0, buttrick: "court" });
 }
 slabs.push(proud(SE_EAST, -299.15, -283.45, 6.3, 0.8, 0.16, STONE)); // inscription band over the piers
 // Big two-storey windows on the upper floors (ge-se: five across, est sizes), plainer ground windows to the south.
@@ -300,7 +300,7 @@ for (let i = 0; i < 5; i++) sash(SE_EAST, -286.1 - 3.05 * i, 7.4, 2.2, 7.2, 2);
 sash(SE_EAST, -297.0, 2.6, 1.6, 2.6, 2);
 // Short south faces of the block. The south door (plans.md, u -301.3, w 43.9 to 45.8) opens over a stair down south: the grade
 // falls from 0.76 at the door to 0.42 at the stair foot, and the door sits near the courtyard floor.
-doors.push({ ...onFace(face("u", true, -301.12), 45.1, 0.05), y: 1.45, width: 1.65, height: 2.6, buttrick: "side" });
+doors.push({ name: "Buttrick Hall south entrance", ...onFace(face("u", true, -301.12), 45.1, 0.05), y: 1.45, width: 1.65, height: 2.6, buttrick: "side" });
 stairs.push({ u: -301.12, w: 45.1, flip: true, width: 2.0, y0: 0.45, rise: 1.0, light: true, rails: true });
 for (const y of [2.4, 6.4, 10.4, 13.8]) {
   if (y > 3) sash(face("u", true, -301.12), 45.3, y, 1.0, 2.6);
@@ -350,7 +350,7 @@ slabs.push(proud(EAST, ENTRY - 2.45, ENTRY - 1.85, 0, 7.6, 0.5, STONE), proud(EA
   proud(EAST, ENTRY - 1.6, ENTRY + 1.6, 5.45, 0.53, 0.3, "calhounStone"));
 signs.push({ ...onFace(EAST, ENTRY, 0.31), y0: 5.49, width: 3.0, height: 0.45, text: "BUTTRICK HALL", bg: "#d9d3c4", fg: "#6e675a", fontScale: 0.9 });
 pavements.push({ points: [[RECESS.u[0], RECESS.back], [RECESS.u[1], RECESS.back], [RECESS.u[1], 62.5], [RECESS.u[0], 62.5]], y: ENTRY_Y, tone: "patio", foundation: true });
-doors.push({ ...onFace(face("w", false, RECESS.back), ENTRY, 0.05), y: ENTRY_Y, width: 1.75, height: 2.95, pointed: true, arch: 0.75, buttrick: "entrance" });
+doors.push({ name: "Buttrick Hall east entrance", ...onFace(face("w", false, RECESS.back), ENTRY, 0.05), y: ENTRY_Y, width: 1.75, height: 2.95, pointed: true, arch: 0.75, buttrick: "entrance" });
 // Splayed stone wing walls from the recess mouth (plans.md: about 5 m tip to tip, 2 m out from the face), low with a coping.
 for (const s of [-1, 1]) {
   const ua = ENTRY + s * 2.0, wa = 62.75, ub = ENTRY + s * 2.6, wb = 64.4, deg = Math.atan2(wb - wa, ub - ua) * 180 / Math.PI;
@@ -438,7 +438,7 @@ const NE_WEST = face("w", true, 46.94), N_LAND = 1.85, N_DOOR = 45.0;
 // The pavilion's west gable end over the corner is a crow-stepped parapet like its east end (sv-north), so no bare roof edge
 // hangs over the re-entrant corner.
 parapetGables.push({ ...onFace(NE_WEST, -228.97), width: 9.46, eave: 16.9, rise: 2.8, above: 1.0, apex: 0.9, kneeler: [0.75, 1.0], tone: GABLE_BRICK });
-doors.push({ ...onFace(NP, N_DOOR, 0.05), y: N_LAND, width: 1.8, height: 2.5, buttrick: "pair" });
+doors.push({ name: "Buttrick Hall north entrance", ...onFace(NP, N_DOOR, 0.05), y: N_LAND, width: 1.8, height: 2.5, buttrick: "pair" });
 for (const [y, h] of FLOORS) sash(NE_WEST, -228.5, y, 2.2, h, 2);
 for (const u of [-231.8, -225.4]) for (const [y, h] of FLOORS) sash(NE_WEST, u, y, 0.9, h);
 // Glazed double doors in dark frames, a dark spandrel over them, and a tall grid of glass rising through the floors above
