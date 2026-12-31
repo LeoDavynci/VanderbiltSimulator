@@ -99,7 +99,7 @@ export function drawFinishes(m: { detail: MeshData; glow: MeshData; ceilings: Me
     const pattern = floorPattern(f), size = f.kind === "tile" ? f.size ?? F.tile : 1, [a, b] = FINISH_PATTERNS[pattern].repeat;
     const turned = f.kind === "wood" && whole.w[1] - whole.w[0] > whole.u[1] - whole.u[0]; // boards run the long way of the room
     const from = f.kind === "tile" ? evenly(whole, [size, size]) : middle(whole);
-    for (const shape of covers) surface(m.detail, sheet, shape, flat(floor.y + F.layer), [0, 1, 0], f.color ?? F.colors[f.kind], { pattern, repeat: turned ? [b * size, a * size] : [a * size, b * size], from, turned });
+    for (const shape of covers) surface(m.detail, sheet, shape, flat(floor.y + (f.rise ?? 0) + F.layer), [0, 1, 0], f.color ?? F.colors[f.kind], { pattern, repeat: turned ? [b * size, a * size] : [a * size, b * size], from, turned });
   }
   for (const { finish: c, whole, covers } of parts("ceiling", [...above, ...floor.openAbove])) {
     const y = ceilingY(c), color = c.color ?? F.colors.ceiling, pattern = ceilingPattern(c), at = flat(floor.y + y);

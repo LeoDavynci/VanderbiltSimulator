@@ -64,6 +64,15 @@ describe("interior finishes", () => {
     expect(level(built.detail, 3.2, -1)).toBeCloseTo(80, 3);
   });
 
+  it("lays carpet on a platform without lifting the adjacent tile", () => {
+    const { detail } = buildPlanInterior(room({
+      finish: { floor: { kind: "tile" } },
+      areas: [{ rect: [100, 200, 0, 80], floor: { kind: "carpet", rise: 0.79 } }],
+    }));
+    expect(level(detail, F.layer, 1, (x) => x <= 10)).toBeCloseTo(80, 3);
+    expect(level(detail, 0.79 + F.layer, 1, (x) => x >= 10)).toBeCloseTo(80, 3);
+  });
+
   it("puts baseboards and bands on the sides of the walls they belong to, and none across a door", () => {
     const base = [0.1, 0.2, 0.3, 1] as const, rail = [0.4, 0.1, 0.1, 1] as const;
     const { detail, finishes } = buildPlanInterior(room({ areas: [{ rect: [0, 100, 0, 80], base: { color: base }, bands: [{ color: rail, from: 0.9, to: 1 }] }] }));
