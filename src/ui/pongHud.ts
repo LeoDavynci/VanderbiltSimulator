@@ -8,10 +8,10 @@ import { isTouchDevice } from "./touch";
 /** The card at the end of a beer pong game. */
 export interface PongCard { won: boolean; body: string; stats: readonly (readonly [string, string])[] }
 
-const LEVELS: readonly (readonly [PongLevel, string, string])[] = [ // the line under the choice, about the one across the table
-  ["easy", "Easy", "They've had a few. You'll be fine."],
-  ["medium", "Medium", "A fair fight. Probably."],
-  ["hard", "Hard", "They redshirted for this."],
+const LEVELS: readonly (readonly [PongLevel, string, readonly string[]])[] = [ // lines under the choice, about the one across the table: one of them each time the box opens
+  ["easy", "Easy", ["They've had a few. You'll be fine.", "Throws like they're holding a phone in the other hand.", "Training wheels on. Nobody's judging. Everyone's judging."]],
+  ["medium", "Medium", ["A fair fight. Probably.", "They've been here every weekend since August.", "They'll make some. You'll make excuses."]],
+  ["hard", "Hard", ["They redshirted for this.", "Bring a ride home. You'll need it.", "You will be seeing Cook Out tonight."]],
 ];
 
 /** What the volleyball bar does not show of beer pong: the difficulty choice and the win and lose card. */
@@ -29,11 +29,12 @@ export function addPongHud(events: EventBus, calm: () => boolean): void {
   const levels = el("div", "u-pong-row", "", pick), tip = el("p", "u-pong-tip", "", pick);
   levels.setAttribute("role", "group"); levels.setAttribute("aria-label", "Difficulty");
   tip.setAttribute("aria-live", "polite");
-  let chosen: PongLevel = "easy";
+  let chosen: PongLevel = "easy", line = 0;
   const choose = (level: PongLevel): void => {
     chosen = level;
     picks.forEach((b, i) => { const on = LEVELS[i]![0] === level; b.classList.toggle("primary", on); b.setAttribute("aria-pressed", String(on)); });
-    tip.textContent = LEVELS.find(([l]) => l === level)![2];
+    const lines = LEVELS.find(([l]) => l === level)![2];
+    tip.textContent = lines[line % lines.length]!;
   };
   const button = (parent: HTMLElement, label: string, click: () => void): HTMLButtonElement => {
     const b = el("button", "u-btn", label, parent);
@@ -52,6 +53,7 @@ export function addPongHud(events: EventBus, calm: () => boolean): void {
     pick.hidden = !level;
     document.body.classList.toggle("is-pong-pick", !!level); // the menus ignore the mouse coming free
     if (!level) return;
+    line = Math.floor(Math.random() * 3);
     choose(level);
     start.focus();
   });
