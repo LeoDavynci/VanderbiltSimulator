@@ -4,6 +4,7 @@ import { BENTON_CHAPEL_INTERIOR } from "./bentonChapel";
 import { CALHOUN_INTERIOR } from "./calhoun";
 import { CHAFFIN_FLATS } from "./chaffin";
 import { CHAFFIN_TOWNHOUSES } from "./chaffinTown";
+import { COMMONS_CENTER_INTERIOR } from "./commonsCenter";
 import { COOK_OUT_INTERIOR } from "./cookOut";
 import { EBI_RESIDENCE } from "./ebi";
 import { ESB_INTERIOR } from "./esb";
@@ -22,4 +23,5 @@ export const INTERIOR_PLANS: readonly InteriorPlan[] = [
   FEATHERINGILL_INTERIOR, GARLAND_INTERIOR, CALHOUN_INTERIOR, FURMAN_INTERIOR,
   MEMORIAL_INTERIOR, STEVENSON_INTERIOR, ESB_INTERIOR, EBI_RESIDENCE,
   SUTHERLAND_INTERIOR, RAND_SARRATT_INTERIOR, NEELY_INTERIOR, BENTON_CHAPEL_INTERIOR,
+  COMMONS_CENTER_INTERIOR,
 ];

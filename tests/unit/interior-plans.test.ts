@@ -212,6 +212,42 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
     }
 
+    if (plan.slug === "commonsCenter") {
+      it("centres all three thresholds on the fitted exterior doors", () => {
+        const outside = fittedInteriorDoors(plan)!;
+        expect(layout.exits).toHaveLength(3);
+        for (const [u, w] of outside)
+          expect(Math.min(...layout.exits.map(({ at }) => Math.hypot(at[0] - u, at[1] - w)))).toBeLessThan(0.01);
+      });
+
+      it("walks from both south doors up through the rotunda and servery to the west terrace and back", () => {
+        const built = buildOnce(plan), scene = world(plan);
+        const at = (x: number, y: number) => toUw(plan.frame, [x, y]);
+        const entrance = (name: string, rise: number): Uw => {
+          const door = built.exits.find(e => e.name === `Exit: ${name}`)!;
+          expect(door.y - plan.elevation).toBeCloseTo(rise);
+          const spawn = built.spawn(door);
+          return toGrid(plan.grid, spawn.x, spawn.z);
+        };
+        try {
+          const path = [
+            entrance("Lobby", 0), at(30.5, 46), at(38.9, 46), entrance("Lounge", 0), at(38.9, 46),
+            at(32.5, 46), at(32.5, 37), at(35.25, 18.55), at(35.25, 10.6), at(19, 10.6),
+            at(18, 8), at(8.5, 8), at(8.5, 28.64), entrance("West terrace", 0.79),
+          ];
+          const up = scene.walk(0, path);
+          expect(up.stuck).toBeUndefined();
+          expect(up.y).toBeCloseTo(0.79, 1);
+          const down = scene.walk(up.y, path.reverse());
+          expect(down.stuck).toBeUndefined();
+          expect(down.y).toBeCloseTo(0, 1);
+          expect(scene.walk(0.79, [at(38.7, 24), at(38.7, 22)]).stuck).toBeDefined();
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
     if (plan.slug === "ebiResidence") {
       it("walks from the second-floor lift through the lounge and west passage to the suite bedrooms and back", () => {
         const scene = world(plan);
