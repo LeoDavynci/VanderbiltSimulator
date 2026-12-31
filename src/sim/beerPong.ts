@@ -3,7 +3,7 @@
 import { CONFIG } from "../core/config";
 import type { V3 } from "../modes/snow";
 
-const P = CONFIG.beerPong, C = P.cup, B = P.ball, T = P.table, A = P.ai, W = P.throw;
+const P = CONFIG.beerPong, C = P.cup, B = P.ball, T = P.table, A = P.ai, W = P.throw, S = P.streak;
 export type Side = 0 | 1;
 export interface Spot { x: number; z: number }
 export interface Cup extends Spot { id: number; up: boolean; from: Spot; to: Spot; hitT: number } // from, to: sliding together. hitT: seconds since a ball hit it
@@ -32,8 +32,12 @@ export const powerDist = (p: number): number => W.near + (W.far - W.near) * p;
 export const distPower = (d: number): number => (d - W.near) / (W.far - W.near);
 /** A knob of the throw for someone who has drunk this many cups: its sober value, moving to its last cup one, so the one behind gets an easier throw. */
 export const byDrunk = ([sober, last]: readonly [number, number], drunk: number): number => sober + (last - sober) * clamp(drunk / 9, 0, 1);
-/** The green part of the meter for a throw at something so far away, by someone who has drunk this many cups. */
-export const greenZone = (d: number, drunk = 0): { from: number; to: number } => { const ok = byDrunk(W.okM, drunk); return { from: clamp(distPower(d - ok), 0, 1), to: clamp(distPower(d + ok), 0, 1) }; };
+/** A thrower this many in a row is on fire. */
+export const onFire = (streak: number): boolean => streak >= S.from;
+/** What a streak leaves of the throw's help: 1 until it is on fire, less with every cup after. */
+export const streakEase = (streak: number): number => (onFire(streak) ? Math.max(S.least, 1 - S.harder * (streak - S.from + 1)) : 1);
+/** The green part of the meter for a throw at something so far away, by someone who has drunk this many cups and made this many in a row. */
+export const greenZone = (d: number, drunk = 0, streak = 0): { from: number; to: number } => { const ok = byDrunk(W.okM, drunk) * streakEase(streak); return { from: clamp(distPower(d - ok), 0, 1), to: clamp(distPower(d + ok), 0, 1) }; };
 /** The meter after t seconds of holding: up to full, back to empty, and again. */
 export const meterAt = (t: number): number => { const k = (t / W.chargeSec) % 2; return k > 1 ? 2 - k : k; };
 
@@ -53,6 +57,7 @@ export class BeerPong {
   readonly drunk: [number, number] = [0, 0]; // cups each side has had to drink
   readonly throws: [number, number] = [0, 0];
   readonly made: [number, number] = [0, 0];
+  readonly streak: [number, number] = [0, 0]; // made in a row, across turns
   phase: Phase = "ready";
   t = 0; // seconds in this phase
   turn: Side = 0;
@@ -100,8 +105,8 @@ export class BeerPong {
 
   /** A ball that would come down close to a cup is helped a little of the way in. */
   private led(p: Spot, target: Side): Spot {
-    const near = this.standing(target).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null), drunk = this.drunk[1 - target]!, pull = byDrunk(W.pull, drunk);
-    return near && flat(near, p) < byDrunk(W.pullM, drunk) ? { x: p.x + (near.x - p.x) * pull, z: p.z + (near.z - p.z) * pull } : p;
+    const near = this.standing(target).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null), thrower = 1 - target, drunk = this.drunk[thrower]!, ease = streakEase(this.streak[thrower]!), pull = byDrunk(W.pull, drunk) * ease;
+    return near && flat(near, p) < byDrunk(W.pullM, drunk) * ease ? { x: p.x + (near.x - p.x) * pull, z: p.z + (near.z - p.z) * pull } : p;
   }
 
   private release(at: Spot): void {
@@ -109,10 +114,10 @@ export class BeerPong {
     this.go("release");
   }
 
-  /** The computer picks a cup, and misses it the way people do: mostly long or short, worse when sober or well ahead, better after a miss. */
+  /** The computer picks a cup, and misses it the way people do: mostly long or short, worse when sober, well ahead or on fire, better after a miss. */
   private computer(): void {
     const cups = this.standing(0), c = cups[Math.floor(this.rnd() * cups.length)]!, lead = Math.max(0, this.standing(1).length - cups.length - 2);
-    const off = byDrunk(A.drunk, this.drunk[1]) * (1 + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1);
+    const off = (byDrunk(A.drunk, this.drunk[1]) / streakEase(this.streak[1])) * (1 + A.ahead * lead) * (1 - Math.min(0.5, A.learn * this.missed[1])) * (this.rnd() < A.wild.odds ? A.wild.by : 1);
     this.release({ x: c.x + gauss(this.rnd) * A.wide * off, z: c.z + gauss(this.rnd) * A.long * off });
   }
 
@@ -183,7 +188,7 @@ export class BeerPong {
   }
 
   private land(): void {
-    this.missed[this.turn]++;
+    this.missed[this.turn]++; this.streak[this.turn] = 0;
     this.go("settle");
     this.events.push({ kind: "miss", by: this.turn, close: this.touched });
   }
@@ -257,7 +262,7 @@ export class BeerPong {
     const by = this.turn, side = (1 - by) as Side;
     c.up = false;
     this.sunk = { cup: c, side };
-    this.hits++; this.made[by]++; this.missed[by] = 0; this.drunk[side]++;
+    this.hits++; this.made[by]++; this.streak[by]++; this.missed[by] = 0; this.drunk[side]++;
     this.go("drink");
     this.events.push({ kind: "sunk", by, cup: c, at: { x: c.x, y: this.top + C.h * C.fill, z: c.z } });
   }

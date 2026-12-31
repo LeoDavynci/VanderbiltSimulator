@@ -18,7 +18,7 @@ import type { Walker } from "../player/walker";
 import type { MatchHost, MatchState } from "../net/matches";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle } from "../props/colliders";
-import { BeerPong as Rules, greenZone, meterAt, type Side, type Spot } from "../sim/beerPong";
+import { BeerPong as Rules, greenZone, meterAt, onFire, type Side, type Spot } from "../sim/beerPong";
 import { pongView, remark, type PongNow } from "../sim/beerPongView";
 import { camShare } from "../sim/volleyView";
 import { isTouchDevice } from "../ui/touch";
@@ -545,15 +545,16 @@ export class BeerPong implements System {
     for (const c of held) list.push({ at: foot(c.at, c.yaw, c.tip), yaw: c.yaw, tip: c.tip, full: c.tip < 1 });
     for (const e of this.empties) list.push({ at: foot(e.at, e.yaw, e.tip), yaw: e.yaw, tip: e.tip, full: false });
     props.setCups(list);
-    if (!this.playing) { props.setBall(null, 0); props.setMark(null, false); return; }
+    if (!this.playing) { props.setBall(null, 0); props.setMark(null, false); props.fire.burn(false); return; }
     const fly = g.phase === "flight" || g.phase === "settle", b = fly ? g.ball.p : null, onTable = b && Math.abs(b.x) < P.table.half && Math.abs(b.z) < P.table.end;
     props.setBall(b ? toWorld(this.frame, b) : ball, this.frame.y + (onTable ? g.top : 0));
     props.shadow.setEnabled(fly);
+    props.fire.burn(fly && onFire(g.streak[g.turn]));
     const aiming = g.phase === "ready" && g.turn === 0 && this.gather < 0, zone = this.zone, m = meterAt(Math.max(0, this.charge));
     props.setMark(aiming ? toWorld(this.frame, { ...this.mark, y: g.rimY + 0.012 }) : null, this.charge >= 0 && m >= zone.from && m <= zone.to);
   }
 
-  private get zone(): { from: number; to: number } { const h = this.game!.hand(0); return greenZone(Math.hypot(this.mark.x - h.x, this.mark.z - h.z), this.game!.drunk[0]); }
+  private get zone(): { from: number; to: number } { const h = this.game!.hand(0); return greenZone(Math.hypot(this.mark.x - h.x, this.mark.z - h.z), this.game!.drunk[0], this.game!.streak[0]); }
 
   /** The bar. */
   private show(): void {

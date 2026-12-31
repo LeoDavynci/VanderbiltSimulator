@@ -3,7 +3,7 @@ import { COOK_OUT } from "../../shared/cookOutArrival";
 import buildings from "../../public/world/buildings.json";
 import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
-import { BeerPong, distPower, greenZone, lobTo, meterAt, powerDist, rackSpots, type PongEvent } from "../../src/sim/beerPong";
+import { BeerPong, distPower, greenZone, lobTo, meterAt, onFire, powerDist, rackSpots, type PongEvent } from "../../src/sim/beerPong";
 
 const P = CONFIG.beerPong, TOP = 0.76, DT = 1 / 60;
 const game = (seed = 1): BeerPong => new BeerPong(TOP, mulberry32(seed));
@@ -123,6 +123,18 @@ describe("the rules", () => {
     g.throwAt({ x: 0, z: 0.9 }, 1);
     run(g, () => g.phase === "ready");
     expect(g.turn).toBe(1);
+  });
+  it("two in a row sets a thrower on fire, every one after is harder, and a miss puts it out", () => {
+    const g = game(), sure = mulberry32(1), width = (streak: number): number => { const z = greenZone(2, 0, streak); return z.to - z.from; };
+    run(g, () => g.made[0] >= 2 && g.phase === "ready", () => shoot(g, sure, 0, 0));
+    expect(g.streak[0]).toBe(2);
+    expect(onFire(1)).toBe(false); expect(onFire(2)).toBe(true);
+    expect(width(1)).toBe(width(0));
+    expect(width(2)).toBeLessThan(width(1)); expect(width(3)).toBeLessThan(width(2));
+    expect(width(99)).toBeGreaterThan(0);
+    g.throwAt({ x: 0, z: 0.9 }, 1);
+    run(g, () => g.phase === "ready");
+    expect(g.streak[0]).toBe(0);
   });
   it("closes the racks up as they shrink, keeping every cup", () => {
     const g = game(2), rnd = mulberry32(2);
