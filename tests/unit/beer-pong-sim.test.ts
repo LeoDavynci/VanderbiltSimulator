@@ -71,6 +71,17 @@ describe("a throw", () => {
       expect(run(g, () => g.phase === "drink" || g.phase === "settle").some((e) => e.kind === "sunk"), String(k)).toBe(true);
     }
   });
+  it("a near miss that a sober thrower misses goes in for one who has drunk nine cups, and their green is wider", () => {
+    const c = rackSpots(10, 1)[0]!;
+    for (const drunk of [0, 9]) {
+      const g = game(), h = g.hand(0), d = Math.hypot(c.x - h.x, c.z - h.z);
+      g.drunk[0] = drunk;
+      g.throwAt({ x: c.x + 0.09, z: c.z }, distPower(d));
+      expect(run(g, () => g.phase === "drink" || g.phase === "settle").some((e) => e.kind === "sunk"), String(drunk)).toBe(drunk > 0);
+    }
+    const width = (drunk: number): number => { const z = greenZone(2, drunk); return z.to - z.from; };
+    expect(width(9)).toBeGreaterThan(width(0) * 1.5);
+  });
   it("short bounces on the table, far too long lands on the floor, both miss", () => {
     for (const [p, what] of [[0, "table"], [1, "floor"]] as const) {
       const g = game();
