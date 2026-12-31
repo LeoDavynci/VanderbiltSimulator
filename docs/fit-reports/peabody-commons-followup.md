@@ -37,3 +37,12 @@ Collision-enabled Chromium checks started on the baked sidewalks. Across both ru
 ## Build and mesh validation
 
 The mesh validator checked 1,117 building meshes and 1,141 doors against the baked terrain. The production build completed with the existing Vite chunk size warning. All 333 unit tests passed, including a regression check for the cylinder seam. Frame rate is a manual laptop check.
+
+## Wyatt Center interior, 2026-12-31
+
+The seven Peabody Mall doors enter level 2. The rotunda has a closed plaster dome, stage and upper gallery. The east stair serves the four levels of the adjoining skylit atrium. Automated checks matched the seven entrances, reached every named room and walked the stage and all three stair connections both ways. In-game views covered all four levels.
+
+### Still open
+
+1. The virtual tour and room photos show finishes and proportions. The dome heights, gallery depth, connecting passages, parlor layout, stair landings and furniture placement are estimates without a measured plan.
+2. The annex doors stay closed. No elevator was visible. An independent interior score and a laptop performance check are pending.

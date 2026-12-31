@@ -87,6 +87,24 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
     }
 
+    if (plan.slug === "wyatt") {
+      it("walks from the mall through the center aisle, up the stage steps and back", () => {
+        const scene = world(plan);
+        const path = [[296.3, 73], [303.6, 99], [303.6, 272], [389, 272], [389, 298], [303.6, 298]] as const;
+        const route = path.map(point => toUw(plan.frame, point));
+        try {
+          const up = scene.walk(0, route);
+          expect(up.stuck).toBeUndefined();
+          expect(up.y).toBeCloseTo(1.3, 1);
+          const down = scene.walk(up.y, route.reverse());
+          expect(down.stuck).toBeUndefined();
+          expect(down.y).toBeCloseTo(0, 1);
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
     if (["garland-hall", "calhoun-hall", "furman-hall"].includes(plan.slug)) {
       it("keeps perpendicular walls out of the clear width of doors and glazing", () => {
         const overlaps: string[] = [];
