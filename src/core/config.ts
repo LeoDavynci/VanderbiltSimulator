@@ -4289,6 +4289,7 @@ export const CONFIG = {
     chord: 3.4, // longest straight piece of a curved row
     seatWidth: 0.56, benchSeat: 0.62, seatHeight: 0.45, seatBack: 0.86,
     parapet: 0.55, rail: 1.05, railPost: 2.6, deck: 0.45, nosing: 0.13, divider: 0.75, door: { width: 1.9, height: 2.3 },
+    suite: { inset: 0.3, bay: 1.6, mullion: 0.08 }, // lit suite windows: gap to the doors, widest pane, bar width
     // House lights are low and the court is bright. Heights are over the court; at most ten in each list, the material's limit.
     courtLights: [[-10, -9, 15], [10, -9, 15], [-10, 9, 15], [10, 9, 15], [0, 0, 7]] as const, courtRange: 34, courtIntensity: 0.55,
     standLights: [[0, 0, 17], [0, -20, 13], [0, 20, 13], [-30, 0, 15], [30, 0, 15], [0, -29, 4], [0, 29, 4], [0, -30, 8], [0, 30, 8]] as const, standRange: 46, standIntensity: 0.46,
@@ -4299,7 +4300,7 @@ export const CONFIG = {
       hallWall: [0.83, 0.77, 0.65, 1] as const, hallBand: [0.72, 0.58, 0.27, 1] as const, soffit: [0.27, 0.265, 0.26, 1] as const, plaster: [0.5, 0.47, 0.42, 1] as const, rail: [0.1, 0.1, 0.11, 1] as const,
       wood: [0.78, 0.6, 0.38, 1] as const, truss: [0.34, 0.31, 0.26, 1] as const, deck: [0.1, 0.1, 0.11, 1] as const,
       steel: [0.62, 0.63, 0.65, 1] as const, orange: [0.9, 0.3, 0.08, 1] as const, glass: [0.8, 0.86, 0.9, 1] as const,
-      spot: [1, 0.98, 0.94, 1] as const, warm: [1, 0.86, 0.6, 1] as const, galleryWall: [0.9, 0.88, 0.82, 1] as const, gold: [0.85, 0.7, 0.36, 1] as const,
+      spot: [1, 0.98, 0.94, 1] as const, warm: [1, 0.86, 0.6, 1] as const, galleryWall: [0.9, 0.88, 0.82, 1] as const, gold: [0.85, 0.7, 0.36, 1] as const, suite: [0.42, 0.31, 0.18, 1] as const,
     },
   },
   // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).

@@ -228,10 +228,22 @@ function addTier(pen: ArenaPen, t: ArenaTier, spec: ArenaSpec, layer: InteriorSt
       }
       pen.face(glow, [point(s - 0.22, d - 0.04, top + H + 0.12), point(s + 0.22, d - 0.04, top + H + 0.12), point(s + 0.22, d - 0.04, top + H + 0.3), point(s - 0.22, d - 0.04, top + H + 0.3)], inward, [0.15, 0.8, 0.35, 1]);
     }
+    if (t.backWall.suite) {
+      const [lo, hi] = t.backWall.suite, d = near - A.layer, { inset, bay, mullion } = A.suite;
+      const ends = [-reach, ...doors.flatMap((s) => [s - W, s + W]), reach];
+      for (let i = 0; i < ends.length; i += 2) {
+        const a = ends[i]! + inset, b = ends[i + 1]! - inset, n = Math.ceil((b - a) / bay);
+        pen.face(glow, [point(a, d, top + lo), point(b, d, top + lo), point(b, d, top + hi), point(a, d, top + hi)], inward, C.suite);
+        for (let k = 0; k <= n; k++) {
+          const s = a + ((b - a) * k) / n, m = mullion / 2, e = d - A.layer;
+          face([point(s - m, e, top + lo), point(s + m, e, top + lo), point(s + m, e, top + hi), point(s - m, e, top + hi)], inward, C.panel);
+        }
+      }
+    }
     // Section pennants between the doors.
     const names = t.sections ?? [], inner = t.aisles.filter((a) => a.from === undefined && a.to === undefined).map((a) => a.at).sort((p, q) => p - q);
     names.forEach((name, i) => {
-      const s = (inner[i]! + inner[i + 1]!) / 2, flip = t.side === "south" || t.side === "west", r = 0.5, z = top + 2.3;
+      const s = (inner[i]! + inner[i + 1]!) / 2, flip = t.side === "south" || t.side === "west", r = 0.5, z = top + (t.backWall!.suite ? t.backWall!.suite[0] - 0.1 : 2.3);
       const [l, q] = flip ? [s + r, s - r] : [s - r, s + r];
       pen.hang(`section${name}`, point(l, near - 0.05, z), point(q, near - 0.05, z), 0.95, false, 0.75);
     });
