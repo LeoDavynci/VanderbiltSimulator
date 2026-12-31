@@ -247,7 +247,7 @@ const blairPavements: Pavement[] = [
 ];
 
 const blairDoors: FittedDoor[] = [
-  { u: PLAZA_S.at, w: -147.0, y: 0.41, width: 3.0, height: 2.7, glazed: true, storefront: true }, // main entrance, north plaza (unverified position)
+  { name: "Turner Recital Hall", u: PLAZA_S.at, w: -147.0, y: 0.41, width: 3.0, height: 2.7, glazed: true, storefront: true }, // main entrance, north plaza (unverified position)
   { u: -1069.1, w: -211.7, axis: "w", flip: true, y: 0.72, width: 1.2, height: 2.6, glazed: true }, // west entrance in the 1.4 m glass slot under the canopy
 ];
 

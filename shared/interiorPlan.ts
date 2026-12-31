@@ -349,7 +349,7 @@ export interface LayoutFloor {
   solids: { points: Uw[]; y: number; h: number }[];
   furniture: (Omit<FurniturePart, "points" | "seat"> & { points: Uw[] })[];
   /** Seats of the furniture: middle, unit direction faced, height above the floor. */
-  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number }; toilet?: true }[];
+  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number }; toilet?: true; /** Of the tier it stands on. `height` counts from there. */ rise: number }[];
   /** Doors of toilet stalls, which hang from the start of `along`. `height`: their top above the floor, `gap`: the space under them. */
   stallDoors: { centre: Uw; along: Uw; into: Uw; width: number; height: number; gap: number; color: Color }[];
   rooms: { name: string; at: Uw }[];
@@ -934,7 +934,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
         if (!seat) return [];
         const middle = points.reduce(([a, b], [x, z]): PlanPoint => [a + x / points.length, b + z / points.length], [0, 0]);
         const [x, z] = seat.facing;
-        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h, table: seat.table, toilet: seat.toilet }];
+        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h - (seat.rise ?? 0), table: seat.table, toilet: seat.toilet, rise: seat.rise ?? 0 }];
       }),
       stallDoors: furniture.flatMap(({ points, y, h, color, door }) => {
         if (!door) return [];
