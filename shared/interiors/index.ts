@@ -13,6 +13,7 @@ import { FEATHERINGILL_INTERIOR } from "./featheringill";
 import { FURMAN_INTERIOR } from "./furman";
 import { GARLAND_INTERIOR } from "./garland";
 import { INGRAM_HALL_INTERIOR } from "./ingramHall";
+import { KC_POTTER_INTERIOR } from "./kcPotter";
 import { MEMORIAL_INTERIOR } from "./memorial";
 import { NEELY_INTERIOR } from "./neely";
 import { RAND_SARRATT_INTERIOR } from "./randSarratt";
@@ -27,4 +28,5 @@ export const INTERIOR_PLANS: readonly InteriorPlan[] = [
   MEMORIAL_INTERIOR, STEVENSON_INTERIOR, ESB_INTERIOR, EBI_RESIDENCE,
   SUTHERLAND_INTERIOR, RAND_SARRATT_INTERIOR, NEELY_INTERIOR, BENTON_CHAPEL_INTERIOR,
   COMMONS_CENTER_INTERIOR, CENTRAL_LIBRARY_INTERIOR, WYATT_INTERIOR, INGRAM_HALL_INTERIOR,
+  KC_POTTER_INTERIOR,
 ];
