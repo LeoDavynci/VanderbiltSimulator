@@ -12,16 +12,71 @@ import { botId, botName } from "./botNames";
 import { nodesWithin } from "../props/sidewalkGraph";
 import type { FlatMap } from "./flatMap";
 
-const B = CONFIG.bot, REACH = CONFIG.avatar.punch.reach, TICK = B.sampleMs, STEPS = Math.round((TICK / 1000) * B.hz), DT = TICK / 1000 / STEPS;
+const B = CONFIG.bot, S = B.schedule, REACH = CONFIG.avatar.punch.reach, TICK = B.sampleMs, STEPS = Math.round((TICK / 1000) * B.hz), DT = TICK / 1000 / STEPS;
 type Range = readonly [number, number];
 const pick = ([a, b]: Range, rnd: () => number): number => a + rnd() * (b - a);
+const clockFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: S.timeZone,
+  year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+/** Date seed (YYYYMMDD) and fractional hour (0..24) in the configured timezone. */
+function localClock(now: number): { daySeed: number; hour: number } {
+  const parts = clockFmt.formatToParts(now);
+  const part = (k: string): number => Number(parts.find((p) => p.type === k)?.value ?? 0);
+  return { daySeed: part("year") * 10000 + part("month") * 100 + part("day"), hour: part("hour") + part("minute") / 60 };
+}
+
+/** Smooth 0..1 baseline share of the daily peak for a fractional hour (same for weekdays and weekends). */
+function curveAt(hour: number): number {
+  const pts = S.curve;
+  for (let i = 1; i < pts.length; i++) {
+    const [h0, w0] = pts[i - 1]!, [h1, w1] = pts[i]!;
+    if (hour <= h1) return w0 + (w1 - w0) * ((hour - h0) / (h1 - h0));
+  }
+  return 0;
+}
+
+/** Smooth cosine-interpolated noise in -1..1 across periodMs windows. */
+function smoothWave(now: number, periodMs: number): number {
+  const idx = Math.floor(now / periodMs), frac = (now - idx * periodMs) / periodMs, k = frac * frac * (3 - 2 * frac);
+  const at = (i: number): number => mulberry32(Math.imul(i, 2654435761) + 17)() * 2 - 1;
+  return at(idx) + (at(idx + 1) - at(idx)) * k;
+}
+
+/** How many fake players the lobby aims to have online at time now (ms). */
+export function targetCount(now: number): number {
+  const { daySeed, hour } = localClock(now), w = curveAt(hour);
+  const peak = pick(S.dailyPeak, mulberry32(Math.imul(daySeed, 7919) + 101));
+  const sRnd = mulberry32(Math.imul(Math.floor(now / (S.spikeSec * 1000)), 48271) + 911);
+  if (w < S.nightBelow) {
+    const bump = sRnd() < S.nightOdds ? (sRnd() < S.nightTwoOdds ? 2 : 1) : 0;
+    return Math.min(B.count, Math.max(Math.round(w * peak), bump));
+  }
+  const wave = smoothWave(now, S.waveSec * 1000) * S.waveAmp * w;
+  const spike = sRnd() < S.spikeOdds ? pick(S.spikeBoost, sRnd) : 0;
+  return Math.max(0, Math.min(B.count, Math.round(w * peak + wave + spike)));
+}
+
+/** Daily shuffled rank of `slot` in 0..count-1, so low overnight counts vary who turns up. */
+function slotRank(slot: number, daySeed: number): number {
+  const order = Array.from({ length: B.count }, (_, i) => i), rnd = mulberry32(Math.imul(daySeed, 2246822519) + 37);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order.indexOf(slot);
+}
 
 /** Who holds place `slot` at time now (ms): the seed they are made from and when they go. Null while nobody does. */
 export function session(slot: number, now: number): { seed: number; until: number } | null {
   const block = B.blockSec * 1000, shifted = now + (slot * block) / B.count, n = Math.floor(shifted / block), start = n * block - (slot * block) / B.count;
   const rnd = mulberry32(n * 64 + slot), cut = start + pick(B.cutSec, rnd) * 1000, gaps = [pick(B.awaySec, rnd) * 1000, pick(B.awaySec, rnd) * 1000] as const;
   const second = now >= cut, since = (second ? cut : start) + gaps[+second]!;
-  return now < since ? null : { seed: (n * 64 + slot) * 2 + +second, until: second ? start + block : cut };
+  if (now < since) return null;
+  if (slotRank(slot, localClock(since).daySeed) >= targetCount(since)) return null;
+  return { seed: (n * 64 + slot) * 2 + +second, until: second ? start + block : cut };
 }
 
 /** How many are online with nobody real around. */

@@ -53,6 +53,17 @@ export const CONFIG = {
     // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight, a game of tag or a passenger may keep them. hueChange: least degrees
     // between a newcomer's map color and that of the one it replaces. ids: theirs in the room, clear of the real players' low ones.
     blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [51, 254] as const,
+    // Daily lobby schedule in Eastern Time (same for weekdays and weekends). curve: [hour, share] points from 0 to 24.
+    // dailyPeak: range each day's target peak is picked from, so not every day hits count. wave/spike add gradual drifts and bursts.
+    // Below nightBelow on the curve, overnight stays at 0 most of the time with occasional 1 or 2 popping on.
+    schedule: {
+      timeZone: "America/New_York",
+      curve: [[0, 0.06], [1, 0.02], [2, 0], [8, 0], [10, 0.06], [11, 0.15], [12, 0.25], [14, 0.48], [16, 0.78], [17.5, 0.95], [19, 1], [20.5, 0.85], [22, 0.45], [23, 0.2], [24, 0.06]] as readonly (readonly [number, number])[],
+      dailyPeak: [3.5, 9] as const,
+      waveSec: 1800, waveAmp: 1.5,
+      spikeSec: 2700, spikeOdds: 0.22, spikeBoost: [1, 3.2] as const,
+      nightBelow: 0.15, nightOdds: 0.16, nightTwoOdds: 0.25,
+    },
     // Not everyone plays the same way: each bot takes one of these over the numbers above.
     personas: [
       {}, // ordinary
