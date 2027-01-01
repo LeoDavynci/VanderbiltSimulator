@@ -11,7 +11,8 @@ import { planHunt, swoop, type Hunt } from "../props/hunt";
 import { writeMatrix } from "../props/instanceLod";
 import { animateSquirrel, newSquirrelAnim, SQUIRREL_PARTS, writeSquirrelParts } from "../props/squirrelAnim";
 import { startFeed, stepFeed, type Feed } from "../props/squirrelFeed";
-import { makeGroundTest } from "../props/streetProps";
+import { makeGroundTest, pointInPolygon } from "../props/streetProps";
+import { roadTest } from "../props/roadSurface";
 import { lakeOut } from "../world/lake";
 import { drawnTrees, leafColor, treeTrunks } from "../world/trees";
 import { treeModels } from "../world/hyperTrees";
@@ -268,6 +269,9 @@ export async function loadAmbientLife(
   const life = new AmbientLife(scene, drawn.filter((t) => t.height >= 3)
     .map((t) => ({ ...t, color: leafColor(t, isHyper(scene)), height: t.height * size, crownRadius: t.crownRadius * size, trunk: trunks.get(t) })), heightAt, player, hour);
   const { inBuilding } = makeGroundTest(buildings.map((b) => b.footprint), [], 0);
-  life.setBuildings((x, z) => inBuilding(x, z) || lakeOut(x, z) > 0); // squirrels do not walk on the lake
+  const onRoad = roadTest(roads.filter((p) => p.kind === "road" && !p.area));
+  const fields = new Set(["way/647890100", "way/544597211", "way/544658955", "way/544658954", "way/544658952", "way/544658953", "way/133565762", "way/1291882248", "way/185562957", "way/1119505699"]);
+  const fieldRings = roads.filter((p) => p.id && fields.has(p.id) && p.area).map((p) => p.points);
+  life.setBuildings((x, z) => inBuilding(x, z) || lakeOut(x, z) > 0 || onRoad(x, z) || fieldRings.some((ring) => pointInPolygon(x, z, ring)));
   return life;
 }

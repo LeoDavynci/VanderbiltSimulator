@@ -49,7 +49,7 @@ export interface SquirrelParams {
   respawnMin: number; respawnMax: number; spawnMin: number; spawnMax: number; gaitMin: number; gaitMax: number; wanderTurn: number; wanderCurve: number;
   leash: number; idleMin: number; idleMax: number; forageMin: number; forageMax: number; noTreeFleeSec: number;
 }
-/** blocked is true inside a building: squirrels never spawn, forage or flee into one. groundAt is needed where trees stand on a slope. */
+/** blocked marks ground squirrels cannot enter. groundAt is needed where trees stand on a slope. */
 export interface SquirrelCtx { px: number; pz: number; findTree: (x: number, z: number) => TreeLite | null; rng: Rng; blocked?: (x: number, z: number) => boolean; groundAt?: (x: number, z: number) => number }
 
 export const newSquirrel = (rng: Rng): Squirrel => ({
@@ -93,6 +93,7 @@ export function stepSquirrel(s: Squirrel, dt: number, c: SquirrelCtx, P: Squirre
   const respawn = (): Squirrel => {
     let p = ringPoint(c.px, c.pz, P.spawnMin, P.spawnMax, c.rng);
     for (let k = 0; k < 8 && c.blocked?.(p.x, p.z); k++) p = ringPoint(c.px, c.pz, P.spawnMin, P.spawnMax, c.rng);
+    if (c.blocked?.(p.x, p.z)) return vanish(s);
     return rest({ ...s, x: p.x, z: p.z, heading: c.rng() * Math.PI * 2 });
   };
   const topOf = (trunk: Trunk, foot: number): number => trunk.height * P.climbTop - foot + mountLen(P.mountR) - P.mountR;
