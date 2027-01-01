@@ -62,6 +62,11 @@ describe("squirrel state machine", () => {
     const s = stepSquirrel({ ...base, state: "gone", t: 0 }, 0.1, { ...ctx(0, 0), blocked: inside }, P);
     expect(s.x).toBeLessThanOrEqual(0);
   });
+  it("stays hidden and retries when every spawn position is blocked", () => {
+    const s = stepSquirrel({ ...base, state: "gone", t: 0 }, 0.1, { ...ctx(0, 0), blocked: () => true }, P);
+    expect(s.state).toBe("gone");
+    expect(s.t).toBeGreaterThan(0);
+  });
   it("respawns when the player leaves it behind", () => {
     const s = stepSquirrel(base, 0.1, ctx(P.leash + 10, 0), P);
     expect(Math.hypot(s.x - (P.leash + 10), s.z)).toBeLessThanOrEqual(P.spawnMax + 1e-6);
