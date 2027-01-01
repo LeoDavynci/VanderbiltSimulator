@@ -2,13 +2,12 @@ import { packColors, packNormals } from "./packedVertices";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { pavementMesh } from "./pavementMesh";
 import { surfaceLayout } from "./surfaceLayout";
-import { buildSegIndex, clearance, pointInPolygon } from "../props/streetProps";
+import { pointInPolygon } from "../props/streetProps";
 import { offRoad, roadTest } from "../props/roadSurface";
 import { widthOf } from "../props/roadTaper";
 import { drapeOnTerrain } from "./drape";
 import { FITTED, fittedColor, LAID } from "./fittedPaving";
 import { inArea, type GroundArea } from "./groundCover";
-import { lawnDirtNoise, lawnTint } from "./terrainMath";
 import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { CHUNK_SIZE } from "../../shared/world";
@@ -45,48 +44,14 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
     return !!st;
   };
   const cover = CONFIG.ground.cover;
-  // The grass edge is a hair wide and has many points, so points close together share one lawn color.
-  const lawns = new Map<number, [number, number, number]>();
-  const lawn = (px: number, pz: number): [number, number, number] => {
-    const i = Math.round(px / C.grassEdge.colorStep), j = Math.round(pz / C.grassEdge.colorStep), key = i * 65536 + j;
-    let color = lawns.get(key);
-    if (!color) {
-      const x = i * C.grassEdge.colorStep, z = j * C.grassEdge.colorStep, tint = lawnTint(x, z, 1, lawnDirtNoise(x, z));
-      lawns.set(key, color = [0, 1, 2].map((k) => CONFIG.terrain.color[k]! * tint[k]!) as [number, number, number]);
-    }
-    return color;
-  };
-  const { result, boundaries } = surfaceLayout(ground, cx, cz);
-  const edge = C.grassEdge;
+  const { result } = surfaceLayout(ground, cx, cz);
   const colorOf = (kind: string) => kind.startsWith(FITTED) ? fittedColor(kind) : cover.colors[kind] ?? C.colors[kind];
-  const borders = Array.from(boundaries, ([kind, rings]) => ({
-    color: kind === "pavers" ? C.colors.edging! : colorOf(kind) ?? C.colors.sidewalk!,
-    index: buildSegIndex(rings.map(points => ({ points, half: 0 })), edge.width),
-  }));
   for (const a of result) {
-    const m = pavementMesh(a.rings, C.heights.road, terrain?.meshHeightAt ?? (() => 0));
+    const m = pavementMesh(a.rings, C.areaLift, terrain?.meshHeightAt ?? (() => 0));
     if (a.kind === "pavers") appendMesh(pavers, m);
     else if (a.kind === "brick") appendMesh(brick, m);
     else if (a.kind === "aggregate") appendMesh(aggregate, m);
-    else if (a.kind === "edge") {
-      const colors: number[] = [];
-      for (let i = 0; i < m.positions.length; i += 3) {
-        const x = m.positions[i]!, z = m.positions[i+2]!;
-        const wave = Math.sin(x * edge.frequency) * Math.cos(z * edge.frequency);
-        let distance: number = edge.width, color = C.colors.sidewalk!;
-        for (const border of borders) {
-          const d = clearance(border.index, x, z);
-          if (d < distance) { distance = d; color = border.color; }
-        }
-        const fraction = distance / edge.width;
-        const t = fraction + edge.wave * wave * fraction * (1 - fraction);
-        m.positions[i+1]! -= C.heights.road * (distance / edge.width);
-        const grass = lawn(x, z);
-        for (let j = 0; j < 3; j++) colors.push(color[j]! * (1 - t) + grass[j]! * t);
-        colors.push(1);
-      }
-      addColors(m, colors);
-    } else flat(m, colorOf(a.kind)!);
+    else flat(m, colorOf(a.kind)!);
   }
   const roads = items.filter(p => p.kind === "road");
   const plazas = ground.filter(a => a.kind === LAID || a.kind.startsWith(FITTED));

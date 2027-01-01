@@ -2533,7 +2533,7 @@ export const CONFIG = {
   // Vertex-clustering LOD simplifier (src/world/meshCoarse.ts, adapted from flyaroundbkk's coarse.js, MIT).
   meshCoarse: {
     // Drawn from corners merged within sizeM once the player is fromM from the chunk, where a pixel covers more than such a corner can move.
-    paving: { fromM: 80, sizeM: 0.3 }, buildings: { fromM: 60, sizeM: 0.15 }, // buildings: roofs, trim and tiles, not the walls
+    paving: { fromM: 60, sizeM: 0.3 }, buildings: { fromM: 60, sizeM: 0.15 }, // buildings: roofs, trim and tiles, not the walls
     yOffset: 0.31,
     fineDivisor: 4,
     minKeepRatio: 0.75,
@@ -3824,7 +3824,7 @@ export const CONFIG = {
       curveTolerance: 0.05, // max arc chord error (m)
       overlap: 0.02, // tuck wedge base inside the sidewalk (m) to prevent rounding slits
     },
-    grassEdge: { width: 0.01, wave: 0.18, frequency: 4, colorStep: 0.5 },
+    areaLift: 0.008, // paved areas lie this far (m) over the ground, which they follow triangle for triangle: low enough that their open sides do not show
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
