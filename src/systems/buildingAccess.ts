@@ -42,6 +42,7 @@ import { EBI_RESIDENCE } from "../../shared/interiors/ebi";
 import { EBI_GAME } from "../../shared/interiors/ebiGame";
 import { EBI_OUTSIDE_UNITS, EBI_UNIT_DOORS, ebiPublicDoors, ebiRoom } from "../../shared/interiors/ebiRooms";
 import { INTERIOR_PLANS } from "../../shared/interiors";
+import { PEABODY_LIBRARY_INTERIOR } from "../../shared/interiors/peabodyLibrary";
 import type { InteriorPlan } from "../../shared/interiorPlan";
 
 const E = CONFIG.entrances;
@@ -158,6 +159,12 @@ INTERIORS[CONFIG.kirklandInterior.buildingId] = {
   load: loadKirkland,
   lightColor: [1.0, 0.93, 0.8],
 };
+INTERIORS[CONFIG.stAugustineInterior.buildingId] = {
+  name: "stAugustineInterior",
+  elevation: CONFIG.stAugustineInterior.elevation,
+  load: lazyBuilder(() => import("../world/stAugustineInterior").then((m) => m.buildStAugustineInterior)),
+  lightColor: CONFIG.stAugustineInterior.lightColor,
+};
 const loadMayfield = lazyBuilder(() => import("../world/mayfieldInterior").then((m) => m.buildMayfieldInterior));
 for (const id of CONFIG.mayfieldInterior.blocks) {
   INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, load: loadMayfield, lightColor: CONFIG.mayfieldInterior.lightColor };
@@ -215,13 +222,18 @@ INTERIORS[CONFIG.kartRace.buildingId] = {
 /** Interiors written as data (shared/interiors) need no code of their own. */
 const planSource = (plan: InteriorPlan): InteriorSource => ({
   networkRoom: plan.networkRoom, name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor, glass: plan.glass,
-  entranceNames: plan.entranceNames, inProgress: plan.inProgress,
+  entranceNames: plan.entranceNames, inProgress: plan.inProgress, shares: plan.shares && [plan.buildingId, ...plan.shares],
 });
 // EBI holds separate interiors: the residence, the game room and a few units, each behind doors of its own name. Its other doors lead to the public halls.
 const publicEbi = INTERIORS[I.buildingId]!;
 const ebiNamed = [EBI_GAME, ...Object.entries(EBI_OUTSIDE_UNITS).map(([name, code]) => ({ ...ebiRoom(code), entranceNames: [name] }))].map(planSource);
 const publicRestrooms = ebiPublicDoors(I.elevation);
-for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
+for (const plan of INTERIOR_PLANS) for (const id of [plan.buildingId, ...(plan.shares ?? [])]) INTERIORS[id] = planSource(plan);
+// Peabody Library's plan gets the vault, arches and glass over its hall from a module of its own.
+INTERIORS[PEABODY_LIBRARY_INTERIOR.buildingId] = {
+  ...planSource(PEABODY_LIBRARY_INTERIOR), build: undefined,
+  load: lazyBuilder(() => import("../world/peabodyLibraryRotunda").then((m) => () => m.addPeabodyRotunda(buildPlanInterior(PEABODY_LIBRARY_INTERIOR)))),
+};
 // Snapshot the playable buildings before any temporary editor previews register plans.
 export const interiorBuildingIds: ReadonlySet<string> = new Set(Object.keys(INTERIORS).filter(id => id !== CONFIG.kartRace.buildingId));
 

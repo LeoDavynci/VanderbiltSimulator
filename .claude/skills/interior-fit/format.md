@@ -24,7 +24,7 @@ export const EXAMPLE_HALL: InteriorPlan = {
 
 2. Add it to `INTERIOR_PLANS` in `shared/interiors/index.ts`. That puts it in the game and under the shared tests.
 
-Exterior door checks use `buildingId` for reviewed and Chaffin fits. Set `landmark` to the exact `LANDMARKS` key for the landmark fallback. Set `entranceNames` when only some named exterior entrances lead to the plan. It scopes both in-game entry and door matching.
+Exterior door checks use `buildingId` for reviewed and Chaffin fits. Set `landmark` to the exact `LANDMARKS` key for the landmark fallback. Set `entranceNames` when only some named exterior entrances lead to the plan. It scopes both in-game entry and door matching. List joined buildings whose doors lead into the same rooms in `shares`.
 
 `elevation`: interiors sit high above the city, 100 m apart. Taken: see the `elevation:` values in `src/core/config.ts` and in `shared/interiors/`.
 
@@ -119,6 +119,7 @@ Use floor `fixtures` for rectangular pieces and `prisms` for convex footprints. 
 - A fixture with `surface: "glass"`, or a prism with `glass: true`, is a clear pane that collides. Use it where the framing is drawn by hand.
 - `beams` on a floor: `{ from: [x, y, h], to: [x, y, h], size: [width, depth], color }`, for braces and carved lines. They do not collide.
 - `tubes` on a floor: `{ from, to, radius, endRadius, color }`, for round ducts, cups and lamp shades. `glow: true` on a tube or a beam makes it shine, for neon. Example: `shared/interiors/cookOut.ts`.
+- `panels` on a floor: `{ points: [[x, y, h], ...], color }`, flat convex polygons at any slope, for vaults and arch heads. Seen from both sides, and they stop the camera. Example: `shared/interiors/zepposDining.ts`.
 - `backdrop` on the plan is painted scenery outside clear glass: `boxes`, `prisms` and `beams` on the plan's frame, with heights from the ground floor. It is one unlit mesh that goes dark at night. `sun` and `shade` set its painted light. The campus is not loaded indoors, so keep this to flat fronts, ground and a few trees, and put a `sky` box behind them.
 
 ## Matching photos
@@ -136,9 +137,9 @@ Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g,
 
 On a floor, `finish` and `areas` ask for ready-made surfaces, and `columns` for columns. When to use which, with sizes: [finishes.md](finishes.md). Types: `shared/interiorFinishes.ts`.
 - `finish: { floor, ceiling, wall, base, bands }`, every field optional. What is left out looks as it did before.
-  - `floor: { kind, color, size }`. Kinds: `carpet`, `carpetTile`, `tile`, `wood`, `concrete`, `terrazzo`. `size` is the side of a `tile` in meters.
+  - `floor: { kind, color, size }`. Kinds: `carpet`, `carpetTile`, `carpetFleck`, `tile`, `wood`, `concrete`, `terrazzo`, `scallop`. `size` is the side of a `tile` in meters.
   - `ceiling: { kind, height, color, long, lights }`. Kinds: `tile`, `plain`. `height` is meters above the floor. `lights: { kind: "can" | "panel", every: [across, down] }` in meters.
-  - `wall: { kind, color, size }`. Kinds: `paint`, `brick`, `block`, `tile`.
+  - `wall: { kind, color, size }`. Kinds: `paint`, `brick`, `block`, `tile`, `subway`.
   - `base: { color, height }` and `bands: [{ color, from, to }]`, in meters above the floor.
 - `areas: [{ rect, ...the same fields }]` changes a room or part of one. `false` takes a part away.
 - `columns: [{ at, size, round, turn, color, base }]`. `size` is meters, one number or `[across, down]`. They block the way and the checks know them.

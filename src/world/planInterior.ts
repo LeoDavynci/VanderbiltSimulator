@@ -7,6 +7,7 @@ import { toUw, dirOf, inRect, nearPolygon, lampLight, layoutInterior, rectUw, ty
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
+import { drawDome } from "./domePart";
 import { appendMesh, emptyMesh, type MeshData } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { drawFinishes, planFinishSheet } from "./finishPart";
@@ -164,6 +165,10 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const end = ([x, y, h]: PlanPoint3): [number, number, number] => { const at = world(toUw(floor.frame, [x, y])); return [at.x, floor.y + h, at.z]; };
       addBar(t.glow ? m.glow : m.detail, end(t.from), end(t.to), t.radius, t.color, t.endRadius);
     }
+    for (const { points, color } of spec.panels ?? []) {
+      const corners = points.map(([x, y, h]): GridPoint3 => [...toUw(floor.frame, [x, y]), floor.y + h]);
+      for (const to of [m.detail, ceilings]) addPolygon(to, grid, corners, color);
+    }
     const holes = layout.stairs.filter((s) => s.to === n).map((s) => s.well);
     for (const slab of floor.slabs) {
       // Two layers: the underside is the ceiling of the floor below.
@@ -233,8 +238,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
         box(m, { u: [0, 0], w: [0, 0], [axis]: [start + a, start + b], [cross]: [near + c, near + d] }, y, h, color) };
     };
     for (const p of floor.furniture) addPrism(p.solid ? m.solid : m.detail, grid, p.points, floor.y + p.y, floor.y + p.y + p.h, p.color, p.unseen);
-    for (const { at, facing, height, table, toilet } of floor.seats) {
-      const seat = gridSeat(grid, at[0], at[1], floor.y, facing[0], facing[1], height, toilet ? "toilet" : "chair");
+    for (const { at, facing, height, table, toilet, rise } of floor.seats) {
+      const seat = gridSeat(grid, at[0], at[1], floor.y + rise, facing[0], facing[1], height, toilet ? "toilet" : "chair");
       seats.push(table ? tableSeat(seat, table.ahead, table.top) : seat);
     }
     for (const d of [...floor.hinged, ...floor.swings]) {
@@ -383,6 +388,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   const ground = floors.find((f) => f.y === 0) ?? floors[0]!;
   const storeys: InteriorStorey[] = floors.filter((f) => f !== ground);
   if (stairwell) storeys.push({ id: "stairs", y: ground.y, solid: emptyMesh(), detail: stairwell, glass: emptyMesh(), glow: emptyMesh(), lights: [] });
+  if (plan.dome) drawDome(ground.detail, ground.glow, grid, plan.dome);
   const arena = plan.arena && buildArena(plan.arena, grid, elevation);
   if (arena) {
     storeys.push(...arena.storeys);

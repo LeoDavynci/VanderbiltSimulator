@@ -4,7 +4,7 @@
 import type { KirklandLine, KirklandOpening } from "./kirklandPlan";
 
 const THICK = 8, THIN = 2;
-const open = (a: number, b: number): KirklandOpening => ({ kind: "open", a, b });
+const open = (a: number, b: number, head?: number): KirklandOpening => ({ kind: "open", a, b, head });
 const door = (a: number, b: number, label: string): KirklandOpening => ({ kind: "door", a, b, label });
 const exit = (a: number, b: number, label: string): KirklandOpening => ({ kind: "exit", a, b, label });
 const across = (at: number, from: number, to: number, t: number, openings?: KirklandOpening[]): KirklandLine => ({ dir: "x", at, from, to, t, openings });
@@ -50,11 +50,11 @@ const LEVEL2: KirklandLine[] = [
   // 208, elevators and 215.
   down(308, 677, 735, THIN),
   down(377, 665, 735, THIN, [door(700, 716, "208")]),
-  across(735, 308, 377, THIN),
+  // Rear wall of the lobby, thick for the deep portals of the 2024 renovation. The portal narrows the traced gap (377 to 429) to match the front one.
+  across(735, 308, 494, THICK, [open(387, 413, 3), door(463, 476, "215")]),
   down(429, 665, 735, THIN),
   down(458, 665, 735, THIN, [door(671, 689, "Elevator 200E1"), door(706, 724, "Elevator 200E2")]),
   down(494, 665, 735, THIN),
-  across(735, 429, 494, THIN, [door(465, 480, "215")]),
   // Hall to the wings and restrooms.
   down(235, 677, 874, THICK, [open(750, 790)]),
   down(564, 677, 874, THICK, [open(750, 790)]),
@@ -69,7 +69,8 @@ const LEVEL2: KirklandLine[] = [
   across(798, 568, 706, THIN, [door(590, 602, "220G"), door(622, 634, "220F"), door(678, 690, "220E")]),
   down(605, 681, 746, THIN), down(639, 681, 746, THIN), down(616, 798, 870, THIN), down(662, 798, 870, THIN),
   // Front rooms 203, 204 and 202 either side of the vestibule.
-  across(815, 332, 495, THIN, [open(387, 413)]),
+  // Front wall of the lobby. The way into 204 was traced at 308 to 332; it sits just past the end arch pier instead.
+  across(815, 308, 495, THICK, [open(326, 344, 3), open(387, 413, 3)]),
   down(308, 815, 937, THIN),
   down(377, 815, 937, THIN, [door(880, 898, "203")]),
   across(875, 308, 377, THIN),

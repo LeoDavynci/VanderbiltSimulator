@@ -1,5 +1,7 @@
 # Ben Schulman Center for Jewish Life: fit report
 
+2026-12-31 refine: the vestibule door is now on the north face beside the stone tower, at the head of the plaza steps, and the east face is all glass (interior photo, not re-scored). The Grins Cafe interior opens from this door and from the east hall door.
+
 2026-12-14 refine: the parking lot now stops at the tree bank to the north-east and the trees beside the garage, and the ground under it is graded to one flat plane (2 percent fall to the east) with two terrain cuts and a garage apron in CONFIG.terrain.cuts (user report).
 
 2026-12-14 refine: the grass between the drive and the Quad Market is now the other side of the parking lot, with a second row of stalls (2023 Street View N; the 2025 Earth view shows no marks there), and grass tufts no longer grow through the asphalt (user report).

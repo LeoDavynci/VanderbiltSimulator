@@ -15,7 +15,7 @@ export interface FurniturePart {
   /** People cannot walk through it. */
   solid?: boolean;
   /** Its top is a seat. `table`: how far ahead a desk is, and how high its top. */
-  seat?: { facing: PlanPoint; table?: { ahead: number; top: number }; toilet?: true };
+  seat?: { facing: PlanPoint; table?: { ahead: number; top: number }; toilet?: true; /** Height of the floor under its feet, for a piece on a tier. */ rise?: number };
   /** A door, drawn shut, that opens with E. It hangs from the first point of its outline and swings the way of `into`. */
   door?: { into: PlanPoint };
   /** Faces inside another part of the piece, which need no drawing: UNDER, OVER, or the side from that point of the outline to the next. */
@@ -108,6 +108,20 @@ function officeChair(color: Color, frame: Color): FurniturePart[] {
     box([-0.25, 0.25], [-0.24, 0.24], 0.42, 0.08, color, { seat: { facing: FRONT } }), box([-0.23, 0.23], [-0.27, -0.21], 0.58, 0.5, color), box([-0.03, 0.03], [-0.27, -0.23], 0.44, 0.16, frame),
     ...[-0.3, 0.26].map((x) => box([x, x + 0.04], [-0.14, 0.12], 0.62, 0.03, frame)), ...[-0.29, 0.26].map((x) => box([x, x + 0.03], [-0.03, 0.01], 0.44, 0.18, frame)),
     disc(0, 0, 0.03, 0.08, 0.34, frame), ...times(5, (i) => placed([box([-0.02, 0.02], [0, 0.3], 0.05, 0.03, frame), disc(0, 0.28, 0.025, 0, 0.05, frame)], 0, 0, i * 72)).flat(),
+  ];
+}
+
+/** Fixed auditorium chair: padded seat and back, wooden arms, and dark standards bolted to the floor. A hall has hundreds, so it is seven boxes. */
+function theaterSeat(width: number, depth: number, height: number, cushion: Color, arms: Color): FurniturePart[] {
+  const x = width / 2, back = -depth / 2, pad = x - 0.04;
+  return [
+    box([-pad, pad], [back + 0.13, depth / 2], 0.32, 0.13, cushion, { seat: { facing: FRONT } }),
+    box([-pad, pad], [back + 0.03, back + 0.13], 0.42, height - 0.42, cushion),
+    box([-pad, pad], [back, back + 0.03], 0.3, height - 0.34, BLACK),
+    ...[-1, 1].flatMap((side) => {
+      const across = (a: number, b: number): Span => (side < 0 ? [-b, -a] : [a, b]);
+      return [box(across(pad, x), [back + 0.08, depth / 2 - 0.1], 0.58, 0.05, arms), box(across(pad + 0.01, x - 0.01), [-0.12, 0.1], 0, 0.58, BLACK)];
+    }),
   ];
 }
 
@@ -346,6 +360,7 @@ const KIT = {
   diningChair: ({ size: [_width = 0, _depth = 0, h = 0.88] = [], color = CLOTH, trim = BLACK }) => diningChair(color, trim, h),
   officeChair: ({ color = SHELL, trim = BLACK }) => officeChair(color, trim),
   stool: ({ size: [w = 0.36, _depth = 0, h = 0.75] = [], color = BLACK, trim = STEEL }) => stool(w, h, color, trim),
+  theaterSeat: ({ size: [w = 0.54, d = 0.6, h = 0.86] = [], color = CLOTH, trim = WOOD }) => theaterSeat(w, d, h, color, trim),
   table: ({ size: [w = 1.5, d = 0.75, h = TABLE_TOP] = [], color = WOOD, trim = BLACK, count = 0 }) => [...table(w, d, h, color, trim), ...chairsAlong(w, d, h, count, deskChair(SHELL, STEEL))],
   pedestalTable: ({ size: [w = 1.2, d = 0.75, h = TABLE_TOP] = [], color = WHITE, trim = STEEL, count = 0 }) => [...pedestalTable(w, d, h, color, trim), ...chairsAlong(w, d, h, count, diningChair(MAPLE, MAPLE))],
   coffeeTable: ({ size: [w = 1.1, d = 0.55, h = 0.42] = [], color = WOOD, trim = BLACK }) => table(w, d, h, color, trim),
@@ -380,6 +395,8 @@ export interface PlanFurniture extends FurnitureStyle {
   at: PlanPoint;
   /** The way it faces, in degrees clockwise from the top of the plan: 90 is right. */
   turn?: number;
+  /** Meters its feet stand above the floor, for a piece on a tier or stage. Not for stalls or showers, whose doors hang from the floor. */
+  rise?: number;
 }
 
 /** The parts of a piece round its own middle, in meters. */
@@ -412,8 +429,9 @@ function withUnseen(parts: readonly FurniturePart[]): FurniturePart[] {
 
 /** The same on a plan: outlines in pixels, seats facing a direction on the plan (x right, y down). */
 export function furnitureOnPlan(piece: PlanFurniture, pxPerM: number): FurniturePart[] {
+  const { rise = 0 } = piece;
   return placed(furnitureParts(piece), 0, 0, piece.turn ?? 0).map((p) => ({
-    ...p, points: p.points.map(([x, y]): PlanPoint => [piece.at[0] + x * pxPerM, piece.at[1] - y * pxPerM]),
-    ...(p.seat ? { seat: { ...p.seat, facing: [p.seat.facing[0], -p.seat.facing[1]] as const } } : {}), ...(p.door ? { door: { into: [p.door.into[0], -p.door.into[1]] as const } } : {}),
+    ...p, points: p.points.map(([x, y]): PlanPoint => [piece.at[0] + x * pxPerM, piece.at[1] - y * pxPerM]), y: p.y + rise,
+    ...(p.seat ? { seat: { ...p.seat, facing: [p.seat.facing[0], -p.seat.facing[1]] as const, ...(rise ? { rise } : {}) } } : {}), ...(p.door ? { door: { into: [p.door.into[0], -p.door.into[1]] as const } } : {}),
   }));
 }

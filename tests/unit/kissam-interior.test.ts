@@ -8,7 +8,7 @@ import { Input } from "../../src/core/input";
 import { Walker } from "../../src/player/walker";
 import { walkingDoor, type BuildingEntrance } from "../../src/world/buildingEntrances";
 import type { MeshData } from "../../src/world/buildingGeometry";
-import { buildKissamInterior, classroomBounds, kissamLayout, openAbove, subtractRect, tierHeight } from "../../src/world/kissamInterior";
+import { buildKissamInterior, classroomBounds, kissamLayout, openAbove, overlaps, subtractRect, tierHeight } from "../../src/world/kissamInterior";
 import { addSolid } from "../support/walk";
 
 type P = readonly [number, number];
@@ -118,17 +118,26 @@ describe("Kissam Center interior", () => {
     }
   });
 
-  it("puts rows of dining tables in the halls and lobby, and furnishes the upper lounges", () => {
+  it("puts dining tables in the west hall and lobby, lounge furniture in the east hall, and furnishes the upper lounges", () => {
     const { taken } = kissamLayout();
     const inZone = (id: string, list: readonly KissamRect[]) => list.filter((r) => {
       const z = zone(id), [u, w] = center(r);
       return u > z.u[0] && u < z.u[1] && w > z.w[0] && w < z.w[1];
     }).length;
     expect(inZone("hallWestVoid", taken[0])).toBeGreaterThanOrEqual(4);
-    expect(inZone("hallEastVoid", taken[0])).toBeGreaterThanOrEqual(4);
+    expect(inZone("hallEastVoid", taken[0])).toBe(7); // a group with no room is left out, so count them all
+    expect(inZone("hallEast", taken[0])).toBe(1);
+    expect(inZone("lobby", taken[0])).toBeGreaterThanOrEqual(13);
     expect(taken[0].length).toBeGreaterThanOrEqual(20);
     expect(inZone("c210", taken[1])).toBeGreaterThanOrEqual(12);
     expect(inZone("c211", taken[1]) + inZone("c217", taken[1])).toBeGreaterThanOrEqual(4);
+  });
+
+  it("keeps the market fixtures off the walls and the furniture", () => {
+    const { taken } = kissamLayout(), M = K.market, ck = M.checkout;
+    const fixtures: KissamRect[] = [{ u: ck.u, w: [ck.front - ck.bow, ck.back] }, M.pillar, ...Object.values(M.island).map(([a, b, c, d]): KissamRect => ({ u: [a, b], w: [c, d] })),
+      ...M.gondolas.w.map((w): KissamRect => ({ u: [M.gondolas.u[0] - M.gondolas.half, M.gondolas.u[1] + M.gondolas.half], w: [w - M.gondolas.half, w + M.gondolas.half] }))];
+    for (const f of fixtures) for (const r of [...PLAN.levels[0].walls, ...taken[0]]) expect(overlaps(f, r), JSON.stringify([f, r])).toBe(false);
   });
 
   it("can walk from the porch door to every public room on level 1", () => {

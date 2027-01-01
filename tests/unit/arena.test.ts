@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { rowDepth, rowSpans, seatsAlong, sidePoint, type ArenaTier } from "../../shared/arena";
+import { rowDepth, rowFloor, rowSpans, seatsAlong, sidePoint, type ArenaTier } from "../../shared/arena";
+import { MEMORIAL_ARENA } from "../../shared/interiors/memorialArena";
 import { outlineWalls } from "../../shared/planOutline";
 import { BOARD_SHEET, clockText, RIBBON_SHEET } from "../../src/world/arenaLive";
+import { CONFIG } from "../../src/core/config";
 import { ART, PRINT_SIZE } from "../../src/world/arenaPrint";
 
 const tier: ArenaTier = {
@@ -45,6 +47,13 @@ it.each([["print", { width: PRINT_SIZE, height: PRINT_SIZE, art: ART }], ["ribbo
     expect(x >= 0 && y >= 0 && x + w <= sheet.width && y + h <= sheet.height, name).toBe(true);
     for (const [other, [a, b, c, d]] of all) if (other !== name) expect(x < a + c && a < x + w && y < b + d && b < y + h, `${name} over ${other}`).toBe(false);
   }
+});
+
+it("keeps Memorial's plaster ceiling over the exit signs of the top south doors", () => {
+  const top = MEMORIAL_ARENA.tiers.find((t) => t.name === "south third")!, { ceiling, roof } = MEMORIAL_ARENA.hall!;
+  expect(ceiling.z).toBeGreaterThan(rowFloor(top, top.rows) + CONFIG.arena.door.height + 0.3);
+  expect(ceiling.z).toBeLessThan(roof);
+  expect(ceiling.to).toBe(top.back);
 });
 
 it("counts down to tip-off and starts over", () => {

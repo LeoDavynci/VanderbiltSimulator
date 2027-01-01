@@ -103,6 +103,9 @@ const NORTH_BAYS = [-480.8, -477.5, -474.2];
 const BAY_W = 1.9, BAY_LIGHTS = [[0.45, 2.35], [2.82, 2.35], [5.19, 2.36]] as const;
 const BAY_W_FACE = NORTH - 0.04; // lights sit on a glass backing panel so no brick shows between them
 
+const VEST_DOOR = -465.2; // middle of the vestibule door, at the head of the plaza steps
+const VEST_ROWS = [[PLAZA + 0.05, 2.45], [PLAZA + 2.6, 2.0]] as const; // [sill, height] of its lights
+
 const featureWindows: FeatureWindow[] = [
   ...WEST_COLS.flatMap(([w, width]) => ROWS.map((y): FeatureWindow => ({ ...west, u: WEST, w, y, width, height: ROW_H, columns: width > 2 ? 2 : 1, trimTone: FRAME }))),
   ...GRID_COLS.flatMap(([w, width]) => ROWS.map((y): FeatureWindow => ({ ...west, u: GRID_U, w, y, width, height: ROW_H, trimTone: FRAME }))),
@@ -115,15 +118,17 @@ const featureWindows: FeatureWindow[] = [
   ...[-476.5, -474.5, -472.5, -470.5].map((u): FeatureWindow => ({ ...south, u, w: SOUTH_N, y: SOUTH_ROOF + 0.45, width: 0.7, height: 0.6, trimTone: FRAME })),
   // Small square lights high on the north block's east wall over the hall (Street View NE 2023), estimate.
   ...[162, 164, 166].map((w): FeatureWindow => ({ u: EAST_C, w, y: HALL + 0.45, width: 0.6, height: 0.6, trimTone: FRAME })),
-  // Vestibule east face: full height glazing in two rows either side of the door, a transom over it (Street View NE, Earth NW).
-  ...([[153.65, 2.1, 2], [158.3, 1.2, 1]] as const).flatMap(([w, width, columns]) => ([[PLAZA + 0.05, 2.45], [PLAZA + 2.6, 2.0]] as const).map(([y, height]): FeatureWindow => ({ u: VEST_E, w, y, width, height, columns, trimTone: FRAME }))),
-  { u: VEST_E, w: 156.2, y: PLAZA + 3.05, width: 2.0, height: 1.5, columns: 2, trimTone: FRAME },
+  // Vestibule: full height glazing in two rows. The east face is all glass, a narrow bay and a wide one, and the north face has the
+  // door beside the tower with a transom over it (Earth NW, a 2012 interior photo).
+  ...([[153.6, 1.9, 1], [157.0, 4.2, 3]] as const).flatMap(([w, width, columns]) => VEST_ROWS.map(([y, height]): FeatureWindow => ({ u: VEST_E, w, y, width, height, columns, trimTone: FRAME }))),
+  ...VEST_ROWS.map(([y, height]): FeatureWindow => ({ ...north, u: -468.25, w: VEST_N, y, width: 2.7, height, columns: 2, trimTone: FRAME })),
+  { ...north, u: VEST_DOOR, w: VEST_N, y: PLAZA + 3.05, width: 2.0, height: 1.5, columns: 2, trimTone: FRAME },
   // Transom over the big patio door (Earth SE).
   { ...south, u: -476.2, w: SOUTH, y: PATIO + 2.95, width: 2.6, height: 1.0, columns: 3, trimTone: FRAME },
 ];
 
 const doors: FittedDoor[] = [
-  { name: "vestibule", u: VEST_E, w: 156.2, y: PLAZA, width: 2.0, height: 2.6, glazed: true }, // parking lot entrance (Street View NE)
+  { name: "vestibule", ...north, u: VEST_DOOR, w: VEST_N, y: PLAZA, width: 2.0, height: 2.6, glazed: true }, // north face beside the stone tower (2012 interior photo)
   { name: "east-hall", u: EAST, w: 163.4, y: 0.45, width: 1.8, height: 2.5, glazed: true }, // double glazed door in the metal wall (Street View NE)
   { name: "east-service", u: EAST, w: 168.2, y: 0.5, width: 1.0, height: 2.2 }, // plain door further along (Street View NE)
   { name: "west-link", u: WEST, w: 167.0, y: 0.15, width: 1.1, height: 2.3, flip: true }, // white door in the grey link (Street View W)

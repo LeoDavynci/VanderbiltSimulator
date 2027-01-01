@@ -137,6 +137,8 @@ export interface PlanBackdrop {
   sun: PlanPoint3;
   shade: number;
 }
+/** A flat convex polygon at any slope: vaults, arch heads and other plaster. Seen from both sides, and it stops the camera. */
+export interface PlanPanel { points: readonly PlanPoint3[]; color: Color }
 export interface PlanGuard extends GuardFinish {
   points: readonly PlanPoint[];
   y: number;
@@ -158,6 +160,7 @@ export interface PlanFloor {
   prisms?: readonly PlanPrism[];
   beams?: readonly PlanBeam[];
   tubes?: readonly PlanTube[];
+  panels?: readonly PlanPanel[];
   guards?: readonly PlanGuard[];
   /** Omit automatic ceilings here. Upper galleries still need their own slab outlines. */
   openAbove?: readonly PlanRect[];
@@ -253,6 +256,8 @@ export interface InteriorPlan {
   /** Short name: mesh names, preview files and data/reference/<slug>/. */
   slug: string;
   buildingId: string;
+  /** Other buildings whose doors lead into the same rooms. `entranceNames` counts for all of them. */
+  shares?: readonly string[];
   /** Meters inside a door you appear, where the usual step would put you through a wall. */
   spawnStep?: number;
   /** Its LANDMARKS name, so the checks can match exits to its outside doors. */
@@ -280,6 +285,8 @@ export interface InteriorPlan {
   elevators?: readonly PlanElevator[];
   /** Raked stands round a court, joined to the floors by its back doors and tunnels. */
   arena?: ArenaSpec;
+  /** Decorative elliptical plaster dome, in grid meters above the entrance floor. */
+  dome?: { centre: Uw; radiusU: number; radiusW: number; spring: number; trough: number; crown: number };
   finish?: Partial<Record<"floor" | "ceiling" | "wall" | "door" | "stair" | "rail", Color>>;
   lightColor?: readonly [number, number, number];
   /** Reach of each ceiling light, meters, for halls longer than usual. */
@@ -349,7 +356,7 @@ export interface LayoutFloor {
   solids: { points: Uw[]; y: number; h: number }[];
   furniture: (Omit<FurniturePart, "points" | "seat"> & { points: Uw[] })[];
   /** Seats of the furniture: middle, unit direction faced, height above the floor. */
-  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number }; toilet?: true }[];
+  seats: { at: Uw; facing: Uw; height: number; table?: { ahead: number; top: number }; toilet?: true; /** Of the tier it stands on. `height` counts from there. */ rise: number }[];
   /** Doors of toilet stalls, which hang from the start of `along`. `height`: their top above the floor, `gap`: the space under them. */
   stallDoors: { centre: Uw; along: Uw; into: Uw; width: number; height: number; gap: number; color: Color }[];
   rooms: { name: string; at: Uw }[];
@@ -934,7 +941,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
         if (!seat) return [];
         const middle = points.reduce(([a, b], [x, z]): PlanPoint => [a + x / points.length, b + z / points.length], [0, 0]);
         const [x, z] = seat.facing;
-        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h, table: seat.table, toilet: seat.toilet }];
+        return [{ at: toUw(frame, middle), facing: [right[0] * x + down[0] * z, right[1] * x + down[1] * z] as Uw, height: y + h - (seat.rise ?? 0), table: seat.table, toilet: seat.toilet, rise: seat.rise ?? 0 }];
       }),
       stallDoors: furniture.flatMap(({ points, y, h, color, door }) => {
         if (!door) return [];

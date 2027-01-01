@@ -16,6 +16,8 @@ import { addCylinder } from "./buildingParts";
 import { addBeam, addPolygon, addPrism, clipHalfPlane, uwBox, type GridPoint3, type InteriorBuild, type InteriorLayer } from "./interiorParts";
 
 const K = CONFIG.kissamInterior;
+const EH = K.eastHall;
+const MK = K.market;
 const RAD = Math.PI / 180;
 type Tone = keyof typeof K.tones;
 type Glow = keyof typeof K.glow;
@@ -37,11 +39,11 @@ const FINISH: Record<FinishZone, { base: Tone; baseH: number; upper: Tone }> = {
   vestSouth: plain("limestone", K.wainscot),
   hallWestVoid: plain("walnut", K.wainscot),
   hallWest: plain("walnut", K.wainscot),
-  hallEastVoid: plain("walnut", K.wainscot),
-  hallEast: plain("walnut", K.wainscot),
+  hallEastVoid: plain("honeyWood", K.honeyBase),
+  hallEast: plain("honeyWood", K.honeyBase),
   corridor: plain("walnut", K.baseboard),
   servery: plain("black", K.baseboard),
-  lobby: plain("walnut", K.baseboard),
+  lobby: plain("honeyWood", K.honeyBase),
   hole: plain("walnut", K.baseboard),
   c211: plain("walnut", K.baseboard),
   c217: plain("walnut", K.baseboard),
@@ -52,6 +54,12 @@ const FINISH: Record<FinishZone, { base: Tone; baseH: number; upper: Tone }> = {
   lobby2: plain("walnut", K.baseboard),
   service: plain("plaster", 0),
 };
+
+/** Floors the photos show differently from the plan's own finish. */
+const FLOOR: Partial<Record<KissamZoneId, Tone>> = { hallEastVoid: "blueCarpet", hallEast: "blueCarpet", hallWestVoid: "brownCarpet", hallWest: "brownCarpet",
+  lobby: "darkTile", stairWell: "darkTile", corridor: "darkTile" };
+
+const isEastHall = (zone: FinishZone): boolean => zone === "hallEast" || zone === "hallEastVoid";
 
 function tone(name: Tone, shade = 1): [number, number, number, number] {
   const c = K.tones[name];
@@ -170,7 +178,8 @@ class Builder {
     return this.L.some((l) => l.solid === m || l.glass === m);
   }
 
-  private block(m: MeshData, u: Span, w: Span, y0: number, h: number): void {
+  /** Record a colliding footprint. box and cyl do it themselves, prisms do not. */
+  block(m: MeshData, u: Span, w: Span, y0: number, h: number): void {
     if (!this.collides(m)) return;
     for (const lv of LEVELS) {
       const b = this.base(lv);
@@ -365,7 +374,7 @@ function buildShell(b: Builder): void {
     for (const t of L.floors) {
       const z = b.zone(t.zone);
       const inRoom = lv === 1 && t.zone === "c216" && insideBounds(b.room, center(t));
-      if (!inRoom) b.box(solid, t.u, t.w, base - thick, thick, tone(z.floor ?? "lobbyTile"));
+      if (!inRoom) b.box(solid, t.u, t.w, base - thick, thick, tone(FLOOR[t.zone] ?? z.floor ?? "lobbyTile"));
       if (z.ceiling === "open" || t.zone === "c210" || inRoom) continue;
       const ceil = z.ceiling === "tile" ? tone("ceilingTile") : tone("plaster");
       for (const q of lv === 0 ? subtractRect(t, holes) : [t]) b.box(solid, q.u, q.w, base + z.height, K.ceilingThickness, ceil);
@@ -376,22 +385,29 @@ function buildShell(b: Builder): void {
     }
 
     for (const wall of L.walls) {
+      if (inside(EH.chimney, center(wall))) continue; // chimney() builds these piers with the firebox and the view through them
       const from = lv === 1 && b.inPit(wall) ? base - K.pitDepth - 0.05 : base;
       b.finishedWall(lv, wall.u, wall.w, wall.zone, from);
+      if (!isEastHall(wall.zone)) continue;
+      const railW: Span = [Math.max(EH.railW[0], wall.w[0] - 0.02), Math.min(EH.railW[1], wall.w[1] + 0.02)];
+      if (len(railW) > 0) b.box(detail, [wall.u[0] - 0.02, wall.u[1] + 0.02], railW, base + K.chairRail, 0.1, tone("honeyWood"));
     }
 
-    // Windows: wall below the sill and above the head, lit glass, black frames and a stone sill.
+    // Windows: wall below the sill and above the head, lit glass, black frames (ivory in the east hall) and a stone sill.
     for (const win of L.windows) {
       const zone = b.zoneAt(lv, win);
       const f = FINISH[zone];
       const from = lv === 1 && b.inPit(win) ? base - K.pitDepth - 0.05 : base;
       b.box(solid, win.u, win.w, from, base + win.sill - from, tone(f.upper));
-      b.box(solid, win.u, win.w, base + win.head, L.wallHeight - win.head, tone(f.upper));
+      // In the east hall the glass carries on up to the panes above level 2.
+      const head = lv === 0 && isEastHall(zone) && !inside(EH.solidCorner, center(win)) ? L.wallHeight : win.head;
+      const frame = tone(isEastHall(zone) ? "ivory" : "iron");
+      b.box(solid, win.u, win.w, base + head, L.wallHeight - head, tone(f.upper));
       const alongU = len(win.u) >= len(win.w);
       const across = (s: Span, d: number): Span => [mid(s) - d, mid(s) + d];
       const gu: Span = alongU ? win.u : across(win.u, 0.03);
       const gw: Span = alongU ? across(win.w, 0.03) : win.w;
-      b.box(glass, gu, gw, base + win.sill, win.head - win.sill, glassColor);
+      b.box(glass, gu, gw, base + win.sill, head - win.sill, glassColor);
       const ledgeU: Span = alongU ? win.u : [win.u[0] - 0.04, win.u[1] + 0.04];
       const ledgeW: Span = alongU ? [win.w[0] - 0.04, win.w[1] + 0.04] : win.w;
       b.box(detail, ledgeU, ledgeW, base + win.sill - 0.04, 0.04, tone("limestone"));
@@ -400,8 +416,11 @@ function buildShell(b: Builder): void {
       for (let i = 0; i <= n; i++) {
         const at = lerp(span, i / n);
         const bar: Span = [at - 0.035, at + 0.035];
-        if (alongU) b.box(detail, bar, across(win.w, 0.06), base + win.sill, win.head - win.sill, tone("iron"));
-        else b.box(detail, across(win.u, 0.06), bar, base + win.sill, win.head - win.sill, tone("iron"));
+        if (alongU) b.box(detail, bar, across(win.w, 0.06), base + win.sill, head - win.sill, frame);
+        else b.box(detail, across(win.u, 0.06), bar, base + win.sill, head - win.sill, frame);
+      }
+      if (lv === 0 && isEastHall(zone)) for (let y = win.sill + 0.035; y < head; y += EH.transom) {
+        b.box(detail, alongU ? win.u : across(win.u, EH.ivory), alongU ? across(win.w, EH.ivory) : win.w, y - 0.035, 0.07, frame);
       }
       if (zone === "c210") {
         // White roller shades pulled part way down, as in the C210 photo.
@@ -448,13 +467,15 @@ function buildShell(b: Builder): void {
     // Exterior doors: glazed bronze-framed leaves on the outer face, threshold and a lit exit sign.
     for (const portal of p.portals) {
       const zone = b.zoneAt(0, portal);
-      b.finishedWall(0, portal.u, portal.w, zone === "service" ? "lobby" : zone, portal.height);
+      const east = isEastHall(zone);
+      if (east) b.box(glass, [mid(portal.u) - 0.03, mid(portal.u) + 0.03], portal.w, portal.height, L.wallHeight - portal.height, glassColor);
+      else b.finishedWall(0, portal.u, portal.w, zone === "service" ? "lobby" : zone, portal.height);
       b.box(solid, portal.u, portal.w, 0, 0.012, tone("limestone"));
       const outer = portalOuter(portal);
       const leaves = portal.width > 1.6 ? 2 : 1;
       const along: Span = portal.axis === "u" ? portal.w : portal.u;
       b.box(glass, outer.u, outer.w, 0.1, portal.height - 0.2, glassColor);
-      const frame = tone("iron", 1.6);
+      const frame = east ? tone("ivory") : tone("iron", 1.6);
       for (let i = 0; i <= leaves; i++) {
         const at = lerp(along, i / leaves);
         if (portal.axis === "u") b.box(solid, outer.u, [at - 0.05, at + 0.05], 0, portal.height, frame);
@@ -484,6 +505,13 @@ interface HallSpec {
   south: Span;
   /** Where the iron ring chandeliers hang, in u. */
   chandeliers: number[];
+  /** Slim steel frames, ivory glazing and glass in both gables, instead of king post trusses and black frames. */
+  steel?: { /** Glass bay of the south wall, in u. */ southGlass: Span; /** Glass of the outer end, in w. */ endGlass: Span };
+}
+
+/** Height of a Great Hall roof over w. */
+function roofAt(r: KissamRect, w: number, T: number): number {
+  return K.hallEave + K.hallRidgeRise * (1 - Math.abs(w - mid(r.w)) / (len(r.w) / 2 + T));
 }
 
 /** One Great Hall above level 2: void walls, clerestory, glazed gable, wood deck, trusses and chandeliers. */
@@ -494,14 +522,21 @@ function buildHall(b: Builder, spec: HallSpec): void {
   const y2 = b.base(1), top2 = y2 + b.plan.levels[1].wallHeight;
   const eave = K.hallEave, ridge = eave + K.hallRidgeRise, wMid = mid(r.w);
   const glassColor = [...CONFIG.ebiInterior.glassDiffuse, 1];
-  const plaster = tone("plaster"), frame = tone("iron");
+  const plaster = tone("plaster"), frame = tone(spec.steel ? "ivory" : "iron");
   const uSpan: Span = [r.u[0] - T, r.u[1] + T];
 
   // Long walls: open to the void below level 2's wall tops, a plaster band, then a clerestory ribbon to the eave.
-  for (const [line, span] of [[r.w[0] - T / 2, spec.north], [r.w[1] + T / 2, spec.south]] as const) {
+  for (const [line, span, bay] of [[r.w[0] - T / 2, spec.north, undefined], [r.w[1] + T / 2, spec.south, spec.steel?.southGlass]] as const) {
     const w: Span = [line - T / 2, line + T / 2];
-    b.box(solid, span, w, y2, top2 - y2, plaster);
-    b.box(solid, uSpan, w, top2, K.clerestoryFrom - top2, plaster);
+    const bays = bay ? [bay] : [];
+    for (const q of freeRuns(span[0], span[1], bays, 0.01)) b.box(solid, q, w, y2, top2 - y2, plaster);
+    for (const q of freeRuns(uSpan[0], uSpan[1], bays, 0.01)) b.box(solid, q, w, top2, K.clerestoryFrom - top2, plaster);
+    if (bay) {
+      b.box(glass, bay, [line - 0.03, line + 0.03], y2, K.clerestoryFrom - y2, glassColor);
+      const panes = Math.round(len(bay) / EH.mullion);
+      for (let i = 0; i <= panes; i++) b.box(detail, [lerp(bay, i / panes) - 0.035, lerp(bay, i / panes) + 0.035], [line - 0.08, line + 0.08], y2, K.clerestoryFrom - y2, frame);
+      for (let y = y2; y < K.clerestoryFrom; y += EH.transom) b.box(detail, bay, [line - 0.08, line + 0.08], y - 0.035, 0.07, frame);
+    }
     b.box(glass, uSpan, [line - 0.03, line + 0.03], K.clerestoryFrom, eave - K.clerestoryFrom, glassColor);
     const n = Math.max(2, Math.round(len(uSpan) / 1.4));
     for (let i = 0; i <= n; i++) {
@@ -512,32 +547,36 @@ function buildHall(b: Builder, spec: HallSpec): void {
     b.box(solid, uSpan, [line - 0.22, line + 0.22], eave - 0.05, 0.3, tone("truss"));
   }
 
-  // Ends: the inner end is plaster with a plaster gable; the outer end is a tall glass wall and a glazed gable.
+  // Ends: the outer end is a tall glass wall and a glazed gable; the inner end is plaster, glazed up high in a steel framed hall.
   for (const end of ["u0", "u1"] as const) {
     const line = end === "u0" ? r.u[0] - T / 2 : r.u[1] + T / 2;
     const u: Span = [line - T / 2, line + T / 2];
-    const gable: GridPoint3[] = [[line, r.w[0] - T, eave], [line, r.w[1] + T, eave], [line, wMid, ridge + 0.1]];
-    if (end !== spec.outer) {
-      b.box(solid, u, [r.w[0] - T, r.w[1] + T], top2, eave - top2, plaster);
+    const full: Span = [r.w[0] - T, r.w[1] + T];
+    const gable: GridPoint3[] = [[line, full[0], eave], [line, full[1], eave], [line, wMid, ridge + 0.1]];
+    const outer = end === spec.outer;
+    if (!outer && !spec.steel) {
+      b.box(solid, u, full, top2, eave - top2, plaster);
       b.poly(solid, gable, plaster);
       continue;
     }
-    const glazed: Span = [wMid - (len(r.w) * K.hallGlassWidth) / 2, wMid + (len(r.w) * K.hallGlassWidth) / 2];
-    b.box(solid, u, [r.w[0] - T, glazed[0]], y2, K.clerestoryFrom - y2, plaster);
-    b.box(solid, u, [glazed[1], r.w[1] + T], y2, K.clerestoryFrom - y2, plaster);
-    b.box(glass, [line - 0.03, line + 0.03], glazed, y2, K.clerestoryFrom - y2, glassColor);
-    b.box(glass, [line - 0.03, line + 0.03], [r.w[0] - T, r.w[1] + T], K.clerestoryFrom, eave - K.clerestoryFrom, glassColor);
+    const half = (len(r.w) * K.hallGlassWidth) / 2;
+    const glazed: Span = !outer ? [0, 0] : spec.steel?.endGlass ?? [wMid - half, wMid + half];
+    const from = outer ? y2 : top2;
+    for (const q of freeRuns(full[0], full[1], outer ? [glazed] : [], 0.01)) b.box(solid, u, q, from, K.clerestoryFrom - from, plaster);
+    if (outer) b.box(glass, [line - 0.03, line + 0.03], glazed, y2, K.clerestoryFrom - y2, glassColor);
+    b.box(glass, [line - 0.03, line + 0.03], full, K.clerestoryFrom, eave - K.clerestoryFrom, glassColor);
     b.poly(glass, gable, glassColor);
     const mullions = Math.round(len(r.w) / 1.2);
     for (let i = 0; i <= mullions; i++) {
       const w = lerp([r.w[0], r.w[1]], i / mullions);
-      const roof = eave + K.hallRidgeRise * (1 - Math.abs(w - wMid) / (len(r.w) / 2 + T));
+      const roof = roofAt(r, w, T);
       const lo = w >= glazed[0] - 0.01 && w <= glazed[1] + 0.01 ? y2 : K.clerestoryFrom;
       b.box(detail, [line - 0.08, line + 0.08], [w - 0.04, w + 0.04], lo, roof - lo, frame);
     }
-    for (const y of [y2 + (K.clerestoryFrom - y2) / 2, K.clerestoryFrom, eave]) {
-      b.box(detail, [line - 0.08, line + 0.08], y === eave || y === K.clerestoryFrom ? [r.w[0] - T, r.w[1] + T] : glazed, y - 0.04, 0.08, frame);
-    }
+    for (const y of [K.clerestoryFrom, eave]) b.box(detail, [line - 0.08, line + 0.08], full, y - 0.04, 0.08, frame);
+    if (!outer) continue;
+    const rise = spec.steel ? EH.transom : (K.clerestoryFrom - y2) / 2;
+    for (let y = y2 + (spec.steel ? 0 : rise); y < K.clerestoryFrom - 0.1; y += rise) b.box(detail, [line - 0.08, line + 0.08], glazed, y - 0.04, 0.08, frame);
   }
 
   // Wood plank deck on both roof slopes, with purlins under it and a ridge beam.
@@ -559,13 +598,18 @@ function buildHall(b: Builder, spec: HallSpec): void {
   }
   b.beam(detail, [uSpan[0], wMid, ridge - 0.15], [uSpan[1], wMid, ridge - 0.15], 0.22, 0.3, tone("truss"));
 
-  // King post trusses: rafters, a bottom chord with a steel tie, the post and two struts.
+  // King post trusses: rafters, a bottom chord with a steel tie, the post and two struts. Steel halls have only rafters and a tie rod.
   const wood = tone("truss");
   const trusses = Math.max(2, Math.round(len(r.u) / K.trussSpacing));
   for (let i = 0; i <= trusses; i++) {
     const u = lerp([r.u[0] + 0.25, r.u[1] - 0.25], i / trusses);
     const w0 = r.w[0] + 0.05, w1 = r.w[1] - 0.05;
     const chord = eave - 0.35;
+    if (spec.steel) {
+      for (const w of [w0, w1]) b.beam(detail, [u, w, eave - 0.12], [u, wMid, ridge - 0.28], 0.15, 0.32, tone("iron", 1.5));
+      b.beam(detail, [u, w0, eave - 0.1], [u, w1, eave - 0.1], EH.tieRod, EH.tieRod, tone("iron", 1.5));
+      continue;
+    }
     b.beam(detail, [u, w0, eave - 0.1], [u, wMid, ridge - 0.25], 0.2, 0.3, wood);
     b.beam(detail, [u, w1, eave - 0.1], [u, wMid, ridge - 0.25], 0.2, 0.3, wood);
     b.beam(detail, [u, w0, chord], [u, w1, chord], 0.2, 0.26, wood);
@@ -615,15 +659,13 @@ function buildHalls(b: Builder): void {
   });
   buildHall(b, {
     rect: f.hallB, outer: "u1", north: [eastEdge, f.hallB.u[1] + 0.3], south: [eastSouth, f.hallB.u[1] + 0.3],
-    chandeliers: [lerp([eastEdge, f.hallB.u[1]], 0.25), lerp([eastEdge, f.hallB.u[1]], 0.72)],
+    chandeliers: [], steel: { southGlass: EH.southGlass, endGlass: [f.hallB.w[0] - 0.3, EH.endGlassTo] },
   });
 
-  // Wide oak planks in both halls, laid along the hall.
   for (const id of ["hallWestVoid", "hallWest", "hallEastVoid", "hallEast"] as const) {
     const z = b.zone(id);
-    for (const t of b.plan.levels[0].floors.filter((q) => q.zone === id)) {
-      for (let w = Math.ceil(t.w[0] / 0.22) * 0.22; w < t.w[1]; w += 0.22) b.box(b.L[0].detail, t.u, [w - 0.006, w + 0.006], 0, 0.003, tone("plankSeam"));
-    }
+    if (isEastHall(id)) carpet(b, id, K.carpetDashes.blue, ["blueDash", "blueDash", "limeDash"]);
+    else carpet(b, id, K.carpetDashes.brown, ["brownDash"]);
     if (z.ceiling === "open") continue;
     // Under the mezzanines: a plaster ceiling with recessed lights.
     for (let u = z.u[0] + 1.2; u < z.u[1] - 0.6; u += 2.2) {
@@ -631,15 +673,126 @@ function buildHalls(b: Builder): void {
     }
   }
 
-  hearth(b, f.hearthWest, "u0");
-  hearth(b, f.hearthEast, "u1");
+  hearth(b, f.hearthWest);
+  buildEastHall(b);
 }
 
-/** Stone fireplace on one face of a hearth block: raised hearth, firebox, embers, walnut mantel and a painting. */
-function hearth(b: Builder, r: KissamRect, face: "u0" | "u1"): void {
+/** Repeatable noise in 0 to 1, for patterns. */
+const noise = (i: number): number => {
+  const n = Math.sin(i * 12.9898) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+/** Short woven dashes scattered over a carpeted zone. */
+function carpet(b: Builder, id: KissamZoneId, perMeter: number, colors: readonly Tone[]): void {
+  const z = b.zone(id);
+  const count = Math.round(len(z.u) * len(z.w) * perMeter);
+  for (let i = 0; i < count; i++) {
+    const u = lerp(z.u, noise(i + 1)), w = lerp(z.w, noise(i + 0.37));
+    const l = 0.08 + noise(i + 0.71) * 0.14;
+    if (!b.onFloor(0, [u - l, w]) || !b.onFloor(0, [u + l, w])) continue;
+    const across = noise(i + 0.13) > 0.7;
+    const [du, dw] = across ? [0.012, l] : [l, 0.012];
+    b.poly(b.L[0].detail, [[u - du, w - dw, 0.004], [u + du, w - dw, 0.004], [u + du, w + dw, 0.004], [u - du, w + dw, 0.004]], tone(colors[i % colors.length]!));
+  }
+}
+
+/** Coursed brick or stone over a colliding core that shows as the joints. */
+function masonry(b: Builder, u: Span, w: Span, y0: number, y1: number, course: number, name: Tone, joint: Tone): void {
+  b.box(b.L[0].solid, [u[0] + 0.01, u[1] - 0.01], [w[0] + 0.01, w[1] - 0.01], y0, y1 - y0, tone(joint));
+  const n = Math.max(1, Math.round((y1 - y0) / course)), h = (y1 - y0) / n;
+  for (let i = 0; i < n; i++) b.box(b.L[0].detail, u, w, y0 + i * h, h - K.brick.joint, tone(name, 0.92 + noise(i + u[0] + w[0]) * 0.14));
+}
+
+/** Brick pier with its limestone bands, up to y1. */
+function brickPier(b: Builder, r: KissamRect, y1: number): void {
+  let y = 0;
+  for (const [lo, hi] of K.brick.bands) {
+    if (hi > y1) break;
+    masonry(b, r.u, r.w, y, lo, K.brick.course, "brick", "mortar");
+    b.box(b.L[0].detail, [r.u[0] - K.brick.proud, r.u[1] + K.brick.proud], [r.w[0] - K.brick.proud, r.w[1] + K.brick.proud], lo, hi - lo, tone("limestone"));
+    y = hi;
+  }
+  masonry(b, r.u, r.w, y, y1, K.brick.course, "brick", "mortar");
+}
+
+/** The limestone chimney of the east hall: a firebox open on both sides, a recessed panel over it, and an opening at level 2. */
+function chimney(b: Builder, roof: (w: number) => number): void {
   const { solid, detail, glow } = b.L[0];
-  const x = face === "u0" ? r.u[0] : r.u[1];
-  const s = face === "u0" ? -1 : 1;
+  const c = EH.chimney;
+  const lo = roof(c.w[0]), hi = roof(c.w[1]);
+  const stone = (w: Span, y0: number, y1: number, inset = 0): void => masonry(b, [c.u[0] + inset, c.u[1] - inset], w, y0, y1, c.course, "chimneyStone", "hearthStone");
+  stone([c.w[0], c.gap[0]], 0, lo);
+  stone([c.gap[1], c.w[1]], 0, lo);
+  stone(c.gap, 0, c.fire[0]);
+  stone(c.gap, c.fire[1], c.panel[0]);
+  stone(c.gap, c.panel[0], c.panel[1], c.recess);
+  stone(c.gap, c.panel[1], c.view[0]);
+  stone(c.gap, c.view[1], lo);
+  // Wedge up to the slope of the roof.
+  const color = tone("chimneyStone");
+  for (const u of c.u) b.poly(solid, [[u, c.w[0], lo], [u, c.w[1], lo], [u, c.w[1], hi]], color);
+  b.poly(solid, [[c.u[0], c.w[1], lo], [c.u[1], c.w[1], lo], [c.u[1], c.w[1], hi], [c.u[0], c.w[1], hi]], color);
+
+  const fire = tone("firebox"), h = c.fire[1] - c.fire[0];
+  b.box(detail, c.u, c.gap, c.fire[0], 0.01, fire);
+  b.box(detail, c.u, c.gap, c.fire[1] - 0.12, 0.12, fire);
+  for (const w of [c.gap[0] + 0.03, c.gap[1] - 0.03]) b.box(detail, c.u, [w - 0.03, w + 0.03], c.fire[0], h, fire);
+  const um = mid(c.u), wm = mid(c.gap);
+  b.at(glow, um, wm, 0.5, 0.8, c.fire[0] + 0.01, 0.06, glowColor("ember"));
+  for (const dw of [-0.3, 0, 0.3]) b.at(detail, um, wm + dw, 0.6, 0.12, c.fire[0] + 0.07, 0.1, tone("walnut", 0.7));
+}
+
+/** What only the east Great Hall has: chimney, brick and wood on the walls, pendants, acoustic panels and a painting. */
+function buildEastHall(b: Builder): void {
+  const { solid, detail, glow } = b.L[0];
+  const r = b.plan.features.hallB;
+  const honey = tone("honeyWood"), steel = tone("iron", 1.5);
+  chimney(b, (w) => roofAt(r, w, 0.3));
+  for (const q of EH.brick) brickPier(b, q, EH.brickTop);
+  for (const q of EH.posts) b.box(solid, q.u, q.w, 0, K.hallEave, honey);
+  // White soffit under the deeper part of the mezzanine, level with the ceiling beside it.
+  const [, , s0, s1] = b.plan.rails[1]!, under = b.zone("hallEast");
+  b.box(detail, [under.u[1] - 0.05, s0![0] - 0.07], [s0![1], s1![1]], under.height - 0.12, 0.3, tone("whiteTop"));
+  for (const q of EH.shelves) b.box(detail, q.u, q.w, EH.shelfY, EH.shelfThick, steel);
+
+  const P = EH.pendants;
+  for (const u of P.u) for (const w of [mid(r.w) - P.off, mid(r.w) + P.off]) {
+    b.cyl(glow, u, w, P.bottom, P.radius, P.height, 14, glowColor("pendant"));
+    for (const y of P.bands) b.cyl(detail, u, w, P.bottom + y, P.radius + 0.015, 0.06, 14, steel);
+    b.cyl(detail, u, w, P.bottom - 0.04, P.radius + 0.015, 0.05, 14, steel);
+    b.cyl(glow, u, w, P.bottom - 0.05, P.radius * 0.5, 0.02, 10, glowColor("candle"));
+    const top = P.bottom + P.height;
+    b.cyl(detail, u, w, top, P.radius + 0.015, 0.04, 14, steel);
+    for (const s of [-1, 1]) b.at(detail, u, w + s * P.radius * 0.5, 0.02, 0.02, top, roofAt(r, w, 0.3) - top, steel);
+  }
+
+  // Pierced acoustic panels: grey boards with rows of dark holes.
+  const [pw, ph] = EH.acoustic.size, face = EH.wallFace.upper;
+  for (const [u, y] of EH.acoustic.at) {
+    b.box(detail, [u - pw / 2, u + pw / 2], [face, face + 0.07], y - ph / 2, ph, tone("acoustic"));
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) {
+      const hu = u + ((i + 0.5) / 8 - 0.5) * pw, hy = y + ((j + 0.5) / 4 - 0.5) * ph, d = 0.05;
+      b.poly(detail, [[hu - d, face + 0.075, hy], [hu, face + 0.075, hy - d], [hu + d, face + 0.075, hy], [hu, face + 0.075, hy + d]], tone("acoustic", 0.45));
+    }
+  }
+
+  // A made up abstract: slanted strokes of color on a pale canvas.
+  const A = EH.painting, wall = EH.wallFace.lower;
+  b.box(detail, A.u, [wall, wall + 0.05], A.y[0], len(A.y), tone("whiteTop"));
+  const paints: Tone[] = ["paintPink", "produceYellow", "black", "teal", "boxGreen", "boxRed", "whiteTop", "boxPurple"];
+  for (let i = 0; i < A.strokes; i++) {
+    const cu = lerp(A.u, 0.2 + noise(i + 0.2) * 0.6), cy = lerp(A.y, 0.2 + noise(i + 0.6) * 0.6);
+    const a = noise(i + 0.9) * Math.PI, l = 0.08 + noise(i + 0.4) * 0.16, t = 0.02 + noise(i + 0.8) * 0.05;
+    const du = Math.cos(a), dy = Math.sin(a), w = wall + 0.052 + i * 0.0006;
+    b.poly(detail, [[cu - du * l, w, cy - dy * l], [cu - dy * t, w, cy + du * t], [cu + du * l, w, cy + dy * l], [cu + dy * t, w, cy - du * t]], tone(paints[i % paints.length]!));
+  }
+}
+
+/** Stone fireplace on the west face of a hearth block: raised hearth, firebox, embers, walnut mantel and a painting. */
+function hearth(b: Builder, r: KissamRect): void {
+  const { solid, detail, glow } = b.L[0];
+  const x = r.u[0], s = -1;
   const off = (a: number, c: number): Span => [Math.min(x + s * a, x + s * c), Math.max(x + s * a, x + s * c)];
   const wm = mid(r.w), hw = Math.min(1.5, len(r.w) / 2);
   b.box(detail, off(0, 0.1), [wm - hw, wm + hw], 0, 3.4, tone("hearthStone"));
@@ -713,8 +866,9 @@ function buildStair(b: Builder): void {
   }
 }
 
-/** Level 2 guard: walnut cap, steel rails and posts that collide, iron pickets, and a walnut fascia over the slab edge. */
-function railLine(b: Builder, lv: Level, a: P2, c: P2): void {
+/** Level 2 guard: walnut cap, steel rails and posts that collide, iron pickets, and a walnut fascia over the slab edge.
+ * The east hall's is all grey steel, over a stepped white fascia with a slot vent, or no fascia inside the chimney. */
+function railLine(b: Builder, lv: Level, a: P2, c: P2, style: "walnut" | "steel" | "bare" = "walnut"): void {
   const { solid, detail } = b.L[lv];
   const base = b.base(lv);
   const alongU = Math.abs(c[0] - a[0]) >= Math.abs(c[1] - a[1]);
@@ -725,17 +879,32 @@ function railLine(b: Builder, lv: Level, a: P2, c: P2): void {
     else b.box(m, [line - half, line + half], s, y0, h, col);
   };
   const ext: Span = [span[0] - 0.04, span[1] + 0.04];
-  put(solid, ext, 0.045, base + K.guardHeight - 0.06, 0.06, tone("walnut", 1.1));
-  put(solid, ext, 0.015, base + 0.55, 0.035, tone("iron"));
-  put(solid, ext, 0.015, base + 0.08, 0.035, tone("iron"));
-  put(detail, ext, 0.03, base - K.level2Slab - 0.1, K.level2Slab + 0.1, tone("walnut"));
+  const metal = tone(style === "walnut" ? "iron" : "railSteel");
+  put(solid, ext, style === "walnut" ? 0.045 : 0.03, base + K.guardHeight - 0.06, 0.06, style === "walnut" ? tone("walnut", 1.1) : metal);
+  put(solid, ext, 0.015, base + 0.55, 0.035, metal);
+  put(solid, ext, 0.015, base + 0.08, 0.035, metal);
+  if (style === "walnut") put(detail, ext, 0.03, base - K.level2Slab - 0.1, K.level2Slab + 0.1, tone("walnut"));
+  if (style === "steel") {
+    put(detail, ext, 0.16, base - K.level2Slab, K.level2Slab + 0.04, tone("whiteTop"));
+    put(detail, ext, 0.165, base - 0.14, 0.05, tone("iron", 3));
+    put(detail, ext, 0.07, base - K.level2Slab - 0.32, 0.32, tone("whiteTop", 0.96));
+  }
   const posts = Math.max(1, Math.round(len(span) / 1.6));
-  for (let i = 0; i <= posts; i++) put(solid, [lerp(span, i / posts) - 0.03, lerp(span, i / posts) + 0.03], 0.03, base, K.guardHeight - 0.06, tone("iron"));
-  for (let at = span[0] + K.railPitch; at < span[1] - 0.02; at += K.railPitch) put(detail, [at - 0.01, at + 0.01], 0.01, base + 0.08, K.guardHeight - 0.14, tone("iron"));
+  for (let i = 0; i <= posts; i++) put(solid, [lerp(span, i / posts) - 0.03, lerp(span, i / posts) + 0.03], 0.03, base, K.guardHeight - 0.06, metal);
+  for (let at = span[0] + K.railPitch; at < span[1] - 0.02; at += K.railPitch) put(detail, [at - 0.01, at + 0.01], 0.01, base + 0.08, K.guardHeight - 0.14, metal);
 }
 
 function buildRails(b: Builder): void {
-  for (const line of b.plan.rails) for (let i = 1; i < line.length; i++) railLine(b, 1, line[i - 1]!, line[i]!);
+  const c = EH.chimney;
+  b.plan.rails.forEach((line, n) => {
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i - 1]!, q = line[i]!;
+      if (n !== 1) railLine(b, 1, p, q);
+      else if (p[0] === q[0] && p[0] < c.u[1]) for (const run of freeRuns(p[1], q[1], [c.w], 0.05)) railLine(b, 1, [p[0], run[0]], [p[0], run[1]], "steel");
+      else railLine(b, 1, p, q, "steel");
+    }
+  });
+  railLine(b, 1, [c.railU, c.gap[0]], [c.railU, c.gap[1]], "bare");
 }
 
 /** Wood chair with a perforated back, facing angle a (radians in u, w), seat at y. */
@@ -899,19 +1068,154 @@ function cafeTable(b: Builder, lv: Level, u0: number, w0: number, chairs = 3): b
   return true;
 }
 
+/** Bar stool facing angle a: a padded backless one on steel legs, or one with a walnut back. */
+function stool(b: Builder, u: number, w: number, a: number, backed: boolean): void {
+  const m = b.L[0].detail, du = Math.cos(a), dw = Math.sin(a), y = K.stoolSeat, leg = tone("steel", 0.8);
+  b.seats.push(gridSeat(b.g, u, w, 0, du, dw, y));
+  b.prism(m, turned(u, w, a, 0.42, 0.38), y - 0.07, y, tone(backed ? "leather" : "tweed", 0.8));
+  for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) b.prism(m, turned(u + du * t * 0.16 - dw * s * 0.18, w + dw * t * 0.16 + du * s * 0.18, a, 0.025, 0.025), 0, y - 0.07, leg);
+  b.prism(m, turned(u + du * 0.16, w + dw * 0.16, a, 0.36, 0.025), 0.28, 0.305, leg);
+  if (backed) b.prism(m, turned(u - du * 0.19, w - dw * 0.19, a, 0.4, 0.03), y + 0.12, y + 0.42, tone("walnut"));
+}
+
+/** Claim the free spot nearest (u, w) on level 1 for a footprint of du by dw. */
+function claim(b: Builder, [u, w, du, dw]: readonly [number, number, number, number]): P2 | undefined {
+  const spot = nearestFree(b, 0, u, w, du, dw, 0.7, 1.2);
+  if (spot) b.taken[0].push(rectAt(spot[0], spot[1], du, dw));
+  return spot;
+}
+
+/** Maple high table on steel pedestals with padded stools down its long sides. The footprint includes the stools. */
+function highTable(b: Builder, foot: readonly [number, number, number, number]): void {
+  const spot = claim(b, foot);
+  if (!spot) return;
+  const { solid, detail } = b.L[0], [u, w] = spot, alongU = foot[2] >= foot[3];
+  const long = Math.max(foot[2], foot[3]) - 1.1, wide = Math.min(foot[2], foot[3]) - 1.15, top = K.highTableTop;
+  b.at(solid, u, w, alongU ? long : wide, alongU ? wide : long, top - 0.05, 0.05, tone("maple"));
+  for (const s of [-1, 1]) {
+    const pu = alongU ? u + s * long * 0.3 : u, pw = alongU ? w : w + s * long * 0.3;
+    b.cyl(solid, pu, pw, 0, 0.04, top - 0.05, 8, tone("steel"));
+    b.cyl(detail, pu, pw, 0, 0.27, 0.03, 14, tone("steel", 1.05));
+  }
+  const n = Math.max(1, Math.floor(long / 0.75));
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+    const at = ((i + 0.5) / n - 0.5) * long, off = s * (wide / 2 + 0.28);
+    if (alongU) stool(b, u + at, w + off, s > 0 ? -Math.PI / 2 : Math.PI / 2, false);
+    else stool(b, u + off, w + at, s > 0 ? Math.PI : 0, false);
+  }
+}
+
+/** Round white high table with walnut backed stools. */
+function roundHighTable(b: Builder, u0: number, w0: number): void {
+  const spot = claim(b, [u0, w0, 1.9, 1.9]);
+  if (!spot) return;
+  const { solid, detail } = b.L[0], [u, w] = spot, top = K.highTableTop;
+  b.cyl(solid, u, w, top - 0.04, 0.42, 0.04, 18, tone("whiteTop"));
+  b.cyl(solid, u, w, 0, 0.04, top - 0.04, 8, tone("steel"));
+  b.cyl(detail, u, w, 0, 0.27, 0.03, 14, tone("steel", 1.05));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.5;
+    stool(b, u + Math.cos(a) * 0.68, w + Math.sin(a) * 0.68, a + Math.PI, true);
+  }
+}
+
+/** Low maple block table on steel legs. */
+function endTable(b: Builder, u: number, w: number, size = 0.55): void {
+  b.at(b.L[0].solid, u, w, size, size, 0.26, 0.18, tone("honeyWood"));
+  for (const s of [-1, 1]) for (const t of [-1, 1]) b.at(b.L[0].detail, u + s * (size / 2 - 0.05), w + t * (size / 2 - 0.05), 0.03, 0.03, 0, 0.26, tone("steel", 0.8));
+}
+
+/** Lounge furniture of the east Great Hall, placed as in the panorama. */
+function buildEastLounge(b: Builder): void {
+  const { solid, detail } = b.L[0], S = EH.seating;
+  const tweed = tone("tweed"), leather = tone("leather"), blue = tone("wingBlue");
+  for (const t of [S.longTable, S.wallTable, S.cornerTable, S.lobbyTable]) highTable(b, t);
+
+  // Leather sofa under the south glass, with an armchair at each end.
+  const win = claim(b, S.windowSofa);
+  if (win) {
+    const [u, w] = win;
+    sofa(b, 0, u, w + 0.75, 2.2, [0, -1], leather);
+    sofa(b, 0, u - 1.85, w - 0.55, 0.85, [1, 0], tweed);
+    sofa(b, 0, u + 1.85, w - 0.55, 0.85, [-1, 0], tweed);
+    endTable(b, u, w - 0.55, 0.65);
+  }
+  // Two blue wingbacks either side of the firebox, and a sofa facing it.
+  const fire = claim(b, S.hearth);
+  if (fire) {
+    const [u, w] = fire;
+    sofa(b, 0, u + 0.85, w, 2.2, [-1, 0], leather);
+    for (const s of [-1, 1]) {
+      const cw = w + s * 1.4, cu = u - 0.85;
+      sofa(b, 0, cu, cw, 0.8, [1, 0], blue);
+      b.at(detail, cu - 0.36, cw, 0.17, 0.78, 0.86, 0.36, blue);
+      for (const t of [-1, 1]) b.at(detail, cu - 0.2, cw + t * 0.36, 0.3, 0.08, 0.62, 0.5, blue);
+    }
+    endTable(b, u - 0.15, w - 0.75, 0.45);
+  }
+  // Two armchairs in the solid corner.
+  const corner = claim(b, S.corner);
+  if (corner) {
+    const [u, w] = corner;
+    for (const s of [-1, 1]) sofa(b, 0, u, w + s * 0.98, 0.85, [-1, 0], tweed);
+    endTable(b, u, w, 0.6);
+  }
+  // Black upright piano on the south wall, with its bench.
+  const piano = claim(b, S.piano);
+  if (piano) {
+    const [u, w] = [piano[0], piano[1] + 0.35], black = tone("black");
+    b.at(solid, u, w + 0.12, 1.5, 0.36, 0, 1.22, black);
+    b.at(solid, u, w - 0.18, 1.5, 0.3, 0.6, 0.12, black);
+    b.at(detail, u, w + 0.12, 1.54, 0.42, 1.22, 0.03, tone("black", 1.6));
+    b.at(detail, u, w - 0.2, 1.3, 0.16, 0.72, 0.012, tone("whiteTop"));
+    for (let i = 0; i < 36; i++) if (i % 7 !== 2 && i % 7 !== 6) b.at(detail, u - 0.632 + i * 0.0361, w - 0.17, 0.016, 0.1, 0.73, 0.012, black);
+    for (const s of [-1, 1]) b.at(detail, u + s * 0.7, w - 0.28, 0.07, 0.07, 0, 0.6, black);
+    b.at(solid, u, w - 0.75, 0.75, 0.34, 0.4, 0.08, tone("black", 1.4));
+    for (const s of [-1, 1]) b.at(detail, u + s * 0.32, w - 0.75, 0.05, 0.28, 0, 0.4, black);
+    b.seats.push(gridSeat(b.g, u, w - 0.75, 0, 0, 1, 0.48));
+  }
+  // Banquette under the mezzanine, with white tables and chairs.
+  const bq = claim(b, S.banquette);
+  if (bq) {
+    const [u, w] = bq;
+    sofa(b, 0, u, w + 0.65, 4.0, [0, -1], leather);
+    for (const s of [-1, 1]) {
+      const r = rectAt(u + s * 1.0, w - 0.3, 1.5, 0.7);
+      table(b, 0, r, "whiteTop");
+      for (const t of [0.27, 0.73]) chair(b, detail, lerp(r.u, t), r.w[0] - 0.32, Math.PI / 2, 0);
+    }
+  }
+}
+
 function buildDining(b: Builder): void {
   const f = b.plan.features;
-  const west = b.zone("hallWestVoid"), westUnder = b.zone("hallWest"), east = b.zone("hallEastVoid"), lobby = b.zone("lobby");
+  const west = b.zone("hallWestVoid"), westUnder = b.zone("hallWest"), lobby = b.zone("lobby");
   diningRows(b, 0, { u: [f.hallA.u[0] + 0.3, west.u[1] + 0.6], w: [f.hallA.w[0] + 0.3, f.hallA.w[1] - 0.3] }, "u");
   diningRows(b, 0, { u: [f.hearthWest.u[1] + 1.4, westUnder.u[1] - 0.3], w: [f.hallA.w[0] + 0.3, f.hallA.w[1] - 0.3] }, "w");
-  diningRows(b, 0, { u: [f.hearthEast.u[1] + 1.4, f.hallB.u[1] - 0.3], w: [f.hallB.w[0] + 0.3, f.hallB.w[1] - 0.3] }, "u");
+  buildEastLounge(b);
   diningRows(b, 0, { u: [lobby.u[0] + 5.2, f.stairLower.u[0] - 1.2], w: [f.officeGlass.w[1] + 0.6, lobby.w[1] - 4.0] }, "u");
-  for (const [u, w] of [[150.6, -57.2], [153.4, -57.2], [150.6, -64.6], [153.6, -60.5], [156.6, -60.8]] as const) cafeTable(b, 0, u, w, 4);
-  const plants: P2[] = [[east.u[0] + 0.6, east.w[1] - 0.6], [west.u[0] + 0.6, west.w[0] + 0.6], [lobby.u[1] - 4.2, lobby.w[1] - 0.6], [f.stairLower.u[0] - 0.6, f.stairLower.w[1] + 0.8]];
+  for (const [u, w] of K.lobbyTables) roundHighTable(b, u, w);
+  const plants: P2[] = [[west.u[0] + 0.6, west.w[0] + 0.6], [lobby.u[1] - 4.2, lobby.w[1] - 0.6], [f.stairLower.u[0] - 0.6, f.stairLower.w[1] + 0.8]];
   for (const [u, w] of plants) if (b.free(0, rectAt(u, w, 0.6, 0.6), 0.4)) plant(b, 0, u, w);
 }
 
-/** The Kitchen: a curved buffet counter on the orange line, the cook line behind it, and the navy soffit above. */
+/** Grout lines of the large grey tile that runs through the Kitchen and the lobby. */
+function groutLines(b: Builder, id: KissamZoneId): void {
+  for (const t of b.plan.levels[0].floors.filter((q) => q.zone === id)) {
+    for (let u = Math.ceil(t.u[0] / 1.2) * 1.2; u < t.u[1]; u += 1.2) b.box(b.L[0].detail, [u - 0.006, u + 0.006], t.w, 0, 0.003, tone("grout"));
+    for (let w = Math.ceil(t.w[0] / 0.6) * 0.6; w < t.w[1]; w += 0.6) b.box(b.L[0].detail, t.u, [w - 0.006, w + 0.006], 0, 0.003, tone("grout"));
+  }
+}
+
+/** Lobby finishes: grey tile, brick piers with a limestone band, and the sage walls behind the stair. */
+function buildLobby(b: Builder): void {
+  const top = b.zone("lobby").height - 0.01;
+  for (const id of ["lobby", "stairWell", "corridor"] as const) groutLines(b, id);
+  for (const r of K.lobbyBrick) brickPier(b, r, top);
+  for (const r of K.sage) b.box(b.L[0].detail, r.u, r.w, K.honeyBase, top - K.honeyBase, tone("sage"));
+}
+
+/** The Kitchen: a curved buffet counter with a honey maple front, the cook line behind it, and the navy soffit above. */
 function buildServery(b: Builder): void {
   const { solid, detail, glass, glow } = b.L[0];
   const sv = b.plan.servery;
@@ -920,10 +1224,7 @@ function buildServery(b: Builder): void {
   const f = b.plan.features;
 
   // Dark porcelain with grout lines, and a white acoustic grid with long light strips.
-  for (const t of b.plan.levels[0].floors.filter((q) => q.zone === "servery")) {
-    for (let u = Math.ceil(t.u[0] / 1.2) * 1.2; u < t.u[1]; u += 1.2) b.box(detail, [u - 0.006, u + 0.006], t.w, 0, 0.003, tone("grout"));
-    for (let w = Math.ceil(t.w[0] / 0.6) * 0.6; w < t.w[1]; w += 0.6) b.box(detail, t.u, [w - 0.006, w + 0.006], 0, 0.003, tone("grout"));
-  }
+  groutLines(b, "servery");
   for (let u = Math.ceil(z.u[0] / 0.6) * 0.6; u < z.u[1]; u += 0.6) b.box(detail, [u - 0.012, u + 0.012], z.w, ceil - 0.01, 0.01, tone("ceilingGrid"));
   for (let w = Math.ceil(z.w[0] / 0.6) * 0.6; w < z.w[1]; w += 0.6) b.box(detail, z.u, [w - 0.012, w + 0.012], ceil - 0.01, 0.01, tone("ceilingGrid"));
   for (let w = z.w[0] + 1.8; w < z.w[1] - 1; w += 2.4) b.box(glow, [z.u[0] + 0.8, z.u[1] - 0.8], [w - 0.06, w + 0.06], ceil - 0.03, 0.02, glowColor("strip"));
@@ -937,8 +1238,8 @@ function buildServery(b: Builder): void {
   for (let i = 0; i < N; i++) {
     const a0 = sv.from + ((sv.to - sv.from) * i) / N, a1 = sv.from + ((sv.to - sv.from) * (i + 1)) / N, am = (a0 + a1) / 2;
     b.prism(solid, ring(front + 0.06, back, a0, a1), 0, 0.12, tone("steel"));
-    b.prism(solid, ring(front, back, a0, a1), 0.12, H - 0.05, tone(i % 3 === 1 ? "orangeWood" : "maple"));
-    b.prism(detail, ring(front - 0.01, front, a0 + 0.002, a1 - 0.002), 0.45, 0.47, tone("walnut"));
+    b.prism(solid, ring(front, back, a0, a1), 0.12, H - 0.05, tone("honeyMaple"));
+    b.prism(detail, ring(front - 0.004, front, a0 - 0.0002, a0 + 0.0002), 0.12, H - 0.05, tone("mapleDark"));
     b.prism(solid, ring(front - 0.06, back + 0.03, a0, a1), H - 0.05, H, tone("cobalt"));
     for (let k = 0; k < 5; k++) {
       const fa = a0 + (a1 - a0) * ((k * 0.37 + 0.1) % 1), fr = front + 0.05 + ((k * 0.29) % 1) * (K.counterDepth - 0.1);
@@ -954,9 +1255,6 @@ function buildServery(b: Builder): void {
     b.prism(solid, turned(pu, pw, a0, 0.04, 0.04), H, H + 0.55, tone("steel"));
     b.prism(glass, ring(front - 0.03, R - 0.02, a0, a1), H + 0.52, H + 0.55, glassColor);
     b.prism(glow, ring(front + 0.06, R - 0.1, a0, a1), H + 0.49, H + 0.515, glowColor("heatLamp"));
-    b.prism(solid, ring(front - 0.36, front - 0.3, a0, a1), H - 0.12, H - 0.08, tone("steel"));
-    const [ru, rw] = pt(front - 0.18, am);
-    b.prism(detail, turned(ru, rw, am, 0.03, 0.3), H - 0.12, H - 0.09, tone("steel", 0.9));
     // Navy soffit band over the counter with a white light line, menu boards and track lights.
     b.prism(detail, ring(front - 0.45, back + 0.4, a0, a1), K.soffitFrom, ceil - 0.01, tone("navy"));
     b.prism(glow, ring(front - 0.45, front - 0.38, a0, a1), K.soffitFrom - 0.025, K.soffitFrom, glowColor("strip"));
@@ -964,16 +1262,8 @@ function buildServery(b: Builder): void {
     const [cu, cw] = pt(front - 0.05, am);
     b.cyl(detail, cu, cw, K.soffitFrom - 0.18, 0.05, 0.18, 6, tone("black"));
   }
-  b.prism(solid, ring(front, back, sv.to, sv.to + 0.004), 0, H, tone("maple", 0.9));
-  b.prism(solid, ring(front, back, sv.from - 0.004, sv.from), 0, H, tone("maple", 0.9));
-
-  // Blue-green glass mosaic column at the west end of the line.
-  const [mu, mw] = pt(front - 1.0, sv.from + 0.005);
-  b.cyl(solid, mu, mw, 0, 0.34, ceil, 14, tone("mosaic"));
-  for (let k = 0; k < 40; k++) {
-    const a = k * 2.4, y = 0.2 + ((k * 0.61) % 1) * (ceil - 0.4);
-    b.at(detail, mu + Math.cos(a) * 0.345, mw + Math.sin(a) * 0.345, 0.07, 0.07, y, 0.07, tone("mosaic", k % 2 ? 1.45 : 0.7));
-  }
+  b.prism(solid, ring(front, back, sv.to, sv.to + 0.004), 0, H, tone("honeyMaple", 0.9));
+  b.prism(solid, ring(front, back, sv.from - 0.004, sv.from), 0, H, tone("honeyMaple", 0.9));
 
   // Cook line behind the counter: steel counters, subway tile, hoods, a pizza oven and kettles.
   const kl = f.kitchenLine;
@@ -1011,90 +1301,185 @@ function buildServery(b: Builder): void {
   for (const u of [lerp(prepU, 0.25), lerp(prepU, 0.7)]) b.at(detail, u, mid(prepW), 0.5, 0.35, 0.94, 0.08, tone("foodD"));
 }
 
-/** Little market: glass-door coolers, gondola shelving with navy caps, angled produce crates, checkout and a glowing sign column. */
+const PRODUCTS: readonly Tone[] = ["boxRed", "boxBlue", "boxWhite", "produceYellow", "boxGreen", "boxPurple", "produceOrange", "foodC", "boxWhite"];
+
+/** Letters of the pillar sign on a 5 by 5 grid, top row first. */
+const SIGN_LETTERS = [
+  ["1...1", "11.11", "1.1.1", "1...1", "1...1"], [".111.", "1...1", "11111", "1...1", "1...1"], ["1111.", "1...1", "1111.", "1..1.", "1...1"],
+  ["1...1", "1..1.", "111..", "1..1.", "1...1"], ["11111", "1....", "1111.", "1....", "11111"], ["11111", "..1..", "..1..", "..1..", "..1.."],
+] as const;
+
+/** Little market: coolers past the end of the buffet, maple gondolas, a fruit and candy island, drinks counter, checkout and the mosaic sign pillar. */
 function buildMarket(b: Builder): void {
   const { solid, detail, glow } = b.L[0];
-  const mk = b.plan.features.market;
-  const walls = b.plan.levels[0].walls;
-  const products: Tone[] = ["boxRed", "boxBlue", "boxWhite", "produceYellow", "boxGreen", "boxPurple", "produceOrange", "foodC", "boxWhite"];
+  const ceil = b.zone("servery").height;
+  const item = (i: number, shade = 1): [number, number, number, number] => tone(PRODUCTS[i % PRODUCTS.length]!, shade);
 
-  // Coolers along the south wall, facing into the market.
-  const southWalls = walls.filter((q) => q.u[0] < mk.u[1] - 1 && q.u[1] > mk.u[1] - 4 && q.w[0] > mk.w[1] - 0.6 && q.w[0] < mk.w[1] + 1.2);
-  const south = Math.min(mk.w[1] + 0.6, ...southWalls.map((q) => q.w[0]));
-  const coolU: Span = [mk.u[1] - 6.4, mk.u[1] + 0.02];
-  const face = south - 0.85;
-  b.box(solid, coolU, [face, south], 0, 2.3, tone("cooler"));
-  const doors = Math.round(len(coolU) / 0.76);
+  // Glass door coolers on the north side, facing the market.
+  const co = MK.cooler, face = co.w[1];
+  b.box(solid, co.u, co.w, 0, co.height, tone("cooler"));
+  b.box(solid, co.u, co.w, co.height, ceil - co.height, tone("plaster"));
+  const doors = Math.round(len(co.u) / co.door);
   for (let i = 0; i < doors; i++) {
-    const d: Span = [lerp(coolU, i / doors), lerp(coolU, (i + 1) / doors)];
+    const d: Span = [lerp(co.u, i / doors), lerp(co.u, (i + 1) / doors)];
     for (let k = 0; k < 5; k++) {
       const y = 0.25 + k * 0.36;
-      b.box(detail, d, [face - 0.05, face], y - 0.02, 0.02, tone("steel"));
-      for (let j = 0; j < 4; j++) {
-        const pu: Span = [lerp(d, (j + 0.1) / 4), lerp(d, (j + 0.9) / 4)];
-        b.box(detail, pu, [face - 0.045, face], y, 0.16 + ((i + j + k) % 3) * 0.04, tone(products[(i * 7 + j * 3 + k) % products.length]!));
-      }
+      b.box(detail, d, [face, face + 0.05], y - 0.02, 0.02, tone("steel"));
+      for (let j = 0; j < 4; j++) b.box(detail, [lerp(d, (j + 0.1) / 4), lerp(d, (j + 0.9) / 4)], [face, face + 0.045], y, 0.16 + ((i + j + k) % 3) * 0.04, item(i * 7 + j * 3 + k));
     }
-    b.box(detail, [d[0], d[0] + 0.05], [face - 0.08, face - 0.05], 0.1, 1.95, tone("black"));
-    b.box(detail, [d[1] - 0.16, d[1] - 0.13], [face - 0.12, face - 0.08], 0.9, 0.55, tone("steel", 1.1));
+    b.box(detail, [d[0], d[0] + 0.05], [face + 0.05, face + 0.08], 0.1, 1.95, tone("black"));
+    b.box(detail, [d[1] - 0.16, d[1] - 0.13], [face + 0.08, face + 0.12], 0.9, 0.55, tone("steel", 1.1));
   }
-  b.box(detail, coolU, [face - 0.08, face - 0.05], 0.05, 0.08, tone("black"));
-  b.box(detail, coolU, [face - 0.08, face - 0.05], 2.03, 0.04, tone("black"));
-  b.box(glow, coolU, [face - 0.07, face - 0.05], 2.07, 0.2, glowColor("cooler"));
+  for (const y of [0.05, 2.0]) b.box(detail, co.u, [face + 0.05, face + 0.08], y, 0.07, tone("black"));
+  b.box(glow, co.u, [face + 0.05, face + 0.07], 2.07, 0.2, glowColor("cooler"));
 
-  // Two gondolas with navy caps and rounded ends.
-  const gU: Span = [mk.u[0] + 2.9, mk.u[0] + 7.1];
-  for (const wc of [lerp(mk.w, 0.33), lerp(mk.w, 0.6)]) {
-    const gw: Span = [wc - 0.55, wc + 0.55];
-    b.box(solid, gU, gw, 0, 0.15, tone("navy"));
-    b.box(solid, gU, [wc - 0.05, wc + 0.05], 0.15, 1.5, tone("steel", 0.95));
-    for (let k = 0; k < 5; k++) {
-      const y = 0.15 + k * 0.3;
+  // Drinks counter down the south wall: maple fronts, cobalt top, coffee urns, a soda machine and cups.
+  const dr = MK.drinks, H = K.counterHeight;
+  b.box(solid, dr.u, [dr.w[0] + 0.08, dr.w[1]], 0, 0.12, tone("steel", 0.6));
+  b.box(solid, dr.u, dr.w, 0.12, H - 0.17, tone("honeyMaple"));
+  b.box(solid, [dr.u[0] - 0.03, dr.u[1] + 0.03], [dr.w[0] - 0.05, dr.w[1]], H - 0.05, 0.05, tone("cobalt"));
+  for (let u = dr.u[0] + 0.6; u < dr.u[1] - 0.2; u += 0.6) b.box(detail, [u - 0.006, u + 0.006], [dr.w[0] - 0.004, dr.w[0]], 0.12, H - 0.17, tone("mapleDark"));
+  const dm = mid(dr.w);
+  for (let i = 0; i < 4; i++) {
+    const u = dr.u[0] + 0.7 + i * 0.55;
+    b.cyl(detail, u, dm, H, 0.15, 0.5, 12, tone("steel", 0.95));
+    b.at(detail, u, dm - 0.17, 0.05, 0.08, H + 0.08, 0.06, tone("black"));
+  }
+  for (const du of [3.4, 4.5]) {
+    const u = dr.u[0] + du;
+    b.at(detail, u, dm + 0.08, 0.9, 0.5, H, 0.85, tone("steel", 0.85));
+    b.at(detail, u, dm - 0.19, 0.8, 0.04, H + 0.5, 0.3, item(du > 4 ? 1 : 0));
+    for (let k = 0; k < 6; k++) b.at(detail, u - 0.33 + k * 0.13, dm - 0.2, 0.05, 0.08, H + 0.38, 0.1, tone("black"));
+  }
+  for (let i = 0; i < 9; i++) b.cyl(detail, dr.u[0] + 5.4 + i * 0.16, dm - 0.05 + (i % 2) * 0.14, H, 0.05, 0.22 + (i % 3) * 0.09, 8, item(i % 2 ? 2 : 7));
+  b.at(solid, dr.u[1] - 0.45, dm, 0.8, 0.7, H, 0.95, tone("navy", 1.6));
+  b.at(glow, dr.u[1] - 0.45, dm - 0.36, 0.66, 0.02, H + 0.12, 0.7, glowColor("cooler"));
+
+  // Low maple gondolas with rounded ends, dark tops and shelves on both faces.
+  const go = MK.gondolas, shelves = 4, rise = (go.height - 0.16) / shelves;
+  for (const [g, wc] of go.w.entries()) {
+    const gw: Span = [wc - go.half, wc + go.half];
+    b.box(solid, go.u, gw, 0, 0.12, tone("black"));
+    b.box(solid, go.u, [wc - 0.06, wc + 0.06], 0.12, go.height - 0.16, tone("maple"));
+    b.box(solid, go.u, gw, go.height - 0.04, 0.04, tone("slate", 0.6));
+    for (const u of go.u) {
+      b.cyl(detail, u, wc, 0, go.half - 0.04, 0.12, 14, tone("black"));
+      b.cyl(solid, u, wc, go.height - 0.04, go.half, 0.04, 14, tone("slate", 0.6));
+      b.at(detail, u, wc, 0.05, go.half * 1.9, 0.12, go.height - 0.16, tone("maple"));
+    }
+    for (let k = 0; k < shelves; k++) {
+      const y = 0.12 + k * rise;
+      b.box(detail, go.u, gw, y, 0.03, tone("maple", 1.05));
       for (const side of [-1, 1]) {
-        const sw: Span = side < 0 ? [gw[0], wc - 0.05] : [wc + 0.05, gw[1]];
-        b.box(detail, gU, sw, y, 0.025, tone("steel", 1.05));
-        for (let j = 0; j < 8; j++) {
-          const pu: Span = [lerp(gU, (j + 0.06) / 8), lerp(gU, (j + 0.94) / 8)];
-          const pw: Span = side < 0 ? [gw[0] + 0.05, wc - 0.1] : [wc + 0.1, gw[1] - 0.05];
-          b.box(detail, pu, pw, y + 0.025, 0.14 + ((j * 5 + k * 3) % 4) * 0.03, tone(products[(j * 2 + k + (side > 0 ? 4 : 0)) % products.length]!));
+        for (let j = 0; j < 9; j++) {
+          const pw: Span = side < 0 ? [gw[0] + 0.06, wc - 0.12] : [wc + 0.12, gw[1] - 0.06];
+          b.box(detail, [lerp(go.u, (j + 0.1) / 9), lerp(go.u, (j + 0.9) / 9)], pw, y + 0.03, 0.1 + ((j * 5 + k * 3) % 4) * 0.03, item(j * 2 + k + g * 3 + (side > 0 ? 4 : 0)));
+        }
+        const u = side < 0 ? go.u[0] : go.u[1];
+        b.cyl(detail, u, wc, y, go.half, 0.03, 14, tone("maple", 1.05));
+        for (let j = 0; j < 4; j++) {
+          const a = (side < 0 ? Math.PI : 0) + (j - 1.5) * 0.72;
+          b.cyl(detail, u + Math.cos(a) * 0.36, wc + Math.sin(a) * 0.36, y + 0.03, 0.07, 0.15, 8, item(k + g, 0.9));
         }
       }
     }
-    b.box(solid, gU, gw, 1.65, 0.1, tone("navy"));
-    for (const u of gU) b.cyl(detail, u, wc, 1.65, 0.55, 0.1, 12, tone("navy"));
-    for (const u of gU) b.cyl(detail, u, wc, 0, 0.5, 0.15, 12, tone("navy"));
   }
 
-  // Angled wooden produce crates, three tiers rising toward the back.
-  const cu0 = mk.u[0] + 0.8;
-  const cW: Span = [lerp(mk.w, 0.25), lerp(mk.w, 0.7)];
-  const produce: Tone[] = ["produceRed", "produceGreen", "produceYellow", "produceOrange", "produceGreen", "produceRed"];
-  b.box(solid, [cu0 - 0.1, cu0 + 1.35], cW, 0, 0.25, tone("walnut"));
-  const crates = Math.floor(len(cW) / 0.6);
-  for (let t = 0; t < 3; t++) {
-    const u0 = cu0 + (2 - t) * 0.42, lo = 0.25 + t * 0.22;
-    for (let i = 0; i < crates; i++) {
-      const w: Span = [lerp(cW, i / crates) + 0.02, lerp(cW, (i + 1) / crates) - 0.02];
-      b.box(detail, [u0, u0 + 0.4], w, lo, 0.2, tone("crate"));
-      b.poly(detail, [[u0 + 0.38, w[0] + 0.03, lo + 0.18], [u0 + 0.38, w[1] - 0.03, lo + 0.18], [u0 + 0.03, w[1] - 0.03, lo + 0.32], [u0 + 0.03, w[0] + 0.03, lo + 0.32]], tone(produce[(i + t * 2) % produce.length]!));
+  // Stepped maple island by the entrance: bins of fruit, jars of candy, bananas on the high box.
+  const is = MK.island;
+  for (const [u0, u1, w0, w1, h] of Object.values(is)) {
+    b.box(solid, [u0 + 0.04, u1 - 0.04], [w0 + 0.04, w1 - 0.04], 0, 0.08, tone("black"));
+    b.box(solid, [u0, u1], [w0, w1], 0.08, h - 0.08, tone("maple", 1.05));
+  }
+  const pile = ([u0, u1, w0, w1, h]: readonly [number, number, number, number, number], color: Tone, r: number): void => {
+    const nu = Math.floor((u1 - u0 - 0.08) / (r * 2)), nw = Math.floor((w1 - w0 - 0.08) / (r * 2));
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++) {
+      const u = lerp([u0 + 0.04, u1 - 0.04], (i + 0.5) / nu), w = lerp([w0 + 0.04, w1 - 0.04], (j + 0.5) / nw);
+      b.cyl(detail, u, w, h - 0.01, r * 0.92, r * 1.3 + noise(i * 9 + j) * r, 7, tone(color, 0.92 + noise(i + j * 5) * 0.16));
     }
+  };
+  pile(is.green, "produceGreen", 0.05);
+  pile(is.fruit, "produceOrange", 0.055);
+  const [c0, c1, d0, d1, ch] = is.candy, [r0, r1, , , rh] = is.riser;
+  const jar = (u: number, w: number, y: number, i: number): void => {
+    b.cyl(detail, u, w, y, 0.085, 0.2, 10, item(i, 1.1));
+    b.cyl(detail, u, w, y + 0.2, 0.09, 0.03, 10, tone("steel", 1.2));
+  };
+  for (let i = 0; i < 10; i++) {
+    const u = lerp([c0 + 0.12, c1 - 0.12], i / 9);
+    jar(u, d0 + 0.14, ch, i);
+    jar(u, d1 - 0.14, ch, i + 4);
+  }
+  for (let i = 0; i < 5; i++) jar(lerp([r0 + 0.12, r1 - 0.12], i / 4), mid([is.riser[2], is.riser[3]]), rh, i * 2);
+  const bu = is.fruit[0] + 0.2, bw = is.fruit[2] + 0.2, by = is.fruit[4];
+  b.cyl(detail, bu, bw, by, 0.17, 0.16, 12, tone("cobalt"));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    b.beam(detail, [bu + Math.cos(a) * 0.13, bw + Math.sin(a) * 0.13, by + 0.16], [bu + Math.cos(a) * 0.05, bw + Math.sin(a) * 0.05, by + 0.42], 0.045, 0.045, tone("produceYellow"));
   }
 
-  // Checkout with a wood front, register and card screen, beside the entrance from the lobby.
-  const ckU: Span = [mk.u[0] + 1.0, mk.u[0] + 3.0], ckW: Span = [mk.w[1] - 1.25, mk.w[1] - 0.6];
-  b.box(solid, ckU, ckW, 0, 0.95, tone("orangeWood", 0.95));
-  b.box(solid, [ckU[0] - 0.03, ckU[1] + 0.03], [ckW[0] - 0.05, ckW[1] + 0.03], 0.95, 0.04, tone("cobalt"));
-  for (let u = ckU[0] + 0.1; u < ckU[1]; u += 0.1) b.box(detail, [u - 0.012, u + 0.012], [ckW[1], ckW[1] + 0.01], 0.1, 0.8, tone("maple", 1.05));
-  b.at(detail, lerp(ckU, 0.35), mid(ckW), 0.4, 0.35, 0.99, 0.12, tone("black"));
-  b.at(glow, lerp(ckU, 0.35), mid(ckW) - 0.12, 0.34, 0.03, 1.11, 0.24, glowColor("screen"));
-  b.at(detail, lerp(ckU, 0.75), mid(ckW) + 0.12, 0.1, 0.06, 0.99, 0.12, tone("black"));
+  // Checkout: a bowed maple counter facing the Kitchen, cobalt between two taller ends, with registers.
+  const ck = MK.checkout, um = mid(ck.u), half = len(ck.u) / 2;
+  const front = (u: number): number => ck.front - ck.bow * (1 - ((u - um) / half) ** 2);
+  b.block(solid, ck.u, [ck.front - ck.bow, ck.back], 0, ck.height);
+  for (let i = 0; i < ck.segments; i++) {
+    const s: Span = [lerp(ck.u, i / ck.segments), lerp(ck.u, (i + 1) / ck.segments)];
+    const end = s[0] < ck.u[0] + ck.end - 0.1 || s[1] > ck.u[1] - ck.end + 0.1, h = end ? ck.endHeight : ck.height;
+    const slab = (out: number): P2[] => [[s[0], front(s[0]) - out], [s[1], front(s[1]) - out], [s[1], ck.back], [s[0], ck.back]];
+    b.prism(solid, slab(-0.06), 0, 0.1, tone("black"));
+    b.prism(solid, slab(0), 0.1, h - 0.04, tone("honeyMaple"));
+    b.prism(solid, slab(end ? 0.01 : 0.03), h - 0.04, h, tone(end ? "honeyMaple" : "cobalt", end ? 1.08 : 1));
+    if (!end) b.at(detail, s[0], front(s[0]) - 0.002, 0.012, 0.012, 0.1, h - 0.14, tone("mapleDark"));
+  }
+  for (const du of [-0.6, 0.5]) {
+    const u = um + du, w = ck.back - 0.3;
+    b.at(detail, u, w, 0.36, 0.34, ck.height, 0.1, tone("black"));
+    b.at(detail, u, w - 0.06, 0.36, 0.05, ck.height + 0.1, 0.28, tone("black"));
+    b.at(glow, u, w - 0.03, 0.32, 0.02, ck.height + 0.13, 0.22, glowColor("screen"));
+    b.at(detail, u + 0.35, front(u) + 0.16, 0.09, 0.12, ck.height, 0.09, tone("black"));
+  }
 
-  // Mosaic pillar with a glowing blue-violet vertical sign.
-  const su = mk.u[0] + 0.45, sw = mk.w[1] - 2.2;
-  b.cyl(solid, su, sw, 0, 0.32, b.zone("servery").height, 12, tone("mosaic", 0.9));
-  b.at(glow, su + 0.33, sw, 0.08, 0.45, 0.9, 1.9, glowColor("sign"));
-  b.at(detail, su + 0.31, sw, 0.04, 0.55, 0.8, 2.1, tone("navy"));
-  for (let k = 0; k < 6; k++) b.at(detail, su + 0.38, sw, 0.02, 0.3, 1.1 + k * 0.28, 0.06, tone("plaster"));
+  // Snack wall behind it: pegs of plain colored bags.
+  const sn = MK.snacks;
+  b.box(detail, sn.u, [sn.w - 0.05, sn.w], sn.y[0], len(sn.y), tone("maple"));
+  for (let k = 0; k < 5; k++) for (let i = 0; i < 11; i++) {
+    b.box(detail, [lerp(sn.u, (i + 0.1) / 11), lerp(sn.u, (i + 0.9) / 11)], [sn.w - 0.14, sn.w - 0.05], lerp(sn.y, (k + 0.1) / 5), 0.21, item(Math.floor(noise(k * 11 + i) * 9)));
+  }
+
+  // Curved navy soffit over the checkout and the drinks counter, white underneath, with amber pendants.
+  const underside = K.soffitFrom + 0.02;
+  for (let i = 1; i < MK.soffit.length; i++) {
+    const [u0, w0] = MK.soffit[i - 1]!, [u1, w1] = MK.soffit[i]!;
+    const l = Math.hypot(u1 - u0, w1 - w0), nu = (-(w1 - w0) / l) * 0.05, nw = ((u1 - u0) / l) * 0.05;
+    b.prism(detail, [[u0 - nu, w0 - nw], [u1 - nu, w1 - nw], [u1 + nu, w1 + nw], [u0 + nu, w0 + nw]], K.soffitFrom, ceil, tone("navy"));
+    if (u1 > u0) b.poly(detail, [[u0, w0, underside], [u1, w1, underside], [u1, MK.soffitBack, underside], [u0, MK.soffitBack, underside]], tone("plaster"));
+  }
+  const am = MK.amber;
+  for (const u of am.u) {
+    b.cyl(detail, u, am.w, am.y + 0.3, 0.008, underside - am.y - 0.3, 4, tone("iron"));
+    b.cyl(glow, u, am.w, am.y, 0.075, 0.17, 12, glowColor("amber"));
+    b.cyl(glow, u, am.w, am.y + 0.17, 0.045, 0.1, 12, glowColor("amber"));
+    b.cyl(detail, u, am.w, am.y + 0.27, 0.025, 0.05, 8, tone("iron"));
+  }
+
+  // Square mosaic pillar at the west entrance, with the word down its south face in stacked cobalt block letters.
+  const pi = MK.pillar, sg = MK.sign;
+  b.box(solid, pi.u, pi.w, 0, ceil, tone("mosaic"));
+  const tiles: Tone[] = ["mosaic", "mosaicGreen", "mosaicPale", "teal", "mosaicPale", "mosaicGreen", "cobalt"];
+  const across = Math.round(len(pi.u) / pi.tile), up = Math.floor(ceil / pi.tile);
+  for (let k = 0; k < up; k++) for (let i = 0; i < across; i++) for (const [side, line] of [["u", pi.u[0] - 0.004], ["u", pi.u[1] + 0.004], ["w", pi.w[0] - 0.004], ["w", pi.w[1] + 0.004]] as const) {
+    const y0 = k * pi.tile + 0.006, y1 = y0 + pi.tile - 0.012, s: Span = side === "u" ? pi.w : pi.u;
+    const a = lerp(s, i / across) + 0.006, c = lerp(s, (i + 1) / across) - 0.006;
+    const q = (at: number, y: number): GridPoint3 => (side === "u" ? [line, at, y] : [at, line, y]);
+    b.poly(detail, [q(a, y0), q(c, y0), q(c, y1), q(a, y1)], tone(tiles[Math.floor(noise(k * 7.3 + i * 3.1 + line) * tiles.length)]!));
+  }
+  SIGN_LETTERS.forEach((rows, n) => rows.forEach((row, r) => {
+    for (const run of row.matchAll(/1+/g)) {
+      const u = mid(pi.u) + (2 - r) * sg.cell, top = sg.top - n * sg.pitch - run.index * sg.cell, h = run[0].length * sg.cell;
+      b.at(detail, u, pi.w[1] + sg.depth / 2, sg.cell, sg.depth, top - h, h, tone("cobalt"));
+      b.at(glow, u, pi.w[1] + sg.depth + 0.004, sg.cell, 0.008, top - h, h, glowColor("sign"));
+    }
+  }));
 }
 
 /** Meeting room C210 from the photo: maple table rows facing a screen, mustard wall with wood panels, coffered ACT ceiling. */
@@ -1314,6 +1699,7 @@ function builtRooms(plan: KissamInteriorPlan): Builder {
   buildHalls(b);
   buildStair(b);
   buildRails(b);
+  buildLobby(b);
   buildServery(b);
   buildMarket(b);
   buildClassroom(b);

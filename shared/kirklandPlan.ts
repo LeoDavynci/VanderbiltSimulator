@@ -8,7 +8,8 @@ const PX_PER_M = 13.3;
 export const kirklandU = (y: number): number => (y - 697) / PX_PER_M;
 export const kirklandW = (x: number): number => (387 - x) / PX_PER_M;
 
-export type KirklandOpening = { kind: "open" | "door" | "exit"; a: number; b: number; label?: string };
+/** head: height of an opening taller than a door, in meters. It gets a black metal lining. */
+export type KirklandOpening = { kind: "open" | "door" | "exit"; a: number; b: number; label?: string; head?: number };
 export type KirklandLine = WallLine & { openings?: KirklandOpening[] };
 
 const THICK = 8, THIN = 2;

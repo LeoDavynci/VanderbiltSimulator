@@ -4107,15 +4107,19 @@ export const CONFIG = {
     // The dining hall, lobby and great room (src/world/ebiHalls.ts). u and w are grid meters from the architects' published
     // plan, fitted to the extracted walls. Heights are read off published photos against door and seat heights.
     halls: {
-      sill: 0.95, table: 0.76, lobbySouth: -50.05, leaf: [0.9, 2.45] as const, // the size the swing doors are drawn at, stretched to each doorway
+      sill: 0.95, table: 0.76, lobbySouth: -50.05, transom: 3.2, leaf: [0.9, 2.45] as const, // the size the swing doors are drawn at, stretched to each doorway. transom: the first bar of the tall windows, which is also the head of the terrace doors
+      nook: { x: 0.35, y: 0.33, seat: 0.27, out: 0.86 }, // table for two at a bench: half its size, then how far from the wall the bench seat and the table's middle are
       herringbone: [1.36, 1.36] as const, paper: [1.6, 1.6] as const, // meters one repeat covers
       dining: {
         west: -86.46, east: -64.9, north: -56.37, mid: -51.92, glassNorth: -57.4, // the faces of the piers and gable walls, and the north windows. The south side mirrors the north
         piers: [-81.1, -75.75, -70.36] as const, bays: [[-85.5, -82.1], [-80.1, -76.75], [-74.75, -71.36], [-69.36, -65.97]] as const,
         head: 5.2, eave: 6.6, ridge: 10.7, wainscot: 3.1,
-        servery: [-85.1, -82.5] as const, trays: [-79.7, -77.1] as const, door: [-52.85, -50.9] as const, bayArch: 2.62, bayNorth: -55.28,
+        servery: [-85.1, -82.5] as const, serveryHead: 2.35, trays: [-79.7, -77.1] as const, door: [-52.85, -50.9] as const, bayArch: 2.62, bayNorth: -55.28,
         octagon: [[-91.94, -47.9], [-93.95, -49.96], [-93.95, -53.86], [-91.9, -55.9]] as const,
-        rows: [-83.3, -81, -78.7, -76.4, -74.1, -71.8, -69.5, -67.2] as const, files: [-54.45, -49.92] as const, // the first and last rows have no north table, in front of the servery and the terrace door
+        chandelier: 6.4, candles: 12, battens: 5, dormer: { wide: 0.9, from: 1.1, to: 5.2, rise: 0.75 }, // from and to: meters up the slope from the eave. rise: height of the window at the low end
+        rows: [-83.1, -81, -78.7, -76.4, -74.1, -71.8, -69.5, -67.2] as const, files: [-53.72, -50.12] as const, long: 2.4, // the last row has no north table, in front of the terrace door
+        rounds: { rows: [0, 2] as const, across: 1.35, chairs: 6 }, corner: [-86, 3.53] as const, // corner: the tables for two beside the bay, u and distance from mid
+        bayTables: { u: -89.4, long: 2.6, deep: 0.75, chairs: 4, ends: [1, 2.9] as const }, bayLamps: { u: [-88.3, -90.5] as const, off: 1, y: 3.3 },
       },
       lobby: {
         west: -58.55, east: -48.17, north: -59.1, desk: [-57.36, -56.5] as const, link: [-53.2, -50.5] as const, meeting: [-51.8, -50.87] as const,
@@ -4124,11 +4128,19 @@ export const CONFIG = {
         piers: [[-55.18, -54.67], [-51.45, -50.9]] as const, counters: [[-58.05, -55.18], [-54.67, -51.45]] as const, tables: [[-53.07, -52.88], [-49.75, -52.88]] as const,
       },
       great: {
-        west: -27.915, east: -18.375, north: -65.03, south: -44.87, screen: -59.55, top: 6.2, library: 3.5,
-        gallery: [-48, -46.26] as const, windows: [[-58.46, -56.6], [-48.06, -46.2]] as const, cloister: [-61.35, -60.4] as const, study: [-63.55, -62.67] as const, terrace: [-53.95, -50.55] as const,
+        west: -27.915, east: -18.375, north: -65.03, south: -44.87, screen: -59.55, top: 6.2, library: 3.1, wainscot: 3.45, rails: [1.05, 2.7] as const, panel: 0.42,
+        gallery: [-48, -46.26] as const, vaultDoors: -0.765, windows: [[-58.46, -56.6], [-48.06, -46.2]] as const, cloister: [-61.35, -60.4] as const, study: [-63.55, -62.67] as const, terrace: [-53.95, -50.55] as const,
         oriel: [-25.13, -21.22] as const, southWindows: [[-19.94, -19.08], [-27.18, -26.36]] as const, corridor: [-23.7, -22.56] as const, piers: [-25.1, -21.27] as const,
-        hearth: -52.24, readers: [-26.55, -24.8, -21.95, -20.2] as const, reading: -62.75, group: [-25.1, -52.24] as const, rounds: [[-22, -47.4]] as const,
-        pairs: [[-26.5, -58.5, 1], [-26.5, -56.35, -1], [-19.85, -58.5, 1], [-19.85, -56.35, -1], [-19.85, -48.45, 1], [-26.5, -45.75, -1], [-19.85, -45.75, -1]] as const,
+        hearth: -52.24, readers: [-26.55, -24.8, -21.95, -20.2] as const, reading: -62.75, group: [-25.1, -52.24] as const, pairs: [[-26.5, -45.75, -1]] as const,
+        // Half width, spring and apex of each arch, and half width, sill and head of the firebox.
+        mantel: { half: 1.35, high: 2.85, arch: [1, 1.2, 2.4] as const, stone: [0.8, 1, 2] as const, box: [0.52, 0.28, 1.02] as const, deep: 0.45 },
+        // The gallery over the library is scenery: nothing leads up to it.
+        mezzanine: { u: [-27.4, -19] as const, deck: 3.25, head: 5.2, ceiling: 5.5, rail: 4.2, newel: 4.4, newels: 8, pitch: 1.19, tables: [-26, -23.2, -20.4] as const },
+        girders: { w: [-55.5, -49.5] as const, wide: 1.3, deep: 0.5, lanterns: [-24.9, -21] as const, drop: 4.55 },
+        // Four seats across a marble table: the middle of each group, between two seats side by side, from the table's middle to a seat, and half the rug. The one at the terrace door stands west of where people come in.
+        clubs: { at: [-20.25, -57.1] as const, pitch: 1.3, away: 1.1, rug: [1.45, 1.3] as const }, wings: { at: [-21.05, -52.24] as const, pitch: 0.8, away: 1.05 },
+        tubs: { at: [[-26.1, -57.2], [-20.2, -47.3]] as const, pitch: 0.95, away: 1.01, rug: [1.2, 1.25] as const }, coffee: [1.1, 0.6, 0.45] as const, medallion: [1.2, 1.75] as const,
+        rug: { half: [2.1, 3] as const, edge: 0.08, border: 0.5 }, orielTables: 0.4, // orielTables: from the middle of the oriel
       },
       // The halls between those rooms. u and w spans are the faces of their walls, the rest doors and windows in them.
       cross: { u: [-63.78, -58.81] as const, w: [-53.42, -50.34] as const, north: [[-61.566, -60.606], [-60.007, -59.047]] as const, south: [-63.43, -62.47] as const },
@@ -4146,7 +4158,7 @@ export const CONFIG = {
         exit: [-23.7, -22.7] as const, stair: [-20.05, -19.05] as const, guest: [-69.3, -68.3] as const,
       },
       // u, w, height, range, intensity
-      lamps: [[-83.8, -51.92, 5, 15, 0.7], [-75.8, -51.92, 5, 15, 0.7], [-67.7, -51.92, 5, 15, 0.7], [-90.3, -51.92, 4.4, 9, 0.5], [-55.6, -53.3, 3.5, 11, 0.6], [-50.6, -54, 3.5, 11, 0.55], [-23.1, -56, 4.6, 13, 0.7], [-23.1, -48.5, 4.6, 13, 0.7], [-23.1, -62.6, 3, 9, 0.55],
+      lamps: [[-83.8, -51.92, 6.4, 15, 0.7], [-75.8, -51.92, 6.4, 15, 0.7], [-67.7, -51.92, 6.4, 15, 0.7], [-89.4, -51.92, 3.8, 9, 0.5], [-55.6, -53.3, 3.5, 11, 0.6], [-50.6, -54, 3.5, 11, 0.55], [-23.1, -55.5, 4.6, 13, 0.7], [-23.1, -49.5, 4.6, 13, 0.7], [-23.1, -62.6, 2.7, 9, 0.55],
         [-61.3, -51.9, 3, 9, 0.5], [-56.7, -47.2, 3.4, 7, 0.5], [-49, -47.2, 3, 12, 0.6], [-38, -47.2, 3, 12, 0.6], [-41.5, -54, 3.6, 16, 0.75], [-23.1, -74, 3, 11, 0.5], [-21, -68.8, 3, 9, 0.45]] as const,
       tones: {
         sapele: [0.53, 0.24, 0.135] as const, hallOak: [0.56, 0.33, 0.2] as const, hallFloor: [0.44, 0.21, 0.135] as const, hallSage: [0.63, 0.68, 0.47] as const, hallRed: [0.62, 0.2, 0.17] as const,
@@ -4217,8 +4229,54 @@ export const CONFIG = {
     ceilingColor: [0.93, 0.92, 0.89, 1],
     wallColor: [0.86, 0.83, 0.76, 1],
     doorColor: [0.34, 0.22, 0.14, 1],
-    stairColor: [0.62, 0.6, 0.56, 1],
     lampColor: [1, 0.95, 0.82, 1],
+    // Finishes of the open stairs, meters. The well is the gap between the flights; heights are above the slope people walk on.
+    stair: {
+      well: 0.3, soffit: 0.25, landing: 0.1, stringer: [0.08, 0.44], newel: 0.24, newelHeight: 1.2, newelBase: [0.3, 0.32], newelCap: [0.32, 0.07],
+      hand: [1.02, 0.07, 0.06], bars: [0.28, 0.86], bar: 0.025, post: 0.04, panel: 0.62, rosette: 0.08,
+      tread: [0.6, 0.42, 0.26, 1], paint: [0.92, 0.91, 0.88, 1], iron: [0.05, 0.05, 0.055, 1], oak: [0.68, 0.47, 0.28, 1],
+    },
+    // Level 2 lobby as renovated in 2024. Spots on the floor are level 1 trace pixels, everything else is meters. Heights are read off photos.
+    lobby: {
+      ends: [294, 509], sides: [724.4, 806.6], // outer faces of the two end walls, faces of the rear and front walls
+      arch: { width: 2.7, crown: 3.8, rise: 0.56, depth: 1.5, strips: 12 },
+      lining: 0.05, proud: 0.1, // black metal round every opening, and how far it stands out from a side wall
+      panel: { cladding: 0.07, every: 3.2, margin: 0.45, low: 0.7, high: 3.2 }, // the wall stands out round each panel
+      tile: { size: [1.2, 0.6], joint: 0.012, y: 0.006, shades: [1, 1.12, 0.92, 1.05] },
+      ceiling: { y: 3.92, thickness: 0.06, cove: 0.22, glowY: 3.98 },
+      rug: { size: [3.4, 2.7], border: 0.12, y: 0.018 },
+      frame: { size: [1.15, 1.5], bar: 0.12, depth: 0.05, y: 1.15 },
+      rugs: [[349, 765.5], [454, 765.5]],
+      frames: [[362.6, 1], [443.8, -1]], // x, and the front (1) or rear (-1) wall
+      furniture: [
+        { kind: "sofa", at: [336, 765.5], turn: 90 }, { kind: "armchair", at: [364, 755.5], turn: 270 }, { kind: "armchair", at: [364, 775.5], turn: 270 },
+        { kind: "sofa", at: [467, 765.5], turn: 270 }, { kind: "armchair", at: [439, 755.5], turn: 90 }, { kind: "armchair", at: [439, 775.5], turn: 90 },
+      ],
+      colors: {
+        wall: [0.86, 0.86, 0.87, 1], panel: [0.76, 0.76, 0.77, 1], ceiling: [1.4, 1.48, 1.62, 1], cove: [1, 1.05, 1.2, 1], metal: [0.045, 0.048, 0.055, 1],
+        tile: [0.1, 0.103, 0.112, 1], joint: [0.3, 0.3, 0.31, 1], rug: [0.42, 0.39, 0.36, 1], rugEdge: [0.25, 0.23, 0.215, 1],
+        fabric: [0.86, 0.84, 0.8, 1], shell: [0.8, 0.78, 0.74, 1], gilt: [0.72, 0.52, 0.2, 1], canvas: [0.5, 0.47, 0.42, 1],
+      },
+    },
+  },
+  // St. Augustine's Chapel interior: one room, laid out in shared/stAugustinePlan.ts.
+  stAugustineInterior: {
+    buildingId: "way/544597198",
+    elevation: 2900,
+    grid: 59.2,
+    spawnStep: 1.2,
+    lightColor: [1, 0.87, 0.68] as const,
+    lightRange: 9,
+    lightIntensity: 0.52,
+    fill: { u: -260.2, y: 4.2, range: 9, intensity: 0.32, color: [1, 0.98, 0.94] as const }, // daylight over the altar
+    colors: {
+      concrete: [0.4, 0.31, 0.16, 1] as const, roofWood: [0.5, 0.22, 0.085, 1] as const, ribWood: [0.64, 0.35, 0.13, 1] as const, sillWood: [0.6, 0.34, 0.15, 1] as const,
+      maplePlank: [0.8, 0.62, 0.41, 1] as const, brick: [0.45, 0.29, 0.23, 1] as const, plaster: [0.93, 0.93, 0.9, 1] as const, cream: [0.9, 0.84, 0.7, 1] as const, sage: [0.7, 0.71, 0.61, 1] as const,
+      pewWood: [0.52, 0.27, 0.18, 1] as const, logWood: [0.68, 0.57, 0.42, 1] as const, darkWood: [0.22, 0.11, 0.07, 1] as const, podiumWood: [0.4, 0.15, 0.08, 1] as const,
+      iron: [0.12, 0.11, 0.1, 1] as const, black: [0.05, 0.05, 0.055, 1] as const, ivory: [0.92, 0.9, 0.84, 1] as const, grilleFabric: [0.5, 0.45, 0.32, 1] as const,
+      linenFabric: [0.72, 0.71, 0.68, 1] as const, seamFabric: [0.5, 0.49, 0.47, 1] as const, leadMetal: [0.66, 0.67, 0.66, 1] as const, purpleCushion: [0.17, 0.07, 0.25, 1] as const, redCushion: [0.55, 0.14, 0.13, 1] as const, greenCushion: [0.07, 0.28, 0.25, 1] as const,
+      gold: [0.78, 0.62, 0.2, 1] as const, pink: [0.9, 0.3, 0.5, 1] as const, leaf: [0.2, 0.38, 0.16, 1] as const, lamp: [1, 0.93, 0.76, 1] as const,
+    },
   },
   // K1 Speed Nashville (shared/k1Track.ts has the track). Sizes from the venue's videos and gallery, heights are estimates.
   k1Hall: {
@@ -4246,6 +4304,7 @@ export const CONFIG = {
   },
   // Interiors written as plan data (shared/interiors), drawn by src/world/planInterior.ts. Sizes in meters.
   planInterior: {
+    dome: { segments: 96, courses: 16, ribs: 24 },
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
     // Room doors (src/systems/swingDoors.ts), meters. The player opens and shuts them with E. They also open for other people within othersM who walk through, and go back
@@ -4287,13 +4346,51 @@ export const CONFIG = {
       light: { can: 0.09, rim: 0.02, sides: 12, frame: 0.03, clear: 0.25 }, // recessed lights: radius, trim, corners, frame of a panel, and distance kept from walls
       colors: {
         ceiling: [1.22, 1.23, 1.26, 1] as const, rim: [0.8, 0.79, 0.77, 1] as const, lamp: [1, 0.97, 0.88, 1] as const,
-        carpet: [0.33, 0.34, 0.36, 1] as const, carpetTile: [0.3, 0.3, 0.32, 1] as const, tile: [0.72, 0.69, 0.63, 1] as const, wood: [0.62, 0.42, 0.25, 1] as const,
-        concrete: [0.62, 0.61, 0.59, 1] as const, terrazzo: [0.74, 0.71, 0.66, 1] as const,
-        paintWall: [0.88, 0.86, 0.8, 1] as const, brickWall: [0.529, 0.354, 0.286, 1] as const, blockWall: [0.88, 0.87, 0.83, 1] as const, tileWall: [0.86, 0.87, 0.86, 1] as const,
+        carpet: [0.33, 0.34, 0.36, 1] as const, carpetTile: [0.3, 0.3, 0.32, 1] as const, carpetFleck: [0.44, 0.39, 0.3, 1] as const, tile: [0.72, 0.69, 0.63, 1] as const, wood: [0.62, 0.42, 0.25, 1] as const,
+        concrete: [0.62, 0.61, 0.59, 1] as const, terrazzo: [0.74, 0.71, 0.66, 1] as const, scallop: [0.5, 0.3, 0.22, 1] as const,
+        paintWall: [0.88, 0.86, 0.8, 1] as const, brickWall: [0.529, 0.354, 0.286, 1] as const, blockWall: [0.88, 0.87, 0.83, 1] as const, tileWall: [0.86, 0.87, 0.86, 1] as const, subwayWall: [0.88, 0.87, 0.83, 1] as const,
       },
     },
     // roomLight: least light in a room, where 1 is right under a lamp and 0 is out of its range
     check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12, roomLight: 0.25 },
+  },
+  // The octagon hall of Peabody Library above head height (src/world/peabodyLibraryRotunda.ts). The plan is shared/interiors/peabodyLibrary.ts.
+  // Meters. Profiles are [out or radius, up] pairs, read from the bottom up where a surface faces outward.
+  peabodyLibrary: {
+    // Undersides of the beams, tops of the cornices over the flat sides and over the arch crowns, the round ring, and the top of the low beam before the stair.
+    heights: { beam: 4.25, cornice: 4.9, crown: 5.41, ring: 5.43, stairBeam: 4.68 },
+    arch: { rise: 0.75, foot: 0.3, segments: 14 },
+    // cornice: how far out, and at what share of the height of the face. egg: size along, out and up.
+    beam: { width: 0.42, stile: 0.07, recess: 0.035, cornice: [[0, 0.4], [0.035, 0.4], [0.035, 0.47], [0.012, 0.5], [0.012, 0.66], [0.06, 0.76], [0.09, 0.87], [0.15, 0.91], [0.15, 1]] as const,
+      egg: { pitch: 0.115, at: 0.57, out: 0.02, size: [0.07, 0.035, 0.065] as const }, disc: { apart: 0.55, radius: [0.075, 0.1] as const } },
+    disc: 14,
+    vault: { inner: 2.96, segments: 9, rings: 8, rib: 0.95, ribParts: 5,
+      moulding: [[2.54, -0.07], [2.54, -0.11], [2.68, -0.11], [2.68, -0.15], [2.8, -0.15], [2.8, -0.1], [2.88, -0.1], [2.88, -0.05], [2.97, -0.05], [2.97, 0.01]] as const },
+    railing: [0.12, 0.94] as const,
+    // bell: up is a share of its height. leaf: out, up and width.
+    capital: { sides: 14, bell: [[0, -0.16], [0.035, -0.12], [0.035, -0.04], [0.004, 0], [0.01, 0.5], [0.07, 0.8]] as const, abacus: 0.32, chamfer: 0.07, slab: 0.07, leaves: 8, rows: [0, 0.13] as const, rowOut: 0.015,
+      leaf: [[0.012, 0, 0.17], [0.03, 0.1, 0.16], [0.085, 0.165, 0.11], [0.11, 0.13, 0.05]] as const, scroll: { out: 0.13, wide: 0.07, radius: 0.055, sides: 10 } },
+    // steps: from and to under the beam, half width and depth
+    bracket: { steps: [[0, 0.06, 0.24, 0.24], [0.06, 0.2, 0.19, 0.18], [0.2, 0.3, 0.13, 0.12], [0.3, 0.38, 0.06, 0.07]] as const, scroll: { reach: 0.19, drop: 0.12, radius: 0.05, wide: 0.16 } },
+    window: { segments: 12, proud: 0.022, sash: 0.05, frame: 0.055, inner: 0.55, bar: 0.025 },
+    chandelier: { at: [[0, 3.75], [0, -3.75], [3.4, 0], [-3.4, 0]] as const, height: 3.4, stem: 0.3, arm: 0.12, reach: 0.36, arms: 5, sides: 10, plate: 0.26,
+      body: [[0, -0.07], [0.02, -0.04], [0.1, 0], [0.16, 0.08], [0.165, 0.12], [0.06, 0.14], [0.03, 0.2], [0.025, 0.32], [0, 0.33]] as const,
+      cup: [[0, 0.02], [0.05, 0.05], [0.08, 0.11], [0.075, 0.15], [0.03, 0.17], [0.03, 0.2]] as const, shade: [[0.03, 0.2], [0.065, 0.25], [0.055, 0.34], [0.075, 0.4]] as const },
+    bowl: { at: [[-3.6, 4.6], [-6.2, 4.3], [-6.2, 0], [6.4, -3.4]] as const, glass: [[0, -0.36], [0.1, -0.34], [0.18, -0.27]] as const, rim: [[0.18, -0.28], [0.21, -0.27], [0.21, -0.23], [0.17, -0.22]] as const },
+    // lead: half the dark line between two panes, as a share of a wedge. tones: indices into the list of glass colors.
+    glass: { segments: 24, radius: 1.25, rose: 0.2, lead: 0.05, lampRing: 1.95,
+      rings: [{ from: 0.23, to: 0.6, tones: [1, 0, 2, 0] }, { from: 0.63, to: 0.72, tones: [4, 4, 5] }, { from: 0.75, to: 1.22, tones: [2, 0, 3, 1, 0, 2, 1, 3] }] as const,
+      tones: [[0.92, 0.1, 0.02, 1], [0.98, 0.36, 0.03, 1], [1, 0.62, 0.06, 1], [1, 0.8, 0.2, 1], [0.92, 0.94, 1, 1], [0.55, 0.62, 0.85, 1]] as const,
+      frame: [[1.24, -0.05], [1.3, -0.05], [1.34, -0.03], [1.42, -0.03], [1.42, 0]] as const },
+    // beam: width and depth. strip: from and to east, and height.
+    reading: { beam: [0.34, 0.22] as const, edge: 0.18, strip: [-12.4, -6.4, 3.78] as const },
+    crown: [[0, -0.24], [0.03, -0.24], [0.03, -0.17], [0.08, -0.15], [0.08, -0.09], [0.15, -0.06], [0.15, 0]] as const,
+    // Ceilings are brighter than white because lamps only skim them. Glowing colors make up for the warm shared material.
+    colors: {
+      cream: [0.9, 0.87, 0.76, 1] as const, creamShade: [0.74, 0.7, 0.58, 1] as const, seafoam: [0.74, 1.02, 1, 1] as const, seafoamRib: [0.69, 0.95, 0.92, 1] as const, plaster: [1.16, 1.13, 1.05, 1] as const,
+      green: [0.42, 0.66, 0.4, 1] as const, ochre: [0.8, 0.6, 0.33, 1] as const, dark: [0.12, 0.075, 0.05, 1] as const, iron: [0.16, 0.07, 0.06, 1] as const, brass: [0.68, 0.53, 0.24, 1] as const, steel: [0.72, 0.73, 0.72, 1] as const,
+      lamp: [1, 1.08, 1.3, 1] as const, tube: [1, 1.13, 1.52, 1] as const, skylight: [0.95, 1.08, 1.4, 1] as const,
+    },
   },
   // Raked stands round an indoor court (shared/arena.ts), drawn by src/world/arenaPart.ts and arenaFittings.ts. Sizes in meters.
   arena: {
@@ -4306,6 +4403,7 @@ export const CONFIG = {
     chord: 3.4, // longest straight piece of a curved row
     seatWidth: 0.56, benchSeat: 0.62, seatHeight: 0.45, seatBack: 0.86,
     parapet: 0.55, rail: 1.05, railPost: 2.6, deck: 0.45, nosing: 0.13, divider: 0.75, door: { width: 1.9, height: 2.3 },
+    suite: { inset: 0.3, bay: 1.6, mullion: 0.08 }, // lit suite windows: gap to the doors, widest pane, bar width
     // House lights are low and the court is bright. Heights are over the court; at most ten in each list, the material's limit.
     courtLights: [[-10, -9, 15], [10, -9, 15], [-10, 9, 15], [10, 9, 15], [0, 0, 7]] as const, courtRange: 34, courtIntensity: 0.55,
     standLights: [[0, 0, 17], [0, -20, 13], [0, 20, 13], [-30, 0, 15], [30, 0, 15], [0, -29, 4], [0, 29, 4], [0, -30, 8], [0, 30, 8]] as const, standRange: 46, standIntensity: 0.46,
@@ -4316,7 +4414,7 @@ export const CONFIG = {
       hallWall: [0.83, 0.77, 0.65, 1] as const, hallBand: [0.72, 0.58, 0.27, 1] as const, soffit: [0.27, 0.265, 0.26, 1] as const, plaster: [0.5, 0.47, 0.42, 1] as const, rail: [0.1, 0.1, 0.11, 1] as const,
       wood: [0.78, 0.6, 0.38, 1] as const, truss: [0.34, 0.31, 0.26, 1] as const, deck: [0.1, 0.1, 0.11, 1] as const,
       steel: [0.62, 0.63, 0.65, 1] as const, orange: [0.9, 0.3, 0.08, 1] as const, glass: [0.8, 0.86, 0.9, 1] as const,
-      spot: [1, 0.98, 0.94, 1] as const, warm: [1, 0.86, 0.6, 1] as const, galleryWall: [0.9, 0.88, 0.82, 1] as const, gold: [0.85, 0.7, 0.36, 1] as const,
+      spot: [1, 0.98, 0.94, 1] as const, warm: [1, 0.86, 0.6, 1] as const, galleryWall: [0.9, 0.88, 0.82, 1] as const, gold: [0.85, 0.7, 0.36, 1] as const, suite: [0.42, 0.31, 0.18, 1] as const,
     },
   },
   // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).
@@ -4484,7 +4582,7 @@ export const CONFIG = {
     // Level 2 heights measured in the Matterport tour.
     second: {
       sill: 1.25, head: 3.95, panelHeight: 3.3, u: -57.1,
-      chandeliers: [-7, -0.7, 5.6], fireplaces: [-10.05, 8.72],
+      chandeliers: [-7.4, -0.8, 5.8], fireplaces: [-10.05, 8.72],
       // Estimated from photos 5673, 5675 and 5677. Each table has a center and chair count.
       tableRadius: 0.83,
       tables: [
@@ -4493,8 +4591,36 @@ export const CONFIG = {
         [-61.42, 17.48, 7], [-61.42, 21.72, 7], [-57.21, 17.48, 7], [-57.21, 21.72, 7],
         [-53.15, 17.48, 7], [-53.15, 21.72, 0],
       ],
-      buffets: [[-58.36, 7.5], [-55.17, 7.5], [-48.99, 19.6], [-50.7, 19.6]],
+      buffets: [[-58.36, 7.3], [-55.17, 7.3], [-48.99, 19.6], [-50.7, 19.6]],
       vault: { u: [-66.24, -48.47], w: [14.84, 24.35], rise: 1.46, lights: [-61.8, -53] },
+      // Great Hall 202, estimated from the YouVisit panorama. Meters; heights are above the floor, `out` is off the wall or the center line.
+      hall: {
+        w: [-10.27, 8.94], halfWidth: 4.36,
+        // Plaster squares in a checkerboard: a four petal cluster in every other one, a star over each chandelier.
+        ceiling: {
+          square: 1.65, middle: [-9.05, -5.75, -2.45, 0.85, 4.15, 7.45], sides: [-7.4, -4.1, -0.8, 2.5, 5.8],
+          arm: 0.5, fork: 0.3, rib: { width: 0.078, drop: 0.088 }, boss: { radius: 0.11, hole: 0.05, drop: 0.1 },
+          beam: { out: 2.45, steps: [{ width: 0.12, drop: 0.13 }, { width: 0.26, drop: 0.07 }] },
+          batten: { width: 0.06, drop: 0.035 }, downlight: { radius: 0.085, rim: 0.115, drop: 0.02 },
+        },
+        chandelier: { lamps: 8, sides: 24 },
+        // post: how far a stone post runs along the glass, before its own thickness is added at both ends.
+        window: { lights: 3, post: 0.06, stone: 0.13, bands: [1.25, 2.6], band: 0.1, lead: 0.014, leadOut: 0.037, leadColumns: 4, leadRow: 0.24 },
+        arch: { spring: 3.3, crown: 3.65, steps: 14, width: 0.26, depth: 0.1 },
+        ledge: {
+          height: 0.7, top: 0.06, lip: 0.04, plinth: 0.1, seatIn: 0.22,
+          grille: { out: 0.42, width: 0.72, base: 0.22, height: 0.24, cells: 6, bar: 0.012 },
+        },
+        wainscot: { rails: [0.13, 1.14, 1.93, 2.71], rail: 0.08, railDepth: 0.13, stile: 0.32, stileWidth: 0.06, stileDepth: 0.09, frieze: 3, cornice: 0.17, notch: 0.16, tooth: 0.09, toothHeight: 0.08 },
+        sconce: { out: 2.1, center: 2.3, height: 0.5, radius: 0.08, strap: 0.026, cap: 0.025 },
+        hearth: {
+          width: 2.85, depth: 0.42, firebox: { width: 1.45, base: 0.12, height: 1.01, out: 0.03 },
+          brick: { columns: 10, course: 0.1, joint: 0.01 },
+          mantel: [{ width: 1.98, base: 1.22, height: 0.26, out: 0.2 }, { width: 2.1, base: 1.48, height: 0.14, out: 0.28 }],
+          corbels: { out: 0.86, width: 0.2, steps: [{ base: 1.04, height: 0.18, out: 0.17 }, { base: 0.92, height: 0.12, out: 0.09 }] },
+          hood: { base: 1.62, top: 3.7, width: [1.9, 1.55], out: [0.2, 0.01] },
+        },
+      },
     },
     lecture: { u: -57.2, w: -17.0, radii: [2.6, 3.8, 5.0, 6.2], sweep: 0.95, pitch: 0.62 },
     pointLightColor: [1.0, 0.9, 0.74] as const,
@@ -4756,6 +4882,77 @@ export const CONFIG = {
     cofferInset: 2.2,
     cofferRise: 0.35,
     pendantDrop: 0.6,
+    honeyBase: 0.18,
+    stoolSeat: 0.76,
+    highTableTop: 1.06,
+    // Brick piers: courses this high, with a limestone band low down and, on the tall ones, a second above level 2.
+    brick: { course: 0.1, joint: 0.012, bands: [[0.85, 1.02], [5.1, 5.27]] as const, proud: 0.02 },
+    // East Great Hall C100C3, read off the 2016 panorama. u and w are plan meters, heights are above level 1.
+    eastHall: {
+      // Glass runs past the level 1 heads here; the south-east corner by the piano is solid above level 1.
+      southGlass: [162.633, 167.253] as const,
+      endGlassTo: -60.36,
+      solidCorner: { u: [167.5, 172.5] as const, w: [-60.4, -55] as const },
+      mullion: 1.2,
+      transom: 1.5,
+      ivory: 0.06,
+      railW: [-66.5, -55.6] as const, // the chair rail keeps to the hall's own side of its walls
+      shelves: [
+        { u: [162.65, 167.25] as const, w: [-56.7, -56.1] as const },
+        { u: [170.55, 171.1] as const, w: [-65.9, -60.1] as const },
+        { u: [161.35, 162.75] as const, w: [-66.2, -65.75] as const },
+      ],
+      shelfY: 3.6,
+      shelfThick: 0.12,
+      chimney: { u: [159.1, 161] as const, w: [-65.016, -61.782] as const, gap: [-64.121, -62.827] as const, course: 0.2, recess: 0.09,
+        fire: [0.6, 1.55] as const, panel: [1.7, 2.8] as const, view: [4.49, 6.9] as const, railU: 160.82 },
+      brickTop: 9.45,
+      brick: [
+        { u: [163.55, 164.1] as const, w: [-66.3, -65.7] as const }, { u: [168.7, 169.16] as const, w: [-66.3, -65.7] as const },
+        { u: [162.1, 162.68] as const, w: [-57.05, -56] as const }, { u: [167.24, 167.77] as const, w: [-56.66, -56] as const },
+        { u: [170.86, 171.4] as const, w: [-60.36, -59.9] as const },
+      ],
+      posts: [
+        { u: [161.05, 161.35] as const, w: [-66.32, -65.85] as const }, { u: [162.75, 163.05] as const, w: [-66.32, -65.85] as const },
+        { u: [164.1, 164.4] as const, w: [-56.75, -56.3] as const }, { u: [165.6, 165.9] as const, w: [-56.75, -56.3] as const },
+        { u: [170.75, 171.1] as const, w: [-66, -65.6] as const },
+      ],
+      tieRod: 0.035,
+      pendants: { u: [162.6, 165, 167.4, 169.8] as const, off: 1.9, bottom: 6.4, height: 1.7, radius: 0.2, bands: [0.03, 0.62, 1.2, 1.64] as const },
+      acoustic: { size: [1.15, 0.65] as const, at: [[165.1, 8.5], [165.1, 7.0], [165.1, 5.5], [166.45, 7.75], [166.45, 6.25], [167.8, 8.5], [167.8, 7.0], [167.8, 5.5]] as const },
+      wallFace: { upper: -66.06, lower: -65.807 },
+      painting: { u: [165.75, 167.15] as const, y: [1.85, 3.3] as const, strokes: 34 },
+      // Furniture footprints: middle, then size along u and w.
+      seating: {
+        longTable: [165.95, -61.2, 3.1, 2.0], wallTable: [166.35, -64.5, 3.1, 1.95], cornerTable: [169.6, -64.6, 2.5, 1.95], lobbyTable: [156.9, -64, 1.95, 3.1],
+        windowSofa: [164.9, -57.95, 4.7, 2.5], hearth: [162.5, -63.45, 2.7, 3.8], corner: [170.3, -58.1, 1.15, 3.0], piano: [168.7, -57.2, 1.7, 1.4], banquette: [160.3, -58.1, 4.2, 2.25],
+      } as const,
+    },
+    // Carpets: dashes per square meter.
+    carpetDashes: { blue: 7, brown: 2 },
+    // Lobby finishes: brick piers over the plan walls, the sage walls behind the stair, and where the white high tables stand.
+    lobbyBrick: [
+      { u: [153.17, 155.13] as const, w: [-66.72, -65.78] as const }, { u: [153.17, 154.25] as const, w: [-65.8, -65.02] as const },
+      { u: [140.14, 140.45] as const, w: [-76.46, -72.74] as const }, { u: [140.1, 140.45] as const, w: [-70.39, -68.95] as const },
+      { u: [153.17, 154.25] as const, w: [-57.1, -56.53] as const },
+    ],
+    sage: [{ u: [147.02, 149.02] as const, w: [-56.46, -56.44] as const }, { u: [139.3, 140.65] as const, w: [-56.585, -56.56] as const }],
+    lobbyTables: [[147.4, -70.3], [145.6, -68.8], [147.8, -67.7], [151.2, -63.2], [153.2, -60.6], [151, -58.3]] as const,
+    // The Market, read off the 2015 panorama. Same coordinates.
+    market: {
+      pillar: { u: [149.67, 150.27] as const, w: [-72.9, -72.3] as const, tile: 0.1 },
+      sign: { top: 3.12, cell: 0.085, pitch: 0.47, depth: 0.24 },
+      cooler: { u: [164.4, 168] as const, w: [-82.7, -80.75] as const, height: 2.3, door: 0.72 },
+      drinks: { u: [158.4, 166.6] as const, w: [-67.45, -66.7] as const },
+      checkout: { u: [153.5, 157] as const, front: -68.85, back: -68.2, bow: 0.35, height: 0.95, endHeight: 1.12, end: 0.42, segments: 10 },
+      soffit: [[153.3, -67], [153.3, -69.6], [154.5, -70.2], [156, -70.35], [157.5, -70], [159, -69.25], [161, -68.6], [163.5, -68.25], [167.85, -68.2]] as const,
+      soffitBack: -67,
+      amber: { u: [154.2, 155.3, 156.4] as const, w: -69.15, y: 1.95 },
+      snacks: { u: [153.85, 155.8] as const, w: -67.2, y: [0.65, 2.1] as const },
+      gondolas: { u: [158.9, 163] as const, w: [-73.3, -70.6] as const, half: 0.5, height: 1.3 },
+      // Stepped fruit and candy island: rectangle and box height.
+      island: { green: [153.6, 154.1, -73.1, -72.3, 0.6], fruit: [154.1, 154.9, -73.1, -72.1, 0.85], candy: [154.5, 156.8, -72.1, -71, 0.72], riser: [155.1, 156.3, -71.8, -71.3, 1.05] } as const,
+    },
     pointLightColor: [1.0, 0.92, 0.8] as const,
     // Ten lights per level: the interior material lights ten at once, and each level's meshes only see their own.
     // fu and fw are fractions across the zone; y is meters above that zone's floor.
@@ -4787,7 +4984,6 @@ export const CONFIG = {
     ],
     tones: {
       plank: [0.6, 0.43, 0.27] as const,
-      plankSeam: [0.44, 0.3, 0.18] as const,
       lobbyTile: [0.68, 0.64, 0.58] as const,
       darkTile: [0.3, 0.3, 0.31] as const,
       grout: [0.2, 0.2, 0.21] as const,
@@ -4796,6 +4992,27 @@ export const CONFIG = {
       carpetFleck: [0.42, 0.34, 0.25] as const,
       classCarpet: [0.3, 0.33, 0.4] as const,
       loungeCarpet: [0.46, 0.43, 0.41] as const,
+      blueCarpet: [0.2, 0.28, 0.38] as const,
+      blueDash: [0.32, 0.45, 0.58] as const,
+      limeDash: [0.5, 0.55, 0.36] as const,
+      brownCarpet: [0.45, 0.35, 0.27] as const,
+      brownDash: [0.36, 0.27, 0.2] as const,
+      brick: [0.44, 0.27, 0.2] as const,
+      mortar: [0.58, 0.5, 0.42] as const,
+      chimneyStone: [0.76, 0.73, 0.67] as const,
+      honeyWood: [0.8, 0.56, 0.28] as const,
+      honeyMaple: [0.82, 0.6, 0.34] as const,
+      ivory: [0.9, 0.88, 0.8] as const,
+      railSteel: [0.4, 0.41, 0.42] as const,
+      sage: [0.58, 0.7, 0.6] as const,
+      tweed: [0.62, 0.59, 0.54] as const,
+      leather: [0.36, 0.34, 0.32] as const,
+      wingBlue: [0.36, 0.41, 0.52] as const,
+      whiteTop: [0.94, 0.94, 0.92] as const,
+      acoustic: [0.58, 0.59, 0.6] as const,
+      mosaicGreen: [0.62, 0.72, 0.5] as const,
+      mosaicPale: [0.7, 0.82, 0.8] as const,
+      paintPink: [0.85, 0.2, 0.45] as const,
       plaster: [0.93, 0.91, 0.86] as const,
       ceilingTile: [0.92, 0.92, 0.9] as const,
       ceilingGrid: [0.8, 0.8, 0.78] as const,
@@ -4815,9 +5032,7 @@ export const CONFIG = {
       subway: [0.95, 0.95, 0.93] as const,
       navy: [0.1, 0.14, 0.3] as const,
       mosaic: [0.18, 0.5, 0.56] as const,
-      orangeWood: [0.86, 0.52, 0.24] as const,
       cooler: [0.24, 0.25, 0.27] as const,
-      crate: [0.77, 0.6, 0.4] as const,
       greenWall: [0.32, 0.46, 0.32] as const,
       chair: [0.68, 0.5, 0.31] as const,
       teal: [0.2, 0.42, 0.46] as const,
@@ -4849,7 +5064,9 @@ export const CONFIG = {
       exit: [0.25, 0.95, 0.45] as const,
       heatLamp: [1.0, 0.7, 0.35] as const,
       cooler: [0.85, 0.92, 1.0] as const,
-      sign: [0.48, 0.42, 1.0] as const,
+      sign: [0.3, 0.38, 1.0] as const,
+      pendant: [0.96, 0.99, 1.0] as const,
+      amber: [1.0, 0.62, 0.18] as const,
       menu: [0.25, 0.3, 0.42] as const,
       screen: [0.72, 0.8, 0.95] as const,
       oven: [1.0, 0.5, 0.2] as const,

@@ -87,6 +87,24 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
     }
 
+    if (plan.slug === "wyatt") {
+      it("walks from the mall through the center aisle, up the stage steps and back", () => {
+        const scene = world(plan);
+        const path = [[296.3, 73], [303.6, 99], [303.6, 272], [389, 272], [389, 298], [303.6, 298]] as const;
+        const route = path.map(point => toUw(plan.frame, point));
+        try {
+          const up = scene.walk(0, route);
+          expect(up.stuck).toBeUndefined();
+          expect(up.y).toBeCloseTo(1.3, 1);
+          const down = scene.walk(up.y, route.reverse());
+          expect(down.stuck).toBeUndefined();
+          expect(down.y).toBeCloseTo(0, 1);
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
     if (["garland-hall", "calhoun-hall", "furman-hall"].includes(plan.slug)) {
       it("keeps perpendicular walls out of the clear width of doors and glazing", () => {
         const overlaps: string[] = [];
@@ -212,6 +230,42 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
       });
     }
 
+    if (plan.slug === "commonsCenter") {
+      it("centres all three thresholds on the fitted exterior doors", () => {
+        const outside = fittedInteriorDoors(plan)!;
+        expect(layout.exits).toHaveLength(3);
+        for (const [u, w] of outside)
+          expect(Math.min(...layout.exits.map(({ at }) => Math.hypot(at[0] - u, at[1] - w)))).toBeLessThan(0.01);
+      });
+
+      it("walks from both south doors up through the rotunda and servery to the west terrace and back", () => {
+        const built = buildOnce(plan), scene = world(plan);
+        const at = (x: number, y: number) => toUw(plan.frame, [x, y]);
+        const entrance = (name: string, rise: number): Uw => {
+          const door = built.exits.find(e => e.name === `Exit: ${name}`)!;
+          expect(door.y - plan.elevation).toBeCloseTo(rise);
+          const spawn = built.spawn(door);
+          return toGrid(plan.grid, spawn.x, spawn.z);
+        };
+        try {
+          const path = [
+            entrance("Lobby", 0), at(30.5, 46), at(38.9, 46), entrance("Lounge", 0), at(38.9, 46),
+            at(32.5, 46), at(32.5, 37), at(35.25, 18.55), at(35.25, 10.6), at(19, 10.6),
+            at(18, 8), at(8.5, 8), at(8.5, 28.64), entrance("West terrace", 0.79),
+          ];
+          const up = scene.walk(0, path);
+          expect(up.stuck).toBeUndefined();
+          expect(up.y).toBeCloseTo(0.79, 1);
+          const down = scene.walk(up.y, path.reverse());
+          expect(down.stuck).toBeUndefined();
+          expect(down.y).toBeCloseTo(0, 1);
+          expect(scene.walk(0.79, [at(38.7, 24), at(38.7, 22)]).stuck).toBeDefined();
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
     if (plan.slug === "ebiResidence") {
       it("walks from the second-floor lift through the lounge and west passage to the suite bedrooms and back", () => {
         const scene = world(plan);
@@ -225,6 +279,32 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS, EBI_GAME].filter((p) => !proce
             const result = scene.walk(layout.floors[1]!.y, way);
             expect(result.stuck).toBeUndefined();
             expect(result.y).toBeCloseTo(layout.floors[1]!.y, 1);
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
+    if (plan.slug === "grins") {
+      it("lines up both exits with the fitted doors", () => {
+        const outside = fittedInteriorDoors(plan)!;
+        expect(outside).toHaveLength(2);
+        expect(layout.exits).toHaveLength(2);
+        expect(checkInterior(layout, { ...OPTIONS, outside, maxDoorGap: 0.1 })).toEqual([]);
+      });
+
+      it("walks from the glass entry through the cafe to the side door, and round the desk into the lounge, and back", () => {
+        const scene = world(plan);
+        const routes = [[[1880, 700], [1800, 1200], [1800, 1740], [2220, 1740]], [[1880, 700], [1600, 870], [1250, 870], [1230, 1100], [1360, 1250]], [[1880, 700], [1600, 870], [1100, 870], [860, 1050], [430, 1100]]] as const;
+        try {
+          for (const route of routes) {
+            const path = route.map(([x, y]) => toUw(plan.frame, [x, y]));
+            for (const way of [path, [...path].reverse()]) {
+              const end = scene.walk(0, way);
+              expect(end.stuck).toBeUndefined();
+              expect(end.y).toBeCloseTo(0, 1);
+            }
           }
         } finally {
           scene.dispose();

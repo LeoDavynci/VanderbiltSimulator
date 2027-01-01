@@ -166,3 +166,9 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - All other schools' logos sit in `public/football/logos/` and all real player names sit in `shared/secRosters.ts` and `tools/fetch/secStarters.json`, so they can be taken out in one commit if a school asks. Blank the names in both and keep the players: the game needs their numbers and ratings. The name of the player you control shows above the sprint bar, with his number and position, and nowhere else. The game must still work without them, falling back to plain colors and numbers.
 - No mascots are used except Mr. C on Vanderbilt's sideline.
 - Left out on purpose: penalties (delay of game simply snaps the ball), kickoffs and punt returns (drives start on the 25 and punts resolve as a result), audibles, hot routes, custom playbooks, player upgrades, trades, franchise mode, replays, commentary voices, teammates on the same side, and phone controls.
+
+## 2026-12-31 Kissam Center refined from two panoramas
+- The YouVisit panoramas 45737 (2015, the Kitchen and Market) and 180506 (2016, the "Warren and Moore Common Room") are both Kissam Center. The second is the east Great Hall C100C3, not a hall lounge.
+- The east hall now differs from the west one: steel frames, limestone chimney with a two-sided firebox, blue carpet and lounge furniture. The west hall keeps its trusses and dining rows, with the brown carpet the 2015 panorama shows through its doorway.
+- The Kitchen's 2016 photo finishes give way to the panorama where they disagree: honey maple counter fronts, coolers on the north side, one square mosaic pillar with the MARKET sign.
+- Still to do in tools/python/extract_kissam_interior.py: the level 1 plan has a window in the east hall's south-east corner that is solid wall in the panorama, and no window at the east end of the north wall, where the panorama has one.

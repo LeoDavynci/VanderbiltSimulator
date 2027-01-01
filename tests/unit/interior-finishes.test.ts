@@ -3,6 +3,8 @@ import { layoutInterior, type InteriorPlan, type PlanFloor } from "../../shared/
 import { checkInterior } from "../../shared/interiorChecks";
 import { CONFIG } from "../../src/core/config";
 import type { MeshData } from "../../src/world/buildingGeometry";
+import { INTERIOR_PLANS } from "../../shared/interiors";
+import { planFinishSheet } from "../../src/world/finishPart";
 import { FINISH_PATTERNS, finishSheet, finishUv, patternAt, sheetSize, type PatternName } from "../../src/world/finishSheet";
 import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
 import { TEST_PLAN } from "../fixtures/testInterior";
@@ -49,7 +51,7 @@ describe("interior finishes", () => {
   it("keeps every pattern in its own cell and the corner of the sheet white", () => {
     const sheet = finishSheet([...NAMES, "brick"]);
     expect(sheet.patterns).toHaveLength(NAMES.length);
-    expect(sheetSize(sheet)).toBeLessThanOrEqual(2048);
+    for (const plan of INTERIOR_PLANS) { const own = planFinishSheet(plan); if (own) expect(sheetSize(own), plan.slug).toBeLessThanOrEqual(2048); }
     expect(patternAt(sheet, 0, 0)).toBeUndefined();
     for (const name of NAMES) for (const [x, y] of [[0, 0], [1, 1], [0.5, 0.2]] as const) expect(patternAt(sheet, ...finishUv(sheet, name, x, y))).toBe(name);
   });
@@ -62,6 +64,15 @@ describe("interior finishes", () => {
     expect(level(built.detail, F.layer, 1)).toBeCloseTo(120, 3);
     expect(level(built.detail, 2.7, -1)).toBeCloseTo(80, 3);
     expect(level(built.detail, 3.2, -1)).toBeCloseTo(80, 3);
+  });
+
+  it("lays carpet on a platform without lifting the adjacent tile", () => {
+    const { detail } = buildPlanInterior(room({
+      finish: { floor: { kind: "tile" } },
+      areas: [{ rect: [100, 200, 0, 80], floor: { kind: "carpet", rise: 0.79 } }],
+    }));
+    expect(level(detail, F.layer, 1, (x) => x <= 10)).toBeCloseTo(80, 3);
+    expect(level(detail, 0.79 + F.layer, 1, (x) => x >= 10)).toBeCloseTo(80, 3);
   });
 
   it("puts baseboards and bands on the sides of the walls they belong to, and none across a door", () => {
@@ -92,6 +103,25 @@ describe("interior finishes", () => {
     const options = { ...CONFIG.planInterior.check, radius: CONFIG.student.radius, height: CONFIG.student.height, step: 0.3 };
     expect(checkInterior(layoutInterior(room({ columns: [{ at: [150, 20], size: [0.5, 0.4], round: true, color: [1, 1, 1, 1], base: [0, 0, 0, 1] }] }), PLAN_DIMS), options)).toEqual([]);
     expect(checkInterior(layoutInterior(wide, PLAN_DIMS), options)).toContainEqual(expect.stringContaining("east"));
+  });
+
+  it("lays scallops with a pale joint round each scale, and subway tile in running bond", () => {
+    const scale = FINISH_PATTERNS.scallop.paint, tile = FINISH_PATTERNS.subway.paint, n = 8;
+    // The middle of a scale is clay and its side is joint. The row above starts half a scale over.
+    expect(scale(0, 0)[2]).toBeLessThan(0.3);
+    expect(scale(0.498 / n, 0)[2]).toBeGreaterThan(0.35);
+    expect(scale(0.5 / n, 0.5 / n)[2]).toBeLessThan(0.3);
+    expect(tile(0.25 - 1e-4, 0.5 / n)[0]).toBeLessThan(tile(0.125, 0.5 / n)[0] * 0.7);
+    expect(tile(0.25 - 1e-4, 1.5 / n)[0]).toBeGreaterThan(tile(0.125, 1.5 / n)[0] * 1.3);
+  });
+
+  it("draws a sloped panel from both sides and stops the camera with it", () => {
+    const color = [0.31, 0.62, 0.93, 1] as const, plan = room({ panels: [{ points: [[20, 20, 2], [40, 20, 2], [40, 40, 3], [20, 40, 3]], color }] });
+    const { detail, ceilings } = buildPlanInterior(plan), ids = Array.from({ length: detail.colors.length / 4 }, (_, i) => i).filter((i) => color.every((v, k) => detail.colors[i * 4 + k] === v));
+    expect(ids).toHaveLength(8);
+    expect([...new Set(ids.map((i) => detail.positions[i * 3 + 1]!))].sort()).toEqual([2, 3]);
+    expect(ids.map((i) => Math.sign(detail.normals[i * 3 + 1]!)).reduce((a, b) => a + b, 0)).toBe(0);
+    expect(ceilings!.positions).toHaveLength(8 * 3);
   });
 
   it("draws nothing new for a plan without finishes, and stays cheap with all of them", () => {

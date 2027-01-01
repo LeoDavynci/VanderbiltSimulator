@@ -51,9 +51,9 @@ furniture: [
   { kind: "sofa", at: [380, 250], turn: 135, size: [2.1, 0.9], color: [0.2, 0.3, 0.45, 1] },
 ]
 ```
-- `at` is the middle, in plan pixels. `turn` is the way it faces, in degrees clockwise from the top of the plan: 0 up, 90 right, 180 down.
+- `at` is the middle, in plan pixels. `turn` is the way it faces, in degrees clockwise from the top of the plan: 0 up, 90 right, 180 down. `rise` is how many meters above the floor it stands, for a tier or a stage.
 - `size` is `[width, depth, height]` in meters, width across the front. `color` is the cushion or top, `trim` the legs, frame or shell. `count` is places on a sofa, chairs round a table, drawers, shelves, basins, stalls or showers. Everything but `kind` and `at` can be left out.
-- Kinds: `sofa`, `armchair`, `loungeChair`, `chair`, `diningChair`, `officeChair`, `stool`, `table`, `pedestalTable`, `coffeeTable`, `roundTable`, `studyDesk`, `booth`, `drawers`, `bookcase`, `bed`, `bin`, `fridge`, and for restrooms `toilet`, `urinal`, `sink`, `sinkCounter`, `stalls`, `showers`, `mirror`, `handDryer`, `towels`. A booth's benches stand left and right of its table. A study desk is faced by whoever sits at it.
+- Kinds: `sofa`, `armchair`, `loungeChair`, `chair`, `diningChair`, `officeChair`, `stool`, `theaterSeat`, `table`, `pedestalTable`, `coffeeTable`, `roundTable`, `studyDesk`, `booth`, `drawers`, `bookcase`, `bed`, `bin`, `fridge`, and for restrooms `toilet`, `urinal`, `sink`, `sinkCounter`, `stalls`, `showers`, `mirror`, `handDryer`, `towels`. A booth's benches stand left and right of its table. A study desk is faced by whoever sits at it.
 - Seats work by themselves: players and students sit on them, and seats at a table can get a laptop. Sofas, tables, beds and cases block the way. Chairs, stools and toilets do not.
 - Restroom pieces stand with their back to a wall, so `at` is half their depth in front of it. `count` is basins in a counter, or stalls or showers in a row, `size` the whole row. A shower brings its pan, side panels, tap and head, and a curtain in `color`. People sit on toilets, and stall doors open with E. Stalls come without toilets: put one in the middle of each, 0.92 m apart. A height makes a toilet one with a tank, 0.75 high.
 - To see every piece: `npx tsx tests/e2e/interiorShots.ts tests/fixtures/furnitureRoom.ts`.

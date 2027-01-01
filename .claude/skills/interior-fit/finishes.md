@@ -32,12 +32,15 @@ columns: [{ at: [120, 60], size: 0.45, round: true, color: CREAM, base: OAK }],
 | Seen | Use |
 |---|---|
 | Carpet in squares with a woven pattern, or one plain carpet | floor `carpetTile`, `carpet` |
+| Charcoal carpet with gold threads (Student Life Center ballroom) | floor `carpetFleck` |
 | Tiles with joints, vinyl squares | floor `tile` with `size` |
 | Boards, polished concrete, speckled stone | floor `wood`, `concrete`, `terrazzo` |
+| Fish scale tiles of fired clay | floor `scallop` |
 | Suspended ceiling in a metal grid | ceiling `tile`, with `long: true` for 0.61 by 1.22 m |
 | Plaster ceiling below the structure | ceiling `plain` with a `height` |
 | Bare structure | leave `ceiling` out |
 | Paint, brick, painted concrete block, restroom tile | wall `paint`, `brick`, `block`, `tile` |
+| Glazed white bricks | wall `subway` |
 | Two-color wall, wainscot, chair rail | `bands`: taller than 0.3 m is flat, slimmer stands out as a rail |
 
 - `finish` is for the whole floor. An area changes only what it names, `false` takes something away, and the last area that names a part wins. Two colors on one wall line: give each side its own area.
