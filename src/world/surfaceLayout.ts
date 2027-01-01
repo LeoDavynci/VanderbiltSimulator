@@ -12,11 +12,10 @@ import { cumulative, nearestOnPolyline, pointAt, type RoadRef } from "./pathsSty
 
 const { Clipper, ClipType, PolyType, PolyFillType, PolyTree, JS } = ClipperLib;
 const scale = 1000; // Integer millimetres keep shared edges coincident.
-const edge = CONFIG.paths.grassEdge;
 const bevel = CONFIG.paths.bevel;
 const sidewalkCorner = CONFIG.paths.sidewalkCorner;
 const concrete = CONFIG.ground.rowConcrete;
-const layoutPad = 2 * (Math.max(bevel, sidewalkCorner.maxSetback, concrete.corner) + edge.width) + CONFIG.ground.promenade.border;
+const layoutPad = 2 * (Math.max(bevel, sidewalkCorner.maxSetback, concrete.corner)) + CONFIG.ground.promenade.border;
 type Surface = GroundArea & { joints?: Pt[][] };
 
 // Space panels along the whole run before chunking. Leave crossings as one slab.
@@ -116,7 +115,7 @@ export function surfaceClearance(chunks: ReadonlyMap<string, GroundArea[]>, reac
       edges.set(key, index);
     }
     // Include the possible reach of a bevel beyond the original footprint.
-    return clearance(index, x, z) - 2 * (bevel + edge.width);
+    return clearance(index, x, z) - 2 * bevel;
   };
 }
 
@@ -219,7 +218,6 @@ function filletSidewalks(merged: ClipperLib.Paths): ClipperLib.Paths {
   return out;
 }
 
-const outlineOf = (r: ClipperLib.Path): Pt[] => [...r, r[0]!].map(({ X, Y }): Pt => [X / scale, Y / scale]);
 
 export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
   const x = cx * CHUNK_SIZE, z = cz * CHUNK_SIZE;
@@ -235,7 +233,6 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
   const padded = box(layoutPad);
   const occupied: ClipperLib.Paths = [];
   const result: GroundArea[] = [];
-  const boundaries = new Map<string, Pt[][]>();
   function emit(kind: string, paths: ClipperLib.Paths) {
     for (const bounds of tiles) {
       const tree = clipTree(paths, bounds, ClipType.ctIntersection);
@@ -258,7 +255,6 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
   }
   for (const [kind, visible] of plazas) {
     emit(kind, visible); // once per color: cutting to tiles is the slow part
-    boundaries.set(kind, visible.map(outlineOf));
   }
   for (const kind of priority) {
     const raw = areas.filter(a => a.kind === kind).flatMap(a => a.rings.map((r,i) => ring(r, i > 0)));
@@ -285,11 +281,6 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
       emit(kind, clipPaths(visible, cuts, ClipType.ctDifference));
     } else emit(kind, visible);
     occupied.push(...visible);
-    boundaries.set(kind, [...boundaries.get(kind) ?? [], ...visible.map(outlineOf)]);
   }
-  // Expand the combined outline so internal joins and chunk cuts never get grass.
-  const outline = clipPaths(occupied, [], ClipType.ctUnion);
-  const expanded = offset(outline, edge.width);
-  emit("edge", clipPaths(expanded, outline, ClipType.ctDifference));
-  return { result, boundaries };
+  return { result };
 }

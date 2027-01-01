@@ -57,7 +57,7 @@ describe("the campus walks", () => {
   });
   it("draws outlines as sidewalk", () => {
     const [cx, cz] = [0, 0], { result } = surfaceLayout(indexSurfaces(outlines(walks), []).get(`${cx},${cz}`)!, cx, cz);
-    expect([...new Set(result.map((a) => a.kind))].sort()).toEqual(["edge", "sidewalk"]);
+    expect([...new Set(result.map((a) => a.kind))].sort()).toEqual(["sidewalk"]);
   });
   it("leaves no lamp standing on the outlined paving", () => {
     const on = walkTest(walks), r = CONFIG.colliders.lampR, before = allLamps(paths), lamps = besideWalks(before, on, () => true, r, CONFIG.lamps.maxShift);
