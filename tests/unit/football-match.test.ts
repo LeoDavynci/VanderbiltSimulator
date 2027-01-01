@@ -3,8 +3,8 @@ import { CONFIG } from "../../src/core/config";
 import { kickoff } from "../../src/modes/footballRules";
 import { mulberry32 } from "../../src/props/ambientMath";
 import { choose, offered, situation, wantsTimeout } from "../../src/sim/footballCalls";
-import { FootballMatch } from "../../src/sim/footballMatch";
-import { IDLE_PAD, type Card, type GameState, type MatchEvent, type MatchSetup, type MatchSnap, type Pad, type PlayResult, type PlaySetup, type PlaySim, type PlaySnap, type SimPlayer } from "../../src/sim/footballTypes";
+import { FootballMatch, meterDistance } from "../../src/sim/footballMatch";
+import { IDLE_PAD, YARD, type Card, type GameState, type MatchEvent, type MatchSetup, type MatchSnap, type Pad, type PlayResult, type PlaySetup, type PlaySim, type PlaySnap, type SimPlayer } from "../../src/sim/footballTypes";
 import { plainRoster } from "../support/footballRoster";
 
 vi.mock("../../src/sim/footballPlays", () => {
@@ -19,8 +19,8 @@ const M = CONFIG.football.match, DT = 1 / 60;
 /** A play that is drawn from a hat, with a body as big as a real one in its snapshot. */
 class FakePlay implements PlaySim {
   phase: "set" | "live" | "dead" = "set"; t = 0; result: PlayResult | null = null;
-  controlled = [0, 11] as const; stamina = [1, 1] as const;
-  players: SimPlayer[] = Array.from({ length: 22 }, () => ({ x: 0, z: 0, h: 0, yaw: 0, speed: 0, act: "ready", actT: 0, facing: 0 }));
+  controlled = [0, 7] as const; stamina = [1, 1] as const; blocked = [false, false] as const;
+  players: SimPlayer[] = Array.from({ length: 14 }, () => ({ x: 0, z: 0, h: 0, yaw: 0, speed: 0, act: "ready", actT: 0, facing: 0 }));
   ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, held: 0, target: -1, land: null };
   constructor(readonly setup: PlaySetup) {}
   step(dt: number, pads: readonly [Readonly<Pad> | null, Readonly<Pad> | null]): void {
@@ -56,19 +56,27 @@ const state = (o: Partial<GameState> = {}): GameState => ({ ...kickoff(0), ...o 
 const kinds = (c: readonly Card[]): string[] => c.map((x) => (x.kind === "offense" ? x.play.group : x.kind));
 
 describe("play calling", () => {
-  it("offers six different cards, the same ones every time", () => {
+  it("offers four different cards, the same ones every time", () => {
     const c = offered(state(), 0, 5);
-    expect(c).toHaveLength(6); expect(new Set(c.map((x) => (x.kind === "offense" ? x.play.id : ""))).size).toBe(6);
+    expect(c).toHaveLength(4); expect(new Set(c.map((x) => (x.kind === "offense" ? x.play.id : ""))).size).toBe(4);
     expect(offered(state(), 0, 5)).toEqual(c); expect(offered(state(), 0, 6)).not.toEqual(c);
-    expect(kinds(offered(state(), 1, 5))).toEqual(Array(6).fill("defense"));
+    expect(kinds(offered(state(), 1, 5))).toEqual(Array(4).fill("defense"));
     expect(offered(state({ stage: "over" }), 0, 5)).toEqual([]);
   });
   it("adds the kicks when they make sense", () => {
-    const kicks = (o: Partial<GameState>): string[] => { const c = offered(state(o), 0, 1); expect(c.length).toBe(6); return kinds(c).filter((k) => k === "punt" || k === "fieldGoal"); };
+    const kicks = (o: Partial<GameState>): string[] => { const c = offered(state(o), 0, 1); expect(c.length).toBe(4); return kinds(c).filter((k) => k === "punt" || k === "fieldGoal"); };
     expect(kicks({ down: 4, on: 30 })).toEqual(["punt"]); expect(kicks({ down: 4, on: 60 })).toEqual(["punt", "fieldGoal"]); expect(kicks({ down: 4, on: 80 })).toEqual(["fieldGoal"]);
     expect(kicks({ down: 3, on: 80 })).toEqual([]); expect(kicks({ down: 2, on: 80, quarter: 2, clock: 5 })).toEqual(["fieldGoal"]);
     expect(kinds(offered(state({ stage: "try", on: 97 }), 0, 1))[0]).toBe("fieldGoal");
     expect(kicks({ stage: "try", on: 97, quarter: 7, overtime: { first: 0, possession: 0 } })).toEqual([]);
+  });
+  it("asks only the scoring side how to kick off when it may try to keep the ball", () => {
+    const s = state({ stage: "onside", quarter: 4, clock: 60, score: [3, 10] });
+    expect(offered(s, 0, 1)).toEqual([{ kind: "kickoff" }, { kind: "onside" }]); expect(offered(s, 1, 1)).toEqual([]);
+    const ai = (o: Partial<GameState>): Card["kind"] => { const c = offered({ ...s, ...o }, 0, 1); return c[choose({ ...s, ...o }, c, "normal", mulberry32(1))]!.kind; };
+    expect(ai({ score: [3, 10], clock: 119 })).toBe("onside"); // a field goal would not catch up
+    expect(ai({ score: [7, 10], clock: 30 })).toBe("onside"); // or there is no time
+    expect(ai({ score: [7, 10], clock: 119 })).toBe("kickoff");
   });
   it("picks for the down, the score and the clock", () => {
     const share = (o: Partial<GameState>, want: (k: string) => boolean): number => {
@@ -110,7 +118,7 @@ describe("a match", () => {
       const m = game({ human: [side === 0, side === 1] });
       let p = pad(); const both = (): readonly [Pad | null, Pad | null] => (side ? [null, p] : [p, null]);
       until(m, () => m.phase === "call" && m.state.offense === side && m.state.stage === "scrimmage", both);
-      expect(m.cards(side)).toHaveLength(6);
+      expect(m.cards(side)).toHaveLength(4);
       for (let i = 0; i < 120; i++) m.step(DT, both());
       expect(m.picked[side]).toBe(false);
       const [want] = m.cards(side); p = pad({ call: 0 }); m.step(DT, both()); p = pad();
@@ -182,6 +190,79 @@ describe("kicks", () => {
   it("punts for a sensible distance", () => {
     const m = game(); m.state = state({ down: 4, on: 25, toGo: 9 }); until(m, () => m.phase === "result");
     expect(m.ruling).toMatchObject({ call: "punt", state: { offense: 1 } }); expect(m.ruling!.gained).toBeGreaterThan(20); expect(m.ruling!.gained).toBeLessThan(65);
+  });
+});
+
+describe("onside kicks", () => {
+  const late: Partial<GameState> = { stage: "onside", quarter: 4, clock: 60, score: [3, 10], on: CONFIG.football.rules.onsideOn };
+  const lineUp = (seed: number, call: "kickoff" | "onside"): FootballMatch => {
+    const m = game({ seed, human: [true, true] }); m.state = state(late);
+    expect(kinds(m.cards(0))).toEqual(["kickoff", "onside"]); expect(m.cards(1)).toEqual([]);
+    m.step(DT, [pad({ call: kinds(m.cards(0)).indexOf(call) }), pad({ call: 0 })]); // the other side has no say
+    return m;
+  };
+  /** Stops the needle and plays it to the result: what the kick said, and what it came to. */
+  const boot = (m: FootballMatch, needle: number): { good: boolean; call: string } => {
+    m.drain(); m.step(DT, [pad({ needle }), pad()]);
+    const k = m.drain().find((e) => e.kind === "kick");
+    until(m, () => m.phase === "result", () => [pad(), pad()]);
+    return { good: k?.kind === "kick" && k.good, call: m.ruling!.call };
+  };
+  it("kicks off to the other side's 25 without a needle", () => {
+    const m = lineUp(1, "kickoff");
+    expect(m.phase).toBe("result"); expect(m.ruling!.call).toBe("touchback"); expect(m.state).toMatchObject({ stage: "scrimmage", offense: 1, on: 25, clock: 60 });
+  });
+  it("aims on the kick meter, as easy as a field goal from 30 yards", () => {
+    const m = lineUp(1, "onside");
+    expect(m.phase).toBe("kick"); expect(m.kickSpot!.yards).toBe(10);
+    expect(meterDistance("onside", m.kickSpot!)).toBeCloseTo(CONFIG.football.rules.onsideMeterYards * YARD);
+    expect(meterDistance("scrimmage", m.kickSpot!)).not.toBeCloseTo(meterDistance("onside", m.kickSpot!));
+  });
+  it("is the same kick for the same seed, and gets the ball back far more often with a good needle", () => {
+    const got = (needle: number): number => {
+      let n = 0;
+      for (let seed = 0; seed < 400; seed++) {
+        const m = lineUp(seed, "onside"), r = boot(m, needle);
+        expect(r.call).toBe(r.good ? "onsideRecovered" : "onsideFailed");
+        expect(m.state).toMatchObject(r.good ? { offense: 0, on: 45, stage: "scrimmage" } : { offense: 1, on: 55, stage: "scrimmage" });
+        if (seed < 20) expect(boot(lineUp(seed, "onside"), needle)).toEqual(r);
+        n += +r.good;
+      }
+      return n / 400;
+    };
+    expect(Math.abs(got(0) - CONFIG.football.rules.onsideGoodOdds)).toBeLessThan(0.08);
+    expect(Math.abs(got(1) - CONFIG.football.rules.onsideMissOdds)).toBeLessThan(0.06);
+  });
+  it("hands the other computer a kick at any point, and it comes out the same there", () => {
+    const copy = (s: MatchSnap): MatchSnap => JSON.parse(JSON.stringify(s)) as MatchSnap;
+    for (let seed = 0; seed < 20; seed++) for (const at of ["call", "kick", "flight"] as const) {
+      const m = game({ seed, human: [true, true] }), far = game({ seed, human: [true, true] }); m.state = state(late);
+      if (at !== "call") m.step(DT, [pad({ call: 1 }), pad()]);
+      if (at === "flight") m.step(DT, [pad({ needle: 0 }), pad()]);
+      far.applySnapshot(copy(m.snapshot()));
+      expect(far.snapshot()).toEqual(m.snapshot()); expect(far.state.stage).toBe("onside"); expect(far.cards(0)).toEqual(m.cards(0));
+      for (const x of [m, far]) {
+        if (at === "call") x.step(DT, [pad({ call: 1 }), pad()]);
+        if (at !== "flight") x.step(DT, [pad({ needle: 0 }), pad()]);
+        until(x, () => x.phase === "result", () => [pad(), pad()]);
+      }
+      expect(far.ruling).toEqual(m.ruling); expect(["onsideRecovered", "onsideFailed"]).toContain(far.ruling!.call);
+      const third = game({ seed }); third.applySnapshot(copy(m.snapshot())); expect(third.ruling!.call).toBe(m.ruling!.call);
+    }
+  });
+  it("is chosen and kicked by the AI when it is behind", () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 30; seed++) {
+      const m = game({ seed }); m.state = state({ ...late, score: [3, 14] });
+      until(m, () => m.phase === "result"); seen.add(m.ruling!.call);
+    }
+    expect([...seen].sort()).toEqual(["onsideFailed", "onsideRecovered"]);
+  });
+  it("ends a skipped drive where the kick is to be decided", () => {
+    const m = game({ human: [true, false] }); m.state = state({ ...late, stage: "try", offense: 1, on: 97, score: [20, 6] });
+    m.step(DT, [pad({ skip: true }), null]);
+    for (let i = 0; i < 100 && m.skipping; i++) m.step(DT, [pad(), null]);
+    expect(m.skipping).toBe(false); expect(m.state).toMatchObject({ stage: "onside", offense: 1 });
   });
 });
 

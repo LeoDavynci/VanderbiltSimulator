@@ -8,7 +8,10 @@ import { FootballMatch } from "../../src/sim/footballMatch";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
 import { runner } from "../../src/sim/footballAi";
 import { FootballSim } from "../../src/sim/footballSim";
-import { IDLE_PAD, type Difficulty, type GameState, type MatchSnap, type Pad } from "../../src/sim/footballTypes";
+import { IDLE_PAD, TEAM_SIZE, toSevenRoster, type Difficulty, type GameState, type MatchSnap, type Pad } from "../../src/sim/footballTypes";
+
+/** A team as the game fields it: seven a side. */
+const seven = (id: Parameters<typeof gameRoster>[0]) => toSevenRoster(gameRoster(id));
 
 /** One thing done on every play. plays: what it calls, the first one offered. qb: until he throws or hands it off. */
 interface Habit { plays: readonly string[]; qb: (s: FootballSim) => Partial<Pad> }
@@ -16,7 +19,7 @@ interface Habit { plays: readonly string[]; qb: (s: FootballSim) => Partial<Pad>
 function run(s: FootballSim): Partial<Pad> {
   const me = s.players[s.controlled[0]]!;
   let near = 7, dx = 0;
-  for (const p of s.players.slice(11)) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < near && p.act !== "down" && p.z > me.z - 0.5) { near = d; dx = me.x - p.x; } }
+  for (const p of s.players.slice(TEAM_SIZE)) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < near && p.act !== "down" && p.z > me.z - 0.5) { near = d; dx = me.x - p.x; } }
   return { mx: Math.abs(me.x) > 21 ? -Math.sign(me.x) * 0.3 : near < 7 ? Math.sign(dx) * (near < 4 ? 1 : 0.6) : 0, mz: 1, sprint: true, action: near < 1.7 };
 }
 /** Never throws: flat out toward one side after so many seconds, then the way the AI carries it. */
@@ -26,7 +29,7 @@ const sideways = (side: 1 | -1, late: number): Habit => ({ plays: ["verticals", 
   runner(s, s.bodies[0]!, pad, 1 / 60, true); return { ...pad, throwTo: -1 };
 } });
 const HABITS: Record<string, Habit> = {
-  "throws to the back": { plays: ["flood", "crossers", "curls", "slants"], qb: (s) => (s.t < (s.setup.offensePlay.id === "flood" ? 1.1 : 0.5) ? { mz: -0.6 } : { throwTo: 4, power: 0.6 }) },
+  ...Object.fromEntries([0, 1, 2].map((to): [string, Habit] => [`throws to key ${to + 1} every time`, { plays: ["flood", "crossers", "curls", "slants"], qb: (s) => (s.t < (s.setup.offensePlay.id === "flood" ? 1.1 : 0.5) ? { mz: -0.6 } : { throwTo: to, power: 1 }) }])),
   "rolls out and runs": { plays: ["verticals", "flood", "curls", "slants"], qb: (s) => (s.t < 1.5 ? { mx: 1, mz: -0.2, sprint: true } : run(s)) },
   "sprints to the right at the snap": sideways(1, 0), "sprints to the left a moment later": sideways(-1, 0.3), // nobody kept the edge
   "runs up the middle": { plays: ["inside", "draw", "outside"], qb: () => ({}) },
@@ -34,7 +37,7 @@ const HABITS: Record<string, Habit> = {
 
 /** Yards a run gets from a patient runner of Vanderbilt's: to his hole, and flat out only once he is through it. */
 function patient(id: string, difficulty: Difficulty): number {
-  const rosters = [gameRoster("vanderbilt"), gameRoster("georgia")] as const, n = 400; let sum = 0;
+  const rosters = [seven("vanderbilt"), seven("georgia")] as const, n = 400; let sum = 0;
   for (let i = 0; i < n; i++) {
     const s = new FootballSim({ offense: 0, on: 30, hashX: ((i % 3) - 1) * 6, rosters, offensePlay: OFFENSE_PLAYS.find((p) => p.id === id)!, defensePlay: DEFENSE_PLAYS[i % 10]!, difficulty, human: [true, false], seed: i * 31 + 7 });
     s.step(1 / 60, [{ ...IDLE_PAD, action: true }, null]);
@@ -52,7 +55,7 @@ function patient(id: string, difficulty: Difficulty): number {
 function touchdowns(h: Habit, games: number): number {
   let drives = 0, scored = 0;
   for (let g = 0; g < games; g++) {
-    const m = new FootballMatch({ teams: ["vanderbilt", "georgia"], rosters: [gameRoster("vanderbilt"), gameRoster("georgia")], difficulty: "hard", human: [true, false], seed: g * 31 + 7 });
+    const m = new FootballMatch({ teams: ["vanderbilt", "georgia"], rosters: [seven("vanderbilt"), seven("georgia")], difficulty: "hard", human: [true, false], seed: g * 31 + 7 });
     for (let n = 0; m.phase !== "over" && n < 200_000; n++) {
       const st = m.state, s = m.play as FootballSim | null;
       let p: Partial<Pad> = {};
@@ -73,9 +76,10 @@ function touchdowns(h: Habit, games: number): number {
   return scored / drives;
 }
 
-// Before anyone covered the back, throwing to him every time scored on two drives of three.
+// Before anyone covered the back, throwing to him every time scored on two drives of three. Seven a side he is not a receiver.
+// Cap is 0.30 because Vanderbilt secretly plays like #7 (vandyPlayRank) while still displayed as #16.
 describe("one habit does not beat a good team on hard", () => {
-  for (const [name, h] of Object.entries(HABITS)) it(name, () => { expect(touchdowns(h, 10)).toBeLessThan(0.25); });
+  for (const [name, h] of Object.entries(HABITS)) it(name, () => { expect(touchdowns(h, 10)).toBeLessThan(0.30); });
 });
 
 // Reactions and shedding on hard once took a yard off every one of these.
@@ -91,9 +95,10 @@ describe("a coach who has seen it before", () => {
     for (let i = 0; i < 600; i++) { const c = cards[choose(s, cards, difficulty, rnd, last)]!; if (c.kind === "defense") sum += G[id]![c.play.id]!; }
     return sum / 600;
   };
-  it("is dealt six different calls that fit the down", () => {
-    const has = (o: Partial<GameState>, id: string): number => Array.from({ length: 60 }, (_, i) => offered({ ...kickoff(0), ...o }, 1, i)).filter((c) => { expect(new Set(c.map((x) => (x.kind === "defense" ? x.play.id : ""))).size).toBe(6); return c.some((x) => x.kind === "defense" && x.play.id === id); }).length;
+  it("is dealt four different calls that fit the down", () => {
+    const has = (o: Partial<GameState>, id: string): number => Array.from({ length: 60 }, (_, i) => offered({ ...kickoff(0), ...o }, 1, i)).filter((c) => { expect(new Set(c.map((x) => (x.kind === "defense" ? x.play.id : ""))).size).toBe(CONFIG.football.match.calls.cards); return c.some((x) => x.kind === "defense" && x.play.id === id); }).length;
     expect(has({ down: 3, toGo: 1 }, "goalLine")).toBe(60); expect(has({ down: 3, toGo: 12 }, "goalLine")).toBe(0); expect(has({ down: 3, toGo: 12 }, "prevent")).toBe(60); expect(has({ down: 3, toGo: 1 }, "prevent")).toBe(0);
+    expect(CONFIG.football.match.calls.cards).toBe(4);
     expect(offered(s, 1, 9)).toEqual(offered(s, 1, 9));
   });
   it("knows what every defense gives up to every play", () => { for (const o of OFFENSE_PLAYS) for (const d of DEFENSE_PLAYS) expect(G[o.id]?.[d.id], `${o.id} ${d.id}`).toBeTypeOf("number"); });
@@ -117,7 +122,7 @@ describe("a coach who has seen it before", () => {
     }
   });
   it("remembers a repeated defense in the snapshot, so whoever takes over calls the same game", () => {
-    const setup = { teams: ["vanderbilt", "georgia"], rosters: [gameRoster("vanderbilt"), gameRoster("georgia")], difficulty: "hard", human: [true, false], seed: 3 } as const, m = new FootballMatch(setup), far = new FootballMatch(setup);
+    const setup = { teams: ["vanderbilt", "georgia"], rosters: [seven("vanderbilt"), seven("georgia")], difficulty: "hard", human: [true, false], seed: 3 } as const, m = new FootballMatch(setup), far = new FootballMatch(setup);
     let most = 0;
     for (let n = 0; most < 3 && n < 200_000; n++) {
       const st = m.state, c = m.phase === "call" ? m.cards(0) : [], blitz = c.findIndex((x) => x.kind === "defense" && x.play.id === "blitz");

@@ -22,7 +22,7 @@ function place(a: Partial<FootballAct>, s = state) {
 
 describe("football poses", () => {
   it("keeps every joint finite at rest and at full stride, including after an act has finished", () => {
-    for (const act of actions) for (const speed of [0, 9]) for (const t of [0, 0.1, 0.24, 0.6, 1, 120]) {
+    for (const act of actions) for (const speed of [0, 9]) for (const t of [0, 0.1, 0.12, 0.6, 1, 120]) {
       const p = footballPose({ ...state, speed, phase: t, time: t }, { ...base, act, actT: t, hasBall: speed > 0 });
       expect(Object.values(p).every(Number.isFinite), act).toBe(true);
     }
@@ -57,13 +57,13 @@ describe("football poses", () => {
     }
   });
 
-  it("keeps the grip through the exchange and releases overhead at the sim's 0.24 seconds", () => {
+  it("keeps the grip through the exchange and releases overhead at the sim's 0.12 seconds", () => {
     for (const act of ["ready", "handoff"] as const) {
       const { left, right, ball } = place({ act, actT: 0.19 });
       for (const palm of [left, right]) expect(Vector3.Distance(palm, ball)).toBeLessThan(0.105);
     }
-    expect(THROW_RELEASE).toBe(0.24);
-    const wind = place({ act: "throw", actT: 0.125 }), release = place({ act: "throw", actT: THROW_RELEASE });
+    expect([THROW_RELEASE, CONFIG.football.sim.releaseSec]).toEqual([0.12, 0.12]);
+    const wind = place({ act: "throw", actT: CONFIG.football.pose.windSec }), release = place({ act: "throw", actT: THROW_RELEASE });
     expect(wind.ball.z).toBeLessThan(0);
     expect(release.ball.y).toBeGreaterThan(1.65);
     expect(release.ball.z).toBeGreaterThan(0.4);

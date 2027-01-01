@@ -376,9 +376,10 @@ function usualAt(pos: Position): Ratings {
  * Then the whole team is lifted or lowered to its place in the standings. Who is better than whom inside a team stays.
  */
 export function gameRoster(id: TeamId): Roster {
-  const r = SEC_ROSTERS[id], { par, rankEdge } = CONFIG.football.sim, half = (SEC_TEAMS.length - 1) / 2;
+  const r = SEC_ROSTERS[id], { par, rankEdge, vandyPlayRank } = CONFIG.football.sim, half = (SEC_TEAMS.length - 1) / 2;
   const over = (p: FootballPlayer, k: keyof Ratings): number => p.ratings[k] - usualAt(p.pos)[k];
-  const goal = (rankEdge * (half - (teamOf(id).rank - 1))) / half;
+  const playRank = id === "vanderbilt" ? vandyPlayRank : teamOf(id).rank;
+  const goal = (rankEdge * (half - (playRank - 1))) / half;
   const unit = (players: readonly FootballPlayer[]): FootballPlayer[] => {
     const keys = Object.keys(players[0]!.ratings) as (keyof Ratings)[], mean = players.reduce((n, p) => n + keys.reduce((m, k) => m + over(p, k), 0), 0) / (players.length * keys.length);
     return players.map((p) => ({ ...p, ratings: Object.fromEntries(keys.map((k) => [k, Math.min(99, Math.max(1, Math.round(par + goal + over(p, k) - mean)))])) as unknown as Ratings }));

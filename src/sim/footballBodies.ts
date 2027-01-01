@@ -1,22 +1,22 @@
-// Where all the players of both teams are on the ground and what they are seen doing: the 22 of a play follow the sim, and between plays they run to the next
+// Where all the players of both teams are on the ground and what they are seen doing: the 14 of a play follow the sim, and between plays they run to the next
 // line up, or off to the bench when the other half of their team comes on. Pure: only the drawing is in src/systems/footballPlayers.ts.
 import { CONFIG } from "../core/config";
 import { attacks } from "../modes/footballRules";
 import { mulberry32 } from "../props/ambientMath";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "./footballPlays";
 import { FIELD_M, toGround, turned, wrap, type Flat, type Ground, type Heading } from "./footballView";
-import { other, YARD, type Act, type GameState, type PlaySim, type Side } from "./footballTypes";
+import { FIELD_PLAYERS, other, TEAM_SIZE, YARD, type Act,type GameState, type PlaySim, type Side } from "./footballTypes";
 
 const G = CONFIG.football.game, W = G.walk, S = G.settle, K = CONFIG.fieldGoal;
 const HALF_W = (CONFIG.stadium.field.wEast - CONFIG.stadium.field.wWest) / 2;
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** A team is 23: the offense in OFFENSE_SLOTS order, the defense in DEFENSE_SLOTS order, and the kicker. */
-export const SQUAD = 23, KICKER = 22;
+/** A team is 15: the offense in OFFENSE_SLOTS order, the defense in DEFENSE_SLOTS order, and the kicker. */
+export const SQUAD = FIELD_PLAYERS + 1, KICKER = FIELD_PLAYERS;
 export const BODIES = 2 * SQUAD;
 /** Which body stands at index i of a play that side `offense` snapped. */
-export const bodyOf = (offense: Side, i: number): number => (i < 11 ? offense : other(offense)) * SQUAD + i;
+export const bodyOf = (offense: Side, i: number): number => (i < TEAM_SIZE ? offense : other(offense)) * SQUAD + i;
 export const kickerOf = (side: Side): number => side * SQUAD + KICKER;
 
 export interface Body {
@@ -39,12 +39,12 @@ export function waiting(s: GameState): { at: Flat; yaw: number }[] {
 }
 /** The kicking team in front of the ball, and the men who rush it. spot: the ball, in the frame of the play. The running back makes room for the kicker. */
 function kicking(s: GameState, spot: Flat): ({ at: Flat; yaw: number } | null)[] {
-  const { gap, line, holder } = G.kick, z = s.on * YARD, front = [6, 7, 8, 9, 10, 5, 4, 3, 2]; // the line and the ends, by slot
-  const spots: ({ at: Flat; yaw: number } | null)[] = Array.from({ length: 22 }, () => null);
-  const across = [-2, -1, 0, 1, 2, 3, -3, 4, -4];
+  const { gap, line, holder } = G.kick, z = s.on * YARD, front = [5, 6, 2, 3, 4]; // the line and the receivers, by slot
+  const spots: ({ at: Flat; yaw: number } | null)[] = Array.from({ length: FIELD_PLAYERS }, () => null);
+  const across = [-1, 1, -2, 2, 0];
   front.forEach((slot, i) => { spots[slot] = { at: { x: s.hashX + across[i]! * gap, z: z + line }, yaw: 0 }; });
   spots[0] = { at: { x: spot.x + holder[0], z: spot.z + holder[1] + 0.9 }, yaw: Math.PI * 0.9 }; // on a knee ahead of the ball, turned to it
-  for (let i = 0; i < 11; i++) spots[11 + i] = { at: { x: s.hashX + (i - 5) * gap * 0.95, z: z - line + 0.35 + (i % 2) * 0.3 }, yaw: Math.PI };
+  for (let i = 0; i < TEAM_SIZE; i++) spots[TEAM_SIZE + i] = { at: { x: s.hashX + (i - (TEAM_SIZE - 1) / 2) * gap * 0.95,z: z - line + 0.35 + (i % 2) * 0.3 }, yaw: Math.PI };
   return spots;
 }
 
@@ -65,7 +65,7 @@ export function kickerAt(spot: Flat, look: number, t: number): { at: Flat; yaw: 
 export class FootballBodies {
   readonly all: readonly Body[];
   private readonly movers: Mover[];
-  private readonly was = new Float64Array(22 * 4); // of the play: x, z, h and yaw a step ago
+  private readonly was = new Float64Array(FIELD_PLAYERS * 4); // of the play: x, z, h and yaw a step ago
   private wasPlay: PlaySim | null = null;
   /** On a friend's screen: how far the man you move (an index into the play) is drawn ahead of the last news of him, in meters on the ground. */
   readonly lead = { who: -1, e: 0, n: 0 };
@@ -101,7 +101,7 @@ export class FootballBodies {
     });
   }
 
-  /** The 22 of the play, part of the way (alpha) from the step before to this one. Whoever is not in their place yet hurries to it. age: seconds since the play was last heard of, on a friend's screen. */
+  /** The 14 of the play, part of the way (alpha) from the step before to this one. Whoever is not in their place yet hurries to it. age: seconds since the play was last heard of, on a friend's screen. */
   follow(play: PlaySim, h: Heading, alpha: number, dt: number, age = 0): void {
     const from = this.wasPlay === play ? alpha : 1, set = play.phase === "set", on = new Set<Mover>();
     play.players.forEach((p, i) => {
@@ -124,14 +124,14 @@ export class FootballBodies {
 
   /** True once everyone on the offense is close to where the play has them. */
   settled(play: PlaySim): boolean {
-    for (let i = 0; i < 11; i++) { const m = this.movers[bodyOf(play.setup.offense, i)]!; if (m.follows && Math.hypot(m.offE, m.offN) > G.snapM) return false; }
+    for (let i = 0; i < TEAM_SIZE; i++) { const m = this.movers[bodyOf(play.setup.offense, i)]!; if (m.follows && Math.hypot(m.offE, m.offN) > G.snapM) return false; }
     return true;
   }
 
   /** After the whistle: those who are up and have had their moment (free) start for the next line up. */
   release(play: PlaySim, free: boolean): boolean {
     if (!free) return false;
-    for (let i = 0; i < 22; i++) { const m = this.movers[bodyOf(play.setup.offense, i)]!; if (m.act === "down" && m.actT < CONFIG.football.sim.act.down) return false; }
+    for (let i = 0; i < FIELD_PLAYERS; i++) { const m = this.movers[bodyOf(play.setup.offense, i)]!; if (m.act === "down" && m.actT < CONFIG.football.sim.act.down) return false; }
     return true;
   }
 
@@ -144,7 +144,7 @@ export class FootballBodies {
       if (!to) return;
       const m = this.movers[bodyOf(s.offense, i)]!, g = toGround(h, to.at);
       on.add(m);
-      if (!m.shown) this.enter(m, i < 11 ? s.offense : other(s.offense), g.n);
+      if (!m.shown) this.enter(m, i < TEAM_SIZE ? s.offense : other(s.offense), g.n);
       const de = m.e - g.e, dn = m.n - g.n, d = Math.hypot(de, dn);
       if (d > far) { m.e = g.e + de / d * far; m.n = g.n + dn / d * far; }
     });
@@ -166,13 +166,13 @@ export class FootballBodies {
       m.kick = t + CONFIG.emotes.kick.contactSec;
       if (m.kick > CONFIG.emotes.duration.kick) { m.kick = -1; }
     }
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < FIELD_PLAYERS; i++) {
       const b = this.movers[bodyOf(s.offense, i)]!;
       if (i === 1 || !b.shown || b.speed > 0.5) continue;
       b.holds = i === 0;
       const rush = t !== null && t > -0.15 && t < G.kick.rush;
-      this.does(b, rush && i > 0 ? (i < 11 ? "block" : "swat") : i > 0 && t !== null && t >= G.kick.rush ? "ready" : "stance", dt);
-      b.h = rush && i > 10 ? 0.45 * Math.max(0, Math.sin(Math.PI * clamp(t / G.kick.rush, 0, 1))) : 0;
+      this.does(b, rush && i > 0 ? (i < TEAM_SIZE ? "block" : "swat") : i > 0 && t !== null && t >= G.kick.rush ? "ready" : "stance", dt);
+      b.h = rush && i >= TEAM_SIZE ?0.45 * Math.max(0, Math.sin(Math.PI * clamp(t / G.kick.rush, 0, 1))) : 0;
     }
   }
   /** The passer swings his leg at a punt. t: seconds since the ball left it. */
@@ -191,7 +191,7 @@ export class FootballBodies {
       if (!spot) return;
       const m = this.movers[bodyOf(s.offense, i)]!, g = toGround(h, spot.at);
       on.add(m);
-      if (!m.shown) this.enter(m, i < 11 ? s.offense : other(s.offense), g.n);
+      if (!m.shown) this.enter(m, i < TEAM_SIZE ? s.offense : other(s.offense), g.n);
       m.follows = false; m.leaves = false; m.goal = g; m.goalYaw = turned(h, spot.yaw); m.kick = -1; m.holds = false; m.ready = "ready";
     });
     for (const m of this.movers) { if (m === stays) continue; if (!on.has(m)) { m.follows = false; this.leave(m); } this.walk(m, dt, closeSec); }

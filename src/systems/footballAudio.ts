@@ -1,5 +1,5 @@
 import { CONFIG } from "../core/config";
-import { other, type GameState, type MatchEvent, type Ruling, type Side } from "../sim/footballTypes";
+import { other, TEAM_SIZE, type GameState, type MatchEvent, type Ruling, type Side } from "../sim/footballTypes";
 import type { Rig, SportAudio } from "./sportAudio";
 
 const S = CONFIG.football.sound, G = S.gain, C = S.crowd, W = C.react;
@@ -20,7 +20,7 @@ export function crowdReaction(e: MatchEvent, offense: Side, air = 0): Reaction |
   const defense = other(offense), long = air >= C.longSec;
   const goodFor = (side: Side, level: number, bad: Cry = "groan"): Reaction | null =>
     level <= 0 ? null : side === 0 ? { cry: "roar", level, corner: 0 } : { cry: bad, level, corner: level };
-  const sideOf = (who: number): Side => (who < 11 ? offense : defense);
+  const sideOf = (who: number): Side => (who < TEAM_SIZE ? offense : defense);
   switch (e.kind) {
     case "throw": return long ? { cry: "ohhh", level: W.air, corner: 0 } : null;
     case "kick": return { cry: "ohhh", level: W.air, corner: 0 };

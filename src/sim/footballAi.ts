@@ -1,7 +1,7 @@
 // How football players without a person think: who to block, whom to cover, where to run and when to throw. Pure: it only sets where each body wants to go
 // (wx, wz) and which way it looks, or fills in a pad with the same buttons a person has. src/sim/footballSim.ts does the moving and decides what comes of it.
 import { CONFIG } from "../core/config";
-import { FIELD_YARDS, YARD, type DefenseJob, type FootballPlayer, type OffenseJob, type Pad, type PlaySetup, type SimBall, type SimPlayer } from "./footballTypes";
+import { FIELD_PLAYERS, FIELD_YARDS, RECEIVERS, TEAM_SIZE, YARD, type DefenseJob, type FootballPlayer, type OffenseJob, type Pad, type PlaySetup, type SimBall, type SimPlayer } from "./footballTypes";
 
 const A = CONFIG.football.ai, S = CONFIG.football.sim;
 export const GOAL = FIELD_YARDS * YARD, HALF_W = S.halfW;
@@ -38,7 +38,7 @@ export interface World {
 export const offenseJob = (w: World, i: number): OffenseJob => w.setup.offensePlay.jobs[i]!;
 /** His card says to stay back in coverage: when he comes anyway, he is one more than they sent. */
 export const covers = (w: World, i: number): boolean => { const k = defenseJob(w, i).kind; return k === "man" || k === "zone"; };
-const defenseJob = (w: World, i: number): DefenseJob => w.setup.defensePlay.jobs[i - 11]!;
+const defenseJob = (w: World, i: number): DefenseJob => w.setup.defensePlay.jobs[i - TEAM_SIZE]!;
 /** The quarterback still has it behind the line, with a pass or a handoff to come. */
 export const inPocket = (w: World): boolean => w.mode === "held" && w.ball.held === 0 && w.bodies[0]!.z <= w.los;
 /** Which way the team with the ball is going: 1 up the field, -1 back. */
@@ -113,7 +113,7 @@ function runRoute(w: World, b: Body): void {
   if (!p) { // done: stand open, a step away from whoever is closest
     const end = way[way.length - 1]!;
     let near: Body | null = null, nd = 5;
-    for (let i = 11; i < 22; i++) { const d = w.bodies[i]!, q = hypot(d.x - b.x, d.z - b.z); if (q < nd) { nd = q; near = d; } }
+    for (let i = TEAM_SIZE; i < FIELD_PLAYERS; i++) { const d = w.bodies[i]!, q = hypot(d.x - b.x, d.z - b.z); if (q < nd) { nd = q; near = d; } }
     const k = near ? 1.6 / Math.max(nd, 0.6) : 0;
     go(b, inX(end.x + (near ? (b.x - near.x) * k : 0)), inZ(end.z + (near ? (b.z - near.z) * k : 0)), 0.6);
     face(b, qb.x, qb.z);
@@ -129,7 +129,7 @@ function runRoute(w: World, b: Body): void {
 
 // Blocking
 
-const cost = new Float32Array(121), who = new Int8Array(121);
+const cost = new Float32Array(TEAM_SIZE * TEAM_SIZE), who = new Int8Array(TEAM_SIZE * TEAM_SIZE);
 /** A man who should cover is on his way to the quarterback instead. */
 function comes(w: World, d: Body): boolean {
   const q = w.bodies[0]!, x = q.x - d.x, z = q.z - d.z;
@@ -140,17 +140,17 @@ function comes(w: World, d: Body): boolean {
 export function markBlocks(w: World): void {
   w.mark.fill(-1);
   if (w.mode === "missed" || w.mode === "loose") return;
-  const team = w.ballTeam, from = team ? 11 : 0, foes = team ? 0 : 11, g = heading(w), pocket = team === 0 && inPocket(w), pass = w.mode === "pass";
+  const team = w.ballTeam, from = team ? TEAM_SIZE : 0, foes = team ? 0 : TEAM_SIZE, g = heading(w), pocket = team === 0 && inPocket(w), pass = w.mode === "pass";
   const fx = pass ? w.ball.land!.x : w.ball.x, fz = pass ? w.ball.land!.z : w.ball.z, qb = w.bodies[0]!, L = A.lead;
   let n = 0;
-  for (let i = from; i < from + 11; i++) {
+  for (let i = from; i < from + TEAM_SIZE; i++) {
     const b = w.bodies[i]!;
     if (b.i === w.ball.held || b.i === w.ball.target || b.tie >= 0 || b.wait > 0 || !up(b)) continue; // the ball, the target, the busy and the just beaten
-    const job = team ? null : offenseJob(w, i), protect = job?.kind === "passBlock" && (pocket || (pass && i > 5));
+    const job = team ? null : offenseJob(w, i), protect = job?.kind === "passBlock" && (pocket || (pass && i >= 5));
     if (team === 0 && pocket && job!.kind !== "passBlock" && job!.kind !== "runBlock") continue;
     if (pass && !protect && i !== w.ball.target && w.ways[i] && w.since < 0.25) continue;
     const shift = job?.kind === "runBlock" && pocket ? job.dx * YARD : 0, wide = i >= 2 && i <= 4;
-    for (let j = foes; j < foes + 11; j++) {
+    for (let j = foes; j < foes + TEAM_SIZE; j++) {
       const d = w.bodies[j]!;
       if (!free(d)) continue;
       const dist = hypot(d.x - b.x, d.z - b.z);
@@ -169,7 +169,7 @@ export function markBlocks(w: World): void {
         if ((d.z - fz) * g < -1.5 || (d.z - b.z) * g < -2 || dist > L.wide) continue;
         c = dist + hypot(d.x - fx, d.z - fz) * 0.6;
       }
-      cost[n] = c; who[n] = i % 11 * 11 + j % 11; n++;
+      cost[n] = c; who[n] = (i % TEAM_SIZE) * TEAM_SIZE + (j % TEAM_SIZE); n++;
     }
   }
   let usedB = 0, usedD = 0;
@@ -177,12 +177,12 @@ export function markBlocks(w: World): void {
     let best = -1, low = Infinity;
     for (let k = 0; k < n; k++) {
       if (cost[k]! >= low) continue;
-      const b = Math.floor(who[k]! / 11), d = who[k]! % 11;
+      const b = Math.floor(who[k]! / TEAM_SIZE), d = who[k]! % TEAM_SIZE;
       if (usedB >> b & 1 || usedD >> d & 1) continue;
       low = cost[k]!; best = k;
     }
     if (best < 0) return;
-    const b = Math.floor(who[best]! / 11), d = who[best]! % 11;
+    const b = Math.floor(who[best]! / TEAM_SIZE), d = who[best]! % TEAM_SIZE;
     usedB |= 1 << b; usedD |= 1 << d;
     w.mark[from + b] = foes + d;
   }
@@ -200,7 +200,7 @@ function passBlock(w: World, b: Body): void {
   if (m >= 0) {
     const d = w.bodies[m]!;
     // He gives ground to a rusher who is still coming rather than running out to meet him.
-    if (hypot(d.x - b.x, d.z - b.z) > 2.4 && b.i > 5) go(b, lerp(b.homeX, d.x, 0.35), b.homeZ - P.back * 0.6, 0.7);
+    if (hypot(d.x - b.x, d.z - b.z) > 2.4 && b.i >= 5) go(b, lerp(b.homeX, d.x, 0.35), b.homeZ - P.back * 0.6, 0.7);
     else cutOff(b, d, qb.x, qb.z);
     face(b, d.x, d.z);
     return;
@@ -208,9 +208,9 @@ function passBlock(w: World, b: Body): void {
   if (b.wait > 0) { run(b, qb.x - b.x, qb.z + 1 - b.z, 0.55); return; } // beaten: he turns and trails after
   // Nobody to block: help the closest teammate who has his hands full, else hold a place in the pocket.
   let near: Body | null = null, nd: number = P.help;
-  for (let i = 1; i < 11; i++) { const o = w.bodies[i]!; if (o.tie < 0 || i === b.i) continue; const q = hypot(o.x - b.x, o.z - b.z); if (q < nd) { nd = q; near = w.bodies[o.tie]!; } }
+  for (let i = 1; i < TEAM_SIZE; i++) { const o = w.bodies[i]!; if (o.tie < 0 || i === b.i) continue; const q = hypot(o.x - b.x, o.z - b.z); if (q < nd) { nd = q; near = w.bodies[o.tie]!; } }
   if (near) { const side = Math.sign(b.x - near.x) || 1; go(b, near.x + side * 0.75, near.z - 0.6, 0.5); face(b, near.x, near.z); return; }
-  if (b.i <= 5) go(b, b.homeX, Math.min(b.homeZ, w.los - 2.2), 0.6); else go(b, w.spotX + (b.homeX - w.spotX) * P.squeeze, b.homeZ - P.back, 0.5);
+  if (b.i < 5) go(b, b.homeX, Math.min(b.homeZ, w.los - 2.2), 0.6); else go(b, w.spotX + (b.homeX - w.spotX) * P.squeeze, b.homeZ - P.back, 0.5);
   b.look = 0;
 }
 
@@ -243,7 +243,7 @@ export function thinkOffense(w: World, b: Body): void {
   if (w.mode === "pass") {
     if (b.i === w.ball.target) { toBall(w, b); return; }
     if (b.i === 0) { b.wx = b.wz = 0; face(b, w.ball.x, w.ball.z); return; }
-    if (job.kind === "passBlock" && b.i > 5 && w.since < 0.5) { passBlock(w, b); return; }
+    if (job.kind === "passBlock" && b.i >= 5 && w.since < 0.5) { passBlock(w, b); return; }
     if (job.kind === "route" && w.since < 0.25) { runRoute(w, b); return; }
     escort(w, b);
     return;
@@ -277,7 +277,7 @@ function toMesh(w: World, b: Body, from: Body): void {
 /** How a receiver without a person takes a pass: in stride with room, else up for it over a weaker man or down with it. */
 export function catchStyle(w: World, b: Body): 0 | 1 | 2 {
   const l = w.ball.land!;
-  for (let i = 11; i < 22; i++) {
+  for (let i = TEAM_SIZE; i < FIELD_PLAYERS; i++) {
     const d = w.bodies[i]!;
     if (!free(d) || hypot(d.x + d.vx * l.t - l.x, d.z + d.vz * l.t - l.z) > A.hands.tight) continue;
     return b.who.ratings.catch >= d.who.ratings.cover + A.hands.better ? 1 : 2;
@@ -321,7 +321,7 @@ export const headed = (w: World): number => w.bodies[0]!.x + w.bodies[0]!.vx * A
 /** The one of these who is closest to a place, -1 for nobody. Whoever has a man of his own is the later choice. */
 function closest(w: World, x: number, z: number, ok: (d: Body, job: DefenseJob) => boolean): number {
   let best = -1, low = Infinity;
-  for (let i = 15; i < 22; i++) { const d = w.bodies[i]!, job = defenseJob(w, i), q = hypot(d.x - x, d.z - z) + (job.kind === "man" ? A.edge.spare : 0); if (q < low && free(d) && ok(d, job)) { low = q; best = i; } }
+  for (let i = TEAM_SIZE + 2; i < FIELD_PLAYERS; i++) { const d = w.bodies[i]!, job = defenseJob(w, i), q = hypot(d.x - x, d.z - z) + (job.kind === "man" ? A.edge.spare : 0); if (q < low && free(d) && ok(d, job)) { low = q; best = i; } }
   return best;
 }
 const short = (_: Body, job: DefenseJob): boolean => job.kind === "zone" && job.z < A.zone.deepYd;
@@ -329,18 +329,18 @@ const inFront = (_: Body, job: DefenseJob): boolean => job.kind !== "zone" || jo
 const rushes = (job: DefenseJob): job is Extract<DefenseJob, { kind: "rush" | "contain" | "blitz" }> => job.kind === "rush" || job.kind === "contain" || job.kind === "blitz";
 
 function defend(w: World, b: Body): void {
-  const job = defenseJob(w, b.i), qb = w.bodies[0]!, B = A.back;
+  const job = defenseJob(w, b.i), qb = w.bodies[0]!, B = A.back, E = skillOf(w, 1) === A.skill.hard ? A.edge.hard : A.edge;
   // A quarterback on the move outside his blockers: the rushers and the closest man who is not deep go and get him, before he is around the end. A second one
-  // leaves his cover only when he is about to cross the line, too late to throw over him.
+  // leaves his cover only when he is about to cross the line, too late to throw over him. On hard he comes sooner, later when he has a receiver to leave open.
   if (w.ball.held === 0 && w.t > b.react && Math.abs(headed(w) - w.spotX) > A.edge.box) {
-    const x = qb.x + qb.vx * A.edge.lead, z = w.los - qb.z - qb.vz * A.edge.read, one = closest(w, x, w.los, inFront);
-    if (rushes(job) || b.i === one || (z < A.edge.near && b.i === closest(w, x, w.los, (d, j) => d.i !== one && !rushes(j) && inFront(d, j)))) { pursue(w, b); return; }
+    const x = qb.x + qb.vx * E.lead, z = w.los - qb.z - qb.vz * A.edge.read, one = closest(w, x, w.los, inFront);
+    if (rushes(job) || b.i === one || (z < E.near && b.i === closest(w, x, w.los, (d, j) => d.i !== one && !rushes(j) && inFront(d, j) && (z < E.man || j.kind !== "man" || !w.ways[j.slot])))) { pursue(w, b); return; }
   }
   if (rushes(job)) { rush(w, b, job.kind); return; }
   // Linemen firing out means a run: the ones up front step toward the line before they see who has it, the outside ones nearly straight ahead.
   const deep = job.kind === "zone" && job.z >= A.zone.deepYd, F = A.flow;
-  if (deep && b.i > 19 && offenseJob(w, 6).kind === "runBlock" && w.t > b.react + F.sec) { go(b, lerp(b.homeX, w.ball.x, F.deepLean), b.homeZ - F.fill, F.effort); face(b, w.ball.x, w.ball.z); return; } // a safety stops backing up
-  if (!deep && (b.i < 18 || (b.i > 19 && job.kind === "man" && !w.ways[job.slot])) && offenseJob(w, 6).kind === "runBlock" && w.t > b.react + F.sec) { const m = w.bodies[1]!; go(b, job.kind === "man" && job.slot === 1 ? m.x + m.vx * B.lead : Math.abs(b.homeX - w.spotX) > F.edge ? lerp(b.homeX, w.ball.x, F.edgeLean) : lerp(b.x, w.ball.x, F.lean), w.los + F.past, F.effort); face(b, w.ball.x, w.ball.z); return; }
+  if (deep && b.i === FIELD_PLAYERS - 1 && offenseJob(w, 6).kind === "runBlock" && w.t > b.react + F.sec) { go(b, lerp(b.homeX, w.ball.x, F.deepLean), b.homeZ - F.fill, F.effort); face(b, w.ball.x, w.ball.z); return; } // a safety stops backing up
+  if (!deep && (b.i < TEAM_SIZE + 4 || (b.i === FIELD_PLAYERS - 1 && job.kind === "man" && !w.ways[job.slot])) && offenseJob(w, 6).kind === "runBlock" && w.t > b.react + F.sec) { const m = w.bodies[1]!; go(b, job.kind === "man" && job.slot === 1 ? m.x + m.vx * B.lead : Math.abs(b.homeX - w.spotX) > F.edge ? lerp(b.homeX, w.ball.x, F.edgeLean) : lerp(b.x, w.ball.x, F.lean), w.los + F.past, F.effort); face(b, w.ball.x, w.ball.z); return; }
   if (job.kind === "man") { if (job.slot === 1 && w.ways[1]) flat(w, b, B.over); else cover(w, b, w.bodies[job.slot]!); return; }
   // In zone, the closest short defender takes the back when he leaves for a pass.
   const back = w.bodies[1]!;
@@ -356,7 +356,7 @@ function flat(w: World, b: Body, over: number): void {
 }
 
 function rush(w: World, b: Body, kind: "rush" | "contain" | "blitz"): void {
-  const q = w.mode === "pass" ? w.bodies[0]! : w.bodies[Math.max(0, w.ball.held)]!, R = A.rush, d = hypot(q.x - b.x, q.z - b.z), edge = b.i === 11 || b.i === 14;
+  const q = w.mode === "pass" ? w.bodies[0]! : w.bodies[Math.max(0, w.ball.held)]!, R = A.rush, d = hypot(q.x - b.x, q.z - b.z), edge = b.i === TEAM_SIZE || b.i === TEAM_SIZE + 1;
   const side = Math.sign(b.homeX - w.spotX) || 1;
   let x = q.x + q.vx * 0.2;
   if (edge && d > R.containM) x += side * clamp((b.z - q.z - 1) * R.arc, 0, R.arcMax); // around the corner, not through it
@@ -382,7 +382,7 @@ function guard(w: World, b: Body, job: DefenseJob & { kind: "zone" }): void {
   const Z = A.zone, deep = job.z >= Z.deepYd, cz = inZ(w.los + job.z * YARD), r = job.r * YARD, cx = inX(job.x * YARD + (deep ? 0 : w.spotX * Z.shift)), // short areas move over with the ball
     qb = w.bodies[0]!;
   let near: Body | null = null, best = Infinity, deepest = -Infinity, sum = 0, men = 0;
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i < 5; i++) {
     const m = w.bodies[i]!;
     if (!w.ways[i]) continue;
     const x = m.x + m.vx * 0.35, z = m.z + m.vz * 0.35, d = hypot(x - cx, deep ? 0 : z - cz);
@@ -431,7 +431,7 @@ function pursue(w: World, b: Body): void {
   let x = c.x + c.vx * t, z = c.z + c.vz * t;
   if (front > 0) z += g * Math.min(P.deepMax, d * P.deep * (front / (d || 1)));
   let ahead = 0;
-  for (let i = b.team * 11; i < b.team * 11 + 11; i++) {
+  for (let i = b.team * TEAM_SIZE; i < (b.team + 1) * TEAM_SIZE; i++) {
     const o = w.bodies[i]!;
     if (o === b || !free(o)) continue;
     if (hypot(c.x - o.x, c.z - o.z) < d) ahead++;
@@ -467,7 +467,7 @@ export function tacklerMove(w: World, b: Body, dt: number): "hit" | "dive" | "pi
 
 /** Runs with the ball: the clearest of a few ways that still goes forward. think: look for a new way now, else keep going. */
 export function runner(w: World, b: Body, pad: Pad, dt: number, think: boolean): void {
-  const R = A.runner, g = heading(w), s = hypot(b.vx, b.vz), foes = b.team ? 0 : 11, job = b.team === 0 ? offenseJob(w, b.i) : null;
+  const R = A.runner, g = heading(w), s = hypot(b.vx, b.vz), foes = b.team ? 0 : TEAM_SIZE, job = b.team === 0 ? offenseJob(w, b.i) : null;
   if (think) {
     let want = g > 0 ? 0 : Math.PI;
     if (job?.kind === "carry" && b.z < w.los + 0.3) want = w.carries[w.handoffs] !== undefined ? Math.sign(job.dx) * 1.75 : Math.atan2(w.spotX + job.dx * YARD - b.x, Math.max(0.8, w.los + 0.8 - b.z)); // to his hole first, or wide and slow to meet the next one
@@ -479,10 +479,10 @@ export function runner(w: World, b: Body, pad: Pad, dt: number, think: boolean):
       for (let k = 0; k < R.looks.length; k++) {
         const far = R.looks[k]!, x = b.x + ux * far, z = b.z + uz * far, sec = far / Math.max(5, s), k2 = R.weights[k]!;
         if (Math.abs(x) > HALF_W - R.edge) score -= R.edgeCost * k2;
-        for (let i = 0; i < 22; i++) {
+        for (let i = 0; i < FIELD_PLAYERS; i++) {
           const o = w.bodies[i]!;
           if (o === b || o.act === "down") continue;
-          const foe = i >= foes && i < foes + 11, lead = Math.min(sec, 0.6), d2 = (o.x + o.vx * lead - x) ** 2 + (o.z + o.vz * lead - z) ** 2;
+          const foe = i >= foes && i < foes + TEAM_SIZE, lead = Math.min(sec, 0.6), d2 = (o.x + o.vx * lead - x) ** 2 + (o.z + o.vz * lead - z) ** 2;
           if (d2 > 16) continue;
           if (!foe) { if (d2 < 0.8) score -= R.mates * k2; continue; }
           const gap = Math.sqrt(d2) - (o.tie < 0 ? R.near : R.held) - (o.tie < 0 ? sec * 1.2 : 0);
@@ -495,7 +495,7 @@ export function runner(w: World, b: Body, pad: Pad, dt: number, think: boolean):
   }
   pad.sprint = (b.z - w.los) * g > -R.burst || b.team === 1; // waits for his blockers, then goes
   let near: number = R.jukeM, foe: Body | null = null;
-  for (let i = foes; i < foes + 11; i++) {
+  for (let i = foes; i < foes + TEAM_SIZE; i++) {
     const o = w.bodies[i]!, dx = o.x - b.x, dz = o.z - b.z, d = hypot(dx, dz);
     if (d < near && free(o) && dx * b.vx + dz * b.vz > -0.2 * d * s) { near = d; foe = o; }
   }
@@ -526,7 +526,7 @@ function openBy(w: World, slot: number, power: number): number {
   aimPass(w, slot, power, 0, 0, plan);
   const qb = w.bodies[0]!, len = hypot(plan.x - qb.x, plan.z - qb.z) || 1, ux = (plan.x - qb.x) / len, uz = (plan.z - qb.z) / len;
   let late = 1.5;
-  for (let i = 11; i < 22; i++) {
+  for (let i = TEAM_SIZE; i < FIELD_PLAYERS; i++) {
     const d = w.bodies[i]!;
     if (!up(d)) continue;
     const go2 = 0.3, x = d.x + d.vx * go2, z = d.z + d.vz * go2, far = Math.max(0, hypot(plan.x - x, plan.z - z) - 0.9);
@@ -551,7 +551,7 @@ export function quarterback(w: World, b: Body, pad: Pad, think: boolean): void {
     return;
   }
   let near = Infinity, nx = 0, nz = 0, block = Infinity, extra = Infinity; // extra: how near somebody is who left his man to come after him
-  for (let i = 11; i < 22; i++) {
+  for (let i = TEAM_SIZE; i < FIELD_PLAYERS; i++) {
     const d = w.bodies[i]!, dx = b.x - d.x, dz = b.z - d.z, q = hypot(dx, dz);
     if (!up(d)) continue;
     if (d.tie < 0 && q < near) { near = q; nx = dx / (q || 1); nz = dz / (q || 1); }
@@ -586,6 +586,6 @@ export function quarterback(w: World, b: Body, pad: Pad, think: boolean): void {
     if (most < sk.away && !w.setup.last) { pad.dive = true; return; }
     pick = least; power = soft;
   }
-  if (pick >= 0) { pad.throwTo = pick === 1 ? 4 : pick - 2; pad.power = power; pad.mx = pad.mz = 0; }
+  if (pick >= 0) { pad.throwTo = pick - RECEIVERS[0]; pad.power = power; pad.mx = pad.mz = 0; }
 }
 const POWERS = [0.15, 0.6, 1] as const;

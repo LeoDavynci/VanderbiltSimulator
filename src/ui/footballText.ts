@@ -17,24 +17,83 @@ export const TEXT = {
 } as const;
 export const DIFFICULTIES: readonly (readonly [Difficulty, string])[] = [["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]];
 
-/** [K] is a keycap, split by splitKeys of howToPlayData.ts. The defense line leaves its last words to the button beside it. */
+/** [K] is a keycap, split by splitKeys of howToPlayData.ts. */
 export const HINTS = {
   call: "[1]-[6] Pick a play · Click a card",
-  set: "[Space] Snap · Numbers [1]-[5] show receivers",
-  quarterback: "[W] [A] [S] [D] Move · [1]-[5] Throw (tap lob, hold bullet) · [X] Throw it away",
+  firstCall: "4 tries to reach the {yellow line}. Pick a play to start.",
+  firstSnap: "Press [Space] to snap, then [1], [2], or [3] to throw.",
+  set: "[Space] Snap · Numbers [1]-[3] show receivers",
+  quarterback: "[W] [A] [S] [D] Move · [1]-[3] Throw · [X] Throw it away",
   runner: "[W] [A] [S] [D] Move · [Shift] Sprint past the line · [Space] Juke · [E] Stiff arm · [X] Dive",
-  defense: "[W] [A] [S] [D] Move · [Q] Switch · [E] Big hit · Blocked: [E] Shove, [Space] Spin",
+  defense: "[W] [A] [S] [D] Move · [Q] Switch · [E] Big hit",
   air: "[Space] Go for the pick · [E] Knock it down · [Q] Switch",
   catch: "[Space] Go up for it · [E] Make sure of it · No key: keep running",
   kick: "[E] Stop the needle in the zone",
 } as const;
 export type HintId = keyof typeof HINTS;
+export const BLOCKED = "[E] Shove · [Space] Spin";
+export const HOW_TO_PLAY = {
+  title: "How to Play", prev: "Prev", next: "Next", live: "Playing a friend · The clock keeps running",
+  skip: "Skip tutorial", start: "Start playing", replay: "Play tutorial", skipTips: "Skip tips",
+  paused: "Paused · Read & look around",
+  tabs: [
+    { title: "The Goal", rows: [
+      ["Your goal", "With the ball, run or pass toward the other team’s end zone. When they have it, stop them from scoring."],
+      ["4 tries", "Start at the {blue line}. Reach the {yellow line} in 4 plays to earn 4 more. Fall short and they get the ball."],
+      ["Touchdown", "Run or catch the ball in the end zone for {6 points}. Then kick for 1 extra point or reach the end zone again for 2."],
+      ["Field goal", "Kick the ball between the yellow posts for {3 points}."],
+      ["Game clock", "Four 2-minute quarters. Most points wins. Press [T] for a timeout."],
+    ] },
+    { title: "Plays & Terms", rows: [
+      ["Down · 2nd & 7", "A down is a try. This is try #2, with 7 yards left to reach the yellow line."],
+      ["First Down", "Cross the yellow line and you get 4 fresh tries to move another 10 yards."],
+      ["Snap", "The center tosses the ball back to the quarterback (QB) to start the play."],
+      ["Run vs. Pass", "Run? Take the handoff and dodge defenders. Pass? Throw to [1], [2] or [3]."],
+      ["Sack", "The defense tackles the QB behind the blue line before the QB can throw."],
+      ["Interception / Fumble", "They catch your pass (interception) or you drop the ball (fumble) and they can grab it."],
+      ["Punt", "Too far to score on 4th down? Kick the ball far away so they start farther back."],
+      ["Onside Kick", "Behind late in the 4th? After scoring, try a risky short kick to get the ball back."],
+    ] },
+    { title: "Offense", rows: [
+      ["1. Pick a play", "Click a card or press [1]–[4]. On the grass, white lines show where receivers will run. A {yellow arrow} shows the run path."],
+      ["2. Snap", "Press [Space] to start. On a run, the QB hands off automatically. Steer the runner through a gap."],
+      ["3. Pass", "On a pass, check the {gold badge} first. Tap an open receiver’s number [1], [2] or [3] to throw instantly."],
+      ["4. Catch", "Your receiver tracks the ball. Hold [W] [A] [S] [D] {while the ball is in the air} to burst that way after the catch."],
+      ["Catch options", "[Space] Jump for it · [E] Secure the catch · No key to keep running"],
+      ["5. Run", "[W] [A] [S] [D] Move · [Shift] Sprint · [Space] Dodge · [E] Stiff arm · [X] Dive. Behind the blue line, the QB uses [X] to throw the ball away."],
+    ] },
+    { title: "Defense & Kicks", rows: [
+      ["Cover", "Pick a defense with [1]–[4]. Follow your yellow arrow on the turf. In {zone}, guard an area. In {man}, follow one receiver."],
+      ["Tackle", "[W] [A] [S] [D] Move · [Q] Switch players. Bump into the runner to tackle or press [E] for a big hit."],
+      ["Stop a pass", "[Space] Pick it off (catch it yourself) · [E] Swat it away"],
+      ["Blocked?", `${BLOCKED} · Break free of the blocker.`],
+      ["4th down", "Too far to score? {Punt} to push them back. Close enough? Try a {Field Goal} for 3 points."],
+      ["Kick meter", "Press [E] when the moving bar is inside the green zone."],
+      ["Take a break", "[T] Timeout · In solo games, {Skip to our ball} lets the computer play defense for you."],
+    ] },
+  ],
+} as const;
+export const COACH_TIPS = {
+  call: "Your turn to score! Pick a play card (Run is safe, Short Pass is quick).",
+  set: "Blue line = start. Cross the yellow line in 4 tries! Press [Space] to snap.",
+  qb: "Press [1], [2], or [3] right away to throw. Gold badge = best read!",
+  air: "Hold [W] [A] [S] [D] now to pick your direction after catching!",
+  fourth: "4th down (last try)! Go for the yellow line, Punt it away, or kick a 3-pt Field Goal.",
+  kick: "Press [E] when the moving bar lands inside the green zone!",
+} as const;
+export type CoachTip = keyof typeof COACH_TIPS | "defense";
+export const DEFENSE_TUTORIAL = {
+  title: "Defense Controls", dismiss: "Got it",
+  lines: ["[W] [A] [S] [D] Move · [Q] Switch", "Run into the carrier to tackle · [E] Big hit", `Blocked? ${BLOCKED}`],
+} as const;
 
 /** The cards that are not plays. The kick after a touchdown is the same card as a field goal. */
 export const KICK_CARDS = {
   punt: { name: "Punt", blurb: "Give it up, but far away." },
   fieldGoal: { name: "Field Goal", blurb: "Three points through the forks." },
   onePoint: { name: "One Point Kick", blurb: "The sensible one." },
+  kickoff: { name: "Kickoff", blurb: "Send it downfield. They start at the 25." },
+  onside: { name: "Onside Kick", blurb: "Hit the zone for a chance to steal it back." },
 } as const;
 
 /** What the stadium announcer says, once for each thing that can happen. */
@@ -57,6 +116,8 @@ export const ANNOUNCER: Readonly<Record<Ruling["call"] | "welcome" | "turf" | "h
   fumble: "Fumble. Possession is now a suggestion.",
   downs: "Turnover on downs. The sticks stayed put.",
   punt: "Nice punt. Nobody had to run back for it, either.",
+  onsideRecovered: "The kicking team got it back! That ball made a U-turn on West End.",
+  onsideFailed: "The receiving team has it. So much for the element of surprise.",
   touchback: "Touchback. Take it to the 20, like a polite board game.",
   hit: "Big hit on the turf. Everyone popped right back up, as promised.",
   timeout: "Timeout called. A good moment to check your posture.",
@@ -76,13 +137,13 @@ const toGo = (s: Spot): string => (s.on + s.toGo > 99.5 ? "goal" : String(Math.m
 /** "2nd and 4", "1st and goal". */
 export const downLine = (s: Spot): string => `${ORDINAL[s.down - 1]!} and ${toGo(s)}`;
 /** The same for the score bug: "2nd & 4", "1st & Goal", and what to call the try after a touchdown. */
-export const downShort = (s: Spot): string => (s.stage === "over" ? "Final" : s.stage === "try" ? "Try" : `${ORDINAL[s.down - 1]!} & ${toGo(s).replace("g", "G")}`);
+export const downShort = (s: Spot): string => (s.stage === "over" ? "Final" : s.stage === "try" ? "Try" : s.stage === "onside" ? "Kickoff" : `${ORDINAL[s.down - 1]!} & ${toGo(s).replace("g", "G")}`);
 /** Where the ball is: "VAN 25", "UGA 35", "50". Nothing for a try or at the end. */
 export const spotText = (s: Pick<GameState, "on" | "offense" | "stage">, teams: readonly { readonly short: string }[]): string => {
   const on = Math.round(s.on);
   return s.stage !== "scrimmage" ? "" : on === 50 ? "50" : on < 50 ? `${teams[s.offense]!.short} ${Math.max(1, on)}` : `${teams[other(s.offense)]!.short} ${Math.max(1, FIELD_YARDS - on)}`;
 };
-/** What letting go of the key now would throw. */
+/** The name of a pass at this power. */
 export const passName = (power: number): "Lob" | "Touch" | "Bullet" => (power < H.touchFrom ? "Lob" : power < H.bulletFrom ? "Touch" : "Bullet");
 /** Seconds left as "1:05", never 0:00 while any are left. */
 export const clockText = (sec: number): string => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -121,7 +182,12 @@ export function resultLine(r: Ruling, teams: Pair<Named>, offense: Side): string
     case "fumble": return `Fumble!${ball}`;
     case "downs": return `Turnover on downs.${ball}`;
     case "punt": return `Punt of ${yards} yards.${ball}`;
-    case "touchback": return goesOn ? `Touchback. ${them} ball on the 20.` : "Touchback.";
+    case "onsideRecovered": return `Onside kick recovered by ${us}!`;
+    case "onsideFailed": return `Onside kick recovered by ${them}.`;
+    case "touchback": {
+      const { driveOn, touchbackOn } = CONFIG.football.rules;
+      return goesOn ? `Touchback. ${them} ball on the ${r.state.on === driveOn ? driveOn : touchbackOn}.` : "Touchback.";
+    }
   }
 }
 

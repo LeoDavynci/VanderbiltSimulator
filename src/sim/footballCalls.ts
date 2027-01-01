@@ -6,6 +6,8 @@ import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "./footballPlays";
 import { FIELD_YARDS, other, type Card, type Difficulty, type GameState, type OffensePlay, type Side } from "./footballTypes";
 
 const C = CONFIG.football.match.calls;
+/** The AI kicks it onside when a field goal would not catch up, or with this little time left. */
+const ONSIDE = { behind: CONFIG.football.rules.onsideBehind, sec: CONFIG.football.rules.onsideClockSec } as const;
 type Situation = keyof typeof C.mix;
 type Rnd = () => number;
 
@@ -29,9 +31,10 @@ function deal<P extends { readonly group: string }>(plays: readonly P[], slots: 
   return slots.flatMap((group) => pool.splice(Math.max(0, pool.findIndex((p) => p.group === group)), 1));
 }
 
-/** The cards for a side, at most 6. The same state and seed always give the same cards, so both computers in a match agree on them. */
+/** The cards for a side, at most C.cards. The same state and seed always give the same cards, so both computers in a match agree on them. */
 export function offered(s: GameState, side: Side, seed: number): Card[] {
   if (s.stage === "over") return [];
+  if (s.stage === "onside") return side === s.offense ? [{ kind: "kickoff" }, { kind: "onside" }] : []; // the other side only waits for it
   if (side !== s.offense) return deal(DEFENSE_PLAYS, C.defense[FIELD_YARDS - s.on <= C.nearYards ? "short" : situation(s)], seed).map((play) => ({ kind: "defense", play }));
   const kicks: Card[] = [], half = (s.quarter === 2 || s.quarter === 4) && s.clock < C.lastKickSec;
   if (s.stage === "try") { if (!mustGoForTwo(s)) kicks.push({ kind: "fieldGoal" }); }
@@ -45,8 +48,9 @@ export function offered(s: GameState, side: Side, seed: number): Card[] {
 }
 
 /** The kick the AI wants, or null to run a play. */
-function wantsKick(s: GameState, cards: readonly Card[], difficulty: Difficulty, rnd: Rnd): "punt" | "fieldGoal" | null {
+function wantsKick(s: GameState, cards: readonly Card[], difficulty: Difficulty, rnd: Rnd): Exclude<Card["kind"], "offense" | "defense"> | null {
   const ahead = lead(s, s.offense), has = (kind: Card["kind"]): boolean => cards.some((c) => c.kind === kind);
+  if (s.stage === "onside") return ahead <= -ONSIDE.behind || s.clock <= ONSIDE.sec ? "onside" : "kickoff";
   if (s.stage === "try") return has("fieldGoal") && (s.quarter < 4 || !C.goForTwo.includes(ahead)) ? "fieldGoal" : null;
   const last = s.overtime ? s.overtime.possession === 1 : late(s);
   if (last && ahead < -3) return null; // three points are not enough
@@ -74,7 +78,7 @@ export function choose(s: GameState, cards: readonly Card[], difficulty: Difficu
   if (kick) return cards.findIndex((c) => c.kind === kick);
   const now = situation(s), anything = rnd() < C.blunder[difficulty];
   const weights = cards.map((c) => {
-    if (c.kind === "punt" || c.kind === "fieldGoal") return 0;
+    if (c.kind !== "offense" && c.kind !== "defense") return 0;
     if (anything) return 1;
     if (c.kind === "offense") return C.mix[now][c.play.group] * Math.exp(C.answer[difficulty] * expected(c, seen));
     return Math.exp(C.rushers[now] * (c.play.jobs.filter((j) => j.kind === "rush" || j.kind === "blitz" || j.kind === "contain").length - 4) - C.adapt[difficulty] * expected(c, seen));

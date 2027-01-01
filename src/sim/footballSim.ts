@@ -1,9 +1,9 @@
-// One play of football from the snap to the whistle. Pure and seeded: no Babylon, no Math.random. It moves the 22 bodies and the ball and decides blocks, passes and tackles;
+// One play of football from the snap to the whistle. Pure and seeded: no Babylon, no Math.random. It moves the 14 bodies and the ball and decides blocks, passes and tackles;
 // where the ones without a person want to go comes from src/sim/footballAi.ts. A person, a friend and the AI all play through the same Pad, and nobody gets help in secret.
 import { CONFIG } from "../core/config";
 import { mulberry32 } from "../props/ambientMath";
 import { aimPass, catchStyle, clamp, covers, GOAL, HALF_W, headed, heading, hypot, inPocket, lerp, markBlocks, offenseJob, quarterback, reactionOf, routeOf, runner, shedRate, tacklerMove, thinkDefense, thinkOffense, throwSkill, type BallMode, type Body, type Throw, type World } from "./footballAi";
-import { IDLE_PAD, other, RECEIVERS, YARD, type Act, type FootballPlayer, type Pad, type PlayResult, type PlaySetup, type PlaySim, type PlaySnap, type SimBall, type SimEvent } from "./footballTypes";
+import { FIELD_PLAYERS, IDLE_PAD, other, RECEIVERS, TEAM_SIZE, YARD, type Act, type FootballPlayer, type Pad, type PlayResult, type PlaySetup, type PlaySim, type PlaySnap, type SimBall, type SimEvent } from "./footballTypes";
 
 const S = CONFIG.football.sim, A = CONFIG.football.ai;
 const DT = S.stepSec, TAU = Math.PI * 2;
@@ -15,13 +15,13 @@ const k = (ratingDiff: number, per: number): number => ratingDiff * per;
 
 type Pads = readonly [Readonly<Pad> | null, Readonly<Pad> | null];
 
-// Snapshots. Every number is a whole number from 0 up to its size, and as many as fit are packed into one by multiplying: that is what keeps 22 players under 650 bytes.
+// Snapshots. Every number is a whole number from 0 up to its size, and as many as fit are packed into one by multiplying: that is what keeps 14 players well under 650 bytes.
 const X = 2750, Z = 5900, V = 111; // 2 cm steps, and 0.2 m/s steps
 const BODY_A = [X, Z, 16, 16] as const, BODY_B = [V, V, 64, 64, 16, 64, 8] as const; // x, z, act, air | vx, vz, yaw, actT, tie or facing, wait, leg
 const HEAD = [
   [3, 1000, 1000, 1000, 200, 11], // phase, steps since the snap, since the ball changed hands, since the whistle, wrap up time left and how hard
   [7000, 3000, 14000], [8000, 8000, 8000], // the ball: place in cm, velocity in cm/s
-  [100000, 4, 23, 6, 2, 3, 2, 22, 22], // random numbers used, ball mode, held, target, ball team, handoffs, passed, controlled
+  [100000, 4, FIELD_PLAYERS + 1, TEAM_SIZE, 2, 3, 2, FIELD_PLAYERS, FIELD_PLAYERS], // random numbers used, ball mode, held, target, ball team, handoffs, passed, controlled
   [101, 101, 101, 201, 201, 4, 4], // stamina, throw power and lead, which kind of play so far, the plan
   [4, 14000, 7000, 3, 5, 2, 1000], // result: 0 none 1 down 2 incomplete, where, how, play, ball team, steps
 ] as const;
@@ -40,7 +40,7 @@ export class FootballSim implements PlaySim, World {
   handoffs = 0;
   readonly carries: readonly number[];
   readonly ways: readonly (readonly { x: number; z: number }[] | null)[];
-  readonly mark = new Int8Array(22).fill(-1);
+  readonly mark = new Int8Array(FIELD_PLAYERS).fill(-1);
   readonly poise: number;
   private steps = 0; private sinceSteps = 0; private deadSteps = 0;
   private wrapLeft = 0; // seconds until a wrapped up runner is down, 0 when nobody has him
@@ -54,7 +54,7 @@ export class FootballSim implements PlaySim, World {
   private latch: [Pad, Pad] = [{ ...IDLE_PAD }, { ...IDLE_PAD }]; // buttons pressed since the last step
   private ai: [Pad, Pad] = [{ ...IDLE_PAD }, { ...IDLE_PAD }];
   private fresh = true; // everyone has to choose again: a new play or a new snapshot
-  private hands: [number, number] = [0, 16]; // by team: who the pad moves
+  private hands: [number, number] = [0, TEAM_SIZE + 3]; // by team: who the pad moves
   private wind: [number, number] = [1, 1];
   private events: SimEvent[] = [];
 
@@ -63,8 +63,8 @@ export class FootballSim implements PlaySim, World {
     this.los = setup.on * YARD; this.spotX = setup.hashX; this.poise = this.rnd();
     const { offensePlay: op, defensePlay: dp, offense } = setup, spot = this.spotX, wide = HALF_W - 1;
     const make = (i: number, who: FootballPlayer, x: number, z: number): Body => {
-      const team = i < 11 ? 0 : 1, over = who.ratings.speed - S.par;
-      return { i, team, who, top: S.top[who.pos] + over * S.topPer, accel: (S.accel[who.pos] + over * S.accelPer) * (1 + (this.rnd() - 0.5) * 2 * S.startLuck), r: S.radius[who.pos], react: reactionOf(setup, team, i < 11 ? who.ratings.catch : who.ratings.cover, this.rnd()),
+      const team = i < TEAM_SIZE ? 0 : 1, over = who.ratings.speed - S.par;
+      return { i, team, who, top: S.top[who.pos] + over * S.topPer, accel: (S.accel[who.pos] + over * S.accelPer) * (1 + (this.rnd() - 0.5) * 2 * S.startLuck), r: S.radius[who.pos], react: reactionOf(setup, team, team === 0 ? who.ratings.catch : who.ratings.cover, this.rnd()),
         x, z, homeX: x, homeZ: z, h: 0, yaw: team ? Math.PI : 0, speed: 0, act: "ready", actT: 0, facing: 0, vx: 0, vz: 0, air: 0, wait: 0, tie: -1, leg: 0, wx: 0, wz: 0, look: NaN };
     };
     const bodies: Body[] = [];
@@ -72,18 +72,18 @@ export class FootballSim implements PlaySim, World {
     let lo = 0, hi = 0;
     for (const b of bodies) { lo = Math.min(lo, b.homeX - spot); hi = Math.max(hi, b.homeX - spot); }
     dp.line.forEach(([dx, dz], n) => {
-      const job = dp.jobs[n]!, corner = n === 7 || n === 8;
+      const job = dp.jobs[n]!, corner = n === 4 || n === 5;
       let x = spot + dx * YARD;
       const m = job.kind === "man" ? bodies[job.slot]! : null, inside = Math.abs((m?.homeX ?? spot) - spot) > 3 ? 0.4 : 0;
       if (m) x = m.homeX + (m.i === 1 ? S.backShade * YARD : -inside) * Math.sign(m.homeX - spot); // a step ahead of a back, who is quicker than he is
-      else if (corner) x = spot + (n === 7 ? lo : hi); // over his man, or over the widest receiver
-      bodies.push(make(n + 11, setup.rosters[other(offense)].defense[n]!, clamp(x, -wide, wide), Math.min(GOAL + S.back - 1.5, this.los + dz * YARD)));
+      else if (corner) x = spot + (n === 4 ? lo : hi); // over his man, or over the widest receiver
+      bodies.push(make(n + TEAM_SIZE, setup.rosters[other(offense)].defense[n]!, clamp(x, -wide, wide), Math.min(GOAL + S.back - 1.5, this.los + dz * YARD)));
     });
-    for (let i = 12; i < 22; i++) for (let j = 11; j < i; j++) if (hypot(bodies[i]!.x - bodies[j]!.x, bodies[i]!.z - bodies[j]!.z) < 1.5) bodies[i]!.homeZ = bodies[i]!.z += 2.2; // two called to one spot: one plays behind the other
+    for (let i = TEAM_SIZE + 1; i < FIELD_PLAYERS; i++) for (let j = TEAM_SIZE; j < i; j++) if (hypot(bodies[i]!.x - bodies[j]!.x, bodies[i]!.z - bodies[j]!.z) < 1.5) bodies[i]!.homeZ = bodies[i]!.z += 2.2; // two called to one spot: one plays behind the other
     this.bodies = bodies;
-    this.ball = { x: spot, y: S.ballR, z: this.los, vx: 0, vy: 0, vz: 0, held: 8, target: -1, land: null };
+    this.ball = { x: spot, y: S.ballR, z: this.los, vx: 0, vy: 0, vz: 0, held: 5, target: -1, land: null }; // the left tackle snaps it
     this.carries = op.jobs.flatMap((j, i) => (j.kind === "carry" ? [i] : [])).sort((a, b) => a - b);
-    this.ways = bodies.map((b, i) => { const j = i < 11 ? op.jobs[i]! : null; return j?.kind === "route" ? routeOf(b.homeX, b.homeZ, Math.sign(op.line[i]![0]) || 1, j.steps) : null; });
+    this.ways = bodies.map((b, i) => { const j = i < TEAM_SIZE ? op.jobs[i]! : null; return j?.kind === "route" ? routeOf(b.homeX, b.homeZ, Math.sign(op.line[i]![0]) || 1, j.steps) : null; });
     for (const b of bodies) this.pose(b);
   }
 
@@ -92,6 +92,7 @@ export class FootballSim implements PlaySim, World {
   get since(): number { return this.sinceSteps * DT; }
   get controlled(): readonly [number, number] { return this.setup.offense ? [this.hands[1], this.hands[0]] : [this.hands[0], this.hands[1]]; }
   get stamina(): readonly [number, number] { return this.setup.offense ? [this.wind[1], this.wind[0]] : [this.wind[0], this.wind[1]]; }
+  get blocked(): readonly [boolean, boolean] { const [a, b] = this.controlled; return [this.bodies[a]!.tie >= 0, this.bodies[b]!.tie >= 0]; }
   readonly rnd = (): number => { this.draws++; return this.roll(); };
   drain(): SimEvent[] { const e = this.events; this.events = []; return e; }
 
@@ -140,7 +141,7 @@ export class FootballSim implements PlaySim, World {
       if (theirs.swap) this.swap(1, theirs.mx, theirs.mz);
       b.wx = theirs.mx * b.top * 0.5; b.wz = theirs.mz * b.top * 0.5;
       this.accelerate(b);
-      const least = this.los + (b.i < 15 ? S.lineUp.front : S.lineUp.back);
+      const least = this.los + (b.i < TEAM_SIZE + 2 ? S.lineUp.front : S.lineUp.back);
       b.x = clamp(b.x + b.vx * DT, -HALF_W, HALF_W); b.z = clamp(b.z + b.vz * DT, least, GOAL + S.back);
       if (b.z === least) b.vz = 0; // as close as he may: no running start from there
       b.homeX = b.x; b.homeZ = b.z;
@@ -176,8 +177,8 @@ export class FootballSim implements PlaySim, World {
       return;
     }
     for (const o of this.bodies) if (o.team === team && o !== b) this.defenderMove(o);
-    // Hands off the keys, a receiver keeps running to the ball.
-    if (!(this.mode === "pass" && attack && hypot(human.mx, human.mz) < 0.1)) this.obey(b, human);
+    // While a pass is on its way the receiver finds the ball by himself. The keys held then are obeyed from the first step he has it.
+    if (!(this.mode === "pass" && attack)) this.obey(b, human);
   }
 
   private take(team: 0 | 1, i: number): void { this.hands[team] = i; this.wind[team] = 1; }
@@ -203,7 +204,7 @@ export class FootballSim implements PlaySim, World {
     if (b.i === 0 && inPocket(this) && holds) {
       if (n < 0.8 || p.mz < 0.3) b.look = b.act === "throw" && this.ball.target >= 0 ? Math.atan2(this.bodies[this.ball.target]!.x - b.x, this.bodies[this.ball.target]!.z - b.z) : 0; // eyes down the field
       if (p.throwTo >= 0 && b.act !== "throw" && !this.passed && this.wrapLeft <= 0 && this.t > S.snapSec) {
-        this.ball.target = RECEIVERS[p.throwTo]!; this.power = clamp(p.power, 0, 1); this.leadX = p.mx * len; this.leadZ = p.mz * len;
+        this.ball.target = RECEIVERS[p.throwTo]!; this.power = Number.isFinite(p.power) ? clamp(p.power, 0, 1) : 1; this.leadX = p.mx * len; this.leadZ = p.mz * len;
         this.act(b, "throw");
       } else if (p.dive && b.act !== "throw" && !this.passed && this.wrapLeft <= 0 && this.t > S.snapSec) { this.plan = 3; this.ball.target = -1; this.act(b, "throw"); }
       return;
@@ -289,14 +290,14 @@ export class FootballSim implements PlaySim, World {
 
   /** Two bodies cannot be in one place: they push apart, the lighter one more, and lose the speed they ran into each other with. */
   private apart(): void {
-    for (let i = 0; i < 21; i++) {
+    for (let i = 0; i < FIELD_PLAYERS - 1; i++) {
       const a = this.bodies[i]!;
       if (a.act === "down") continue;
-      for (let j = i + 1; j < 22; j++) {
+      for (let j = i + 1; j < FIELD_PLAYERS; j++) {
         const b = this.bodies[j]!, dx = b.x - a.x, dz = b.z - a.z;
         if (dx > 1 || dx < -1 || dz > 1 || dz < -1 || b.act === "down") continue;
         // A man who has just beaten his block slips by it, and so does a runner by the quarterback who hands it to him.
-        const slip = j < 11 && this.carries.includes(j) && (i === 0 || this.carries.includes(i)) ? S.slip.mesh : i < 11 && j > 10 && ((a.wait > 0 && a.i !== this.ball.held && !this.ways[i]) || (b.wait > 0 && this.ballTeam === 1)) ? S.slip.beaten : 1, need = (a.r + b.r) * slip, d = hypot(dx, dz);
+        const slip = j < TEAM_SIZE && this.carries.includes(j) && (i === 0 || this.carries.includes(i)) ? S.slip.mesh : i < TEAM_SIZE && j >= TEAM_SIZE && ((a.wait > 0 && a.i !== this.ball.held && !this.ways[i]) || (b.wait > 0 && this.ballTeam === 1)) ? S.slip.beaten : 1, need = (a.r + b.r) * slip, d = hypot(dx, dz);
         if (d >= need || d < 1e-6) continue;
         const ux = dx / d, uz = dz / d, push = Math.min(S.pushMax, (need - d) * S.pushTurf), share = b.who.weightKg / (a.who.weightKg + b.who.weightKg);
         a.x -= ux * push * share; a.z -= uz * push * share; b.x += ux * push * (1 - share); b.z += uz * push * (1 - share);
@@ -312,18 +313,18 @@ export class FootballSim implements PlaySim, World {
 
   /** Locks up blockers with the men in front of them, moves each pair by who is stronger, and lets the defender loose when his time is up. */
   private blocks(): void {
-    const B = S.block, team = this.ballTeam, from = team ? 11 : 0, g = heading(this), pocket = inPocket(this), pass = this.mode === "pass";
+    const B = S.block, team = this.ballTeam, from = team ? TEAM_SIZE : 0, g = heading(this), pocket = inPocket(this), pass = this.mode === "pass";
     const fx = pass ? this.ball.land!.x : this.ball.x, fz = pass ? this.ball.land!.z : this.ball.z;
     const runs = this.carries[Math.max(0, this.handoffs - 1)], gap = runs === undefined || team ? null : offenseJob(this, runs), hole = gap?.kind === "carry" && this.ball.z < this.los + 1 ? this.spotX + gap.dx * YARD : null;
     if (this.mode === "loose" || this.mode === "missed") { for (const b of this.bodies) b.tie = -1; return; }
-    for (let i = from; i < from + 11; i++) {
+    for (let i = from; i < from + TEAM_SIZE; i++) {
       const b = this.bodies[i]!, m = this.mark[i]!, job = team ? null : offenseJob(this, i).kind;
       if (b.tie < 0) {
         if (m < 0 || b.wait > 0 || (pass && this.ways[i]) || i === this.ball.held || i === this.ball.target || b.act === "down" || (b.act !== "ready" && b.act !== "stance" && b.act !== "run" && b.act !== "block")) continue;
         const d = this.bodies[m]!, dx = d.x - b.x, dz = d.z - b.z;
         if (d.tie >= 0 || d.act === "down" || d.act === "dive" || hypot(dx, dz) > B.reach || dx * (fx - b.x) + dz * (fz - b.z) > B.front * hypot(dx, dz) * hypot(fx - b.x, fz - b.z) && !(job === "runBlock" && pocket)) continue; // from the front, not in the back
         b.tie = m; d.tie = i;
-        const [lo, hi] = pocket && job === "passBlock" && runs === undefined ? B.pass : hole === null ? B.open : m > 14 && !team ? B.fill : B.run;
+        const [lo, hi] = pocket && job === "passBlock" && runs === undefined ? B.pass : hole === null ? B.open : m >= TEAM_SIZE + 2 && !team ? B.fill : B.run;
         d.wait = lerp(lo, hi, this.rnd()) * Math.exp(k(b.who.ratings.block - (d.who.ratings.rush + d.who.ratings.strength) / 2, B.k)) * (job === "passBlock" && pocket && this.t > B.againFrom && !covers(this, m) ? B.again : 1); // whoever picks up a rusher who is already loose does not hold him for long
       }
       const d = this.bodies[b.tie]!, dx = d.x - b.x, dz = d.z - b.z, dist = hypot(dx, dz) || 1, better = b.who.ratings.block + b.who.ratings.strength - d.who.ratings.rush - d.who.ratings.strength;
@@ -400,7 +401,7 @@ export class FootballSim implements PlaySim, World {
     aimPass(this, q.target, this.power, this.leadX, this.leadZ, to);
     this.hold(b, q);
     let near = Infinity;
-    for (let i = 11; i < 22; i++) { const d = this.bodies[i]!; if (d.tie < 0 && d.act !== "down") near = Math.min(near, hypot(d.x - b.x, d.z - b.z)); }
+    for (let i = TEAM_SIZE; i < FIELD_PLAYERS; i++) { const d = this.bodies[i]!; if (d.tie < 0 && d.act !== "down") near = Math.min(near, hypot(d.x - b.x, d.z - b.z)); }
     const d = hypot(to.x - q.x, to.z - q.z), hurried = clamp(1 - (near - 0.8) / E.pressM, 0, 1);
     const off = (E.base + d * E.perM + d * d * E.long + hurried * E.pressure + b.speed * E.move + this.power * E.bullet) * Math.exp(k(S.par - r, E.k)) * throwSkill(this);
     const a = this.rnd() * TAU, far = (this.rnd() + this.rnd()) * off; // most land close, a few well off
@@ -414,7 +415,7 @@ export class FootballSim implements PlaySim, World {
   /** A defender with his hands up under a pass can knock it down on its way. */
   private lane(): void {
     const q = this.ball, L = S.lane;
-    for (let i = 11; i < 22; i++) {
+    for (let i = TEAM_SIZE; i < FIELD_PLAYERS; i++) {
       const b = this.bodies[i]!, y = q.y - b.h;
       if ((b.act !== "swat" && b.act !== "catch") || b.air <= 0 || b.wait > 0 || y < L.low || y > L.high || hypot(q.x - b.x, q.z - b.z) > L.reach) continue;
       b.wait = L.againSec;
@@ -439,7 +440,7 @@ export class FootballSim implements PlaySim, World {
     for (const b of this.bodies) {
       if (b.act === "down") continue;
       const d = hypot(b.x - q.x, b.z - q.z) - (b.i === q.target ? C.mine : 0);
-      if (b.team === 0) { if (b.i >= 1 && b.i <= 5 && d < rd) { rd = Math.max(0, d); rec = b; } } else if (b.tie < 0 && d < dd) { dd = d; def = b; }
+      if (b.team === 0) { if (b.i >= 1 && b.i < 5 && d < rd) { rd = Math.max(0, d); rec = b; } } else if (b.tie < 0 && d < dd) { dd = d; def = b; }
     }
     const how = def?.act === "catch" ? C.catch : def?.act === "swat" ? C.swat : C.idle, skill = def ? Math.exp(k((def.who.ratings.cover + def.who.ratings.catch) / 2 - S.par, C.k * C.defendK)) : 0;
     const contest = def ? clamp(C.close - dd / C.defend, 0, 1) * skill : 0, broken = contest * how.contest * (def?.act === "swat" ? own.swat : own.contest);
@@ -503,17 +504,17 @@ export class FootballSim implements PlaySim, World {
   private tackles(): void {
     const q = this.ball, T = S.tackle;
     if (this.mode !== "held") return;
-    const c = this.bodies[q.held]!, from = c.team ? 0 : 11;
+    const c = this.bodies[q.held]!, from = c.team ? 0 : TEAM_SIZE;
     if (c.act === "dive" && c.actT > S.act.dive * 0.7) { this.whistle("tackle"); this.fall(c, c.yaw + Math.PI); return; }
     let near = 0;
-    for (let i = from; i < from + 11; i++) { const b = this.bodies[i]!; if (b.act !== "down" && b.tie < 0 && hypot(b.x - c.x, b.z - c.z) < T.gangM) near++; }
+    for (let i = from; i < from + TEAM_SIZE; i++) { const b = this.bodies[i]!; if (b.act !== "down" && b.tie < 0 && hypot(b.x - c.x, b.z - c.z) < T.gangM) near++; }
     if (this.wrapLeft > 0) {
-      for (let i = from; i < from + 11; i++) { const b = this.bodies[i]!; if (b.act !== "down" && b.act !== "tackle" && b.tie < 0 && hypot(b.x - c.x, b.z - c.z) < T.reach) this.act(b, "tackle"); } // the pile
+      for (let i = from; i < from + TEAM_SIZE; i++) { const b = this.bodies[i]!; if (b.act !== "down" && b.act !== "tackle" && b.tie < 0 && hypot(b.x - c.x, b.z - c.z) < T.reach) this.act(b, "tackle"); } // the pile
       this.wrapLeft -= DT;
       if (this.wrapLeft <= 0) this.bringDown(c, from);
       return;
     }
-    for (let i = from; i < from + 11; i++) {
+    for (let i = from; i < from + TEAM_SIZE; i++) {
       const b = this.bodies[i]!, dx = c.x - b.x, dz = c.z - b.z, d = hypot(dx, dz) || 0.01;
       const diving = b.act === "dive", hitting = b.act === "tackle" && b.actT < 0.3;
       if (d > T.reach + T.dive || b.act === "down") continue;
@@ -550,7 +551,7 @@ export class FootballSim implements PlaySim, World {
     const out = this.rnd() < Math.max(0.002, F.base + F.hard * this.hard + (sack ? F.sack : 0) + (this.wind[c.team] < F.tiredAt && this.hands[c.team] === c.i ? F.tired : 0) - k(c.who.ratings.carry - S.par, F.k));
     if (!out) this.whistle("tackle");
     this.fall(c, c.facing);
-    for (let i = from; i < from + 11; i++) { const b = this.bodies[i]!; if (b.act === "tackle") this.fall(b, Math.atan2(c.x - b.x, c.z - b.z) + Math.PI); }
+    for (let i = from; i < from + TEAM_SIZE; i++) { const b = this.bodies[i]!; if (b.act === "tackle") this.fall(b, Math.atan2(c.x - b.x, c.z - b.z) + Math.PI); }
     if (!out) return;
     const q = this.ball, a = this.rnd() * TAU;
     this.mode = "loose"; q.held = -1; q.target = -1; this.sinceSteps = 0; this.fresh = true;
@@ -642,7 +643,7 @@ export class FootballSim implements PlaySim, World {
     if (b.act === "celebrate" || b.act === "slump") return;
     if (b.act === "dive" && this.phase === "live") { this.fall(b, b.yaw + Math.PI); b.actT = S.act.down - S.tackle.stumbleSec; b.wait = S.tackle.againSec; return; }
     if (b.act === "catch" && b.team === 1 && this.ballTeam === 0 && this.phase === "live") { this.fall(b, b.yaw + Math.PI); b.actT = S.act.down - S.tackle.stumbleSec; b.wait = S.tackle.againSec; return; } // went for the pick and missed
-    const line = (b.i >= 5 && b.i < 15), to: Act = this.phase === "set" ? (line ? "stance" : "ready") : b.tie >= 0 ? "block" : b.speed > (b.act === "run" ? 0.4 : 0.8) ? "run" : "ready";
+    const line = b.i >= 5 && b.i < TEAM_SIZE + 2, to: Act = this.phase === "set" ? (line ? "stance" : "ready") : b.tie >= 0 ? "block" : b.speed > (b.act === "run" ? 0.4 : 0.8) ? "run" : "ready";
     if (to !== b.act) this.act(b, to);
   }
 
@@ -659,7 +660,7 @@ export class FootballSim implements PlaySim, World {
     ];
     for (const b of this.bodies) {
       out.push(pack([(b.x + 27.4) * 50, (b.z + 13) * 50, ACTS.indexOf(b.act), b.air / DT / 2.2], BODY_A));
-      out.push(pack([(b.vx + 11) * 5, (b.vz + 11) * 5, (b.yaw / TAU + 1) * 64 % 64, b.actT * 20, b.act === "down" ? (b.facing / TAU + 1) * 16 % 16 : b.tie < 0 ? 0 : b.tie % 11 + 1, b.wait * 16, b.leg], BODY_B));
+      out.push(pack([(b.vx + 11) * 5, (b.vz + 11) * 5, (b.yaw / TAU + 1) * 64 % 64, b.actT * 20, b.act === "down" ? (b.facing / TAU + 1) * 16 % 16 : b.tie < 0 ? 0 : (b.tie % TEAM_SIZE) + 1, b.wait * 16, b.leg], BODY_B));
     }
     return out;
   }
@@ -670,7 +671,7 @@ export class FootballSim implements PlaySim, World {
     if (!Array.isArray(s) || s.length !== sizes.length || !s.every((n, i) => Number.isSafeInteger(n) && n >= 0 && n < room(sizes[i]!))) return;
     const v = sizes.map((size, i) => unpack(s[i] as number, size)), [time, at, speed, state, input, res] = v as [number[], number[], number[], number[], number[], number[]];
     const phase = PHASES[time[0]!]!, mode = MODES[state[1]!]!, held = state[2]! - 1, off = this.setup.offense, target = state[3]! || -1;
-    if ((phase === "dead") !== (res[0]! > 0) || res[0]! > 2 || (mode === "held") !== (held >= 0) || state[7]! > 10 || state[8]! < 11 || (held >= 0 && phase !== "set" && (held > 10 ? 1 : 0) !== state[4]) || (phase === "set" && mode !== "held") || state[5]! > this.carries.length || (mode === "pass" && (phase !== "live" || target < 0))) return;
+    if ((phase === "dead") !== (res[0]! > 0) || res[0]! > 2 || (mode === "held") !== (held >= 0) || state[7]! >= TEAM_SIZE || state[8]! < TEAM_SIZE || (held >= 0 && phase !== "set" && (held >= TEAM_SIZE ? 1 : 0) !== state[4]) || (phase === "set" && mode !== "held") || state[5]! > this.carries.length || (mode === "pass" && (phase !== "live" || target < 0))) return;
     this.phase = phase; this.steps = time[1]!; this.sinceSteps = time[2]!; this.deadSteps = time[3]!; this.wrapLeft = time[4]! / 100; this.hard = time[5]! / 10;
     this.draws = state[0]!; this.roll = mulberry32((this.setup.seed + Math.imul(this.draws, 0x6d2b79f5)) >>> 0); // the generator moves on by the same amount for each number
     this.mode = mode; this.ballTeam = state[4] as 0 | 1; this.handoffs = state[5]!; this.passed = state[6] === 1; this.hands = [state[7]!, state[8]!];
@@ -685,10 +686,10 @@ export class FootballSim implements PlaySim, World {
     }
     this.bodies.forEach((b, i) => {
       const a = v[HEAD.length + i * 2]!, c = v[HEAD.length + i * 2 + 1]!;
-      b.x = a[0]! / 50 - 27.4; b.z = a[1]! / 50 - 13; b.act = ACTS[a[2]!]!; b.air = Math.min(S.hopSec, a[3]! * 2.2 * DT); b.h = this.hop(b.air);
+      b.x = clamp(a[0]! / 50 - 27.4, -HALF_W - 2.5, HALF_W + 2.5); b.z = clamp(a[1]! / 50 - 13, -S.back - 2.5, GOAL + S.back + 2.5); b.act = ACTS[a[2]!]!; b.air = Math.min(S.hopSec, a[3]! * 2.2 * DT); b.h = this.hop(b.air);
       b.vx = c[0]! / 5 - 11; b.vz = c[1]! / 5 - 11; b.speed = hypot(b.vx, b.vz); b.yaw = wrap(c[2]! / 64 * TAU); b.actT = c[3]! / 20; b.wait = c[5]! / 16; b.leg = Math.min(c[6]!, this.ways[i]?.length ?? 0);
       b.wx = b.vx; b.wz = b.vz; b.look = NaN;
-      if (b.act === "down") { b.facing = wrap(c[4]! / 16 * TAU); b.tie = -1; } else b.tie = c[4]! > 0 && c[4]! < 12 ? c[4]! - 1 + (b.team ? 0 : 11) : -1;
+      if (b.act === "down") { b.facing = wrap(c[4]! / 16 * TAU); b.tie = -1; } else b.tie = c[4]! > 0 && c[4]! <= TEAM_SIZE ? c[4]! - 1 + (b.team ? 0 : TEAM_SIZE) : -1;
     });
     for (const b of this.bodies) if (b.tie >= 0 && this.bodies[b.tie]!.tie !== b.i) b.tie = -1; // both have to agree
     if (phase === "set") for (const b of this.bodies) if (b.team) { b.homeX = b.x; b.homeZ = b.z; }

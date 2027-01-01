@@ -2,7 +2,7 @@
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { routeOf } from "../sim/footballAi";
-import { YARD, type PlaySim } from "../sim/footballTypes";
+import { TEAM_SIZE, YARD, type PlaySim } from "../sim/footballTypes";
 import { FIELD_YAW, groundWorld, toGround, type Flat, type Ground, type Heading } from "../sim/footballView";
 
 const G = CONFIG.football.game, M = G.job, TURF = CONFIG.fieldGoal.turfY;
@@ -47,7 +47,7 @@ export function playShape(p: PlaySim, h: Heading): { readonly routes: Corners; r
 
 /** The job of defender i (an index into the players) of a play that is lined up: the zone he keeps, the man he covers, or the way to the passer. */
 export function jobShape(p: PlaySim, h: Heading, i: number, place: (i: number) => Ground): Corners {
-  const { defensePlay, on, hashX } = p.setup, job = defensePlay.jobs[i - 11], Z = CONFIG.football.ai.zone;
+  const { defensePlay, on, hashX } = p.setup, job = defensePlay.jobs[i - TEAM_SIZE],Z = CONFIG.football.ai.zone;
   if (!job) return [];
   if (job.kind !== "zone") return strong(lineTo(place(i), place(job.kind === "man" ? job.slot : 0), job.kind === "man"));
   const at: Flat = { x: job.x * YARD + (job.z >= Z.deepYd ? 0 : hashX * Z.shift), z: (on + job.z) * YARD }, r = job.r * YARD; // as guard() in footballAi.ts: short areas move over with the ball

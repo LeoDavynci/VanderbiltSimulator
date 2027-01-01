@@ -2881,7 +2881,8 @@ export const CONFIG = {
   // Football against the SEC at FirstBank Stadium (docs/plans/football.md). One block for each file, each with one owner.
   football: {
     // src/modes/footballRules.ts. on: yards from the offense's own goal line. twoPointFrom, onlyTriesFrom: which overtime the one point kick is gone from, and the drives.
-    rules: { quarterSec: 120, timeouts: 3, driveOn: 25, touchbackOn: 20, tryOn: 97, overtimeOn: 75, twoPointFrom: 2, onlyTriesFrom: 3, kickBack: 7, endZone: 10 },
+    // onside: kicked from onsideOn. WinOn, LoseOn: where the next drive starts for the kicking team when it gets the ball, and for the other team when it does not. GoodOdds, MissOdds: to get it with the needle in the zone, and outside it.
+    rules: { quarterSec: 120, timeouts: 3, driveOn: 25, touchbackOn: 20, tryOn: 97, overtimeOn: 75, twoPointFrom: 2, onlyTriesFrom: 3, kickBack: 7, endZone: 10, onsideOn: 35, onsideWinOn: 45, onsideLoseOn: 55, onsideGoodOdds: 0.45, onsideMissOdds: 0.1, onsideMeterYards: 30, onsideBehind: 4, onsideClockSec: 90 },
     // src/sim/footballMatch.ts, and the play calls in src/sim/footballCalls.ts. Seconds.
     match: {
       stepSec: 1 / 60, skipSteps: 900, // steps of a skipped drive done in one frame at most
@@ -2893,42 +2894,42 @@ export const CONFIG = {
       aim: { sec: [0.17, 0.09] as const, by: { easy: 1.35, normal: 1, hard: 0.8 } },
       punt: { yards: [32, 46] as const, spread: 5, min: 15, sec: 5 }, // after the return, for a kicker rated 0 and 99
       calls: {
-        cards: 6, puntTo: 70, kickYards: 62, lastKickSec: 12, // punt from no closer than this, the longest field goal offered, and on any down with this little left in a half
+        cards: 4, puntTo: 70, kickYards: 62, lastKickSec: 12, // punt from no closer than this, the longest field goal offered, and on any down with this little left in a half
         lateSec: 45, halfSec: 25, shortYards: 2, longYards: 7, nearYards: 12, // what the AI calls late in the game and in the half, short, long, and near the goal
-        slots: ["run", "short", "deep", "short", "run", "trick"] as const, nearSlots: ["run", "short", "trick", "short", "run", "run"] as const,
-        // The six defenses dealt, by kind, for what kind of down it is.
+        slots: ["run", "short", "deep", "trick"] as const, nearSlots: ["run", "short", "trick", "short"] as const,
+        // The four defenses dealt, by kind, for what kind of down it is.
         defense: {
-          normal: ["zone", "zone", "man", "blitz", "blitz", "run"], short: ["run", "blitz", "blitz", "man", "man", "zone"], long: ["deep", "zone", "zone", "man", "man", "blitz"],
-          hurry: ["deep", "zone", "zone", "zone", "man", "blitz"], milk: ["run", "blitz", "blitz", "man", "man", "zone"],
+          normal: ["zone", "man", "blitz", "run"], short: ["run", "blitz", "man", "zone"], long: ["deep", "zone", "man", "blitz"],
+          hurry: ["deep", "zone", "man", "blitz"], milk: ["run", "blitz", "man", "zone"],
         } as const,
         mix: { // how often the AI picks each kind
           normal: { run: 5, short: 4, deep: 2, trick: 1 }, short: { run: 7, short: 3, deep: 0.5, trick: 0.7 }, long: { run: 1, short: 4, deep: 4, trick: 1 },
           hurry: { run: 0.3, short: 4, deep: 4, trick: 0.4 }, milk: { run: 9, short: 1.5, deep: 0.2, trick: 0.1 },
         },
-        rushers: { normal: 0, short: 0.7, long: -0.5, hurry: -0.6, milk: 0.7 }, // above 0 the defense likes to send more than four, below 0 fewer
-        blunder: { easy: 0.4, normal: 0.12, hard: 0 }, // how often it picks any card at all
+        rushers: { normal: 0, short: 0.7, long: -0.5, hurry: -0.6, milk: 0.7 }, // above 0 the defense likes to send more rushers, below 0 fewer
+        blunder: { easy: 0.5, normal: 0.12, hard: 0 }, // how often it picks any card at all
         aiKickYards: 50, goYards: 1.5, goFrom: 45, goFor: { easy: 0.15, normal: 0.35, hard: 0.6 }, // 4th down: its longest field goal, and how often it goes for it when that short, past that line
         // What a coach learns from the playbook: yards each defense gives up to each play, a pick counted as 30 lost. adapt: how much the AI goes by it against the last few plays (memory) it saw.
         memory: 6, adapt: { easy: 0, normal: 0.2, hard: 0.8 }, answer: { easy: 0, normal: 2.4, hard: 2.4 }, chance: 3, // answer: the same for an offense that meets one defense more than chance times among them
         gives: {
-          inside: { cover2: 5.5, cover3: 6.2, man: 5.3, blitz: 3.6, goalLine: 6.0, prevent: 8.6, fireZone: 6.2, edgeBlitz: 8.4, twoMan: 5.4, quarters: 4.6 },
-          outside: { cover2: 5.7, cover3: 2.7, man: 14.6, blitz: 1.9, goalLine: 0.8, prevent: 2.4, fireZone: 3.8, edgeBlitz: 9.8, twoMan: 9.5, quarters: 0.2 },
-          draw: { cover2: 6.8, cover3: 6.8, man: 4.8, blitz: 4.7, goalLine: 5.0, prevent: 6.9, fireZone: 4.6, edgeBlitz: 4.0, twoMan: 5.0, quarters: 8.6 },
-          slants: { cover2: 8.4, cover3: 7.8, man: 8.7, blitz: 6.4, goalLine: 7.5, prevent: 6.4, fireZone: 6.0, edgeBlitz: 7.6, twoMan: 7.1, quarters: 8.3 },
-          curls: { cover2: 6.2, cover3: 8.9, man: 7.4, blitz: 4.8, goalLine: 5.4, prevent: 8.2, fireZone: 9.7, edgeBlitz: 4.7, twoMan: 5.0, quarters: 8.5 },
-          screen: { cover2: 5.8, cover3: 5.5, man: 3.9, blitz: 4.7, goalLine: 6.2, prevent: 6.7, fireZone: 6.7, edgeBlitz: 3.3, twoMan: 3.7, quarters: 5.9 },
-          crossers: { cover2: 5.7, cover3: 6.4, man: 13.1, blitz: 8.4, goalLine: 7.9, prevent: 6.5, fireZone: 7.1, edgeBlitz: 12.8, twoMan: 9.5, quarters: 7.0 },
-          verticals: { cover2: 5.4, cover3: 3.2, man: 3.8, blitz: -0.0, goalLine: -1.8, prevent: 7.6, fireZone: 3.4, edgeBlitz: -1.5, twoMan: 2.4, quarters: 4.4 },
-          postCorner: { cover2: 7.7, cover3: 7.2, man: 9.5, blitz: 2.9, goalLine: 2.0, prevent: 8.9, fireZone: 8.8, edgeBlitz: 7.2, twoMan: 7.5, quarters: 9.6 },
-          flood: { cover2: 6.6, cover3: 4.9, man: 5.2, blitz: 0.9, goalLine: 1.0, prevent: 4.3, fireZone: 6.0, edgeBlitz: 1.4, twoMan: 4.4, quarters: 4.7 },
-          endAround: { cover2: 2.6, cover3: 3.0, man: 5.5, blitz: 6.5, goalLine: 14.5, prevent: 6.0, fireZone: 2.0, edgeBlitz: 11.8, twoMan: 9.4, quarters: 2.7 },
-          reverse: { cover2: -0.1, cover3: 3.4, man: 2.9, blitz: 0.5, goalLine: 2.7, prevent: 3.3, fireZone: 0.4, edgeBlitz: -5.6, twoMan: 0.4, quarters: 1.5 },
+          inside: { cover2: 11.1, cover3: 3.6, man: 2.2, blitz: 16.2, goalLine: 4.7, prevent: 19.7, fireZone: 4.8, edgeBlitz: 4.4, twoMan: 10.6, quarters: 2.7 },
+          outside: { cover2: 5.0, cover3: 8.5, man: 17.7, blitz: 3.0, goalLine: 20.6, prevent: 11.7, fireZone: 20.2, edgeBlitz: 2.1, twoMan: 10.7, quarters: 9.0 },
+          draw: { cover2: 5.9, cover3: 9.9, man: 8.0, blitz: -0.3, goalLine: 2.8, prevent: 12.4, fireZone: 17.2, edgeBlitz: 1.4, twoMan: 13.3, quarters: 7.3 },
+          slants: { cover2: 12.8, cover3: 13.1, man: 13.2, blitz: 13.5, goalLine: 15.5, prevent: 15.7, fireZone: 11.4, edgeBlitz: 12.2, twoMan: 11.1, quarters: 9.9 },
+          curls: { cover2: 12.4, cover3: 10.8, man: 7.9, blitz: 9.2, goalLine: 5.6, prevent: 9.5, fireZone: 8.9, edgeBlitz: 7.8, twoMan: 5.9, quarters: 12.4 },
+          screen: { cover2: 6.0, cover3: 8.2, man: 2.7, blitz: 3.9, goalLine: 4.5, prevent: 10.4, fireZone: 14.6, edgeBlitz: 2.6, twoMan: 2.1, quarters: 12.7 },
+          crossers: { cover2: 8.2, cover3: 18.4, man: 7.0, blitz: 9.2, goalLine: 4.9, prevent: 12.9, fireZone: 11.5, edgeBlitz: 11.6, twoMan: 5.4, quarters: 16.5 },
+          verticals: { cover2: 14.3, cover3: 9.0, man: 8.6, blitz: 1.7, goalLine: 2.5, prevent: 11.5, fireZone: 9.1, edgeBlitz: 2.1, twoMan: 4.8, quarters: 13.0 },
+          postCorner: { cover2: 16.4, cover3: 15.8, man: 12.6, blitz: 3.0, goalLine: 4.1, prevent: 17.0, fireZone: 16.4, edgeBlitz: 4.3, twoMan: 6.8, quarters: 15.4 },
+          flood: { cover2: 11.5, cover3: 7.9, man: 11.6, blitz: 0.4, goalLine: 1.8, prevent: 10.6, fireZone: 6.5, edgeBlitz: 4.4, twoMan: 13.5, quarters: 7.6 },
+          endAround: { cover2: 12.4, cover3: 8.9, man: 15.4, blitz: 4.0, goalLine: 3.7, prevent: 9.3, fireZone: 8.6, edgeBlitz: 2.2, twoMan: 10.2, quarters: 12.2 },
+          reverse: { cover2: 8.7, cover3: 7.4, man: 8.6, blitz: 12.6, goalLine: 8.3, prevent: 9.1, fireZone: 4.3, edgeBlitz: 13.3, twoMan: 6.3, quarters: 10.9 },
         },
         goForTwo: [-10, -5, -2, 1, 5] as readonly number[], // points ahead after a late touchdown when two is worth trying
       },
     },
     pose: {
-      releaseSec: 0.24, windSec: 0.125, followSec: 0.41, blendSec: 0.14, jointRate: 21, stepMps: 2, scrambleMps: 5.8,
+      releaseSec: 0.12, windSec: 0.06, followSec: 0.41, blendSec: 0.14, jointRate: 21, stepMps: 2, scrambleMps: 5.8,
       // Set feet: hip drop, fore and aft stagger, leg splay. Arm angles in the torso frame.
       receiver: { depth: 0.115, stagger: 0.245, wide: 0.08 },
       linebacker: { depth: 0.15, stagger: 0.09, wide: 0.23 },
@@ -2973,17 +2974,17 @@ export const CONFIG = {
     },
     // src/sim/footballSim.ts. Meters, seconds, radians. A rating of par is an average player at his position: ratings only move a man off the numbers of his position, and k are how much one rating point is worth.
     sim: {
-      rankEdge: 2.5, // points of rating the league's first is over par, and its last under it
+      rankEdge: 2.5, vandyPlayRank: 7, // points of rating the league's first is over par, and its last under it. vandyPlayRank: displayed #16, plays like an upper-middle team
       stepSec: 1 / 60, frameSec: 0.25, maxSec: 15, par: 75, halfW: 24.38, back: 9.144, // frameSec: the most one step() catches up. back: how deep an end zone is
       top: { QB: 7.7, RB: 8.7, WR: 9, TE: 8, OL: 7, DL: 7.4, LB: 8, CB: 9, S: 8.8, K: 7 }, accel: { QB: 8, RB: 11, WR: 9.5, TE: 8, OL: 6.5, DL: 7, LB: 8.5, CB: 9.5, S: 9, K: 7 },
       radius: { QB: 0.38, RB: 0.38, WR: 0.36, TE: 0.42, OL: 0.46, DL: 0.46, LB: 0.42, CB: 0.36, S: 0.38, K: 0.36 }, topPer: 0.022, accelPer: 0.02,
       brake: 14, fade: 0.8, startLuck: 0.12, turn: 10, cruise: 0.9, effort: 0.96, // brake: to slow down or cut. fade: how much of the push is gone at top speed. startLuck: how much quicker or slower off the mark a man is from one play to the next. cruise: a controlled player who is not sprinting. effort: everybody else flat out
       pushMax: 0.05, pushTurf: 0.5, drainSec: 3.6, restSec: 9, carryBrake: [14, 9.5], // pushMax: the most two bodies are moved apart in a step. drainSec, restSec: a full sprint, and getting it back. carryBrake: brake for whoever runs with the ball, slow and flat out: a cut at full speed is a wide one
-      snapSec: 0.28, releaseSec: 0.24, // the ball gets to the quarterback, and leaves his hand this long after the throw starts
+      snapSec: 0.28, releaseSec: 0.12, // the ball gets to the quarterback, and leaves his hand this long after the throw starts
       act: { throw: 0.6, handoff: 0.4, catch: 0.5, drop: 0.9, swat: 0.6, juke: 0.35, stiffArm: 0.5, dive: 0.5, tackle: 0.5, down: 1.5 }, // how long each moment lasts
       hopSec: 0.55, hopH: 0.55, reachSec: 0.3, // a jump, and how long before the ball the hands go up
       // pass, run, fill, open: the shortest and longest a block holds: for the quarterback, on a lineman and on anyone behind the line in a run, and out in the field. again: share of that against a rusher who is loose after againFrom sec. drift: m/s a pair moves. part: how much of a run block goes sideways, to open the hole, ahead: straight on. front: how far from behind a block may come. outside: how much sooner a rusher is loose when the quarterback runs around his side, rushed: the same for all of them when a runner sprints behind the line.
-      block: { reach: 1.05, hold: 0.92, lose: 1.7, beatenSec: 1.3, pass: [0.35, 4.4], run: [1.25, 3.7], fill: [0.62, 2.3], again: 0.3, againFrom: 1.2, open: [0.5, 1.5], k: 0.011, passDrift: 1, runDrift: 1.3, part: 0.55, driftK: 0.012, around: 0.35, ahead: 0.4, driftMin: 0.05, holeM: 1.5, stick: 5, front: 0.35, outside: 4, rushed: 1.8 },
+      block: { reach: 1.05, hold: 0.92, lose: 1.7, beatenSec: 1.3, pass: [2.2, 5.5], run: [1.25, 3.7], fill: [0.62, 2.3], again: 0.3, againFrom: 1.2, open: [0.5, 1.5], k: 0.011, passDrift: 1, runDrift: 1.3, part: 0.55, driftK: 0.012, around: 0.35, ahead: 0.4, driftMin: 0.05, holeM: 1.5, stick: 5, front: 0.35, outside: 1.8, rushed: 1.8 },
       backShade: 3, // yards outside a back that the man who has him lines up
       lineUp: { front: 0.8, back: 2 }, // before the snap a person may walk a lineman, and anyone else, this close to the line: nobody blocks a man who starts right on it
       swapCos: 0.5, // how close to the held direction a teammate has to be
@@ -2992,7 +2993,7 @@ export const CONFIG = {
       slip: { beaten: 0.55, mesh: 0.4 }, bump: 0.3, lunge: { aimM: 3, lead: 0.15, dive: 1.12, hit: 0.7, turn: 0.6 }, // slip: share of two bodies' width a man past his block, and a runner by the quarterback, need. bump: speed lost in running into someone. lunge: at a runner this close, where he will be in lead sec, at a share of top speed
       // Handoffs. drawSec: how long a draw looks like a pass.
       mesh: { reach: 1.3, sec: 0.42, drawSec: 0.7 },
-      pass: { g: 9.81, fromY: 2.05, catchY: 1.45, lob: 13.5, bullet: 23, lobSec: 0.42, lead: 2.6, leadPer: 0.05, minSec: 0.28, awaySec: 1.2, awayM: 4, awayUp: 0.5 }, // awaySec, awayM, awayUp: one thrown away is in the air this long, lands this far out, and this far upfield for each meter it goes across
+      pass: { g: 9.81, fromY: 2.05, catchY: 1.45, lob: 22, bullet: 24, lobSec: 0.04, lead: 2.6, leadPer: 0.05, minSec: 0.28, awaySec: 1.2, awayM: 4, awayUp: 0.5 }, // awaySec, awayM, awayUp: one thrown away is in the air this long, lands this far out, and this far upfield for each meter it goes across
       // How far off a throw may land: base, more per meter and meter squared, with a rusher within pressM, for each m/s he runs, and for a bullet.
       error: { base: 0.22, perM: 0.03, long: 0.0009, pressure: 0.55, pressM: 2.6, move: 0.06, bullet: 0.12, k: 0.016 },
       // Odds when the ball arrives. contest: what a defender takes off a catch. idle, catch, swat: his share of that and of a pick with his hands down, going for the ball, and knocking it away. pick: interceptions, more when he is nearer than the receiver, fewer when he is farther, most when he is alone. mine: meters the receiver it was thrown to is better placed by.
@@ -3010,7 +3011,7 @@ export const CONFIG = {
     // src/sim/footballAi.ts: how everyone without a person thinks.
     ai: {
       every: 3, arrive: 3.5, react: 0.3, reactPer: 0.004, reactSpread: 0.08, // every: steps between choices of who to block, where to run and whom to throw to
-      skill: { easy: { react: 1.6, error: 1.75, eye: 0.42, pace: 1.35, shed: 0, learn: 0, sense: 0, away: -9 }, normal: { react: 1.15, error: 1.15, eye: 0.2, pace: 1.1, shed: 0.35, learn: 0.5, sense: 0.7, away: -0.45 }, mates: { react: 1, error: 1, eye: 0.14, pace: 1, shed: 0.35, learn: 0.5, sense: 0.7, away: -0.45 }, hard: { react: 0.9, error: 0.68, eye: 0.02, pace: 0.9, shed: 0.4, learn: 0.5, sense: 0.7, away: -0.25 } }, // mates: whoever plays with a person, at any difficulty. eye: seconds the quarterback misjudges how open a man is by. pace: how long he takes over it. shed: tries a second to get off a block. learn: share of his reaction time a defender saves against a play he knows. sense: how much a quarterback goes by a defense he knows, and feels its rushers coming. away: out of time, he throws it away when nobody is open by this many seconds
+      skill: { easy: { react: 2.0, error: 2.35, eye: 0.58, pace: 1.6, shed: 0, learn: 0, sense: 0, away: -9 }, normal: { react: 1.15, error: 1.15, eye: 0.2, pace: 1.1, shed: 0.35, learn: 0.5, sense: 0.7, away: -0.45 }, mates: { react: 1, error: 1, eye: 0.14, pace: 1, shed: 0.35, learn: 0.5, sense: 0.7, away: -0.45 }, hard: { react: 0.5, error: 0.68, eye: 0.02, pace: 0.9, shed: 0.4, learn: 0.9, sense: 0.7, away: -0.25 } }, // mates: whoever plays with a person, at any difficulty. eye: seconds the quarterback misjudges how open a man is by. pace: how long he takes over it. shed: tries a second to get off a block. learn: share of his reaction time a defender saves against a play he knows. sense: how much a quarterback goes by a defense he knows, and feels its rushers coming. away: out of time, he throws it away when nobody is open by this many seconds
       learn: { free: 1, full: 2 }, // a play among the last few this often is still new, and this many more and they know it
       hands: { sec: 0.26, tight: 1.1, better: 3 }, // how a receiver takes it is settled this long before: a defender this close at the end is tight, and he goes up over one he is this many points better than
       cutSec: 0.8, extendYd: 45, farLegYd: 5, // a cut is remembered this long. A route whose last leg is longer than farLegYd goes on that way
@@ -3019,9 +3020,9 @@ export const CONFIG = {
       // coming: a man who should cover but goes at the quarterback this fast, m/s, gets a blocker, from as far as wide
       pocket: { back: 1.5, squeeze: 0.88, area: 4.6, help: 2.6, coming: 3.5, wide: 4.9 }, lead: { area: 6.5, wide: 14, ahead: 5 },
       pursue: { deep: 0.18, deepMax: 3, wide: 0.22, wideMax: 2.6, wideFrom: 4, apart: 1.3, squareM: 4.5, square: 0.72 },
-      air: { extra: 3, rally: 1.5, rallyEffort: 0.95, jumpSec: 0.24, jumpM: 1.5, pickM: 0.2, laneSec: 0.22, guessSec: 0.6 }, // guessSec: how far ahead of a receiver they break while the arm is still going back
-      // The back when he goes out for a pass: over meters past him (give: more of it from a deep zone, by the yard), at least line past the line. A quarterback running with it: outside the box, or there in read sec, a blocker cannot hold the end and the first man comes. near: meters from the line, the same way, for the second.
-      back: { over: 1.2, give: 0.25, lead: 0.6, line: 1.2, wide: 2.6, near: 3 }, edge: { box: 3.6, read: 0.35, lead: 0.7, near: 3.5, spare: 3 },
+      air: { extra: 3, rally: 1.5, rallyEffort: 0.95, jumpSec: 0.24, jumpM: 1.5, pickM: 0.2, laneSec: 0.22, guessSec: 0.15 }, // guessSec: how far ahead of a receiver they break while the arm is still going back
+      // The back when he goes out for a pass: over meters past him (give: more of it from a deep zone, by the yard), at least line past the line. A quarterback running with it: outside the box, or there in read sec, a blocker cannot hold the end and the first man comes. near: meters from the line, the same way, for the second, man: for one with a receiver to cover. hard: the same against a team on hard.
+      back: { over: 1.2, give: 0.25, lead: 0.6, line: 1.2, wide: 2.6, near: 3 }, edge: { box: 3.6, read: 0.35, lead: 0.7, near: 3.5, man: 3.5, spare: 3, hard: { lead: 1.1, near: 7, man: 5.5 } },
       // need: seconds a receiver has to be open by, less as time runs out (needLate) or with a rusher near (press). perM, brave: what a long throw is worth. dump: a rusher this near and it goes to the best there is. feel: how much of those distances he notices, by play. extraM: the same for a man who left his cover to come after him.
       qb: { drop: 6.4, quickDrop: 5.6, underDrop: 1.4, first: 1.1, quick: 0.8, read: 0.5, late: 3.6, need: 0.4, needLate: -0.05, press: -0.2, pressM: 3, blitzM: 6.5, extraM: 9, blitzSec: 1.7, perM: 0.016, enough: 0.45, brave: 0.007, lane: 0.3, slideM: 3.6, slide: 0.75, scramSec: 2.8, scramM: 2.3, scramLane: 5.5, giveUpSec: 4.4, dumpM: 2.1, dumpBlitzM: 4.3, feel: [0.3, 1.1] },
       runner: { burst: 0.3, turns: [0, 0.3, -0.3, 0.65, -0.65, 1.05, -1.05, 1.5, -1.5], looks: [1.4, 3.2, 5.5], weights: [0.95, 0.6, 0.3], forward: 1.8, near: 1.2, held: 0.6, soft: 1.1, keep: 0.4, edge: 1.2, edgeCost: 1.6, mates: 0.35, jukeM: 2.1, jukeRate: 2.2, stiffM: 1.35, stiffRate: 2, diveM: 1.6 },
@@ -3044,7 +3045,7 @@ export const CONFIG = {
     game: {
       ring: { color: [0.75, 1, 0.2], height: 2.4, radius: 4, farWidth: 0, sink: 0.2 }, // the lime ring at midfield
       stepHz: 60, maxSteps: 8,
-      bulletSec: 0.5, lobSec: 0.12, // a throw key held this long is a full bullet, and let go before this a lob
+      bulletSec: 0, lobSec: 0, // unused once footballKeys.ts throws on the press: there is no holding a key for power. Never divide by their difference
       snapWaitSec: 2.6, snapM: 0.8, // the snap waits at most this long until everyone is this near their place
       moodSec: 1.5, scoreMoodSec: 2.9, // glad or sorry after the whistle before they head for the next line up
       walk: { slow: 1.7, fast: 8.2, closeSec: 0.85, hurrySec: 0.6, wholeSec: 3.4, near: 0.25, accel: 9, turn: 9, apart: 0.75, farM: 42 }, // wholeSec: the longest way takes no longer than about this. farM: further than this they are simply there
@@ -3106,7 +3107,7 @@ export const CONFIG = {
         react: {
           air: 0.6, longCatch: 0.7, turnover: 0.9, drop: 0.35, swat: 0.4, hit: 0.45, bigGain: 0.65,
           gain: 0, loss: 0.3, firstDown: 0.4, incomplete: 0.2, sack: 0.65, touchdown: 1, fieldGoal: 0.7, missed: 0.7, extraPoint: 0.35, twoPoint: 0.75, tryFailed: 0.5,
-          safety: 0.9, interception: 0.8, fumble: 0.8, downs: 0.8, punt: 0.25, touchback: 0.25,
+          safety: 0.9, interception: 0.8, fumble: 0.8, downs: 0.8, punt: 0.25, touchback: 0.25, onsideRecovered: 0.9, onsideFailed: 0.5,
         },
       },
     },
