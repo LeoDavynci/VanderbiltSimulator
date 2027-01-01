@@ -3,16 +3,17 @@ import { gameRoster, SEC_TEAMS } from "../../shared/secTeams";
 import { CONFIG } from "../../src/core/config";
 import { readFootball } from "../../src/core/save";
 import { attacks } from "../../src/modes/footballRules";
-import { BODIES, FootballBodies } from "../../src/sim/footballBodies";
+import { BODIES, FootballBodies, SQUAD } from "../../src/sim/footballBodies";
 import { FootballMatch } from "../../src/sim/footballMatch";
-import { IDLE_PAD, YARD, type Pad } from "../../src/sim/footballTypes";
+import { FIELD_PLAYERS, IDLE_PAD, TEAM_SIZE, toSevenRoster, YARD, type Pad } from "../../src/sim/footballTypes";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
 import { FootballSim } from "../../src/sim/footballSim";
-import { FIELD_M, POSTS_M, toGround, wrap } from "../../src/sim/footballView";
+import { FIELD_M, lookRig, moveRig, newRig, POSTS_M, toGround, wrap } from "../../src/sim/footballView";
 import { puntAt } from "../../src/systems/footballField";
 import { recordGame } from "../../src/systems/footballGame";
-import { FootballKeys, powerOf, type KeysNow } from "../../src/systems/footballKeys";
+import { FootballKeys, type KeysNow } from "../../src/systems/footballKeys";
 import { jobShape, lineTo, playShape } from "../../src/systems/footballMarks";
+import { tutorialPause } from "../../src/systems/footballPlay";
 import { inStadium } from "../../src/systems/stadiumOnly";
 
 const DT = 1 / 60, G = CONFIG.football.game;
@@ -24,6 +25,9 @@ class Keys {
 }
 const now = (more: Partial<KeysNow>): KeysNow => ({ on: "live", attack: true, passing: true, ready: true, cards: 0, needle: 0, ...more });
 const ahead = (r: number, f: number): { mx: number; mz: number } => ({ mx: r, mz: f });
+
+/** A team as the game fields it: seven a side. */
+const seven = (id: Parameters<typeof gameRoster>[0]) => toSevenRoster(gameRoster(id));
 
 describe("the keys", () => {
   it("keeps a press until a step takes it, and gives it to one step only", () => {
@@ -43,23 +47,22 @@ describe("the keys", () => {
       expect(k.take()[what]).toBe(true); expect(k.take()[what]).toBe(false);
     }
   });
-  it("throws when the key is let go: a tap is a lob, half a second a bullet", () => {
-    const power = (sec: number): Pad => {
+  it("throws a bullet the moment key 1, 2 or 3 goes down, once, and on no other number", () => {
+    for (const [code, to] of [["Digit1", 0], ["Digit2", 1], ["Numpad3", 2]] as const) {
       const keys = new Keys(), k = new FootballKeys();
-      k.read(keys, now({}), ahead, DT);
-      keys.press("Digit3");
-      for (let t = 0; t < sec; t += DT) { k.read(keys, now({}), ahead, DT); expect(k.take().throwTo).toBe(-1); }
-      expect(k.held?.key).toBe(2);
-      keys.down.clear();
-      k.read(keys, now({}), ahead, DT);
-      return k.take();
-    };
-    expect(power(0.02)).toMatchObject({ throwTo: 2, power: 0 });
-    expect(power(0.7)).toMatchObject({ throwTo: 2, power: 1 });
-    expect(powerOf(G.bulletSec)).toBe(1);
-    const keys = new Keys(), k = new FootballKeys(); // down and up between two frames
-    k.read(keys, now({}), ahead, DT); keys.taps.add("Digit1"); k.read(keys, now({}), ahead, DT);
-    expect(k.take()).toMatchObject({ throwTo: 0, power: 0 });
+      k.read(keys, now({}), ahead, DT); keys.press(code); k.read(keys, now({}), ahead, DT);
+      expect(k.take()).toMatchObject({ throwTo: to, power: 1 });
+      expect(k.held).toBeNull();
+      k.read(keys, now({}), ahead, DT); // still down
+      expect(k.take().throwTo).toBe(-1);
+      keys.down.clear(); k.read(keys, now({}), ahead, DT); // let go
+      expect(k.take().throwTo).toBe(-1);
+    }
+    for (const code of ["Digit4", "Digit5"]) {
+      const keys = new Keys(), k = new FootballKeys();
+      k.read(keys, now({}), ahead, DT); keys.press(code); k.read(keys, now({}), ahead, DT);
+      expect(k.take().throwTo, code).toBe(-1);
+    }
   });
   it("does not carry a press into what comes next: the 2 that picked a play is no throw", () => {
     const keys = new Keys(), k = new FootballKeys();
@@ -97,7 +100,7 @@ describe("the keys", () => {
 describe("the players on the ground", () => {
   /** A few minutes of the AI against itself, with everyone drawn the way the game does it. */
   function watch(seed: number, sec: number, each: (b: FootballBodies, before: readonly { e: number; n: number; shown: boolean }[], m: FootballMatch, placed: boolean) => void): void {
-    const m = new FootballMatch({ teams: ["vanderbilt", "georgia"], rosters: [gameRoster("vanderbilt"), gameRoster("georgia")], difficulty: "normal", human: [false, false], seed }), b = new FootballBodies();
+    const m = new FootballMatch({ teams: ["vanderbilt", "georgia"], rosters: [seven("vanderbilt"), seven("georgia")], difficulty: "normal", human: [false, false], seed }), b = new FootballBodies();
     b.place(m.state);
     let free = false, t = 0, phase = m.phase, kick: { s: FootballMatch["state"]; h: 1 | -1; spot: { x: number; z: number }; look: number } | null = null, quarter = m.state.quarter;
     for (let i = 0; i < sec * 60; i++) {
@@ -141,10 +144,10 @@ describe("the players on the ground", () => {
       live = on;
     });
     expect(snaps).toBeGreaterThan(6);
-    expect(late).toBeLessThanOrEqual(2); // after a turnover the other eleven have to come on
+    expect(late).toBeLessThanOrEqual(2); // after a turnover the other seven have to come on
   });
   it("glide between the snapshots of a friend's game, with your own man ahead of the news", () => {
-    const make = (): FootballSim => new FootballSim({ offense: 0, on: 40, hashX: 0, rosters: [gameRoster("vanderbilt"), gameRoster("lsu")], offensePlay: OFFENSE_PLAYS[0]!, defensePlay: DEFENSE_PLAYS[0]!, difficulty: "normal", human: [true, true], seed: 4 });
+    const make = (): FootballSim => new FootballSim({ offense: 0, on: 40, hashX: 0, rosters: [seven("vanderbilt"), seven("lsu")], offensePlay: OFFENSE_PLAYS[0]!, defensePlay: DEFENSE_PLAYS[0]!, difficulty: "normal", human: [true, true], seed: 4 });
     const host = make(), guest = make(), b = new FootballBodies(), pad: Pad = { ...IDLE_PAD, mz: 1 }, ease = CONFIG.football.net.easeSec;
     let left = 0, age = 0, alpha = 0, fastest = 0;
     b.follow(guest, 1, 1, 60); // everyone on from the benches
@@ -169,10 +172,11 @@ describe("the players on the ground", () => {
     expect(me.n).toBeCloseTo(toGround(1, guest.players[0]!).n);
   });
   it("start out on either side of the ball, facing each other", () => {
-    const m = new FootballMatch({ teams: ["vanderbilt", "auburn"], rosters: [gameRoster("vanderbilt"), gameRoster("auburn")], difficulty: "easy", human: [true, false], seed: 1 }), b = new FootballBodies();
+    const m = new FootballMatch({ teams: ["vanderbilt", "auburn"], rosters: [seven("vanderbilt"), seven("auburn")], difficulty: "easy", human: [true, false], seed: 1 }), b = new FootballBodies();
     b.place(m.state);
     const up = b.all.filter((p) => p.shown), h = attacks(m.state), ball = h > 0 ? m.state.on * YARD : FIELD_M - m.state.on * YARD;
-    expect(up).toHaveLength(22);
+    expect(up).toHaveLength(FIELD_PLAYERS);
+    expect([TEAM_SIZE, FIELD_PLAYERS, SQUAD, BODIES]).toEqual([7, 14, 15, 30]);
     for (const p of up) { const behind = (p.n - ball) * h < 0; expect(Math.abs(wrap(p.yaw - (behind === h > 0 ? 0 : Math.PI)))).toBeLessThan(1e-6); }
   });
 });
@@ -193,12 +197,12 @@ describe("the marks on the turf", () => {
   });
   it("say every job of every defense, both ways up the field", () => {
     for (const defensePlay of DEFENSE_PLAYS) for (const h of [1, -1] as const) {
-      const p = new FootballSim({ offense: 1, on: 40, hashX: 5, rosters: [gameRoster("vanderbilt"), gameRoster("lsu")], offensePlay: OFFENSE_PLAYS[0]!, defensePlay, difficulty: "normal", human: [true, false], seed: 2 });
+      const p = new FootballSim({ offense: 1, on: 40, hashX: 5, rosters: [seven("vanderbilt"), seven("lsu")], offensePlay: OFFENSE_PLAYS[0]!, defensePlay, difficulty: "normal", human: [true, false], seed: 2 });
       const at = (i: number): { e: number; n: number } => toGround(h, p.players[i]!);
       defensePlay.jobs.forEach((job, k) => {
-        const c = jobShape(p, h, 11 + k, at);
+        const c = jobShape(p, h, TEAM_SIZE + k, at);
         expect(c.every(Number.isFinite)).toBe(true);
-        const to = at(job.kind === "man" ? job.slot : 0), me = at(11 + k);
+        const to = at(job.kind === "man" ? job.slot : 0), me = at(TEAM_SIZE + k);
         if (job.kind === "zone" || Math.hypot(to.e - me.e, to.n - me.n) > 3) expect(c.length).toBeGreaterThan(0); // closer than that he can see it himself
         if (job.kind === "zone") expect(Math.max(...c.filter((_, i) => i % 2 === 0)) - Math.min(...c.filter((_, i) => i % 2 === 0))).toBeCloseTo(2 * job.r * YARD, 1);
       });
@@ -210,7 +214,7 @@ describe("the marks on the turf", () => {
 describe("the called play on the turf", () => {
   it("shows a way for everyone who runs a route and for the runner, on the field", () => {
     for (const offensePlay of OFFENSE_PLAYS) for (const h of [1, -1] as const) for (const on of [4, 97]) {
-      const p = new FootballSim({ offense: 0, on, hashX: -5, rosters: [gameRoster("vanderbilt"), gameRoster("lsu")], offensePlay, defensePlay: DEFENSE_PLAYS[0]!, difficulty: "normal", human: [true, false], seed: 2 });
+      const p = new FootballSim({ offense: 0, on, hashX: -5, rosters: [seven("vanderbilt"), seven("lsu")], offensePlay, defensePlay: DEFENSE_PLAYS[0]!, difficulty: "normal", human: [true, false], seed: 2 });
       const { routes, carry } = playShape(p, h), kinds = offensePlay.jobs.map((j) => j.kind as string);
       expect(routes.length > 0, offensePlay.id).toBe(kinds.includes("route")); expect(carry.length > 0, offensePlay.id).toBe(kinds.includes("carry"));
       [...routes, ...carry].forEach((v, i) => { if (i % 2) { expect(v).toBeGreaterThan(-POSTS_M - 1); expect(v).toBeLessThan(FIELD_M + POSTS_M + 1); } else expect(Math.abs(v), offensePlay.id).toBeLessThan(25); });
@@ -233,6 +237,25 @@ describe("the record", () => {
     expect(readFootball({ georgia: { wins: 2.7, losses: -4, extra: 1 } })).toEqual({ georgia: { wins: 2, losses: 0 } });
     expect(readFootball(JSON.parse('{"__proto__":{"wins":1},"texas-am":{"wins":1,"losses":2}}'))).toEqual({ "texas-am": { wins: 1, losses: 2 } });
   });
+});
+
+it("pauses only solo tutorials and allows gentle look-around only on live coach tips", () => {
+  expect(tutorialPause(false, false, false)).toEqual({ paused: false, look: false });
+  expect(tutorialPause(false, true, false)).toEqual({ paused: true, look: false });
+  expect(tutorialPause(false, false, true)).toEqual({ paused: true, look: true });
+  expect(tutorialPause(false, true, true)).toEqual({ paused: true, look: false });
+  for (const blocking of [false, true]) {
+    for (const tipPaused of [false, true]) {
+      expect(tutorialPause(true, blocking, tipPaused)).toEqual({ paused: false, look: false });
+    }
+  }
+  const rig = newRig(), shot = { x: 0, z: 30, y: 1.1, yaw: 0, dist: 12, height: 4 };
+  lookRig(rig, 0.2, 0.08);
+  expect(rig.lookYaw).toBeCloseTo(0.2);
+  expect(rig.lookPitch).toBeCloseTo(0.08);
+  moveRig(rig, shot, 1, 0.5, false, false);
+  expect(Math.abs(rig.lookYaw)).toBeLessThan(0.2);
+  expect(Math.abs(rig.lookPitch)).toBeLessThan(0.08);
 });
 
 it("draws the stadium, its ground, the closest buildings as blocks and the sky, and nothing else of campus", () => {

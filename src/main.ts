@@ -327,7 +327,7 @@ void account.start(); // guests carry on; a saved session is restored in the bac
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
-const net = keep(new Net(scene, walker, { url: netUrl, production, markBots: !live, name: guestName, look: save.look, mobile }));
+const net = keep(new Net(scene, walker, { url: netUrl, production, markBots: false, name: guestName, look: save.look, mobile }));
 net.tourSeat = tours.seat;
 let snowballs: Snowballs | undefined;
 let basketball: Basketball | undefined;
@@ -566,7 +566,7 @@ const menus: Menus = keep(new Menus(game.events, save, canvas, {
     };
   },
   get admin() { return account.admin; },
-  markBots: !live,
+  get markBots() { return account.admin; },
   get spawn() { // admins spawn vehicles from the settings
     const t = spawnTargets;
     if (!account.admin || !t) return undefined;

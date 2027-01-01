@@ -43,6 +43,11 @@ function handOver(s: GameState, to: Side, on: number, hashX = 0): GameState {
   return tied(s) ? overtime(s, second) : over(s);
 }
 
+/** Behind late in the game, a team that has just scored may try to keep the ball. Never with no time left to use it. */
+export const shouldOfferOnside = (s: GameState, side: Side): boolean => !s.overtime && s.quarter === 4 && s.clock > 0 && s.score[side] < s.score[other(side)];
+/** After a try or a field goal: the other side's ball, or the choice of an onside kick first. */
+const afterScore = (s: GameState, us: Side): GameState => (shouldOfferOnside(s, us) ? { ...first(s, us, R.onsideOn), stage: "onside" } : handOver(s, other(us), R.driveOn));
+
 /** Ends the quarter when its clock has run out, but never before a try. */
 function settle(s: GameState): GameState {
   if (s.overtime || s.clock > 0 || s.stage !== "scrimmage") return s;
@@ -76,13 +81,20 @@ function afterTry(s: GameState, r: PlayResult): Call {
   const two = r.kind === "down" ? (r.ball === us ? (r.on >= FIELD_YARDS ? us : null) : r.on <= 0 ? them : null) : null; // the defense gets two for running it all the way back
   const points = r.kind === "fieldGoal" && r.good ? { side: us, n: 1 as const } : two === null ? null : { side: two, n: 2 as const };
   const t = points ? plus(s, points.side, points.n) : s;
-  return { state: handOver(t, them, R.driveOn), points, call: !points ? "tryFailed" : points.n === 1 ? "extraPoint" : "twoPoint", gained: 0 };
+  return { state: afterScore(t, us), points, call: !points ? "tryFailed" : points.n === 1 ? "extraPoint" : "twoPoint", gained: 0 };
+}
+
+/** The kick after a score, of a team that had the choice. A punt stands for the ordinary kickoff, a field goal for the onside kick: good when the kicking team got it. */
+export function afterOnside(s: GameState, r: PlayResult): Call {
+  const them = other(s.offense);
+  if (r.kind !== "fieldGoal") return none(handOver(s, them, R.driveOn), "touchback");
+  return r.good ? none(first(s, s.offense, R.onsideWinOn), "onsideRecovered") : none(handOver(s, them, R.onsideLoseOn), "onsideFailed");
 }
 
 function afterPlay(s: GameState, r: PlayResult): Call {
   const us = s.offense, them = other(us);
   if (r.kind === "fieldGoal") {
-    if (r.good) return { state: handOver(plus(s, us, 3), them, R.driveOn), points: { side: us, n: 3 }, call: "fieldGoal", gained: 0 };
+    if (r.good) return { state: afterScore(plus(s, us, 3), us), points: { side: us, n: 3 }, call: "fieldGoal", gained: 0 };
     return none(handOver(s, them, Math.max(R.touchbackOn, FIELD_YARDS - s.on), 0 - s.hashX), "missed");
   }
   if (r.kind === "punt") {
@@ -112,6 +124,7 @@ function afterPlay(s: GameState, r: PlayResult): Call {
 /** What a play did to the game. A quarter that runs out during it ends here, after the play and any try. */
 export function applyResult(s: GameState, r: PlayResult): Ruling {
   if (s.stage === "try") return close(s, afterTry(s, r));
+  if (s.stage === "onside") return close(s, afterOnside(s, r));
   return close(s, afterPlay(s.overtime ? s : { ...s, clock: Math.max(0, s.clock - r.sec) }, r));
 }
 function close(before: GameState, c: Call): Ruling {

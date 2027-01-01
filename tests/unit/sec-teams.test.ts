@@ -161,9 +161,12 @@ describe("the standings", () => {
     expect(teamOf("vanderbilt").rank).toBe(16);
   });
 
-  it("makes a higher team stronger, by the same step each place", () => {
-    const { par, rankEdge } = CONFIG.football.sim, means = [...SEC_TEAMS].sort((a, b) => a.rank - b.rank).map((t) => mean(t.id));
-    means.forEach((m, i) => expect(Math.abs(m - (par + rankEdge * (1 - i / 7.5)))).toBeLessThan(0.4));
+  it("makes a higher team stronger, by the same step each place, with Vanderbilt secretly boosted", () => {
+    const { par, rankEdge, vandyPlayRank } = CONFIG.football.sim;
+    for (const t of SEC_TEAMS) {
+      const rank = t.id === "vanderbilt" ? vandyPlayRank : t.rank;
+      expect(Math.abs(mean(t.id) - (par + rankEdge * (1 - (rank - 1) / 7.5)))).toBeLessThan(0.4);
+    }
   });
 
   it("does not slow a lineman twice, and keeps the people", () => {

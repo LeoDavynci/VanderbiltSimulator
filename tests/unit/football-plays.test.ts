@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { gameRoster, SEC_TEAMS } from "../../shared/secTeams";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
+import { DEFENSE_SLOTS, OFFENSE_SLOTS, RECEIVERS, TEAM_SIZE, toSevenRoster } from "../../src/sim/footballTypes";
 
 const HALF = 53.3 / 2, HASH = 6.7; // yards
 
@@ -13,10 +15,13 @@ describe("the playbook", () => {
   });
 
   it.each(OFFENSE_PLAYS.map((p) => [p.id, p] as const))("%s is a legal formation", (_, p) => {
-    expect(p.line).toHaveLength(11); expect(p.jobs).toHaveLength(11);
-    const on = p.line.map((s, i) => ({ i, x: s[0], z: s[1] })).filter((s) => s.z > -1).sort((a, b) => a.x - b.x);
-    expect(on).toHaveLength(7);
-    for (const end of [on[0]!, on[6]!]) expect(end.i).toBeLessThan(6); // the ends can catch a pass, the five in the middle are the line
+    expect(p.line).toHaveLength(7); expect(p.jobs).toHaveLength(7);
+    const [lt, rt] = [p.line[5]!, p.line[6]!]; // two tackles, on the line with the ball between them
+    expect(lt[0]).toBeLessThan(0); expect(rt[0]).toBeGreaterThan(0);
+    for (const t of [lt, rt]) expect(t[1]).toBeGreaterThan(-1);
+    for (const j of p.jobs.slice(5)) expect(["passBlock", "runBlock"]).toContain(j.kind);
+    for (const r of RECEIVERS) expect(Math.abs(p.line[r]![0])).toBeGreaterThan(rt[0]); // three receivers, all outside the tackles
+    for (const r of RECEIVERS) expect(["route", "runBlock", "carry"]).toContain(p.jobs[r]!.kind);
     p.line.forEach(([x, z], i) => {
       expect(z).toBeLessThan(0); expect(Math.abs(x) + HASH).toBeLessThan(HALF);
       p.line.forEach(([ox, oz], j) => { if (j > i) expect(Math.hypot(x - ox, z - oz)).toBeGreaterThan(0.95); });
@@ -28,18 +33,31 @@ describe("the playbook", () => {
       expect(p.jobs[0]!.kind).toBe("quarterback");
       const runs = p.jobs.filter((j) => j.kind === "carry").length;
       expect(p.reads.length > 0).toBe(runs === 0); // a pass has someone to look for, a run someone to hand it to
-      for (const r of p.reads) expect(p.jobs[r]!.kind).toBe("route");
+      for (const r of p.reads) { expect(RECEIVERS).toContain(r); expect(p.jobs[r]!.kind).toBe("route"); }
     }
   });
 
   it("lines the defense up on its own side with a job for each, and covers every receiver in man", () => {
     for (const p of DEFENSE_PLAYS) {
-      expect(p.line).toHaveLength(11); expect(p.jobs).toHaveLength(11);
+      expect(p.line).toHaveLength(7); expect(p.jobs).toHaveLength(7);
       for (const [, z] of p.line) expect(z).toBeGreaterThan(0.5);
-      expect(p.jobs.filter((j) => j.kind !== "man" && j.kind !== "zone").length).toBeGreaterThanOrEqual(4);
+      expect(p.jobs.filter((j) => j.kind !== "man" && j.kind !== "zone").length).toBeGreaterThanOrEqual(2);
+      const men = p.jobs.flatMap((j) => (j.kind === "man" ? [j.slot] : []));
+      expect(new Set(men).size, p.id).toBe(men.length); // nobody is doubled
+      for (const m of men) expect([1, 2, 3, 4], p.id).toContain(m); // the back or a receiver
     }
-    for (const id of ["blitz", "goalLine", "edgeBlitz", "twoMan"]) expect(DEFENSE_PLAYS.find((p) => p.id === id)!.jobs.flatMap((j) => (j.kind === "man" ? [j.slot] : [])).sort(), id).toEqual([1, 2, 3, 4, 5]);
+    for (const id of ["man", "blitz", "goalLine", "edgeBlitz", "twoMan"]) expect(DEFENSE_PLAYS.find((p) => p.id === id)!.jobs.flatMap((j) => (j.kind === "man" ? [j.slot] : [])), id).toEqual(expect.arrayContaining([...RECEIVERS]));
     // The first six are counted on by saved calls, and every card needs a defense of its kind left to deal.
     expect(DEFENSE_PLAYS.slice(0, 6).map((p) => p.id)).toEqual(["cover2", "cover3", "man", "blitz", "goalLine", "prevent"]);
+  });
+
+  it("picks seven a side out of every full roster, each in a slot he can play", () => {
+    expect([OFFENSE_SLOTS.length, DEFENSE_SLOTS.length]).toEqual([TEAM_SIZE, TEAM_SIZE]);
+    for (const { id } of SEC_TEAMS) {
+      const r = toSevenRoster(gameRoster(id));
+      expect(r.offense.map((p) => p.pos === "TE" ? "WR" : p.pos), id).toEqual(["QB", "RB", "WR", "WR", "WR", "OL", "OL"]);
+      expect(r.defense.map((p) => p.pos), id).toEqual(["DL", "DL", "LB", "LB", "CB", "CB", "S"]);
+      expect(r.kicker).toBe(gameRoster(id).kicker);
+    }
   });
 });

@@ -2,13 +2,14 @@ import "./football.css";
 import { CONFIG } from "../core/config";
 import { type Card, type DefensePlay, type Difficulty, type FootballPlayer, type FootballTeam, type GameState, type OffensePlay, type Side, type TeamId, type TeamStats } from "../sim/footballTypes";
 import { el } from "./dom";
-import { ANNOUNCER, cardColors, clockText, css, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, KICK_CARDS, type HintId, type Paint, passName, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
+import { ANNOUNCER, BLOCKED, cardColors, clockText, COACH_TIPS, type CoachTip, css, DEFENSE_TUTORIAL, DIFFICULTIES, downShort, finalLine, gamePaints, HINTS, HOW_TO_PLAY, KICK_CARDS, type HintId, type Paint, quarterShort, type ResultView, spotText, statRows, teamPaint, TEXT } from "./footballText";
 import { splitKeys } from "./howToPlayData";
 import { celebrate } from "./kickHud";
 import { setSportText } from "./sportBar";
 import { edgeMark } from "./waypointMath";
 
 const H = CONFIG.football.hud, NS = "http://www.w3.org/2000/svg";
+const INTRO = "vs_fb_intro_v1", TIPS = "vs_fb_tips_v1";
 
 export interface Opponent extends FootballTeam { readonly record: { readonly wins: number; readonly losses: number } }
 export interface OpponentsView { readonly teams: readonly Opponent[]; readonly difficulty: Difficulty; readonly friend: boolean } // friend: show "Play a friend"
@@ -21,14 +22,17 @@ export interface FriendView {
 export type Teams = readonly [FootballTeam, FootballTeam];
 export interface BugView { readonly teams: Teams; readonly state: GameState; readonly playClock: number | null } // null: not running
 export interface CallView {
+  readonly firstPlay?: boolean;
   readonly cards: readonly Card[]; readonly defense: boolean; readonly onTry: boolean; // onTry: after a touchdown, so the kick is for one point
   readonly seconds: number; readonly timeouts: number; readonly waiting: boolean; // waiting: you have picked, the other side has not
 }
 /** CSS pixels from the top left of the window. */
 export interface ScreenPoint { readonly x: number; readonly y: number }
 export interface FieldView {
-  readonly badges: readonly (ScreenPoint | null)[]; // keys 1 to 5, null for none
-  readonly held: { readonly key: number; readonly power: number } | null; // key: 0 to 4 like Pad.throwTo, power 0 to 1
+  readonly badges: readonly (ScreenPoint | null)[]; // keys 1 to 3, null for none
+  readonly primary?: number; // first read, 0 to 2, or -1
+  readonly blocked?: ScreenPoint | null;
+  readonly held?: { readonly key: number; readonly power: number } | null;
   readonly you: ScreenPoint | null; // over the head of the player you control
   readonly ball: (ScreenPoint & { readonly behind: boolean }) | null; // the arrow shows by itself when this is off the screen. behind: the camera
   readonly stamina: number | null; // 0 to 1
@@ -54,8 +58,8 @@ export interface PlayArt { readonly box: readonly [number, number, number, numbe
 
 const DEEP = 17, BACK = 8, HALF = 25; // yards drawn past the line of scrimmage, behind it, and to each side
 /** Where an ordinary offense stands in front of a drawn defense, in OFFENSE_SLOTS order. What they really line up in is not known yet. */
-const SPREAD: readonly (readonly [number, number])[] = [[0, -5], [-2, -5.2], [-16, -0.6], [16, -1.6], [-8.5, -1.6], [4.8, -0.6], [-3.2, -0.6], [-1.6, -0.6], [0, -0.6], [1.6, -0.6], [3.2, -0.6]];
-/** The linemen stand shoulder to shoulder: the middle is drawn wider and the outside narrower, so they are still eleven dots on a small card. */
+const SPREAD: readonly (readonly [number, number])[] = [[0, -5], [-2, -5.2], [-16, -0.6], [16, -0.6], [-8.5, -1.6], [-1.6, -0.6], [1.6, -0.6]];
+/** Widen the middle so the back and the linemen still read as separate dots on a small card. */
 const wide = (x: number): number => Math.sign(x) * (Math.min(Math.abs(x), 5) * 1.6 + Math.max(0, Math.abs(x) - 5) * 0.9);
 /** True for the first ten yards, then ever shorter, so a 40 yard route still ends on the card. */
 const deep = (z: number): number => (z <= 10 ? z : 10 + (DEEP - 11) * (1 - Math.exp((10 - z) / 12)));
@@ -155,7 +159,16 @@ function drawArt(parent: HTMLElement, art: PlayArt): void {
     }
   }
 }
-function kickArt(parent: HTMLElement, punt: boolean): void {
+function kickArt(parent: HTMLElement, kind: "punt" | "fieldGoal" | "kickoff" | "onside"): void {
+  if (kind === "kickoff" || kind === "onside") {
+    const short = kind === "onside", x = short ? 12 : 0, y = short ? -6 : -13;
+    return drawArt(parent, { box: [-HALF, -DEEP, HALF * 2, DEEP + BACK], marks: [
+      { kind: "zone", x, y, rx: 6, ry: 3 },
+      { kind: "line", role: "carry", points: short ? [[0, 3], [4, -2], [6, -1], [x, y]] : [[0, 3], [x, y]], arrow: true },
+      ...[-18, -12, -6, 0, 6, 12, 18].map((x) => ({ kind: "dot", x, y: x ? 2 : 4, role: x ? "us" : "ball" } as const)),
+    ] });
+  }
+  const punt = kind === "punt";
   const root = svg("svg", { viewBox: "-25 -17 50 25", class: "u-fb-art", "aria-hidden": "true" }, parent);
   if (!punt) svg("path", { d: "M 0 5 V -3 M -6 -14 V -3 H 6 V -14", class: "posts" }, root);
   svg("path", { d: punt ? "M -18 4 Q 2 -30 18 0" : "M 0 7 Q 5 -4 1 -10", class: "flight" }, root);
@@ -163,7 +176,7 @@ function kickArt(parent: HTMLElement, punt: boolean): void {
 }
 
 const cardWords = (c: Card, onTry: boolean): { readonly name: string; readonly blurb: string } =>
-  c.kind === "punt" ? KICK_CARDS.punt : c.kind === "fieldGoal" ? (onTry ? KICK_CARDS.onePoint : KICK_CARDS.fieldGoal) : c.play;
+  "play" in c ? c.play : KICK_CARDS[onTry && c.kind === "fieldGoal" ? "onePoint" : c.kind];
 
 /** A full screen with buttons: it takes the keyboard while it is up. start: what Enter does on a team card. */
 interface Screen { readonly root: HTMLElement; key: string; first: () => HTMLElement | null | undefined; start: (() => void) | null; esc: () => void; at: number }
@@ -183,7 +196,14 @@ export class FootballHud {
   private readonly call: HTMLElement; private readonly callWords: HTMLElement; private readonly callClock: HTMLElement;
   private readonly timeout: HTMLButtonElement; private readonly timeoutLeft: HTMLElement; private readonly callSkip: HTMLElement; private readonly row: HTMLElement;
   private readonly field: HTMLElement; private readonly badges: HTMLElement[]; private readonly you: HTMLElement; private readonly arrow: HTMLElement;
-  private readonly screens: Record<"leave" | "final" | "friend" | "opponents", Screen>; // the topmost first
+  private readonly blocked: HTMLElement; private readonly tutorial: HTMLElement;
+  private solo = false;
+  private introSeen = false;
+  private readonly seen = new Set<string>();
+  private tip: CoachTip | null = null;
+  private tipOpen = false;
+  private tipAt = 0;
+  private readonly screens: Record<"guide" | "leave" | "final" | "friend" | "opponents", Screen>; // the topmost first
   private readonly drawn = new Map<string, string>(); // what each part shows now
   private bugTeams: Teams | null = null;
   private w = window.innerWidth; private h = window.innerHeight; // kept, since asking each frame makes the browser lay the page out
@@ -193,8 +213,10 @@ export class FootballHud {
     const root = this.root = el("div", "u-fb", "", parent);
 
     this.field = el("div", "u-fb-field", "", root);
-    this.badges = [1, 2, 3, 4, 5].map((n) => { const b = el("div", "u-fb-badge", "", this.field); el("b", "", String(n), b); return b; });
+    this.badges = [1, 2, 3].map((n) => { const b = el("div", "u-fb-badge", "", this.field); el("b", "", String(n), b); return b; });
     this.you = el("div", "u-fb-you", "", this.field);
+    this.blocked = el("div", "u-fb-blocked", "", this.field);
+    keyLine(this.blocked, BLOCKED);
     this.arrow = el("div", "u-fb-arrow", "", this.field);
     svg("path", { d: "M 12 2 L 21 20 L 12 15.5 L 3 20 Z" }, svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, this.arrow));
 
@@ -203,6 +225,9 @@ export class FootballHud {
     const time = el("div", "u-fb-time", "", this.bug);
     const down = el("div", "u-fb-down", "", this.bug);
     this.bugWords = { quarter: el("span", "", "", time), clock: el("b", "", "", time), down: el("b", "", "", down), spot: el("span", "", "", down), play: el("div", "u-fb-play", "", this.bug) };
+    const help = button(this.bug, "u-btn u-fb-help", "?", () => this.showGuide());
+    help.title = HOW_TO_PLAY.title;
+    help.setAttribute("aria-label", HOW_TO_PLAY.title);
 
     const top = el("div", "u-fb-top", "", root);
     this.result = el("div", "u-panel u-fb-result", "", top);
@@ -223,16 +248,26 @@ export class FootballHud {
     this.staminaFill = el("i", "", "", this.stamina);
     this.hint = el("div", "u-panel u-fb-hint", "", this.low);
     this.hintWords = el("span", "", "", this.hint);
-    this.hintSkip = button(this.hint, "u-btn u-fb-skip", TEXT.skip, () => on.skip());
+    this.hintSkip = button(this.hint, "u-btn u-fb-skip", TEXT.skip, () => { if (this.tipOpen) this.showCoach(null); on.skip(); });
     this.call = el("div", "u-fb-call", "", this.low);
     const head = el("div", "u-panel u-fb-callhead", "", this.call);
     this.callClock = el("b", "u-fb-play", "", head);
     this.callWords = el("span", "", "", head);
-    this.callSkip = button(head, "u-btn u-fb-skip", TEXT.skip, () => on.skip());
-    this.timeout = button(head, "u-btn", TEXT.timeout, () => on.timeout(), "T");
+    this.callSkip = button(head, "u-btn u-fb-skip", TEXT.skip, () => { if (this.tipOpen) this.showCoach(null); on.skip(); });
+    this.timeout = button(head, "u-btn", TEXT.timeout, () => { if (this.tipOpen) this.showCoach(null); on.timeout(); }, "T");
     this.timeoutLeft = el("span", "u-fb-count", "", this.timeout);
     button(head, "u-btn", TEXT.leave, () => on.askLeave(), "L");
     this.row = el("div", "u-fb-cards", "", this.call);
+
+    this.tutorial = el("aside", "u-panel u-fb-coach", "", this.low);
+    this.tutorial.hidden = true;
+    this.tutorial.setAttribute("aria-live", "polite");
+    try {
+      this.introSeen = localStorage.getItem(INTRO) === "1";
+      const tips = localStorage.getItem(TIPS);
+      if (tips) for (const tip of tips.split(",")) this.seen.add(tip);
+      else if (localStorage.getItem("vs_fb_def_tut_v1") === "1") this.seen.add("defense");
+    } catch { /* Storage is optional. */ }
 
     const screen = (label: string, esc: () => void): Screen => {
       const s = el("div", "u-fb-screen", "", root);
@@ -240,7 +275,14 @@ export class FootballHud {
       s.onpointerdown = (e) => e.stopPropagation();
       return { root: s, key: "", first: () => null, start: null, esc, at: 0 };
     };
-    this.screens = { leave: screen(TEXT.leaveTitle, () => on.stay()), final: screen("Final", () => on.done()), friend: screen(TEXT.friendTitle, () => on.friendBack()), opponents: screen(TEXT.chooseTitle, () => on.back()) };
+    const guide = screen(HOW_TO_PLAY.title, () => {
+      if (this.solo && !this.introSeen) this.finishIntro(true);
+      this.open(guide, null, () => {});
+      this.screens.opponents.root.querySelector<HTMLButtonElement>(".u-fb-learn")?.focus({ preventScroll: true });
+    });
+    guide.root.classList.add("u-fb-guide");
+    guide.root.onclick = (e) => { if (e.target === guide.root) guide.esc(); };
+    this.screens = { guide, leave: screen(TEXT.leaveTitle, () => on.stay()), final: screen("Final", () => on.done()), friend: screen(TEXT.friendTitle, () => on.friendBack()), opponents: screen(TEXT.chooseTitle, () => on.back()) };
     for (const part of [this.field, this.bug, this.result, this.announcer, this.moment, this.man, this.stamina, this.hint, this.call, ...Object.values(this.screens).map((s) => s.root)]) part.hidden = true;
     window.addEventListener("keydown", this.onKey, true);
     window.addEventListener("resize", this.onResize);
@@ -257,6 +299,7 @@ export class FootballHud {
       heading(panel, TEXT.chooseTitle, TEXT.chooseSub);
       const chosen = this.teamGrid(panel, teams, s), foot = el("div", "u-fb-foot", "", panel);
       button(foot, "u-btn", TEXT.back, () => this.on.back());
+      button(foot, "u-btn u-fb-learn", HOW_TO_PLAY.title, () => this.showGuide());
       const levels = el("div", "u-fb-levels", "", foot);
       levels.setAttribute("role", "group"); levels.setAttribute("aria-label", "Difficulty");
       const picks = DIFFICULTIES.map(([id, label]) => button(levels, "u-btn", label, () => { difficulty = id; light(); }));
@@ -265,6 +308,83 @@ export class FootballHud {
       if (friend) button(foot, "u-btn", TEXT.friend, () => this.on.friend());
       s.start = () => this.on.opponent(chosen(), difficulty);
       button(foot, "u-btn primary", TEXT.kickOff, s.start);
+    });
+  }
+
+  startTutorial(solo: boolean): void {
+    this.solo = solo;
+    this.showCoach(null);
+    if (solo && !this.introSeen) this.showGuide(true);
+  }
+
+  private finishIntro(skip: boolean): void {
+    this.introSeen = true;
+    if (skip) this.skipTips();
+    try { localStorage.setItem(INTRO, "1"); } catch { /* Remember for this session. */ }
+  }
+
+  private replay(): void {
+    this.introSeen = false;
+    this.seen.clear();
+    this.showCoach(null);
+    try {
+      localStorage.removeItem(INTRO);
+      localStorage.removeItem(TIPS);
+      localStorage.removeItem("vs_fb_def_tut_v1");
+    } catch { /* Remember for this session. */ }
+    if (this.solo) this.showGuide(true);
+    else this.screens.guide.esc(); // From the picker or a friend game, wait for the next solo kickoff.
+  }
+
+  private showGuide(intro = false): void {
+    this.open(this.screens.guide, [intro], (s) => {
+      const panel = el("div", "u-panel", "", s.root);
+      const head = heading(panel, HOW_TO_PLAY.title, "");
+      el("span", "", HOW_TO_PLAY.live, head);
+      const strip = el("div", "u-fb-levels", "", head);
+      strip.setAttribute("role", "tablist");
+      strip.setAttribute("aria-label", HOW_TO_PLAY.title);
+      const pages = el("div", "u-fb-pages", "", panel), foot = el("div", "u-fb-foot", "", panel);
+      let current = 0;
+      const tabs = HOW_TO_PLAY.tabs.map(({ title, rows }, i) => {
+        const tab = button(strip, "u-btn", title, () => select(i));
+        const page = el("div", "u-fb-page", "", pages);
+        tab.id = `fb-tab-${i}`; page.id = `fb-page-${i}`;
+        tab.setAttribute("role", "tab"); tab.setAttribute("aria-controls", page.id);
+        page.setAttribute("role", "tabpanel"); page.setAttribute("aria-labelledby", tab.id);
+        if (!i) drawField(page);
+        const glossary = title === "Plays & Terms";
+        if (glossary) page.classList.add("u-fb-glossary");
+        for (const [label, words] of rows) {
+          const entry = glossary ? el("div", "", "", page) : page;
+          el("b", "", label, entry);
+          keyLine(el("p", "", "", entry), words);
+        }
+        return { tab, page };
+      });
+      const prev = button(foot, "u-btn", HOW_TO_PLAY.prev, () => select(current - 1));
+      const next = button(foot, "u-btn", HOW_TO_PLAY.next, () => select(current + 1));
+      if (intro) {
+        button(foot, "u-btn", HOW_TO_PLAY.skip, s.esc);
+        button(foot, "u-btn primary", HOW_TO_PLAY.start, () => { this.finishIntro(false); s.esc(); });
+      } else {
+        button(foot, "u-btn", HOW_TO_PLAY.replay, () => this.replay());
+        button(foot, "u-btn primary", TEXT.done, s.esc);
+      }
+      function select(index: number): void {
+        current = index;
+        tabs.forEach(({ tab, page }, i) => {
+          tab.setAttribute("aria-selected", String(i === index));
+          tab.tabIndex = i === index ? 0 : -1;
+          page.setAttribute("aria-hidden", String(i !== index));
+        });
+        prev.disabled = index === 0;
+        next.disabled = index === tabs.length - 1;
+        pages.scrollTop = 0;
+        tabs[index]!.tab.focus({ preventScroll: true });
+      }
+      s.first = () => tabs[current]!.tab;
+      select(0);
     });
   }
 
@@ -334,37 +454,79 @@ export class FootballHud {
   showCall(view: CallView | null): void {
     this.call.hidden = !view;
     if (!view) return;
-    const { cards, defense, onTry, seconds, timeouts, waiting } = view;
+    const { cards, defense, onTry, seconds, timeouts, waiting, firstPlay } = view;
     const dealt = this.changed("cards", `${onTry} ${cards.map((c) => (c.kind === "offense" || c.kind === "defense" ? `${c.kind} ${c.play.id}` : c.kind)).join(", ")}`);
     if (dealt) {
       this.row.replaceChildren(...cards.map((c, i) => {
-        const words = cardWords(c, onTry), b = button(this.row, "u-panel u-fb-play-card", "", () => this.on.card(i)), top = el("span", "u-fb-play-name", "", b);
+        const words = cardWords(c, onTry), b = button(this.row, "u-panel u-fb-play-card", "", () => {
+          if (this.tipOpen && (this.tip === "call" || this.tip === "fourth")) this.showCoach(null);
+          this.on.card(i);
+        }), top = el("span", "u-fb-play-name", "", b);
         el("kbd", "", String(i + 1), top); el("b", "", words.name, top);
-        if (c.kind === "offense") drawArt(b, offenseArt(c.play)); else if (c.kind === "defense") drawArt(b, defenseArt(c.play)); else kickArt(b, c.kind === "punt");
+        if (c.kind === "offense") drawArt(b, offenseArt(c.play)); else if (c.kind === "defense") drawArt(b, defenseArt(c.play)); else kickArt(b, c.kind);
         el("span", "u-fb-blurb", words.blurb, b);
         return b;
       }));
     }
-    if (this.changed("call", `${defense} ${timeouts} ${waiting}`) || dealt) {
+    if (this.changed("call", `${defense} ${timeouts} ${waiting} ${firstPlay}`) || dealt) {
       this.callSkip.hidden = !defense;
       setSportText(this.timeoutLeft, String(timeouts));
       this.timeout.disabled = timeouts <= 0;
       this.timeout.setAttribute("aria-label", `${TEXT.timeout}, ${timeouts} left`);
       this.row.classList.toggle("waiting", waiting);
       for (const b of this.row.querySelectorAll("button")) b.disabled = waiting;
-      keyLine(this.callWords, waiting || !cards.length ? TEXT.waitingCall : HINTS.call.replace("[6]", `[${cards.length}]`));
+      keyLine(this.callWords, waiting || !cards.length ? TEXT.waitingCall : firstPlay ? HINTS.firstCall : HINTS.call.replace("[6]", `[${cards.length}]`));
     }
     setSportText(this.callClock, String(Math.max(0, Math.ceil(seconds))));
     if (this.changed("callLate", String(seconds <= H.lateSec))) this.callClock.classList.toggle("late", seconds <= H.lateSec);
   }
 
   /** What the keys do now, one line of HINTS. On defense it brings the skip button. */
-  showHint(id: HintId | null): void {
+  showHint(id: HintId | null, firstPlay = false): void {
+    if (id === "set" && firstPlay) id = "firstSnap";
     if (!this.changed("hint", id ?? "")) return;
     this.hint.hidden = !id;
     if (!id) return;
     keyLine(this.hintWords, HINTS[id]);
     this.hintSkip.hidden = id !== "defense";
+  }
+
+  private skipTips(): void {
+    this.seen.add("all");
+    this.showCoach(null);
+    this.saveTips();
+  }
+
+  private saveTips(): void {
+    try { localStorage.setItem(TIPS, [...this.seen].join(",")); } catch { /* Remember for this session. */ }
+  }
+
+  /** Keep the tip on screen for the whole moment, including repeated frames. In solo mode it pauses play until acknowledged. */
+  showCoach(id: CoachTip | null): void {
+    if (id === this.tip || (id && (!this.solo || !this.introSeen))) return;
+    this.tip = id;
+    const panel = this.tutorial;
+    if (!id || this.seen.has("all") || this.seen.has(id)) {
+      this.tipOpen = false;
+      panel.hidden = true;
+      return;
+    }
+    this.seen.add(id);
+    this.saveTips();
+    this.tipOpen = true;
+    this.tipAt = performance.now();
+    panel.replaceChildren();
+    panel.classList.toggle("u-fb-deftut", id === "defense");
+    panel.classList.toggle("u-fb-kicktip", id === "kick");
+    const head = el("div", "u-fb-coach-head", "", panel);
+    el("b", "", id === "defense" ? DEFENSE_TUTORIAL.title : "Coach", head);
+    el("small", "u-fb-coach-paused", HOW_TO_PLAY.paused, head);
+    if (id === "defense") for (const line of DEFENSE_TUTORIAL.lines) keyLine(el("span", "", "", panel), line);
+    else keyLine(el("span", "", "", panel), COACH_TIPS[id]);
+    const actions = el("div", "u-fb-coach-actions", "", panel);
+    button(actions, "u-btn primary", DEFENSE_TUTORIAL.dismiss, () => this.showCoach(null));
+    button(actions, "u-btn", HOW_TO_PLAY.skipTips, () => this.skipTips());
+    panel.hidden = false;
   }
 
   showField(view: FieldView | null): void {
@@ -385,13 +547,10 @@ export class FootballHud {
       const raw = view.badges[i] ?? null, pad = H.badgePad;
       const clamped = raw ? { x: Math.min(this.w - pad, Math.max(pad, raw.x)), y: Math.min(this.h - pad, Math.max(pad, raw.y)) } : null;
       this.place(b, `badge${i}`, clamped);
-      const power = view.held?.key === i ? view.held.power : -1;
-      if (!this.changed(`power${i}`, power.toFixed(2))) return;
-      b.classList.toggle("held", power >= 0);
-      b.style.setProperty("--p", Math.max(0, power).toFixed(2));
-      b.dataset.pass = passName(power);
+      b.classList.toggle("primary", view.primary === i);
     });
     this.place(this.you, "you", view.you);
+    this.place(this.blocked, "blocked", view.blocked ?? null);
     const mark = view.ball && edgeMark(view.ball.x, view.ball.y, view.ball.behind, this.w, this.h, H.arrowInset);
     const off = !!mark && (view.ball!.behind || view.ball!.x < 0 || view.ball!.y < 0 || view.ball!.x > this.w || view.ball!.y > this.h); // not merely under the score bug
     this.place(this.arrow, "arrow", off ? mark : null, off ? ` rotate(${mark!.angle.toFixed(2)}rad)` : "");
@@ -455,6 +614,8 @@ export class FootballHud {
 
   /** True while a full screen is up: the mouse must be free and the game's keys off. */
   get blocking(): boolean { return !!this.top(); }
+  /** True while a solo live coach tip is waiting to be acknowledged. */
+  get tipPaused(): boolean { return this.solo && this.tipOpen; }
 
   dispose(): void {
     window.removeEventListener("keydown", this.onKey, true);
@@ -518,12 +679,27 @@ export class FootballHud {
 
   private readonly onKey = (e: KeyboardEvent): void => {
     const s = this.top();
-    if (!s || typing() || document.querySelector(".u-screen:not([hidden], .u-fadeout)")) return; // the pause menu is over it
+    if (typing() || document.querySelector(".u-screen:not([hidden], .u-fadeout)")) return; // the pause menu is over it
+    if (!s) {
+      if (!this.tipPaused) return;
+      if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.showCoach(null); }
+      else if (e.code === "Enter" || e.code === "NumpadEnter") {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (!e.repeat && performance.now() - this.tipAt >= H.guardMs) this.showCoach(null);
+      } else if (e.code === "Space" || e.code === "KeyE") {
+        e.preventDefault(); e.stopImmediatePropagation();
+      }
+      return;
+    }
     e.stopImmediatePropagation(); // nothing on campus hears it
-    const list = [...s.root.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")], at = list.indexOf(document.activeElement as HTMLButtonElement);
+    const list = [...s.root.querySelectorAll<HTMLButtonElement>('button:not(:disabled, [tabindex="-1"])')], at = list.indexOf(document.activeElement as HTMLButtonElement);
     const go = (i: number): void => { e.preventDefault(); (list[i] ?? list[0])?.focus({ preventScroll: true }); };
     const way = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Partial<Record<string, readonly [number, number]>>)[e.code];
-    if (way) {
+    if (s === this.screens.guide && way?.[0]) {
+      e.preventDefault();
+      const tabs = [...s.root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      tabs[(tabs.indexOf(s.first() as HTMLButtonElement) + way[0] + tabs.length) % tabs.length]!.click();
+    } else if (way) {
       const to = at < 0 ? -1 : arrowTarget(list.map((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }), at, ...way), card = (i: number): boolean => !!list[i]?.classList.contains("u-fb-team");
       go(at < 0 || (card(to) && !card(at)) ? list.indexOf(s.first() as HTMLButtonElement) : to); // back up from the buttons: to the team already picked
     }
@@ -547,4 +723,18 @@ function heading(panel: HTMLElement, title: string, sub: string): HTMLElement {
 }
 function keyLine(node: HTMLElement, words: string): void {
   node.replaceChildren(...splitKeys(words).map((p) => ("key" in p ? el("kbd", "", p.key) : "mark" in p ? el("b", "", p.mark) : p.text)));
+}
+
+function drawField(page: HTMLElement): void {
+  const field = svg("svg", { viewBox: "0 0 640 78", "aria-hidden": "true" }, page);
+  for (let x = 20; x < 456; x += 40) svg("path", { d: `M${x} 0v78`, stroke: "#ffffff24" }, field);
+  svg("path", { d: "M456 0v78h184V0Z", fill: "#101917" }, field);
+  svg("path", { d: "M456 0v78", stroke: "white", "stroke-width": 2 }, field);
+  for (const [x, color, label] of [[80, "#63bcff", "Start"], [252, "var(--sport-gold)", "First down"], [548, "white", "End zone · 6 pts"]] as const) {
+    if (x < 456) svg("path", { d: `M${x} 0v78`, stroke: color, "stroke-width": 5 }, field);
+    svg("text", { x: x < 456 ? x + 12 : x, y: x < 456 ? 45 : 26, fill: color, "font-size": x < 456 ? 16 : 15, "text-anchor": x < 456 ? "start" : "middle" }, field).textContent = label;
+  }
+  svg("path", { d: "M150 39h80m-9-9 9 9-9 9M366 39h68m-9-9 9 9-9 9", stroke: "white", "stroke-width": 3, fill: "none" }, field);
+  svg("path", { d: "M504 36v16h26V36m-13 16v15", stroke: "var(--sport-gold)", "stroke-width": 3, fill: "none" }, field);
+  svg("text", { x: 542, y: 57, fill: "var(--sport-gold)", "font-size": 15 }, field).textContent = "3 pts";
 }

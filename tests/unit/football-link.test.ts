@@ -4,7 +4,7 @@ import { CONFIG } from "../../src/core/config";
 import { decodeEvent, decodePress, encodeEvent, encodePress, FootballLink } from "../../src/net/footballLink";
 import { MATCH_EVENT_MAX_BYTES, MatchHub, type MatchGame, type MatchHost, type MatchState } from "../../src/net/matches";
 import { FootballMatch } from "../../src/sim/footballMatch";
-import { IDLE_PAD, type GameState, type MatchEvent, type MatchPhase, type MatchSetup, type MatchSim, type MatchSnap, type Pad, type Ruling, type Side } from "../../src/sim/footballTypes";
+import { IDLE_PAD, toSevenRoster, type GameState, type MatchEvent, type MatchPhase, type MatchSetup, type MatchSim, type MatchSnap, type Pad, type Ruling, type Side } from "../../src/sim/footballTypes";
 
 const N = CONFIG.football.net;
 type Ev = Record<string, unknown>;
@@ -269,14 +269,15 @@ it("shows both the same real game, play by play, with 150 ms each way", () => {
     relay.pass(1000 / 60);
     links.forEach((link, i) => {
       link.update(1 / 60);
-      if (link.setup) matches[i] ??= new FootballMatch({ teams: ["vanderbilt", link.setup.team], rosters: [gameRoster("vanderbilt"), gameRoster(link.setup.team)], difficulty: "normal", human: [true, true], seed: link.setup.seed });
+      if (link.setup) matches[i] ??= new FootballMatch({ teams: ["vanderbilt", link.setup.team], rosters: [toSevenRoster(gameRoster("vanderbilt")), toSevenRoster(gameRoster(link.setup.team))], difficulty: "normal", human: [true, true], seed: link.setup.seed });
       const m = matches[i];
       if (!m) return;
       link.apply(m);
       let news: MatchEvent[];
       if (link.hosting) { if (!stopped) m.step(1 / 60, link.pads(keys[0])); news = m.drain(); link.send(m, news); } else { link.input(keys[1]); news = link.drain(); }
       for (const e of news) if (e.kind === "ruling") heard[i]!.push(`${e.ruling.call} ${e.ruling.gained.toFixed(2)}`);
-      const p = m.phase === "play" ? m.play!.setup : null, name = p && `${p.offensePlay.id} ${p.defensePlay.id} ${p.seed} ${p.seen} ${p.last}`;
+      const p = m.phase === "play" && m.play!.phase === "live" ? m.play!.setup : null, // one called with the clock at 0 is gone before a snapshot leaves
+         name = p && `${p.offensePlay.id} ${p.defensePlay.id} ${p.seed} ${p.seen} ${p.last}`;
       if (name && plays[i]!.at(-1) !== name) plays[i]!.push(name);
     });
   };
@@ -382,17 +383,21 @@ describe("what comes from the network", () => {
 
   it("packs every event and press and gets it back", () => {
     const all: MatchEvent[] = [
-      { kind: "snap" }, { kind: "throw", who: 0, power: 0.5 }, { kind: "handoff", who: 1 }, { kind: "catch", who: 2 }, { kind: "drop", who: 3 }, { kind: "swat", who: 18 }, { kind: "interception", who: 19 },
-      { kind: "fumble", who: 1 }, { kind: "recover", who: 21 }, { kind: "tackle", who: 1, by: 14, hard: 1 }, { kind: "broken", who: 1, by: 15 }, { kind: "whistle" },
+      { kind: "snap" }, { kind: "throw", who: 0, power: 0.5 }, { kind: "handoff", who: 1 }, { kind: "catch", who: 2 }, { kind: "drop", who: 3 }, { kind: "swat", who: 11 }, { kind: "interception", who: 12 },
+      { kind: "fumble", who: 1 }, { kind: "recover", who: 13 }, { kind: "tackle", who: 1, by: 9, hard: 1 }, { kind: "broken", who: 1, by: 10 }, { kind: "whistle" },
       { kind: "kick", needle: -0.5, good: false, yards: 47, seed: 4294967295 }, { kind: "phase", phase: "result" }, { kind: "swapSides" },
       { kind: "ruling", ruling: RULING }, { kind: "ruling", ruling: { ...RULING, points: null, call: "incomplete", quarterEnded: true, state: { ...STATE, quarter: 6, overtime: { first: 1, possession: 0 } } } },
+      ...(["onsideRecovered", "onsideFailed"] as const).map((call): MatchEvent => ({ kind: "ruling", ruling: { ...RULING, points: null, call } })),
+      { kind: "ruling", ruling: { ...RULING, state: { ...STATE, quarter: 4, stage: "onside", on: 35 } } },
     ];
     for (const e of all) expect(decodeEvent(JSON.parse(JSON.stringify(encodeEvent(e))) as unknown[])).toEqual(e);
-    const pad: Pad = { mx: 0.6, mz: 0.8, sprint: true, action: true, hit: false, dive: true, swap: false, throwTo: 4, power: 0.25, call: 5, needle: 0.5, timeout: true, skip: false };
+    const pad: Pad = { mx: 0.6, mz: 0.8, sprint: true, action: true, hit: false, dive: true, swap: false, throwTo: 2, power: 0.25, call: 5, needle: 0.5, timeout: true, skip: false };
     expect(decodePress(encodePress(pad))).toEqual(pad);
+    for (const throwTo of [-1, 0, 1, 2]) expect(decodePress(encodePress({ ...pad, throwTo }))!.throwTo).toBe(throwTo);
+    expect(decodePress(encodePress({ ...pad, throwTo: 3 }))).toBeNull(); // there are only three to throw to
     const long = decodePress(encodePress({ ...pad, mx: 1, mz: 1 }))!;
     expect(Math.hypot(long.mx, long.mz)).toBeCloseTo(1);
-    expect(decodeEvent(["tackle", 1, 22, 0.5])).toBeNull();
+    expect(decodeEvent(["tackle", 1, 14, 0.5])).toBeNull(); // 14 men, 0 to 13
     expect(decodeEvent(["phase", "lunch"])).toBeNull();
   });
 });

@@ -19,7 +19,7 @@ const short = (v: unknown): unknown => (typeof v === "number" ? Math.round(v * 1
 const WHO = int(0, OFFENSE_SLOTS.length + DEFENSE_SLOTS.length - 1), UNIT = num(0, 1), NEEDLE = num(-1, 1), SIDE = oneOf(0, 1), BOOL = oneOf(true, false);
 const COUNT = int(0, Number.MAX_SAFE_INTEGER), SEED = int(0, 2 ** 32 - 1), YARDS = num(-200, 200);
 const PHASES: readonly MatchPhase[] = ["call", "play", "kick", "result", "over"];
-const CALLS: readonly Ruling["call"][] = ["gain", "loss", "firstDown", "incomplete", "sack", "touchdown", "fieldGoal", "missed", "extraPoint", "twoPoint", "tryFailed", "safety", "interception", "fumble", "downs", "punt", "touchback"];
+const CALLS: readonly Ruling["call"][] = ["gain", "loss", "firstDown", "incomplete", "sack", "touchdown", "fieldGoal", "missed", "extraPoint", "twoPoint", "tryFailed", "safety", "interception", "fumble", "downs", "punt", "touchback", "onsideRecovered", "onsideFailed"];
 const EVENTS: Record<Exclude<MatchEvent["kind"], "ruling">, Record<string, Check>> = {
   snap: {}, throw: { who: WHO, power: UNIT }, handoff: { who: WHO }, catch: { who: WHO }, drop: { who: WHO }, swat: { who: WHO }, interception: { who: WHO }, fumble: { who: WHO }, recover: { who: WHO },
   tackle: { who: WHO, by: WHO, hard: UNIT }, broken: { who: WHO, by: WHO }, whistle: {},
@@ -34,7 +34,7 @@ type FlatRuling = [
 ];
 const RULING: readonly Check[] = [
   oneOf(...CALLS), YARDS, BOOL, SIDE, oneOf(0, 1, 2, 3, 6), int(1, 1000), num(0, 3600), BOOL, SIDE, YARDS, num(-50, 50),
-  int(1, 4), YARDS, int(0, 9999), int(0, 9999), int(0, 9), int(0, 9), oneOf("scrimmage", "try", "over"), SIDE, oneOf(-1, 0, 1), SIDE,
+  int(1, 4), YARDS, int(0, 9999), int(0, 9999), int(0, 9), int(0, 9), oneOf("scrimmage", "try", "onside", "over"), SIDE, oneOf(-1, 0, 1), SIDE,
 ];
 
 export function encodeEvent(e: MatchEvent): unknown[] {

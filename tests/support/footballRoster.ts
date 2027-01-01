@@ -1,6 +1,6 @@
 import type { FootballPlayer, Position, Ratings, Roster } from "../../src/sim/footballTypes";
 
-const OFF: readonly Position[] = ["QB", "RB", "WR", "WR", "WR", "TE", "OL", "OL", "OL", "OL", "OL"], DEF: readonly Position[] = ["DL", "DL", "DL", "DL", "LB", "LB", "LB", "CB", "CB", "S", "S"];
+const OFF: readonly Position[] = ["QB", "RB", "WR", "WR", "WR", "OL", "OL"], DEF: readonly Position[] = ["DL", "DL", "LB", "LB", "CB", "CB", "S"];
 
 /** A made-up team whose every rating is `level`, for tests of the sim. */
 export function plainRoster(level = 75): Roster {

@@ -7,14 +7,18 @@ import { mulberry32 } from "../props/ambientMath";
 import { choose, offered, situation, wantsTimeout } from "./footballCalls";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "./footballPlays";
 import { FootballSim } from "./footballSim";
-import { IDLE_PAD, other, YARD, type Card, type Difficulty, type GameState, type MatchEvent, type MatchPhase, type MatchSetup, type MatchSim, type MatchSnap, type Pad, type PlayResult, type PlaySetup, type PlaySim, type Ruling, type Side, type TeamStats } from "./footballTypes";
+import { FIELD_YARDS, IDLE_PAD, other, YARD, type Card, type Difficulty, type GameState, type MatchEvent, type MatchPhase, type MatchSetup, type MatchSim, type MatchSnap, type Pad, type PlayResult, type PlaySetup, type PlaySim, type Ruling, type Side, type TeamStats } from "./footballTypes";
 
 const M = CONFIG.football.match, R = CONFIG.football.rules;
 const SIDES = [0, 1] as const;
+const ONSIDE_METER = R.onsideMeterYards * YARD; // the kick meter is as easy for an onside kick as for a field goal from here
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 type Pads = readonly [Readonly<Pad> | null, Readonly<Pad> | null];
 const NOBODY: Pads = [null, null];
 const noStats = (): TeamStats => ({ plays: 0, runYards: 0, passYards: 0, completions: 0, attempts: 0, sacks: 0, turnovers: 0, firstDowns: 0 });
+
+/** How far a kick counts as for the meter, its sweep and its zone. Whoever draws the meter must use this too. */
+export const meterDistance = (stage: GameState["stage"], spot: { readonly x: number; readonly z: number }): number => (stage === "onside" ? ONSIDE_METER : kickDistance(spot));
 
 export class FootballMatch implements MatchSim {
   state: GameState;
@@ -50,6 +54,7 @@ export class FootballMatch implements MatchSim {
   cards(side: Side): readonly Card[] { return this.phase === "call" && !this.picks[side] ? this.hand(side) : []; }
   get kickSpot(): { readonly x: number; readonly z: number; readonly yards: number } | null {
     if (this.phase !== "kick") return null;
+    if (this.state.stage === "onside") return { x: this.state.hashX, z: -(FIELD_YARDS - this.state.on + R.endZone) * YARD, yards: R.onsideWinOn - R.onsideOn }; // on the tee, and as far as it has to go
     const yards = kickYards(this.state);
     return { x: this.state.hashX, z: -yards * YARD, yards: Math.round(yards) };
   }
@@ -65,7 +70,8 @@ export class FootballMatch implements MatchSim {
   }
 
   /** The nth number of mulberry32(seed), so that n alone is its position. */
-  private rnd = (): number => mulberry32(this.setup.seed + Math.imul(this.draws++, 0x6d2b79f5))();
+  private nth(n: number): number { return mulberry32(this.setup.seed + Math.imul(n, 0x6d2b79f5))(); }
+  private rnd = (): number => this.nth(this.draws++);
   private hand(side: Side): Card[] { return offered({ ...this.state, clock: this.dealt }, side, this.setup.seed + this.snaps * 7919); }
   /** The difficulty is only for a side without a person. When the AI fills in for someone it plays them as normal. */
   private level(side: Side): Difficulty { return this.human[side] ? "normal" : this.setup.difficulty; }
@@ -81,11 +87,11 @@ export class FootballMatch implements MatchSim {
     this.enter(this.state.stage === "over" ? "over" : "call");
   }
   private setState(s: GameState): void {
-    const swap = s.quarter !== this.state.quarter;
+    const swap = s.quarter !== this.state.quarter, onside = (s.stage === "onside") !== (this.state.stage === "onside");
     this.state = s;
     if (swap) this.events.push({ kind: "swapSides" });
-    // A skipped drive is over with the ball, the half or the overtime.
-    if (this.skip !== null && (s.offense !== this.skip || s.stage === "over" || (swap && s.quarter !== 2 && s.quarter !== 4))) this.skip = null;
+    // A skipped drive is over with the ball, the half or the overtime, and before an onside kick and after it, when the same team may have a new one.
+    if (this.skip !== null && (s.offense !== this.skip || onside || s.stage === "over" || (swap && s.quarter !== 2 && s.quarter !== 4))) this.skip = null;
   }
 
   private advance(dt: number, pads: Pads): void {
@@ -113,8 +119,8 @@ export class FootballMatch implements MatchSim {
   }
 
   private call(pads: Pads): void {
-    const us = this.state.offense;
-    for (const side of [us, other(us)] as const) {
+    const us = this.state.offense, onside = this.state.stage === "onside";
+    for (const side of onside ? [us] : [us, other(us)]) {
       if (this.picks[side]) continue;
       const hand = this.hand(side), pad = pads[side], called = !!this.picks[us];
       const now = pad ? this.playClock <= 0 || (called && side !== us && this.t >= M.defenseSec) : called || this.t >= M.callSec;
@@ -123,7 +129,8 @@ export class FootballMatch implements MatchSim {
     }
     const mine = this.picks[us], theirs = this.picks[other(us)];
     if (mine?.kind === "punt") return this.finish({ kind: "punt", yards: this.puntYards(), sec: M.punt.sec });
-    if (mine?.kind === "fieldGoal") {
+    if (mine?.kind === "kickoff") return this.finish({ kind: "punt", yards: 0, sec: 0 }); // nobody runs it back
+    if (mine?.kind === "fieldGoal" || mine?.kind === "onside") {
       this.playClock = M.kick.clockSec; this.heading = attacks(this.state);
       return this.enter("kick");
     }
@@ -152,14 +159,25 @@ export class FootballMatch implements MatchSim {
   }
 
   private kick(pads: Pads): void {
-    const us = this.state.offense, pad = pads[us], spot = this.kickSpot!, dist = kickDistance(spot);
+    const us = this.state.offense, pad = pads[us], spot = this.kickSpot!, dist = meterDistance(this.state.stage, spot);
     if (this.needle === null) {
       const theirs = pad && typeof pad.needle === "number" && Number.isFinite(pad.needle) ? Math.min(1, Math.max(-1, pad.needle)) : null;
       this.needle = theirs ?? ((pad ? this.playClock <= 0 : this.t >= M.kick.aiSec) ? this.aiNeedle(us, dist) : null);
       if (this.needle === null) return;
       this.t = 0;
-      if (this.skip === null) this.events.push({ kind: "kick", needle: this.needle, good: inZone(this.needle, zoneHalf(dist)), yards: spot.yards, seed: Math.floor(this.rnd() * 2 ** 32) });
-    } else if (this.t >= M.kick.flightSec) this.finish({ kind: "fieldGoal", good: inZone(this.needle, zoneHalf(dist)), sec: M.kick.flightSec });
+      if (this.skip !== null) return;
+      const seed = Math.floor(this.rnd() * 2 ** 32); // drawn first: kickGood looks at the number after it
+      this.events.push({ kind: "kick", needle: this.needle, good: this.kickGood(this.needle, dist), yards: spot.yards, seed });
+    } else if (this.t >= M.kick.flightSec) {
+      const good = this.kickGood(this.needle, dist);
+      if (this.state.stage === "onside") this.draws++; // now that number is used
+      this.finish({ kind: "fieldGoal", good, sec: M.kick.flightSec });
+    }
+  }
+  /** Good, or for an onside kick recovered. That takes luck: the next number of the generator, only looked at, so that it is the same when the ball is kicked and when it is down, on any computer. */
+  private kickGood(needle: number, dist: number): boolean {
+    const hit = inZone(needle, zoneHalf(dist));
+    return this.state.stage === "onside" ? this.nth(this.draws) < (hit ? R.onsideGoodOdds : R.onsideMissOdds) : hit;
   }
   /** Around 0, about one standard deviation wide. */
   private spread(): number { return Math.sqrt(-2 * Math.log(1 - this.rnd())) * Math.cos(2 * Math.PI * this.rnd()); }
@@ -213,9 +231,9 @@ export class FootballMatch implements MatchSim {
     if (!fits(m, MATCH) || !fits(s, STATE) || !fits(st, STAT) || !(empty(r) || fits(r, RULING)) || !(empty(p) || fits(p, PLAY))) return;
     const phase = PHASES[m[0]!]!, stage = STAGES[s[12]!]!, ot = s[14]!;
     // What the phase needs has to be there, and nothing else.
-    if ((phase === "play") !== (!empty(p) && phase !== "result") || (phase === "result") !== !empty(r) || (s[0]! > 4) !== ot > 0 || (stage === "over" && phase !== "over" && phase !== "result") || (phase === "over" && stage !== "over") || (phase === "play" && !empty(p) && p[3] !== s[3])) return;
+    if ((phase === "play") !== (!empty(p) && phase !== "result") || (phase === "result") !== !empty(r) || (s[0]! > 4) !== ot > 0 || (stage === "over" && phase !== "over" && phase !== "result") || (phase === "over" && stage !== "over") || (phase === "play" && !empty(p) && (p[3] !== s[3] || stage === "onside"))) return;
     const picks = [decodeCard(m[6]!), decodeCard(m[7]!)] as [Card | null, Card | null];
-    if (picks.some((c, side) => c && (phase !== "call" || (c.kind === "defense") !== (side !== s[3])))) return;
+    if (picks.some((c, side) => c && (phase !== "call" || (c.kind === "defense") !== (side !== s[3]) || (c.kind === "kickoff" || c.kind === "onside") !== (stage === "onside")))) return;
     const play = empty(p) ? null : this.restorePlay(p, body, s[6] === 4 || stage === "try");
     if (play === undefined) return;
 
@@ -249,15 +267,16 @@ export class FootballMatch implements MatchSim {
 
 // The snapshot: whole numbers in a fixed order, each with the least and the most it may be. Hundredths of a second, tenths of a yard and of a meter.
 const PHASES: readonly MatchPhase[] = ["call", "play", "kick", "result", "over"];
-const STAGES: readonly GameState["stage"][] = ["scrimmage", "try", "over"];
-const CALLS: readonly Ruling["call"][] = ["gain", "loss", "firstDown", "incomplete", "sack", "touchdown", "fieldGoal", "missed", "extraPoint", "twoPoint", "tryFailed", "safety", "interception", "fumble", "downs", "punt", "touchback"];
+const STAGES: readonly GameState["stage"][] = ["scrimmage", "try", "onside", "over"];
+const CALLS: readonly Ruling["call"][] = ["gain", "loss", "firstDown", "incomplete", "sack", "touchdown", "fieldGoal", "missed", "extraPoint", "twoPoint", "tryFailed", "safety", "interception", "fumble", "downs", "punt", "touchback", "onsideRecovered", "onsideFailed"];
+const KICKS = ["punt", "fieldGoal", "kickoff", "onside"] as const, FIRST_PLAY = KICKS.length + 1; // the cards without a play, numbered from 1
 const STATS = ["plays", "runYards", "passYards", "completions", "attempts", "sacks", "turnovers", "firstDowns"] as const;
 const NO_NEEDLE = 10001, MAX_BODY = 400, MANY = 1e6, HASH = Math.round(CONFIG.stadium.field.hashOffset * 10);
 type Range = readonly [number, number];
-const BIT: Range = [0, 1], COUNT: Range = [0, MANY], CARD: Range = [0, OFFENSE_PLAYS.length + DEFENSE_PLAYS.length + 2];
+const BIT: Range = [0, 1], COUNT: Range = [0, MANY], CARD: Range = [0, OFFENSE_PLAYS.length + DEFENSE_PLAYS.length + KICKS.length];
 const SEEN = M.calls.memory, BASE = Math.max(OFFENSE_PLAYS.length, DEFENSE_PLAYS.length) + 1, CALLED: Range = [0, BASE ** SEEN - 1]; // one number for the remembered calls of a side, 0 where there is none
 const MATCH: readonly Range[] = [[0, 4], COUNT, [0, M.playClock * 100], COUNT, COUNT, [-1, 1], CARD, CARD, [-10000, NO_NEEDLE], CALLED, CALLED, CALLED, CALLED, [0, R.quarterSec * 100]];
-const STATE: readonly Range[] = [[1, 1000], [0, R.quarterSec * 100], BIT, BIT, [1, 999], [-HASH, HASH], [1, 4], [1, 999], COUNT, COUNT, [0, R.timeouts], [0, R.timeouts], [0, 2], BIT, [0, 2], BIT];
+const STATE: readonly Range[] = [[1, 1000], [0, R.quarterSec * 100], BIT, BIT, [1, 999], [-HASH, HASH], [1, 4], [1, 999], COUNT, COUNT, [0, R.timeouts], [0, R.timeouts], [0, STAGES.length - 1], BIT, [0, 2], BIT];
 const STAT: readonly Range[] = Array.from({ length: 2 * STATS.length }, () => [-MANY, MANY] as const);
 const RULING: readonly Range[] = [[0, CALLS.length - 1], [-1000, 1000], BIT, BIT, [0, 6]];
 const PLAY: readonly Range[] = [[0, OFFENSE_PLAYS.length - 1], [0, DEFENSE_PLAYS.length - 1], [0, 2 ** 32 - 1], BIT, [1, 999], [-HASH, HASH], BIT, BIT, [0, SEEN], [0, SEEN]];
@@ -271,14 +290,14 @@ function unpackSeen(n: number): number[] {
   for (; n > 0; n = Math.floor(n / BASE)) if (n % BASE) out.unshift(n % BASE - 1);
   return out;
 }
-/** 0 none, 1 a punt, 2 a field goal, then the offense's plays and the defense's. */
+/** 0 none, 1 a punt, 2 a field goal, 3 a kickoff, 4 an onside kick, then the offense's plays and the defense's. */
 function encodeCard(c: Card | null): number {
   if (!c) return 0;
-  return c.kind === "punt" ? 1 : c.kind === "fieldGoal" ? 2 : c.kind === "offense" ? 3 + OFFENSE_PLAYS.indexOf(c.play) : 3 + OFFENSE_PLAYS.length + DEFENSE_PLAYS.indexOf(c.play);
+  return c.kind === "offense" ? FIRST_PLAY + OFFENSE_PLAYS.indexOf(c.play) : c.kind === "defense" ? FIRST_PLAY + OFFENSE_PLAYS.length + DEFENSE_PLAYS.indexOf(c.play) : 1 + KICKS.indexOf(c.kind);
 }
 function decodeCard(n: number): Card | null {
   if (n === 0) return null;
-  if (n < 3) return { kind: n === 1 ? "punt" : "fieldGoal" };
-  const offense = OFFENSE_PLAYS[n - 3];
-  return offense ? { kind: "offense", play: offense } : { kind: "defense", play: DEFENSE_PLAYS[n - 3 - OFFENSE_PLAYS.length]! };
+  if (n < FIRST_PLAY) return { kind: KICKS[n - 1]! };
+  const offense = OFFENSE_PLAYS[n - FIRST_PLAY];
+  return offense ? { kind: "offense", play: offense } : { kind: "defense", play: DEFENSE_PLAYS[n - FIRST_PLAY - OFFENSE_PLAYS.length]! };
 }

@@ -15,13 +15,21 @@ export type Position = "QB" | "RB" | "WR" | "TE" | "OL" | "DL" | "LB" | "CB" | "
 /** 1 to 99 each. */
 export interface Ratings { speed: number; strength: number; block: number; rush: number; cover: number; catch: number; throw: number; carry: number; tackle: number; kick: number }
 export interface FootballPlayer { readonly name: string; readonly number: number; readonly pos: Position; readonly heightCm: number; readonly weightKg: number; readonly ratings: Ratings }
-/** Who stands at each index of Roster.offense, and in the first 11 of FootballSim.players. */
-export const OFFENSE_SLOTS = ["QB", "RB", "WR1", "WR2", "WR3", "TE", "LT", "LG", "C", "RG", "RT"] as const;
-/** The same for Roster.defense, and the last 11 of FootballSim.players. */
-export const DEFENSE_SLOTS = ["DE1", "DT1", "DT2", "DE2", "LB1", "LB2", "LB3", "CB1", "CB2", "S1", "S2"] as const;
-/** The five who can be thrown to, on keys 1 to 5: indexes into OFFENSE_SLOTS. */
-export const RECEIVERS = [2, 3, 4, 5, 1] as const;
+export const TEAM_SIZE = 7;
+/** Both teams: the length of FootballSim.players. */
+export const FIELD_PLAYERS = TEAM_SIZE * 2;
+/** Who stands at each index of a seven man Roster.offense, and in the first 7 of FootballSim.players. */
+export const OFFENSE_SLOTS = ["QB", "RB", "WR1", "WR2", "WR3", "LT", "RT"] as const;
+/** The same for Roster.defense, and the last 7 of FootballSim.players. */
+export const DEFENSE_SLOTS = ["DE1", "DE2", "LB1", "LB2", "CB1", "CB2", "S1"] as const;
+/** The three who can be thrown to, on keys 1 to 3: indexes into OFFENSE_SLOTS. */
+export const RECEIVERS = [2, 3, 4] as const;
 export interface Roster { readonly offense: readonly FootballPlayer[]; readonly defense: readonly FootballPlayer[]; readonly kicker: FootballPlayer }
+/** Which of the 11 in a full roster (shared/secRosters.ts) play seven a side, in the order of the slots above. */
+export const OFFENSE_PICK = [0, 1, 2, 3, 4, 6, 10] as const;
+export const DEFENSE_PICK = [0, 3, 4, 5, 7, 8, 9] as const;
+/** Takes a full roster of 11 a side. Not for one that is already seven. */
+export const toSevenRoster = (r: Roster): Roster => ({ offense: OFFENSE_PICK.map((i) => r.offense[i]!), defense: DEFENSE_PICK.map((i) => r.defense[i]!), kicker: r.kicker });
 export type TeamId = "alabama" | "arkansas" | "auburn" | "florida" | "georgia" | "kentucky" | "lsu" | "mississippi-state" | "missouri" | "oklahoma" | "ole-miss" | "south-carolina" | "tennessee" | "texas" | "texas-am" | "vanderbilt";
 export interface FootballTeam {
   readonly id: TeamId; readonly name: string; readonly short: string; // short: up to 4 letters for the score bug
@@ -45,7 +53,7 @@ export interface GameState {
   readonly toGo: number; // yards to a first down, or to the goal line when that is closer
   readonly score: readonly [number, number];
   readonly timeouts: readonly [number, number];
-  readonly stage: "scrimmage" | "try" | "over"; // try: after a touchdown, one point kick or a two point play
+  readonly stage: "scrimmage" | "try" | "onside" | "over"; // try: after a touchdown, one point kick or a two point play. onside: the choice of kickoff after a score
   readonly opening: Side; // who had the ball first: the other side opens the second half
   readonly overtime: OvertimeState | null;
 }
@@ -57,7 +65,7 @@ export type PlayResult =
   | { readonly kind: "fieldGoal"; readonly good: boolean; readonly sec: number } // also the one point try
   | { readonly kind: "punt"; readonly yards: number; readonly sec: number };
 /** What the whistle meant, for the result line, the sounds and the crowd. */
-export interface Ruling { readonly state: GameState; readonly points: { readonly side: Side; readonly n: 1 | 2 | 3 | 6 } | null; readonly call: "gain" | "loss" | "firstDown" | "incomplete" | "sack" | "touchdown" | "fieldGoal" | "missed" | "extraPoint" | "twoPoint" | "tryFailed" | "safety" | "interception" | "fumble" | "downs" | "punt" | "touchback"; readonly gained: number; readonly quarterEnded: boolean }
+export interface Ruling { readonly state: GameState; readonly points: { readonly side: Side; readonly n: 1 | 2 | 3 | 6 } | null; readonly call: "gain" | "loss" | "firstDown" | "incomplete" | "sack" | "touchdown" | "fieldGoal" | "missed" | "extraPoint" | "twoPoint" | "tryFailed" | "safety" | "interception" | "fumble" | "downs" | "punt" | "touchback" | "onsideRecovered" | "onsideFailed"; readonly gained: number; readonly quarterEnded: boolean }
 
 // Plays (src/sim/footballPlays.ts)
 
@@ -70,11 +78,11 @@ export type DefenseJob =
   | { readonly kind: "rush" } | { readonly kind: "blitz" } | { readonly kind: "contain" }
   | { readonly kind: "man"; readonly slot: number } // slot: the OFFENSE_SLOTS index covered
   | { readonly kind: "zone"; readonly x: number; readonly z: number; readonly r: number }; // yards: from the middle of the field, and past the line of scrimmage
-/** line: where each of the 11 lines up, yards from the ball, x to the offense's right and z back from the line of scrimmage as a negative number. */
+/** line: where each of the 7 lines up, yards from the ball, x to the offense's right and z back from the line of scrimmage as a negative number. */
 export interface OffensePlay { readonly id: string; readonly name: string; readonly blurb: string; readonly group: "run" | "short" | "deep" | "trick"; readonly line: readonly (readonly [number, number])[]; readonly jobs: readonly OffenseJob[]; readonly reads: readonly number[] } // reads: receivers in the order the AI looks, OFFENSE_SLOTS indexes
 export interface DefensePlay { readonly id: string; readonly name: string; readonly blurb: string; readonly group: "zone" | "man" | "blitz" | "run" | "deep"; readonly line: readonly (readonly [number, number])[]; readonly jobs: readonly DefenseJob[] } // z positive: past the line of scrimmage
 /** One card on the play call screen. */
-export type Card = { readonly kind: "offense"; readonly play: OffensePlay } | { readonly kind: "defense"; readonly play: DefensePlay } | { readonly kind: "punt" } | { readonly kind: "fieldGoal" };
+export type Card = { readonly kind: "offense"; readonly play: OffensePlay } | { readonly kind: "defense"; readonly play: DefensePlay } | { readonly kind: "punt" } | { readonly kind: "fieldGoal" } | { readonly kind: "kickoff" } | { readonly kind: "onside" };
 
 // Input: all a person, the AI or a friend across the network can tell the game (one a step)
 
@@ -85,7 +93,7 @@ export interface Pad {
   hit: boolean; // E went down: stiff arm, make sure of a catch, big hit, knock a pass down, push off a block
   dive: boolean; // X went down: dive, throw the ball away
   swap: boolean; // Q went down: the defender nearest the ball, or the next one toward mx, mz
-  throwTo: number; // 0 to 4 in RECEIVERS on the step the key is let go, else -1
+  throwTo: number; // 0 to 2 in RECEIVERS on the step the key is pressed, else -1
   power: number; // 0 a lob to 1 a bullet, with throwTo
   call: number; // the card picked, else -1
   needle: number | null; // where the kick meter stood when it was stopped, -1 to 1
@@ -117,7 +125,7 @@ export interface PlaySetup {
   readonly met?: number; // and how many of the defense's last calls were this same one
   readonly last?: boolean; // fourth down or a try: no use in throwing it away
 }
-/** FootballSim: `new FootballSim(setup)`. players: 11 of the offense in OFFENSE_SLOTS order, then 11 of the defense in DEFENSE_SLOTS order. */
+/** FootballSim: `new FootballSim(setup)`. players: 7 of the offense in OFFENSE_SLOTS order, then 7 of the defense in DEFENSE_SLOTS order. */
 export interface PlaySim {
   readonly setup: PlaySetup;
   readonly players: readonly SimPlayer[];
@@ -126,6 +134,7 @@ export interface PlaySim {
   readonly t: number; // seconds since the snap
   readonly controlled: readonly [number, number]; // by side: who that side's pad moves. An index into players
   readonly stamina: readonly [number, number]; // by side, 0 to 1: how much sprint its controlled player has left
+  readonly blocked: readonly [boolean, boolean]; // by side: its controlled player is locked up in a block, so a shove or a spin does something
   readonly result: PlayResult | null; // once dead
   step(dt: number, pads: readonly [Readonly<Pad> | null, Readonly<Pad> | null]): void; // by side. null: the AI plays it
   drain(): SimEvent[];

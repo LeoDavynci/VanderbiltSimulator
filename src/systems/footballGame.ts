@@ -185,15 +185,19 @@ export class FootballGame implements System {
       if (this.t > G.darkSec) { this.dark = false; this.events.emit("fade", { on: false }); }
     }
     const busy = this.hud!.blocking || !this.input.active; // a question or a menu is up: the game waits, unless a friend is playing it too
+    const tipPaused = play.tipPaused;
     if (busy) {
       this.dx = this.dy = 0;
       play.keys.clear();
       if (this.t > G.settleSec && !play.online) return;
-    } else if (ask) this.ask(true);
+    } else {
+      if (ask) this.ask(true);
+      if (tipPaused) play.keys.clear();
+    }
     if (this.dx || this.dy) play.look(this.dx, this.dy);
     this.dx = this.dy = 0;
     const cards = play.match.picked[play.setup.you];
-    play.update(dt, busy ? NO_KEYS : this.input);
+    play.update(dt, busy || tipPaused ? NO_KEYS : this.input);
     if (!cards && play.match.phase === "call" && play.match.picked[play.setup.you]) this.audio.tick();
     if (play.overFor > 0) this.over(play);
   }

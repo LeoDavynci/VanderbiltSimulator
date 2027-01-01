@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { applyResult, attacks, callTimeout, kickoff, kickYards, mustGoForTwo, runOff } from "../../src/modes/footballRules";
+import { applyResult, attacks, callTimeout, kickoff, kickYards, mustGoForTwo, runOff, shouldOfferOnside } from "../../src/modes/footballRules";
 import type { GameState, PlayResult, Side } from "../../src/sim/footballTypes";
 
 const R = CONFIG.football.rules;
@@ -101,6 +101,31 @@ describe("the clock", () => {
     expect(td).toMatchObject({ quarterEnded: false, state: { stage: "try", clock: 0, quarter: 4 } });
     expect(applyResult(td.state, down(100))).toMatchObject({ quarterEnded: true, state: { stage: "over", score: [8, 7] } });
     expect(applyResult(td.state, kick(true)).state).toMatchObject({ stage: "scrimmage", quarter: 5 });
+  });
+});
+
+describe("the onside kick", () => {
+  const behind: Partial<GameState> = { quarter: 4, clock: 60, score: [0, 10], on: 70 };
+  const choice = go(behind, kick(true)).state;
+  it("is offered to a side still behind after it scores late in the fourth", () => {
+    expect(choice).toMatchObject({ stage: "onside", offense: 0, on: R.onsideOn, score: [3, 10], clock: 56, running: false, quarter: 4 });
+    const td = go({ ...behind, score: [0, 14], on: 90 }, down(100)).state;
+    expect(td.stage).toBe("try");
+    for (const r of [kick(true), kick(false), miss]) expect(applyResult(td, r).state).toMatchObject({ stage: "onside", offense: 0, on: R.onsideOn });
+  });
+  it("is not offered when tied or ahead, earlier, with no time left or in overtime", () => {
+    const kickedOff = (o: Partial<GameState>) => go({ ...behind, ...o }, kick(true)).state;
+    for (const o of [{ score: [0, 3] as const }, { score: [0, 0] as const }, { quarter: 1 }, { quarter: 2 }, { quarter: 3 }]) expect(kickedOff(o)).toMatchObject({ stage: "scrimmage", offense: 1, on: R.driveOn });
+    expect(kickedOff({ clock: 4 })).toMatchObject({ stage: "over", score: [3, 10] }); // the kick used the last of it
+    expect(shouldOfferOnside(at({ ...behind, clock: 1 }), 0)).toBe(true);
+    expect(shouldOfferOnside(at({ ...behind, clock: 0 }), 0)).toBe(false);
+    expect(shouldOfferOnside(at({ ...behind, overtime: { first: 0, possession: 0 } }), 0)).toBe(false);
+    expect(shouldOfferOnside(at(behind), 1)).toBe(false); // the side in front
+  });
+  it("gives the other side the 25 for a kickoff, and the ball on the 45 or the 55 by who gets an onside kick", () => {
+    expect(applyResult(choice, { kind: "punt", yards: 0, sec: 0 })).toMatchObject({ call: "touchback", points: null, state: { stage: "scrimmage", offense: 1, on: 25, down: 1, toGo: 10 } });
+    expect(applyResult(choice, kick(true))).toMatchObject({ call: "onsideRecovered", points: null, state: { stage: "scrimmage", offense: 0, on: 45, down: 1, toGo: 10, clock: 56 } });
+    expect(applyResult(choice, kick(false))).toMatchObject({ call: "onsideFailed", points: null, state: { stage: "scrimmage", offense: 1, on: 55, down: 1, toGo: 10 } });
   });
 });
 

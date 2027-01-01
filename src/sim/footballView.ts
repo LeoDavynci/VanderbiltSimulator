@@ -39,7 +39,7 @@ export interface ViewNow {
   readonly me: Flat; // whom you play
   readonly ball: Point;
   readonly land: Flat | null; // where a pass in the air comes down
-  readonly men: readonly Flat[]; // the five who can be thrown to
+  readonly men: readonly Flat[]; // the three wide receivers
   readonly deep: number; // z of the man furthest back on offense
 }
 /** The camera stands dist behind the focus and height over the turf, and looks at the focus, which is y over the turf. yaw 0 looks the way the offense goes. */
@@ -58,11 +58,13 @@ export function shotOf(v: ViewNow, aspect: number): Shot {
   const xs = v.men.map((p) => p.x), left = Math.min(...xs), right = Math.max(...xs);
   if (v.scene === "set" && v.attack) { // everyone who can catch it is in the picture, and whoever stands behind the line is nearer
     const S = V.set, x = lerp((left + right) / 2, v.me.x, S.follow), back = Math.max(...v.men.map((p) => fitDistance(Math.abs(p.x - x) + S.margin, aspect) + Math.max(0, v.spot.z - p.z)), v.spot.z - v.deep + S.behind);
-    return { x, z: v.spot.z + S.ahead, y: S.lookY, yaw, dist: back + S.ahead, height: S.height };
+    const ahead = S.ahead - (v.me.z - v.deep) * S.follow; // tilt down a little for a back lined up behind the quarterback
+    return { x, z: v.spot.z + ahead, y: S.lookY, yaw, dist: back + ahead, height: S.height };
   }
   if (v.scene === "set") { // all of them and your own man, from behind the defense
-    const S = V.set, lo = Math.min(left, v.me.x), hi = Math.max(right, v.me.x), mid = (lo + hi) / 2, deep = v.me.z - v.spot.z;
-    const back = Math.max(fitDistance((hi - lo) / 2 + S.marginD, aspect), deep + Math.max(S.behindD, fitDistance(Math.abs(v.me.x - mid) + S.marginD, aspect))); // he is nearer than they are
+    const S = V.set, deep = v.me.z - v.spot.z, extra = deep / fitDistance(1, aspect); // the view is narrower at your defender than at the line
+    const lo = Math.min(left, v.me.x - extra), hi = Math.max(right, v.me.x + extra), mid = (lo + hi) / 2;
+    const back = Math.max(fitDistance((hi - lo) / 2 + S.marginD, aspect), deep + S.behindD);
     return { x: mid, z: v.spot.z - S.ahead, y: V.lookY, yaw, dist: back + S.ahead, height: S.height };
   }
   // Behind whoever is further back, you or the ball, with both in view.

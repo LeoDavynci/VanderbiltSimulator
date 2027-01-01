@@ -5,7 +5,8 @@ import { teamOf } from "../../shared/secTeams";
 import { EventBus } from "../../src/core/events";
 import { FootballLink } from "../../src/net/footballLink";
 import { MatchHub, type MatchHost, type MatchState } from "../../src/net/matches";
-import type { FootballPlayer, GameState, Side } from "../../src/sim/footballTypes";
+import { bodyOf } from "../../src/sim/footballBodies";
+import { FIELD_PLAYERS, type FootballPlayer, type GameState, type Side } from "../../src/sim/footballTypes";
 import { FootballPlay, type PlayWorld } from "../../src/systems/footballPlay";
 import type { HintId, ResultView } from "../../src/ui/footballText";
 
@@ -125,7 +126,7 @@ it("answers the guest's own keys at once", () => {
   guest.taps.add("Digit2"); host.taps.add("Digit1");
   room.until(() => g.match.phase === "play", "the lineup"); room.run(1.5); guest.taps.add("Space");
   room.until(() => g.match.play?.phase === "live" && g.match.play.ball.held === 0, "the ball"); room.run(0.4);
-  const me = bodies[23]!, at = { e: me.e, n: me.n };
+  const me = bodies[bodyOf(1, 0)]!, at = { e: me.e, n: me.n };
   guest.down.add("KeyD"); room.run(0.15); // less than there and back
   expect(Math.hypot(me.e - at.e, me.n - at.n)).toBeGreaterThan(0.5);
 });
@@ -168,7 +169,7 @@ it("lines everyone up before the run up on a fourth down after a real play, and 
     const checked = new Set<Computer>();
     room.until(() => other.play!.match.phase !== "kick", "the end of it", 18, () => { // a friend this slow may find the next call already on
       if (!pressed) { kicker.taps.add("KeyE"); pressed = kicker.kick!.t !== null; }
-      for (const c of [kicker, other]) if (c.kick?.t != null && !checked.has(c)) { checked.add(c); const off = outOfPlace(c); expect(off.length).toBeGreaterThanOrEqual(20); expect(Math.max(...off), `side ${side}, computer ${c.id}`).toBeLessThan(0.5); }
+      for (const c of [kicker, other]) if (c.kick?.t != null && !checked.has(c)) { checked.add(c); const off = outOfPlace(c); expect(off.length).toBeGreaterThanOrEqual(FIELD_PLAYERS - 1); /* all but the back, who makes room for the kicker */ expect(Math.max(...off), `side ${side}, computer ${c.id}`).toBeLessThan(0.5); }
       if (kicker.kick?.set && kicker.play!.match.phase === "kick") expect(Math.max(...outOfPlace(kicker)), "nobody walks off again").toBeLessThan(0.6);
       if ((other.kick?.t ?? -1) > 0) flown += DT;
     });

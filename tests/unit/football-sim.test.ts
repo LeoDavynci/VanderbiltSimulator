@@ -4,7 +4,7 @@ import { mulberry32 } from "../../src/props/ambientMath";
 import { DEFENSE_PLAYS, OFFENSE_PLAYS } from "../../src/sim/footballPlays";
 import { runner } from "../../src/sim/footballAi";
 import { FootballSim } from "../../src/sim/footballSim";
-import { IDLE_PAD, type Pad, type PlayResult, type PlaySetup, type SimEvent } from "../../src/sim/footballTypes";
+import { FIELD_PLAYERS, IDLE_PAD, RECEIVERS, TEAM_SIZE, type Pad, type PlayResult, type PlaySetup, type SimEvent } from "../../src/sim/footballTypes";
 import { plainRoster } from "../support/footballRoster";
 
 const DT = 1 / 60, S = CONFIG.football.sim, AVERAGE = plainRoster(75), SNAP: Pad = { ...IDLE_PAD, action: true };
@@ -43,16 +43,22 @@ function season(n: number, more: Partial<PlaySetup> = {}): Tally {
   return t;
 }
 
+it("is seven a side, with three to throw to", () => {
+  expect([TEAM_SIZE, FIELD_PLAYERS, [...RECEIVERS]]).toEqual([7, 14, [2, 3, 4]]);
+  expect(new FootballSim(setup("curls", "cover2")).players).toHaveLength(FIELD_PLAYERS);
+});
+
 describe("2,000 plays", () => {
   const t = season(2000), show = JSON.stringify(t);
   it("come out like football", () => {
     expect(t.bad, show).toBe(0);
     expect(t.longest, show).toBeLessThanOrEqual(15.01);
-    expect(t.runYards / t.runs, show).toBeGreaterThan(3); expect(t.runYards / t.runs, show).toBeLessThan(6);
-    expect(t.caught / t.thrown, show).toBeGreaterThan(0.5); expect(t.caught / t.thrown, show).toBeLessThan(0.7);
-    expect(t.sacks / t.passes, show).toBeGreaterThan(0.04); expect(t.sacks / t.passes, show).toBeLessThan(0.1);
-    expect(t.picks / t.thrown, show).toBeGreaterThan(0.015); expect(t.picks / t.thrown, show).toBeLessThan(0.05);
-    expect(t.fumbles / t.plays, show).toBeGreaterThan(0); expect(t.fumbles / t.plays, show).toBeLessThan(0.03);
+    // Seven a side is an arcade game: open field, long runs, few sacks. Measured: 7.7 yards a run, 67% caught, 3.4% sacks, 1.8% picks, 2.1% fumbles.
+    expect(t.runYards / t.runs, show).toBeGreaterThan(5); expect(t.runYards / t.runs, show).toBeLessThan(11);
+    expect(t.caught / t.thrown, show).toBeGreaterThan(0.55); expect(t.caught / t.thrown, show).toBeLessThan(0.75);
+    expect(t.sacks / t.passes, show).toBeGreaterThan(0.01); expect(t.sacks / t.passes, show).toBeLessThan(0.08);
+    expect(t.picks / t.thrown, show).toBeGreaterThan(0.008); expect(t.picks / t.thrown, show).toBeLessThan(0.05);
+    expect(t.fumbles / t.plays, show).toBeGreaterThan(0); expect(t.fumbles / t.plays, show).toBeLessThan(0.035);
   });
   it("go better for a better team, on both sides of the ball", () => {
     const good = plainRoster(90), up = season(300, { offense: 0, rosters: [good, AVERAGE] }), down = season(300, { offense: 0, rosters: [AVERAGE, good] });
@@ -84,7 +90,8 @@ describe("one play", () => {
     }
   });
 
-  it("winds up for 0.24 seconds before the ball leaves", () => {
+  it("throws almost at once: the ball leaves 0.12 seconds after the key", () => {
+    expect(S.releaseSec).toBe(0.12);
     const sim = snapped(setup("curls", "cover3"));
     for (let i = 0; i < 60; i++) sim.step(DT, [IDLE_PAD, null]);
     sim.step(DT, [{ ...IDLE_PAD, throwTo: 0, power: 1 }, null]);
@@ -155,8 +162,8 @@ describe("pads", () => {
   it("lets two scripted people play each other, whichever has the ball", () => {
     const kinds = new Set<string>();
     for (const offense of [0, 1] as const) for (let seed = 1; seed <= 25; seed++) {
-      const sim = snapped(setup("crossers", "man", { offense, seed, human: [true, true] })), qb = thrower(seed % 5, (seed % 3) / 2);
-      const e = finish(sim, (s) => (offense ? [chaser(s, 0), qb(s, 1)] : [qb(s, 0), chaser(s, 1)]), () => { const [a, b] = sim.controlled; expect((offense ? b : a) < 11 && (offense ? a : b) > 10).toBe(true); });
+      const sim = snapped(setup("crossers", "man", { offense, seed, human: [true, true] })), qb = thrower(seed % RECEIVERS.length, (seed % 3) / 2);
+      const e = finish(sim, (s) => (offense ? [chaser(s, 0), qb(s, 1)] : [qb(s, 0), chaser(s, 1)]), () => { const [a, b] = sim.controlled; expect((offense ? b : a) < TEAM_SIZE && (offense ? a : b) >= TEAM_SIZE).toBe(true); });
       for (const x of e) kinds.add(x.kind);
       expect(sim.result).not.toBeNull(); expect(sane(sim)).toBe(true);
     }
@@ -186,7 +193,7 @@ describe("offense choices", () => {
         const l = s.ball.target >= 0 ? s.ball.land : null;
         if (l && !set && l.t < 0.25) {
           set = true;
-          s.bodies.slice(11).forEach((d, i) => { if (d.tie >= 0) s.bodies[d.tie]!.tie = -1; Object.assign(d, { x: tight && i === 7 ? l.x + 0.6 : l.x + 9 + i, z: tight && i === 7 ? l.z + 0.6 : l.z + 6, vx: 0, vz: 0, tie: -1, act: "ready" }); });
+          s.bodies.slice(TEAM_SIZE).forEach((d, i) => { if (d.tie >= 0) s.bodies[d.tie]!.tie = -1; Object.assign(d, { x: tight && i === 4 ? l.x + 0.6 : l.x + 9 + i, z: tight && i === 4 ? l.z + 0.6 : l.z + 6, vx: 0, vz: 0, tie: -1, act: "ready" }); });
           return [{ ...IDLE_PAD, ...(button ? { [button]: true } : {}) }, null];
         }
         return [s.ball.held > 0 ? { ...IDLE_PAD, mz: 1 } : IDLE_PAD, null];
@@ -201,6 +208,45 @@ describe("offense choices", () => {
     expect(close.up.catches, show).toBeGreaterThan(close.run.catches * 1.05); expect(close.down.catches, show).toBeGreaterThan(close.run.catches * 1.05); // in a crowd
     expect(open.up.catches, show).toBeLessThan(open.run.catches); expect(open.run.after, show).toBeGreaterThan(open.up.after); expect(open.up.after, show).toBeGreaterThan(open.down.after + 1); // with room
     expect(open.down.atOnce, show).toBe(open.down.catches);
+  });
+
+  it("does not let keys held in the air pull a receiver off the ball, and takes him that way from the catch", () => {
+    let caught = 0;
+    for (const way of [-1, 1]) for (let seed = 1; seed <= 20; seed++) {
+      // Two of the same play: on one the side key is held all the while the ball is in the air, on the other nothing is.
+      const idle = snapped(setup("curls", "prevent", { ...mine, seed })), held = snapped(setup("curls", "prevent", { ...mine, seed })), both = [idle, held];
+      const step = (): void => both.forEach((s) => {
+        const air = s.ball.held !== 0;
+        const pad = !air ? { ...IDLE_PAD, throwTo: s.t > 1.9 && s.players[0]!.act !== "throw" ? 0 : -1 } : s === held ? { ...IDLE_PAD, mx: way, sprint: true } : IDLE_PAD;
+        s.step(DT, [pad, null]);
+        if (s.ball.target >= 0 && s.ball.held < 0) s.bodies.slice(TEAM_SIZE).forEach((d, i) => { if (d.tie >= 0) s.bodies[d.tie]!.tie = -1; Object.assign(d, { x: s.players[2]!.x + 9 + i, z: s.players[2]!.z + 8, vx: 0, vz: 0, tie: -1 }); }); // nobody near
+      });
+      for (let i = 0; i < 600 && idle.phase === "live" && (idle.ball.held === 0 || idle.ball.target >= 0); i++) {
+        step();
+        expect([held.players[2]!.x, held.players[2]!.z, held.ball.held]).toEqual([idle.players[2]!.x, idle.players[2]!.z, idle.ball.held]);
+      }
+      if (idle.ball.held !== 2 || idle.phase !== "live") continue;
+      caught++;
+      for (let i = 0; i < 18; i++) step(); // 0.3 seconds
+      expect((held.bodies[2]!.vx - idle.bodies[2]!.vx) * way).toBeGreaterThan(1);
+      expect((held.players[2]!.x - idle.players[2]!.x) * way).toBeGreaterThan(0.1);
+    }
+    expect(caught).toBeGreaterThan(25);
+  });
+
+  it("keeps a quarterback who stands still clean for about four seconds against two rushers", () => {
+    for (const call of ["cover2", "man", "prevent"]) {
+      expect(DEFENSE_PLAYS.find((p) => p.id === call)!.jobs.filter((j) => j.kind !== "man" && j.kind !== "zone")).toHaveLength(2);
+      const down: number[] = [];
+      for (const play of OFFENSE_PLAYS.filter((p) => p.reads.length)) for (let seed = 1; seed <= 30; seed++) {
+        const sim = snapped(setup(play.id, call, { ...mine, seed }));
+        finish(sim, () => [IDLE_PAD, null]);
+        down.push(sim.t);
+      }
+      down.sort((a, b) => a - b);
+      expect(down[Math.floor(down.length * 0.05)], call).toBeGreaterThanOrEqual(3.5); // all but one in twenty
+      expect(down[Math.floor(down.length / 2)], call).toBeGreaterThanOrEqual(4);
+    }
   });
 
   it("goes up for it as well for a key pressed early as for one pressed late", () => {
@@ -251,12 +297,13 @@ describe("defense buttons", () => {
   it("switches to the nearest man the held way, and to the one by the ball without one", () => {
     const sim = new FootballSim(setup("curls", "cover2", people)), at = (): { x: number; z: number } => sim.players[sim.controlled[0]]!, from = at().x;
     sim.step(DT, [{ ...IDLE_PAD, swap: true, mx: 1 }, null]); expect(at().x).toBeGreaterThan(from + 2);
-    sim.step(DT, [{ ...IDLE_PAD, swap: true, mz: 1 }, null]); expect(at().z).toBeGreaterThan(sim.los + 9);
+    sim.step(DT, [{ ...IDLE_PAD, swap: true, mx: -1 }, null]); // back inside, and from there to the safety
+    sim.step(DT, [{ ...IDLE_PAD, swap: true, mz: 1 }, null]); expect(at().z).toBeGreaterThan(sim.los + 6);
     sim.step(DT, [{ ...IDLE_PAD, swap: true }, null]); expect(at().z).toBeLessThan(sim.los + 2);
   });
 
   it("lets a linebacker walk up before the snap, but not onto the line", () => {
-    for (const [who, least] of [[15, 1.99], [14, 0.79]] as const) {
+    for (const [who, least] of [[9, 1.99], [8, 0.79]] as const) { // a linebacker, then an end
       const sim = new FootballSim(setup("curls", "goalLine", people)); pick(sim, who);
       for (let i = 0; i < 180; i++) sim.step(DT, [{ ...IDLE_PAD, mz: -1 }, null]);
       const z = sim.players[who]!.z - sim.los; expect(z).toBeGreaterThan(least); expect(z).toBeLessThan(least + 0.1);
@@ -275,19 +322,19 @@ describe("defense buttons", () => {
       }
       return sum / n;
     };
-    const lb = ["cover2", "cover3", "quarters", "man"].map((call) => sacks(call, 15)); // a linebacker from where he stands
+    const lb = ["cover2", "cover3", "quarters", "man"].map((call) => sacks(call, 9)); // a linebacker from where he stands
     for (const s of lb) expect(s, `${lb}`).toBeLessThan(0.1);
-    expect(sacks("cover3", 21)).toBeLessThan(0.14); // and the safety who comes around the outside
+    expect(sacks("cover3", 13)).toBeLessThan(0.14); // and the safety who comes around the outside
   });
 
   it("gets off a block sooner with good timing, and no sooner by mashing", () => {
     const blocked = (press: (act: string, t: number, n: number) => boolean): number => {
       let held = 0;
       for (let seed = 1; seed <= 60; seed++) {
-        const sim = new FootballSim(setup("postCorner", "cover2", { ...people, seed })); pick(sim, 14); sim.step(DT, [null, SNAP]);
+        const sim = new FootballSim(setup("postCorner", "cover2", { offense: 1, human: [true, true], seed })); pick(sim, 8); sim.step(DT, [null, SNAP]); // a quarterback who holds on to it
         for (let n = 0; n < 240 && sim.phase === "live" && sim.ball.held === 0; n++) {
-          const me = sim.bodies[14]!, q = sim.players[0]!, d = Math.hypot(q.x - me.x, q.z - me.z); if (me.tie >= 0) held++;
-          sim.step(DT, [{ ...IDLE_PAD, mx: (q.x - me.x) / d, mz: (q.z - me.z) / d, sprint: true, hit: me.tie >= 0 && press(me.act, me.actT, n) }, null]);
+          const me = sim.bodies[8]!, q = sim.players[0]!, d = Math.hypot(q.x - me.x, q.z - me.z); if (me.tie >= 0) held++;
+          sim.step(DT, [{ ...IDLE_PAD, mx: (q.x - me.x) / d, mz: (q.z - me.z) / d, sprint: true, hit: me.tie >= 0 && press(me.act, me.actT, n) }, IDLE_PAD]);
         }
       }
       return held;
